@@ -171,10 +171,10 @@ Future<String?> _getCachedSongUrl(
 /// Checks if a cached URL still responds successfully.
 Future<bool> _validateCachedUrl(String songId, String cachedUrl) async {
   try {
-    final response = await http.head(
-      Uri.parse(cachedUrl),
-      headers: streamPlaybackHeaders(songId),
-    );
+    final response = await http
+        .head(Uri.parse(cachedUrl), headers: streamPlaybackHeaders(songId))
+        // Ondéa: a stalled check fetches a fresh URL instead of hanging.
+        .timeout(const Duration(seconds: 10));
     return response.statusCode >= 200 && response.statusCode < 300;
   } catch (_) {
     return false;
