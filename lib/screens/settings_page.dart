@@ -26,9 +26,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_palette_picker.dart';
@@ -37,6 +41,7 @@ import 'package:musify/screens/search_page.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/listening_stats_service.dart';
+import 'package:musify/services/local_sync_service.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
@@ -55,25 +60,64 @@ import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
 import 'package:simple_icons/simple_icons.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+// Ondéa: six sections in this order (Lecture, Son, Stockage, Apparence,
+// Sources, À propos et aide) under "Rechercher dans les réglages", which
+// filters the rows (lib/ongaku/marque/settings_search.dart). Each section
+// has a commented place, "Ondéa: entrée <zone>", for the pages of the other
+// zones: add an OndeaSettingsItem there with the words it is found by.
+class _SettingsPageState extends State<SettingsPage> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final content = Column(
-      children: <Widget>[
-        _buildCategories(context),
-        const SizedBox(height: 20),
-        const MiniPlayerBottomSpace(),
-      ],
+    final content = ValueListenableBuilder<bool>(
+      valueListenable: offlineMode,
+      builder: (context, isOffline, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          OndeaSettingsSearchField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _query = value),
+          ),
+          const SizedBox(height: 22),
+          OndeaSettingsSections(
+            sections: _buildSections(context),
+            query: _query,
+          ),
+          if (!isOffline && _sponsorMatches(context))
+            _buildSponsorSection(context),
+          const SizedBox(height: 20),
+          const MiniPlayerBottomSpace(),
+        ],
+      ),
     );
 
     return Scaffold(
       body: Column(
         children: [
-          OngakuLargeTitle(title: context.l10n!.settings),
+          // Ondéa: Settings is pushed from a button on Home (no longer a
+          // tab): a back chevron whenever there is a page below it.
+          OngakuLargeTitle(
+            title: context.l10n!.settings,
+            showBack: ModalRoute.of(context)?.canPop ?? false,
+          ),
           Expanded(
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.symmetric(
                 horizontal: ongakuPageMargin(context),
                 vertical: 20,
@@ -93,346 +137,562 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildCategories(BuildContext context) {
+  List<OndeaSettingsSection> _buildSections(BuildContext context) {
+    final l10n = context.l10n!;
     final strings = OngakuStrings.of(context);
+    final marque = MarqueStrings.of(context);
     final online = !offlineMode.value;
-    final isOffline = offlineMode.value;
 
-    return Column(
-      children: [
-        _group(strings.catAppearance, const Color(0xFFAF52DE), [
-          // Ongaku: the Thème row (shared with Kamishibai) replaces Couleur.
-          const OngakuPalettePicker(borderRadius: commonCustomBarRadiusFirst),
-          CustomBar(
-            context.l10n!.themeMode,
-            FluentIcons.weather_sunny_28_regular,
-            onTap: () => _showThemeModePicker(context),
-          ),
-          if (themeMode == ThemeMode.dark)
-            CustomBar(
-              context.l10n!.pureBlackTheme,
-              FluentIcons.color_background_24_regular,
-              description: context.l10n!.pureBlackThemeDescription,
-              trailing: Switch(
-                value: usePureBlackColor.value,
-                onChanged: (value) => _togglePureBlack(context, value),
+    return [
+      OndeaSettingsSection(
+        title: marque.catPlayback,
+        tint: const Color(0xFFFF2D55),
+        items: [
+          // Ondéa: entrée lecture automatique (zone lecteur), for example
+          //   OndeaSettingsItem(id: 'autoplay', terms: [...],
+          //       builder: autoplaySettingsEntry),
+          if (online)
+            OndeaSettingsItem(
+              id: 'autoPlayNext',
+              terms: [
+                l10n.automaticSongPicker,
+                l10n.automaticSongPickerDescription,
+                'autoplay',
+                'lecture automatique',
+              ],
+              builder: (context) => ValueListenableBuilder<bool>(
+                valueListenable: playNextSongAutomatically,
+                builder: (_, value, __) {
+                  return CustomBar(
+                    l10n.automaticSongPicker,
+                    FluentIcons.music_note_2_play_20_regular,
+                    description: l10n.automaticSongPickerDescription,
+                    trailing: Switch(
+                      value: value,
+                      onChanged: (value) {
+                        _toggleAutoPlayNext(context, value);
+                        showToast(context, l10n.settingChangedMsg);
+                      },
+                    ),
+                  );
+                },
               ),
             ),
-          // Ongaku: no dynamic colour switch, the themes set the colours.
-          CustomBar(
-            context.l10n!.language,
-            FluentIcons.translate_24_regular,
-            onTap: () => _showLanguagePicker(context),
-          ),
-        ]),
-        _group(strings.catPlayback, const Color(0xFFFF2D55), [
-          CustomBar(
-            context.l10n!.audioQuality,
-            FluentIcons.music_note_1_24_regular,
-            onTap: () => _showAudioQualityPicker(context),
+          if (online)
+            OndeaSettingsItem(
+              id: 'sponsorBlock',
+              terms: [
+                'SponsorBlock',
+                l10n.sponsorBlockDescription,
+                'sponsor',
+                'pub',
+              ],
+              builder: (context) => ValueListenableBuilder<bool>(
+                valueListenable: sponsorBlockSupport,
+                builder: (_, value, __) {
+                  return CustomBar(
+                    'SponsorBlock',
+                    FluentIcons.cut_24_regular,
+                    description: l10n.sponsorBlockDescription,
+                    trailing: Switch(
+                      value: value,
+                      onChanged: (value) => _toggleSponsorBlock(context, value),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+      OndeaSettingsSection(
+        title: marque.catSound,
+        tint: const Color(0xFF5856D6),
+        items: [
+          OndeaSettingsItem(
+            id: 'audioQuality',
+            terms: [l10n.audioQuality, 'qualité', 'quality', 'débit'],
+            builder: (context) => CustomBar(
+              l10n.audioQuality,
+              FluentIcons.music_note_1_24_regular,
+              onTap: () => _showAudioQualityPicker(context),
+            ),
           ),
           // Ongaku: no audio quality badge row.
           // Ongaku: Musify's equalizer is replaced by Son calibré.
           // Ongaku: calibrated sound (profiles per output, layers, mode doux).
           if (isAndroidPlatform)
-            CustomBar(
-              strings.soundTitle,
-              FluentIcons.headphones_sound_wave_24_regular,
-              description: strings.soundRowDesc,
-              onTap: () => context.push('/settings/sound'),
+            OndeaSettingsItem(
+              id: 'calibratedSound',
+              terms: [
+                strings.soundTitle,
+                strings.soundRowDesc,
+                'mode doux',
+                'fondu',
+                'crossfade',
+                'casque',
+                'headphones',
+              ],
+              builder: (context) => CustomBar(
+                strings.soundTitle,
+                FluentIcons.headphones_sound_wave_24_regular,
+                description: strings.soundRowDesc,
+                onTap: () => context.push('/settings/sound'),
+              ),
+            ),
+          // Ondéa: entrée égaliseur (zone lecteur)
+          // Ondéa: entrée normalisation (zone lecteur)
+          // Ondéa: entrée saut des silences (zone lecteur)
+        ],
+      ),
+      OndeaSettingsSection(
+        title: marque.catStorage,
+        tint: const Color(0xFFFF9500),
+        items: [
+          // Ondéa: entrée stockage (zone stockage: the Stockage page)
+          if (online)
+            OndeaSettingsItem(
+              id: 'clearCache',
+              terms: [l10n.clearCache, 'cache', 'espace', 'space'],
+              builder: (context) => CustomBar(
+                l10n.clearCache,
+                FluentIcons.broom_24_regular,
+                onTap: () async {
+                  final cleared = await clearCache();
+                  if (!context.mounted) return;
+                  showToast(
+                    context,
+                    cleared ? '${l10n.cacheMsg}!' : l10n.error,
+                  );
+                },
+              ),
             ),
           if (online)
-            ValueListenableBuilder<bool>(
-              valueListenable: playNextSongAutomatically,
+            OndeaSettingsItem(
+              id: 'deleteDownloads',
+              terms: [l10n.deleteDownloads, 'téléchargements', 'downloads'],
+              builder: (context) => CustomBar(
+                l10n.deleteDownloads,
+                FluentIcons.delete_24_regular,
+                onTap: () => _showConfirmationDialog(
+                  context: context,
+                  confirmationMessage: l10n.deleteDownloadsQuestion,
+                  submitMessage: l10n.delete,
+                  isDangerous: true,
+                  onSubmit: () async {
+                    try {
+                      await offlinePlaylistService.deleteAllDownloads();
+                      if (context.mounted) {
+                        showToast(context, l10n.downloadsDeleted);
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        showToast(context, l10n.error);
+                      }
+                    }
+                  },
+                ),
+              ),
+            ),
+          // Ongaku: the listening statistics switch, "clear play history"
+          // and "clear statistics" live on the Statistiques d'écoute page,
+          // "clear search history" on the Search tab.
+          if (online)
+            OndeaSettingsItem(
+              id: 'backup',
+              terms: [l10n.backupUserData, 'sauvegarde', 'backup', 'export'],
+              builder: (context) => CustomBar(
+                l10n.backupUserData,
+                FluentIcons.cloud_sync_24_regular,
+                onTap: () => _backupUserData(context),
+              ),
+            ),
+          if (online)
+            OndeaSettingsItem(
+              id: 'restore',
+              terms: [l10n.restoreUserData, 'restaurer', 'restore', 'import'],
+              builder: (context) => CustomBar(
+                l10n.restoreUserData,
+                FluentIcons.cloud_add_24_regular,
+                onTap: () => _restoreUserData(context),
+              ),
+            ),
+          // Ondéa: Musify's local sync (10.7), opening its page.
+          if (LocalSyncService.instance.isSupportedPlatform)
+            OndeaSettingsItem(
+              id: 'localSync',
+              terms: [
+                l10n.syncTitle,
+                l10n.syncOverNetwork,
+                l10n.syncOffDescription,
+                'sync',
+                'wi-fi',
+              ],
+              builder: (context) => ValueListenableBuilder<bool>(
+                valueListenable: localSyncEnabled,
+                builder: (context, enabled, _) => CustomBar(
+                  l10n.syncOverNetwork,
+                  FluentIcons.phone_desktop_24_regular,
+                  description: enabled ? l10n.syncVisible : l10n.syncIsOff,
+                  onTap: () => context.push('/settings/local-sync'),
+                ),
+              ),
+            ),
+        ],
+      ),
+      OndeaSettingsSection(
+        title: marque.catAppearance,
+        tint: const Color(0xFFAF52DE),
+        items: [
+          // Ongaku: the Thème row (shared with Kamishibai) replaces Couleur.
+          OndeaSettingsItem(
+            id: 'palette',
+            terms: [
+              strings.paletteTitle,
+              strings.paletteHint,
+              for (final palette in OngakuPalette.values) palette.label,
+              'couleur',
+              'colour',
+              'color',
+              'icône',
+              'icon',
+            ],
+            builder: (context) => const OngakuPalettePicker(),
+          ),
+          OndeaSettingsItem(
+            id: 'themeMode',
+            terms: [
+              l10n.themeMode,
+              l10n.themeModeLight,
+              l10n.themeModeDark,
+              'sombre',
+              'dark',
+            ],
+            builder: (context) => CustomBar(
+              l10n.themeMode,
+              FluentIcons.weather_sunny_28_regular,
+              onTap: () => _showThemeModePicker(context),
+            ),
+          ),
+          if (themeMode == ThemeMode.dark)
+            OndeaSettingsItem(
+              id: 'pureBlack',
+              terms: [
+                l10n.pureBlackTheme,
+                l10n.pureBlackThemeDescription,
+                'oled',
+              ],
+              builder: (context) => CustomBar(
+                l10n.pureBlackTheme,
+                FluentIcons.color_background_24_regular,
+                description: l10n.pureBlackThemeDescription,
+                trailing: Switch(
+                  value: usePureBlackColor.value,
+                  onChanged: (value) => _togglePureBlack(context, value),
+                ),
+              ),
+            ),
+          // Ongaku: no dynamic colour switch, the themes set the colours.
+          OndeaSettingsItem(
+            id: 'language',
+            terms: [l10n.language, 'langue', 'language'],
+            builder: (context) => CustomBar(
+              l10n.language,
+              FluentIcons.translate_24_regular,
+              onTap: () => _showLanguagePicker(context),
+            ),
+          ),
+        ],
+      ),
+      OndeaSettingsSection(
+        title: marque.catSources,
+        tint: const Color(0xFF007AFF),
+        items: [
+          // Ondéa: entrée sources (zone sources)
+          // Ondéa: entrée radios (zone sources)
+          OndeaSettingsItem(
+            id: 'offlineMode',
+            terms: [
+              l10n.offlineMode,
+              l10n.offlineModeDescription,
+              'hors ligne',
+              'offline',
+            ],
+            builder: (context) => ValueListenableBuilder<bool>(
+              valueListenable: offlineMode,
               builder: (_, value, __) {
                 return CustomBar(
-                  context.l10n!.automaticSongPicker,
-                  FluentIcons.music_note_2_play_20_regular,
-                  description: context.l10n!.automaticSongPickerDescription,
+                  l10n.offlineMode,
+                  FluentIcons.cloud_off_24_regular,
+                  description: l10n.offlineModeDescription,
+                  trailing: Switch(
+                    value: value,
+                    onChanged: (value) => _toggleOfflineMode(context, value),
+                  ),
+                );
+              },
+            ),
+          ),
+          // Ongaku: link import with name and cover (CSV still offered),
+          // then Deezer, Apple Music and SoundCloud imports, each with its
+          // service's logo.
+          if (online)
+            OndeaSettingsItem(
+              id: 'importSpotify',
+              terms: [l10n.importSpotifyPlaylist, 'Spotify', 'import'],
+              builder: (context) => CustomBar(
+                l10n.importSpotifyPlaylist,
+                SimpleIcons.spotify,
+                iconColor: const Color(0xFF1DB954),
+                onTap: () => context.push('/settings/import-spotify'),
+              ),
+            ),
+          if (online)
+            OndeaSettingsItem(
+              id: 'importDeezer',
+              terms: [strings.importDeezer, 'Deezer', 'import'],
+              builder: (context) => CustomBar(
+                strings.importDeezer,
+                SimpleIcons.deezer,
+                iconColor: SimpleIconColors.deezer,
+                onTap: () => context.push('/settings/import-deezer-playlist'),
+              ),
+            ),
+          if (online)
+            OndeaSettingsItem(
+              id: 'importApple',
+              terms: [strings.importApple, 'Apple Music', 'import'],
+              builder: (context) => CustomBar(
+                strings.importApple,
+                SimpleIcons.applemusic,
+                iconColor: SimpleIconColors.applemusic,
+                onTap: () =>
+                    context.push('/settings/import-apple-music-playlist'),
+              ),
+            ),
+          if (online)
+            OndeaSettingsItem(
+              id: 'importSoundCloud',
+              terms: [strings.importSoundCloud, 'SoundCloud', 'import'],
+              builder: (context) => CustomBar(
+                strings.importSoundCloud,
+                SimpleIcons.soundcloud,
+                iconColor: SimpleIconColors.soundcloud,
+                onTap: () =>
+                    context.push('/settings/import-soundcloud-playlist'),
+              ),
+            ),
+          OndeaSettingsItem(
+            id: 'useProxy',
+            terms: [l10n.useProxy, l10n.useProxyDescription, 'proxy'],
+            builder: (context) => ValueListenableBuilder<bool>(
+              valueListenable: useProxy,
+              builder: (_, value, __) {
+                return CustomBar(
+                  l10n.useProxy,
+                  FluentIcons.shield_24_regular,
+                  description: l10n.useProxyDescription,
                   trailing: Switch(
                     value: value,
                     onChanged: (value) {
-                      _toggleAutoPlayNext(context, value);
-                      showToast(context, context.l10n!.settingChangedMsg);
+                      useProxy.value = value;
+                      addOrUpdateData<bool>('settings', 'useProxy', value);
+                      showToast(context, l10n.settingChangedMsg);
                     },
                   ),
                 );
               },
             ),
+          ),
           if (online)
-            ValueListenableBuilder<bool>(
-              valueListenable: sponsorBlockSupport,
-              builder: (_, value, __) {
-                return CustomBar(
-                  'SponsorBlock',
-                  FluentIcons.cut_24_regular,
-                  description: context.l10n!.sponsorBlockDescription,
-                  trailing: Switch(
-                    value: value,
-                    onChanged: (value) => _toggleSponsorBlock(context, value),
-                  ),
-                );
-              },
-            ),
-        ]),
-        _group(strings.catLibrary, const Color(0xFF007AFF), [
-          // Ongaku: the listening statistics switch, "clear play history"
-          // and "clear statistics" live on the Statistiques d'écoute page,
-          // "clear search history" on the Search tab.
-          if (online)
-            CustomBar(
-              context.l10n!.importSpotifyPlaylist,
-              SimpleIcons.spotify,
-              iconColor: const Color(0xFF1DB954),
-              // Ongaku: link import with name and cover (CSV still offered).
-              onTap: () => context.push('/settings/import-spotify'),
-            ),
-          // Ongaku: Deezer, Apple Music and SoundCloud imports, each with
-          // its service's logo.
-          if (online)
-            CustomBar(
-              strings.importDeezer,
-              SimpleIcons.deezer,
-              iconColor: SimpleIconColors.deezer,
-              onTap: () => context.push('/settings/import-deezer-playlist'),
-            ),
-          if (online)
-            CustomBar(
-              strings.importApple,
-              SimpleIcons.applemusic,
-              iconColor: SimpleIconColors.applemusic,
-              onTap: () =>
-                  context.push('/settings/import-apple-music-playlist'),
-            ),
-          if (online)
-            CustomBar(
-              strings.importSoundCloud,
-              SimpleIcons.soundcloud,
-              iconColor: SimpleIconColors.soundcloud,
-              onTap: () =>
-                  context.push('/settings/import-soundcloud-playlist'),
-            ),
-          if (online)
-            CustomBar(
-              context.l10n!.backupUserData,
-              FluentIcons.cloud_sync_24_regular,
-              onTap: () => _backupUserData(context),
-            ),
-          if (online)
-            CustomBar(
-              context.l10n!.restoreUserData,
-              FluentIcons.cloud_add_24_regular,
-              onTap: () async {
-                try {
-                  final result = await restoreData(context);
-                  if (result.success) {
-                    reloadSettingsFromStorage();
-                    reloadSongLibraryStateFromStorage();
-                    reloadPlaylistLibraryStateFromStorage();
-                    reloadSearchHistoryFromStorage();
-                    listeningStatsService.reload();
-                    await audioHandler.setShuffleMode(
-                      shuffleNotifier.value
-                          ? AudioServiceShuffleMode.all
-                          : AudioServiceShuffleMode.none,
-                    );
-                    await audioHandler.setRepeatMode(repeatNotifier.value);
-                    themeMode = getThemeMode(themeModeSetting);
-                    brightness = getBrightnessFromThemeMode(themeMode);
-                    if (context.mounted) {
-                      await Musify.updateAppState(
-                        context,
-                        newThemeMode: themeMode,
-                        newLocale: languageSetting,
-                        newAccentColor: primaryColorSetting,
-                        useSystemColor: useSystemColor.value,
-                      );
-                      NavigationManager.refreshRouter();
-                    }
-                  }
-                  if (context.mounted) {
-                    showToast(
-                      context,
-                      result.message,
-                      icon: result.success
-                          ? null
-                          : FluentIcons.error_circle_24_regular,
-                    );
-                  }
-                } catch (e, str) {
-                  logger.log('Error restoring data', error: e, stackTrace: str);
-                  if (context.mounted) {
-                    showToast(
-                      context,
-                      context.l10n!.error,
-                      icon: FluentIcons.error_circle_24_regular,
-                    );
-                  }
-                }
-              },
-            ),
-        ]),
-        _group(strings.catStorage, const Color(0xFFFF9500), [
-          if (online)
-            CustomBar(
-              context.l10n!.clearCache,
-              FluentIcons.broom_24_regular,
-              borderRadius: commonCustomBarRadiusFirst,
-              onTap: () async {
-                final cleared = await clearCache();
-                showToast(
-                  context,
-                  cleared ? '${context.l10n!.cacheMsg}!' : context.l10n!.error,
-                );
-              },
-            ),
-          if (online)
-            CustomBar(
-              context.l10n!.deleteDownloads,
-              FluentIcons.delete_24_regular,
-              onTap: () => _showConfirmationDialog(
-                context: context,
-                confirmationMessage: context.l10n!.deleteDownloadsQuestion,
-                submitMessage: context.l10n!.delete,
-                isDangerous: true,
-                onSubmit: () async {
-                  try {
-                    await offlinePlaylistService.deleteAllDownloads();
-                    if (context.mounted) {
-                      showToast(context, context.l10n!.downloadsDeleted);
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      showToast(context, context.l10n!.error);
-                    }
-                  }
+            OndeaSettingsItem(
+              id: 'externalRecommendations',
+              terms: [
+                l10n.externalRecommendations,
+                l10n.externalRecommendationsDescription,
+                'recommandations',
+                'recommendations',
+              ],
+              builder: (context) => ValueListenableBuilder<bool>(
+                valueListenable: externalRecommendations,
+                builder: (_, value, __) {
+                  return CustomBar(
+                    l10n.externalRecommendations,
+                    FluentIcons.channel_share_24_regular,
+                    description: l10n.externalRecommendationsDescription,
+                    trailing: Switch(
+                      value: value,
+                      onChanged: (value) =>
+                          _toggleExternalRecommendations(context, value),
+                    ),
+                  );
                 },
               ),
             ),
-        ]),
-        _group(strings.catNetwork, const Color(0xFF34C759), [
-          ValueListenableBuilder<bool>(
-            valueListenable: offlineMode,
-            builder: (_, value, __) {
-              return CustomBar(
-                context.l10n!.offlineMode,
-                FluentIcons.cloud_off_24_regular,
-                description: context.l10n!.offlineModeDescription,
-                borderRadius: isOffline && isFdroidBuild
-                    ? commonCustomBarRadiusLast
-                    : BorderRadius.zero,
-                trailing: Switch(
-                  value: value,
-                  onChanged: (value) => _toggleOfflineMode(context, value),
-                ),
-              );
-            },
-          ),
-          ValueListenableBuilder<bool>(
-            valueListenable: useProxy,
-            builder: (_, value, __) {
-              return CustomBar(
-                context.l10n!.useProxy,
-                FluentIcons.shield_24_regular,
-                description: context.l10n!.useProxyDescription,
-                trailing: Switch(
-                  value: value,
-                  onChanged: (value) {
-                    useProxy.value = value;
-                    addOrUpdateData<bool>('settings', 'useProxy', value);
-                    showToast(context, context.l10n!.settingChangedMsg);
-                  },
-                ),
-              );
-            },
-          ),
-          if (online)
-            ValueListenableBuilder<bool>(
-              valueListenable: externalRecommendations,
-              builder: (_, value, __) {
-                return CustomBar(
-                  context.l10n!.externalRecommendations,
-                  FluentIcons.channel_share_24_regular,
-                  description: context.l10n!.externalRecommendationsDescription,
-                  borderRadius: commonCustomBarRadiusLast,
-                  trailing: Switch(
-                    value: value,
-                    onChanged: (value) =>
-                        _toggleExternalRecommendations(context, value),
-                  ),
-                );
-              },
-            ),
-          if (!isFdroidBuild && isMobilePlatform)
-            ValueListenableBuilder<bool?>(
-              valueListenable: shouldWeCheckUpdates,
-              builder: (_, value, __) {
-                return CustomBar(
-                  context.l10n!.automaticUpdateChecks,
-                  FluentIcons.arrow_sync_24_regular,
-                  description: context.l10n!.automaticUpdateChecksDescription,
-                  borderRadius: offlineMode.value
-                      ? commonCustomBarRadiusLast
-                      : BorderRadius.zero,
-                  trailing: Switch(
-                    value: value ?? false,
-                    onChanged: (value) =>
-                        _toggleAutomaticUpdateChecks(context, value),
-                  ),
-                );
-              },
-            ),
+        ],
+      ),
+      OndeaSettingsSection(
+        title: marque.catAboutHelp,
+        tint: const Color(0xFF8E8E93),
+        items: [
           if (online && !isFdroidBuild && isMobilePlatform)
             // Ongaku: says whether there is an update or not.
-            CustomBar(
-              strings.checkUpdate,
-              FluentIcons.arrow_sync_24_regular,
-              borderRadius: commonCustomBarRadiusLast,
-              onTap: () => ongakuCheckUpdatesNow(context),
+            OndeaSettingsItem(
+              id: 'checkUpdate',
+              terms: [strings.checkUpdate, 'mise à jour', 'update', 'version'],
+              builder: (context) => CustomBar(
+                strings.checkUpdate,
+                FluentIcons.arrow_sync_24_regular,
+                onTap: () => ongakuCheckUpdatesNow(context),
+              ),
             ),
-        ]),
-        _group(strings.catAbout, const Color(0xFF8E8E93), [
-          CustomBar(
-            context.l10n!.licenses,
-            FluentIcons.document_24_regular,
-            borderRadius: commonCustomBarRadiusFirst,
-            onTap: () => NavigationManager.router.go('/settings/license'),
-          ),
-          CustomBar(
-            context.l10n!.translate,
-            FluentIcons.translate_24_regular,
-            description: context.l10n!.translateDescription,
-            onTap: () =>
-                launchURL(Uri.parse('https://crowdin.com/project/musify')),
-          ),
-          CustomBar(
-            context.l10n!.about,
-            FluentIcons.book_information_24_regular,
-            borderRadius: commonCustomBarRadiusLast,
-            onTap: () => NavigationManager.router.go('/settings/about'),
-          ),
-        ]),
-        // Ongaku: "Exporter les journaux" (filtered, read before sending)
-        // replaces Musify's "Copy logs" row.
-        _group(strings.catHelp, const Color(0xFFFF9500), [
-          ValueListenableBuilder<int>(
-            valueListenable: logger.logCount,
-            builder: (context, logCount, _) => CustomBar(
-              '${strings.logsExport} ($logCount)',
-              FluentIcons.error_circle_24_regular,
-              borderRadius: commonCustomBarRadius,
-              onTap: () => NavigationManager.router.go(logsPath),
+          if (!isFdroidBuild && isMobilePlatform)
+            OndeaSettingsItem(
+              id: 'automaticUpdateChecks',
+              terms: [
+                l10n.automaticUpdateChecks,
+                l10n.automaticUpdateChecksDescription,
+                'mise à jour',
+                'update',
+              ],
+              builder: (context) => ValueListenableBuilder<bool?>(
+                valueListenable: shouldWeCheckUpdates,
+                builder: (_, value, __) {
+                  return CustomBar(
+                    l10n.automaticUpdateChecks,
+                    FluentIcons.arrow_clockwise_24_regular,
+                    description: l10n.automaticUpdateChecksDescription,
+                    trailing: Switch(
+                      value: value ?? false,
+                      onChanged: (value) =>
+                          _toggleAutomaticUpdateChecks(context, value),
+                    ),
+                  );
+                },
+              ),
+            ),
+          // Ongaku: "Exporter les journaux" (filtered, read before sending)
+          // replaces Musify's "Copy logs" row.
+          OndeaSettingsItem(
+            id: 'logs',
+            terms: [
+              strings.logsExport,
+              strings.catHelp,
+              'journaux',
+              'logs',
+              'bug',
+            ],
+            builder: (context) => ValueListenableBuilder<int>(
+              valueListenable: logger.logCount,
+              builder: (context, logCount, _) => CustomBar(
+                '${strings.logsExport} ($logCount)',
+                FluentIcons.error_circle_24_regular,
+                onTap: () => context.push(logsPath),
+              ),
             ),
           ),
-        ]),
-        if (online) _buildSponsorSection(context),
-      ],
-    );
+          OndeaSettingsItem(
+            id: 'translate',
+            terms: [l10n.translate, l10n.translateDescription, 'Crowdin'],
+            builder: (context) => CustomBar(
+              l10n.translate,
+              FluentIcons.local_language_24_regular,
+              description: l10n.translateDescription,
+              onTap: () =>
+                  launchURL(Uri.parse('https://crowdin.com/project/musify')),
+            ),
+          ),
+          OndeaSettingsItem(
+            id: 'licenses',
+            terms: [l10n.licenses, 'licence', 'license', 'GPL'],
+            builder: (context) => CustomBar(
+              l10n.licenses,
+              FluentIcons.document_24_regular,
+              onTap: () => context.push('/settings/license'),
+            ),
+          ),
+          OndeaSettingsItem(
+            id: 'about',
+            terms: [
+              l10n.about,
+              appName,
+              formerAppName,
+              upstreamName,
+              ongakuAuthor,
+              'version',
+            ],
+            builder: (context) => CustomBar(
+              l10n.about,
+              FluentIcons.book_information_24_regular,
+              onTap: () => context.push('/settings/about'),
+            ),
+          ),
+        ],
+      ),
+    ];
   }
 
-  Widget _group(String title, Color tint, List<Widget> rows) => rows.isEmpty
-      ? const SizedBox.shrink()
-      : OngakuSettingsGroup(title: title, tint: tint, children: rows);
+  /// The sponsor cards show with every row, or when a search names them.
+  bool _sponsorMatches(BuildContext context) {
+    final words = ondeaSearchWords(_query);
+    if (words.isEmpty) return true;
+    final haystack = ondeaFold(
+      [
+        context.l10n!.sponsorProject,
+        ongakuAuthor,
+        upstreamName,
+        upstreamAuthor,
+        'sponsor don donate',
+      ].join(' '),
+    );
+    return words.every(haystack.contains);
+  }
+
+  Future<void> _restoreUserData(BuildContext context) async {
+    try {
+      final result = await restoreData(context);
+      if (result.success) {
+        reloadSettingsFromStorage();
+        reloadSongLibraryStateFromStorage();
+        reloadPlaylistLibraryStateFromStorage();
+        reloadSearchHistoryFromStorage();
+        listeningStatsService.reload();
+        await audioHandler.setShuffleMode(
+          shuffleNotifier.value
+              ? AudioServiceShuffleMode.all
+              : AudioServiceShuffleMode.none,
+        );
+        await audioHandler.setRepeatMode(repeatNotifier.value);
+        themeMode = getThemeMode(themeModeSetting);
+        brightness = getBrightnessFromThemeMode(themeMode);
+        if (context.mounted) {
+          await Musify.updateAppState(
+            context,
+            newThemeMode: themeMode,
+            newLocale: languageSetting,
+            newAccentColor: primaryColorSetting,
+            useSystemColor: useSystemColor.value,
+          );
+          NavigationManager.refreshRouter();
+        }
+      }
+      if (context.mounted) {
+        showToast(
+          context,
+          result.message,
+          icon: result.success ? null : FluentIcons.error_circle_24_regular,
+        );
+      }
+    } catch (e, str) {
+      logger.log('Error restoring data', error: e, stackTrace: str);
+      if (context.mounted) {
+        showToast(
+          context,
+          context.l10n!.error,
+          icon: FluentIcons.error_circle_24_regular,
+        );
+      }
+    }
+  }
 
   Widget _buildSponsorSection(BuildContext context) {
     return Column(
@@ -523,41 +783,41 @@ class SettingsPage extends StatelessWidget {
                 )
               : null,
           colors: GridView.builder(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 5,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-          ),
-          shrinkWrap: true,
-          physics: const BouncingScrollPhysics(),
-          itemCount: availableColors.length,
-          itemBuilder: (context, index) {
-            final color = availableColors[index];
-            final isSelected = !dynamicOn && color == primaryColorSetting;
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 5,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+            ),
+            shrinkWrap: true,
+            physics: const BouncingScrollPhysics(),
+            itemCount: availableColors.length,
+            itemBuilder: (context, index) {
+              final color = availableColors[index];
+              final isSelected = !dynamicOn && color == primaryColorSetting;
 
-            return GestureDetector(
-              onTap: () => _selectAccentColor(context, color),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: isSelected
-                      ? Border.all(color: colorScheme.onSurface, width: 3)
+              return GestureDetector(
+                onTap: () => _selectAccentColor(context, color),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: isSelected
+                        ? Border.all(color: colorScheme.onSurface, width: 3)
+                        : null,
+                  ),
+                  child: isSelected
+                      ? Icon(
+                          FluentIcons.checkmark_20_filled,
+                          color: color.computeLuminance() > 0.5
+                              ? Colors.black
+                              : Colors.white,
+                          size: 24,
+                        )
                       : null,
                 ),
-                child: isSelected
-                    ? Icon(
-                        FluentIcons.checkmark_20_filled,
-                        color: color.computeLuminance() > 0.5
-                            ? Colors.black
-                            : Colors.white,
-                        size: 24,
-                      )
-                    : null,
-              ),
-            );
-          },
+              );
+            },
           ),
         ),
       ),

@@ -39,16 +39,16 @@ void main() {
       const keep = {'translate', 'translateDescription'};
       for (final file in Directory('lib/localization').listSync()) {
         if (!file.path.endsWith('.arb')) continue;
-        final texts = json.decode(
-          (file as File).readAsStringSync(),
-        ) as Map<String, dynamic>;
-        texts.forEach((key, value) {
-          if (key.startsWith('@') || keep.contains(key) || value is! String) {
-            return;
+        final texts = json.decode((file as File).readAsStringSync()) as Map;
+        for (final MapEntry(:key, :value) in texts.entries) {
+          if ('$key'.startsWith('@') ||
+              keep.contains(key) ||
+              value is! String) {
+            continue;
           }
           expect(value, isNot(contains('Musify')), reason: '${file.path} $key');
           expect(value, isNot(contains('Ongaku')), reason: '${file.path} $key');
-        });
+        }
       }
     });
   });
