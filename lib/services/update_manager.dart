@@ -49,7 +49,10 @@ Future<void> checkAppUpdates() async {
   // Update distribution targets Android APK builds only.
   if (!isMobilePlatform) return;
   try {
-    final response = await http.get(Uri.parse(checkUrl));
+    // Ondéa: time limit; version and links checked (https only) before use.
+    final response = await http
+        .get(Uri.parse(checkUrl))
+        .timeout(ondeaUpdateRequestTimeout);
 
     if (response.statusCode != 200) {
       logger.log(
@@ -58,7 +61,8 @@ Future<void> checkAppUpdates() async {
       return;
     }
 
-    final map = json.decode(response.body) as Map<String, dynamic>;
+    final map = ondeaValidUpdateCheck(json.decode(response.body));
+    if (map == null) return;
     announcementURL.value = map['announcementurl'];
     final latestVersion = map['version'].toString();
 
@@ -67,7 +71,9 @@ Future<void> checkAppUpdates() async {
       return;
     }
 
-    final releasesRequest = await http.get(Uri.parse(releasesUrl));
+    final releasesRequest = await http
+        .get(Uri.parse(releasesUrl))
+        .timeout(ondeaUpdateRequestTimeout); // Ondéa: time limit
 
     if (releasesRequest.statusCode != 200) {
       logger.log(
@@ -150,7 +156,10 @@ Future<void> checkAppUpdates() async {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: SingleChildScrollView(
-                  child: AutoFormatText(text: releasesResponse['body']),
+                  // Ondéa: a release without notes has a null body.
+                  child: AutoFormatText(
+                    text: releasesResponse['body']?.toString() ?? '',
+                  ),
                 ),
               ),
             ],
@@ -289,7 +298,10 @@ Future<String> getDownloadUrl(Map<String, dynamic> map) async {
 /// builds where update prompts are not allowed.
 Future<void> fetchAnnouncementOnly() async {
   try {
-    final response = await http.get(Uri.parse(checkUrl));
+    // Ondéa: time limit; links checked (https only) before use.
+    final response = await http
+        .get(Uri.parse(checkUrl))
+        .timeout(ondeaUpdateRequestTimeout);
 
     if (response.statusCode != 200) {
       logger.log(
@@ -298,7 +310,8 @@ Future<void> fetchAnnouncementOnly() async {
       return;
     }
 
-    final map = json.decode(response.body) as Map<String, dynamic>;
+    final map = ondeaValidUpdateCheck(json.decode(response.body));
+    if (map == null) return;
     final ann = map['announcementurl'];
     if (ann != null) {
       announcementURL.value = ann.toString();
