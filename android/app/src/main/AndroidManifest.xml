@@ -23,6 +23,13 @@
         </intent>
     </queries>
 
+    <!-- Ondéa: voice search opens the phone's speech recognition screen. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <!-- Required to query activities that can process text, see:
      https://developer.android.com/training/package-visibility and
      https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
@@ -197,6 +204,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <!-- Ondéa: registers the voice search channel with the app's Flutter
+             engine (android/app/src/main/kotlin/com/orikami/ongaku/voice). -->
+        <provider
+            android:name="com.orikami.ongaku.voice.OndeaVoiceSearchInit"
+            android:authorities="${applicationId}.ondea-voice-search"
+            android:exported="false" />
 
         <!-- Flutter embedding meta-data -->
         <meta-data

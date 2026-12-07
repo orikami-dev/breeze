@@ -30,6 +30,7 @@ import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/radio/radio_stream.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/services/audio_service_android_auto.dart';
@@ -2361,7 +2362,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         uri,
         headers: needsClientHeaders
             ? streamPlaybackHeaders(song['ytid']?.toString())
-            : null,
+            // Ondéa: plain-HTTP radios through just_audio's 127.0.0.1 proxy.
+            : ondeaRadioStreamHeaders(song, uri),
         tag: tag,
       );
 
