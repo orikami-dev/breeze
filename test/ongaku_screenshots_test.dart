@@ -344,6 +344,7 @@ void main() {
       mode: ThemeMode.light,
       routes: [
         '/home',
+        '/explore',
         '/library',
         '/settings',
         '/settings/import-apple-music-playlist',
@@ -359,7 +360,19 @@ void main() {
       size: const Size(673, 841),
       padding: const EdgeInsets.only(top: 32, bottom: 20),
       mode: ThemeMode.dark,
-      routes: ['/home', '/library', '/settings'],
+      routes: ['/home', '/explore', '/library', '/settings'],
+    );
+  }, skip: !_enabled);
+
+  testWidgets('tablet landscape, light', (tester) async {
+    await shots(
+      tester,
+      prefix: 'tablet-light',
+      size: const Size(1280, 800),
+      padding: const EdgeInsets.only(top: 24, bottom: 16),
+      mode: ThemeMode.light,
+      routes: ['/home', '/explore'],
+      player: false,
     );
   }, skip: !_enabled);
 
