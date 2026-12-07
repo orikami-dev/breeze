@@ -19,6 +19,9 @@ import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/services/audio_service.dart';
+import 'package:musify/services/common_services.dart' show userLikedSongsList;
+import 'package:musify/services/playlists_manager.dart'
+    show userCustomPlaylists;
 
 Map<String, dynamic> _song(String id, String artist) => {
   'ytid': id,
@@ -267,6 +270,50 @@ void main() {
       expect(ondeaHandleRecoMenuAction(context, 'play_next', song), isFalse);
       await _settle(tester);
     });
+  });
+
+  test('likes, unlikes and playlist adds become signals, imports do not', () {
+    List<TasteKind> kinds() => [
+      for (final event in OndeaReco.store.events) event.kind,
+    ];
+    final song = _song('liked000001', 'Nami');
+    userLikedSongsList.value = [song];
+    expect(kinds(), [TasteKind.like]);
+    userLikedSongsList.value = [];
+    expect(kinds(), [TasteKind.like, TasteKind.unlike]);
+    expect(OndeaReco.store.events.last.artists, ['Nami']);
+    // An import or a restore: many at once, not a choice about one song.
+    userLikedSongsList.value = [
+      for (var i = 0; i < 10; i++) _song('imported00$i', 'X'),
+    ];
+    expect(kinds().length, 2);
+
+    userCustomPlaylists.value = [
+      {
+        'ytid': 'customId-1',
+        'title': 'Soir',
+        'list': [song],
+      },
+    ];
+    expect(kinds().last, TasteKind.playlistAdd);
+    userCustomPlaylists.value = [
+      {
+        'ytid': 'customId-1',
+        'title': 'Soir',
+        'list': [song, for (var i = 0; i < 8; i++) _song('bulk00000$i', 'Y')],
+      },
+    ];
+    expect(kinds().length, 3);
+
+    // Statistics off: nothing.
+    OndeaReco.statsEnabled = () => false;
+    userLikedSongsList.value = [];
+    userLikedSongsList.value = [_song('liked000002', 'Kazu')];
+    expect(kinds().length, 3);
+    OndeaReco.statsEnabled = () => true;
+    recoPersonalize.value = false;
+    userLikedSongsList.value = [];
+    expect(kinds().length, 3);
   });
 }
 

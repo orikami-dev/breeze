@@ -101,6 +101,8 @@ check lib/screens/user_songs_page.dart ".ondeaSongSelection("
 check lib/screens/user_songs_page.dart ".ondeaSelectable(song"
 check lib/services/router_service.dart "ondeaRecapRoute()"
 check lib/services/router_service.dart "ondeaBackupRoute(_pushPage)"
+check lib/services/audio_service.dart "ondeaWatchListening(this)"
+check lib/services/common_services.dart "final ranked = ondeaRankSimilar("
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
