@@ -200,6 +200,10 @@ class BibliothequeStrings {
   String get yourLibrary => _t('yourLibrary');
   String get restoreSection => _t('restoreSection');
   String get working => _t('working');
+  String get restoreNewer => _t('restoreNewer');
+  String get undoConfirmTitle => _t('undoConfirmTitle');
+  String get undoConfirmBody => _t('undoConfirmBody');
+  String get undo => _t('undo');
 
   static const _all = <String, Map<String, String>>{
     'en': {
@@ -402,6 +406,13 @@ class BibliothequeStrings {
       'yourLibrary': 'Your Library',
       'restoreSection': 'Restore',
       'working': 'Please wait…',
+      'restoreNewer':
+          'This backup was made by a newer version of the app. Update the '
+          'app, then import it again.',
+      'undoConfirmTitle': 'Undo the import?',
+      'undoConfirmBody':
+          'Your library will go back to how it was before the last import.',
+      'undo': 'Undo',
     },
     'fr': {
       'filters': 'Filtres',
@@ -611,6 +622,15 @@ class BibliothequeStrings {
       'yourLibrary': 'Votre bibliothèque',
       'restoreSection': 'Restaurer',
       'working': 'Patientez…',
+      'restoreNewer':
+          'Cette sauvegarde vient d\'une version plus récente de '
+          'l\'application. Mettez l\'application à jour, puis importez-la '
+          'à nouveau.',
+      'undoConfirmTitle': 'Annuler l\'import ?',
+      'undoConfirmBody':
+          'Votre bibliothèque reviendra à son état d\'avant le dernier '
+          'import.',
+      'undo': 'Annuler l\'import',
     },
   };
 }

@@ -473,3 +473,24 @@ String ondeaBackupFileName(DateTime date) {
   return '${brand.isEmpty ? 'library' : brand}-backup-'
       '${date.year}-${two(date.month)}-${two(date.day)}.$ondeaBackupExtension';
 }
+
+final _restoreListeners = <void Function()>[];
+
+/// Called after an import or an undo replaced the library, for features
+/// that keep a copy of their Hive data in memory.
+void addOndeaRestoreListener(void Function() listener) =>
+    _restoreListeners.add(listener);
+
+void removeOndeaRestoreListener(void Function() listener) =>
+    _restoreListeners.remove(listener);
+
+/// Tells every listener that the library changed under it.
+void notifyOndeaRestoreListeners() {
+  for (final listener in List.of(_restoreListeners)) {
+    try {
+      listener();
+    } catch (_) {
+      // One feature failing to reload must not stop the others.
+    }
+  }
+}

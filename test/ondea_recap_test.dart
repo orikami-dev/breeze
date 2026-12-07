@@ -195,14 +195,14 @@ void main() {
     test('January looks back at the year that ended', () {
       expect(OndeaYearRecap.yearFor(DateTime(2027, 1, 10)), 2026);
       expect(OndeaYearRecap.yearFor(DateTime(2026, 12, 7)), 2026);
-      expect(OndeaYearRecap.yearFor(DateTime(2026, 6, 1)), 2026);
+      expect(OndeaYearRecap.yearFor(DateTime(2026, 6)), 2026);
     });
 
     test('the home banner is due in December and January only', () {
-      expect(ondeaRecapSeason(DateTime(2026, 12, 1)), isTrue);
+      expect(ondeaRecapSeason(DateTime(2026, 12)), isTrue);
       expect(ondeaRecapSeason(DateTime(2027, 1, 31)), isTrue);
       expect(ondeaRecapSeason(DateTime(2026, 11, 30)), isFalse);
-      expect(ondeaRecapSeason(DateTime(2027, 2, 1)), isFalse);
+      expect(ondeaRecapSeason(DateTime(2027, 2)), isFalse);
     });
 
     test('a past year is no longer running', () {
