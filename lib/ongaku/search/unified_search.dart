@@ -12,10 +12,9 @@ import 'dart:async';
 
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart' show localSongs;
-import 'package:musify/ongaku/radio/radio_browser.dart';
-import 'package:musify/ongaku/radio/radio_genres.dart';
-import 'package:musify/ongaku/radio/radio_library.dart';
+import 'package:musify/ongaku/radio/radio_library.dart' show searchStations;
 import 'package:musify/ongaku/radio/radio_station.dart';
+import 'package:musify/ongaku/search/search_text.dart';
 import 'package:musify/services/common_services.dart'
     show fetchSongsList, getSearchSuggestions;
 import 'package:musify/services/playlists_manager.dart'
@@ -109,56 +108,6 @@ Future<List<Map>> _liveSongs(String query) async {
   return const [];
 }
 
-/// Stations for a search: favourites, recently played and built-in ones
-/// that match first, then the directory by name, plus the directory's
-/// genre when the query names one ("jazz", "Classique").
-Future<List<WorldStation>> searchStations(
-  String query, {
-  bool online = true,
-}) async {
-  final folded = foldForSearch(query);
-  if (folded.isEmpty) return const [];
-  bool matches(WorldStation s) =>
-      foldForSearch(s.name).contains(folded) ||
-      s.tags.any((t) => foldForSearch(t) == folded);
-  final known = [
-    ...favoriteStations(),
-    ...recentStations(),
-    ...builtInStations(),
-  ].where(matches);
-
-  final remote = <WorldStation>[];
-  if (online) {
-    final client = RadioBrowserClient.shared;
-    final tag = genreTagForQuery(query);
-    final results = await Future.wait([
-      client.search(query).catchError((Object _) => <WorldStation>[]),
-      if (tag != null)
-        client.byTag(tag, limit: 20).catchError((Object _) => <WorldStation>[]),
-    ]);
-    for (final list in results) {
-      remote.addAll(list);
-    }
-  }
-  final seen = <String>{};
-  return [...known, ...remote].where((s) => seen.add(s.id)).toList();
-}
-
-/// The directory tag of a genre named by [query], in any language the app
-/// has ("Électro" → "electronic").
-String? genreTagForQuery(String query) {
-  final folded = foldForSearch(query);
-  if (folded.isEmpty) return null;
-  for (final genre in radioGenres) {
-    if (foldForSearch(genre.tag) == folded) return genre.tag;
-    for (final language in const ['en', 'fr']) {
-      final label = SourcesStrings.forLanguage(language).genre(genre.tag);
-      if (foldForSearch(label) == folded) return genre.tag;
-    }
-  }
-  return null;
-}
-
 /// Songs imported from the phone whose title, artist or album contains
 /// every word of [query] (accents and case ignored), titles first.
 List<Map> searchPhoneSongs(String query, List<Map> songs, {int limit = 100}) {
@@ -178,25 +127,6 @@ List<Map> searchPhoneSongs(String query, List<Map> songs, {int limit = 100}) {
     (words.every(title.contains) ? byTitle : others).add(song);
   }
   return [...byTitle, ...others].take(limit).toList();
-}
-
-const _accents = {
-  'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'æ': 'ae', //
-  'ç': 'c', 'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ì': 'i', 'í': 'i', //
-  'î': 'i', 'ï': 'i', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', //
-  'ö': 'o', 'ø': 'o', 'œ': 'oe', 'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', //
-  'ý': 'y', 'ÿ': 'y', 'ß': 'ss',
-};
-
-final _separators = RegExp(r"[\s\-_'’.,!?()\[\]/&+:;]+");
-
-/// Lower case, accents removed, punctuation turned into single spaces.
-String foldForSearch(String text) {
-  final buffer = StringBuffer();
-  for (final char in text.toLowerCase().split('')) {
-    buffer.write(_accents[char] ?? char);
-  }
-  return buffer.toString().replaceAll(_separators, ' ').trim();
 }
 
 /// The best match of a search, shown as a large card above the sections.

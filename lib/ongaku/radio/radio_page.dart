@@ -122,25 +122,7 @@ class _OndeaRadioPageState extends State<OndeaRadioPage> {
   Future<List<WorldStation>> _searchStations(String query) async {
     _searching.value = true;
     try {
-      final lower = query.toLowerCase();
-      bool matches(WorldStation s) =>
-          s.name.toLowerCase().contains(lower) ||
-          s.tags.any((t) => t.contains(lower));
-      final local = [
-        ...favoriteStations(),
-        ...recentStations(),
-        ...builtInStations(),
-      ].where(matches);
-      var remote = const <WorldStation>[];
-      if (!offlineMode.value) {
-        try {
-          remote = await _client.search(query, limit: 40);
-        } on RadioBrowserException {
-          remote = const [];
-        }
-      }
-      final seen = <String>{};
-      return [...local, ...remote].where((s) => seen.add(s.id)).toList();
+      return await searchStations(query, online: !offlineMode.value);
     } finally {
       if (mounted) _searching.value = false;
     }

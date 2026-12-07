@@ -15,8 +15,11 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/database/radio_stations.db.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/radio/radio_browser.dart';
+import 'package:musify/ongaku/radio/radio_genres.dart';
 import 'package:musify/ongaku/radio/radio_station.dart';
+import 'package:musify/ongaku/search/search_text.dart';
 import 'package:musify/services/common_services.dart'
     show
         addRadioStationToLiked,
@@ -217,4 +220,54 @@ Future<bool> playWorldStation(WorldStation station, {String? subtitle}) async {
     unawaited(RadioBrowserClient.shared.reportClick(uuid));
   }
   return ok;
+}
+
+/// Stations for a search: favourites, recently played and built-in ones
+/// that match first, then the directory by name, plus the directory's
+/// genre when the query names one ("jazz", "Classique").
+Future<List<WorldStation>> searchStations(
+  String query, {
+  bool online = true,
+}) async {
+  final folded = foldForSearch(query);
+  if (folded.isEmpty) return const [];
+  bool matches(WorldStation s) =>
+      foldForSearch(s.name).contains(folded) ||
+      s.tags.any((t) => foldForSearch(t) == folded);
+  final known = [
+    ...favoriteStations(),
+    ...recentStations(),
+    ...builtInStations(),
+  ].where(matches);
+
+  final remote = <WorldStation>[];
+  if (online) {
+    final client = RadioBrowserClient.shared;
+    final tag = genreTagForQuery(query);
+    final results = await Future.wait([
+      client.search(query).catchError((Object _) => <WorldStation>[]),
+      if (tag != null)
+        client.byTag(tag, limit: 20).catchError((Object _) => <WorldStation>[]),
+    ]);
+    for (final list in results) {
+      remote.addAll(list);
+    }
+  }
+  final seen = <String>{};
+  return [...known, ...remote].where((s) => seen.add(s.id)).toList();
+}
+
+/// The directory tag of a genre named by [query], in any language the app
+/// has ("Électro" → "electronic").
+String? genreTagForQuery(String query) {
+  final folded = foldForSearch(query);
+  if (folded.isEmpty) return null;
+  for (final genre in radioGenres) {
+    if (foldForSearch(genre.tag) == folded) return genre.tag;
+    for (final language in const ['en', 'fr']) {
+      final label = SourcesStrings.forLanguage(language).genre(genre.tag);
+      if (foldForSearch(label) == folded) return genre.tag;
+    }
+  }
+  return null;
 }

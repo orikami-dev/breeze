@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
+import 'package:musify/ongaku/radio/radio_library.dart' show genreTagForQuery;
 import 'package:musify/ongaku/radio/radio_station.dart';
 import 'package:musify/ongaku/radio/radio_widgets.dart' show nowPlayingStream;
 import 'package:musify/ongaku/search/unified_search.dart';
