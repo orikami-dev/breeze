@@ -1,14 +1,23 @@
-# Ongaku
+# Ondéa
 
 Apple Music style edition of [Musify](https://github.com/gokadzev/Musify) (GPL-3.0).
 Same features and library as Musify, new interface, plus local file playback.
 Layouts adapt to phones, foldables, tablets and desktops.
 
+**Formerly Ongaku.** The app is called Ondéa from 2.0 on; up to 1.3 it was
+Ongaku. The code keeps the old name where users never see it: the
+`lib/ongaku/` folder, `Ongaku*` classes and `ongaku*` functions, Hive keys,
+the theme value `ongaku` (the Ondéa theme) and its launcher alias, and the
+application id `com.orikami.ongaku`, so 2.0 installs over 1.3 with the same
+key and keeps the library. Everything the user sees comes from
+`lib/ongaku/brand.dart` (`appName`), `android/.../values/strings.xml`
+(`app_name`) and `scripts/brand_strings.py` (texts).
+
 ## How it stays in sync with Musify
 
-All Ongaku code lives in **`lib/ongaku/`** (theme, shell, mini player, full-screen
+All Ondéa code lives in **`lib/ongaku/`** (theme, shell, mini player, full-screen
 player, local files, layout helpers, branding). Upstream files are only touched by
-small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
+small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/...`:
 
 | File | Hook |
 | --- | --- |
@@ -21,7 +30,7 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/utilities/mediaitem.dart` | carries local artwork/path through `MediaItem` |
 | `lib/widgets/song_bar.dart` | shows local artwork |
 | `lib/services/update_manager.dart` | update URLs point at Ongaku, not Musify |
-| `lib/services/settings_manager.dart`, `lib/theme/app_colors.dart` | default accent (Apple red), system colors off |
+| `lib/services/settings_manager.dart`, `lib/theme/app_colors.dart` | default accent (aurora pink #FF2E7E since 2.0, Apple red before; a stored choice is kept), system colors off |
 | `lib/widgets/shapes/*` | squircle instead of cookie shapes |
 | `lib/widgets/playlist_hero_artwork.dart` | square cover instead of the star clip |
 | `lib/screens/settings_page.dart` | pickers close with `ongakuClosePicker`; Spotify row opens Ongaku's import; Deezer / Apple Music import rows; dynamic colour switch inside the Couleur picker (`ongakuAccentSheet`), swatch shows the system colour; no audio quality badge row; sponsor section is `OngakuSponsorCards` |
@@ -38,8 +47,8 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/utilities/flutter_bottom_sheet.dart` | `isCustomBottomSheetOpen`; `showDragHandle: false` (one handle) |
 | `lib/widgets/confirmation_dialog.dart`, `rename_song_dialog.dart` | readable text on the coloured confirm button |
 | `lib/screens/{home,about}_page.dart`, `listening_recap_card.dart`, `linux_media_controls.dart` | app name |
-| `android/`, `linux/`, `windows/` | app id `com.orikami.ongaku`, labels |
-| `lib/localization/app_*.arb` | "Ongaku" instead of "Musify" in texts, rewritten by `scripts/brand_strings.py` after each merge |
+| `android/`, `linux/`, `windows/` | app id `com.orikami.ongaku` (kept), labels and window titles "Ondéa" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |
+| `lib/localization/app_*.arb` | "Ondéa" instead of "Musify" or "Ongaku" in texts (local sync's "Musify devices" included, Crowdin texts excepted), rewritten by `scripts/brand_strings.py` after each merge |
 | `pubspec.yaml` | 4 dependencies (`# Ongaku`, including the local `packages/ongaku_sound` plugin), Inter font, About page artwork |
 | `lib/main.dart` (start) | `ongakuStartSound(audioHandler)`: calibrated sound and Mode doux; `ongakuWatchPaletteIcon()`: app icon of the theme |
 | `lib/main.dart` (app builder) | `OngakuSystemBars`: status and navigation bars follow the app theme, not the system |
@@ -60,6 +69,10 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/services/update_manager.dart` | `ongakuOfferUpdate`: download, check (same signing key, newer, SHA-256) and install in the app; Musify's dialog stays as the fallback |
 | `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once |
 | `lib/screens/settings_page.dart` | Listening statistics switch, clear play history and clear statistics rows removed (now on the Statistiques d'écoute page), clear search history row removed (Search tab); `_toggleWrapped` removed with them |
+| `lib/screens/settings_page.dart` (2.0) | Ondéa: six sections in order (Lecture, Son, Stockage, Apparence, Sources, À propos et aide) as `OndeaSettingsSection` / `OndeaSettingsItem` (`lib/ongaku/marque/settings_search.dart`); `OndeaSettingsSearchField` "Rechercher dans les réglages" filters the rows; places `// Ondéa: entrée <zone>` for the other zones' pages; back chevron when pushed (`ModalRoute.canPop`); sub-pages pushed with `context.push`; Musify 10.7's local sync row back (Stockage) |
+| `lib/services/local_sync_service.dart` | Ondéa: this device's name and the fallback names use `appName` |
+| `lib/widgets/listening_recap_card.dart` | Ondéa: `appGlyphAsset` (the wave) instead of Musify's logo |
+| `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<theme>.xml`; opening screen colours of the Ondéa theme |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -89,8 +102,35 @@ Android Auto and the video mode. The Android Auto tabs (Recents, Library, Playli
 
 ## Changing the name
 
-Edit `lib/ongaku/brand.dart`, `android/app/build.gradle.kts` (`applicationId`),
-the Android label, and the Linux/Windows titles.
+Edit `appName` in `lib/ongaku/brand.dart` and `app_name` in
+`android/app/src/main/res/values/strings.xml`, the Linux and Windows titles
+(`linux/runner/my_application.cc`, `linux/install-linux-desktop.sh`,
+`windows/runner/Runner.rc`, `windows/runner/main.cpp`), then run
+`scripts/brand_strings.py` (it reads `appName`). Keep `applicationId` in
+`android/app/build.gradle.kts`: changing it makes a different app that
+cannot update the installed one.
+
+## 2.0: Ondéa (brand)
+
+* Name: Ondéa ("Anciennement Ongaku" on the About page), version 2.0, code
+  2000. Updates read `orikami-dev/ondea` and download `Ondea.apk` (ASCII).
+  Ongaku 1.3 reads `orikami-dev/ongaku`: rename the repository (GitHub
+  redirects) or keep its `update` branch pointing at 2.0.
+* Icon "La vague": a luminous wave in the aurora gradient (#FF7A3D,
+  #FF2E7E, #7A3CFF) with a soft halo on a night tile (#1A1C2E to #07080D).
+  `scripts/make_ondea_icon.py` draws every size from the 1024 reference:
+  adaptive (wave within 29 dp of the 66 dp safe zone), monochrome (themed
+  icons, Android 13+), legacy and round mipmaps, notification icon, the
+  wave of each theme (Washi, Sumi, Ai, Matcha, Sakura, Kin) on a night
+  tinted by it, theme previews, desktop icons, About banner (icon and
+  "Ondéa" in Inter Display Bold).
+* Ondéa theme (value `ongaku`, the default): off-white by day (#FAF9F6),
+  slightly blue night (#0B0C13); accent of your choice, aurora pink
+  #FF2E7E by default. "Noir pur" still gives true black.
+* About: "Ondéa par ORIKAMI (Orikami), basé sur Musify de Valeri Gokadze",
+  "Anciennement Ongaku · Musify <version>" (`MarqueStrings`).
+* Settings: six sections and a search field (see the table). Settings is no
+  longer a tab: it opens from Home and shows a back chevron.
 
 ## Layout, lyrics and lock screen (v3)
 
@@ -99,7 +139,7 @@ the Android label, and the Linux/Windows titles.
 * `lyrics/synced_lyrics.dart`: .lrc next to a local file, then LRCLIB, then Musify's plain lyrics spread over the song.
 * `theme/artwork_palette.dart` + `widgets/artwork_background.dart`: backgrounds take the colours of the current artwork.
 * `services/ongaku_notification.dart`: lock screen buttons (favourite, previous, play, next, shuffle). Hooks in `audio_service.dart`: `_controls`, the three `androidCompactActionIndices` and `customAction`; one line in `main.dart`.
-* Icon: `scripts/make_ongaku_icon.py <res dir> <out dir>`.
+* Icon: `scripts/make_ongaku_icon.py` (replaced by `scripts/make_ondea_icon.py` in 2.0).
 
 ## v4
 
@@ -170,16 +210,15 @@ the Android label, and the Linux/Windows titles.
   Ongaku (iOS grays), Washi, Sumi (violet), Ai, Matcha,
   Sakura, Kin, each with day and night neutrals and its accent. Picked from
   cards at the top of Apparence (Couleur shows only for Ongaku). Each theme
-  has its app icon (`scripts/make_ongaku_icon.py --palettes`): one launcher
+  has its app icon (now `scripts/make_ondea_icon.py`): one launcher
   `activity-alias` per theme in the manifest, switched when the app goes
   to the background (`setLauncherIcon` in the `ongaku_sound` plugin).
 
 ## v9
 
-* About: Ongaku's banner (`assets/icons/ongaku_banner.png`, made by
-  `scripts/make_about_banner.py` from the icon: same layout as Musify's
-  banner, Ongaku's colours and folded-paper facets) replaces the icon and
-  name; Musify keeps only its banner.
+* About: Ongaku's banner (replaced in 2.0 by `assets/icons/ondea_banner.png`,
+  made by `scripts/make_ondea_icon.py`) replaces the icon and name; Musify
+  keeps only its banner.
 * "Vous" is a Replay page: month chips, a gradient card with the minutes,
   songs, artists and plays of the month, top artists, top songs (tap to
   play) and minutes month by month. No listening history there any more
@@ -252,9 +291,9 @@ the Android label, and the Linux/Windows titles.
 
 ## Publication
 
-Published at https://github.com/orikami-dev/ongaku (branch `main`). `README.md`,
-`NOTICE.md`, `CHANGELOG.md`, `docs/` and `.github/FUNDING.yml` are Ongaku's own: on an upstream merge,
-keep Ongaku's version. Releases are tagged `vX.Y` or `vX.Y.Z` (1.0.x upstream fixes, 1.x.0 new feature,
-x.0 redesign) with one asset `Ongaku-<version>-arm64.apk`; the in-app updater reads `check.json` on the `update` branch.
-Release title `Ongaku <version>`, notes from `docs/releases/<version>.md`, and a line
+Published at https://github.com/orikami-dev/ondea (branch `main`; `ongaku` up to 1.3). `README.md`,
+`NOTICE.md`, `CHANGELOG.md`, `docs/` and `.github/FUNDING.yml` are Ondéa's own: on an upstream merge,
+keep Ondéa's version. Releases are tagged `vX.Y` or `vX.Y.Z` (1.0.x upstream fixes, 1.x.0 new feature,
+x.0 redesign) with one asset `Ondea-<version>-arm64.apk` (`Ongaku-...` up to 1.3); the in-app updater reads `check.json` on the `update` branch.
+Release title `Ondéa <version>`, notes from `docs/releases/<version>.md`, and a line
 in `CHANGELOG.md` and in the README's major updates table.
