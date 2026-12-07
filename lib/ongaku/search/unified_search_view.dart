@@ -55,6 +55,8 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   final _loading = ValueNotifier(false);
+  final _scroll = ScrollController();
+  final _titleKey = GlobalKey();
   Timer? _debounce;
   int _request = 0;
   int _suggestionRequest = 0;
@@ -96,6 +98,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     _controller.dispose();
     _focus.dispose();
     _loading.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -246,21 +249,29 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
   Widget build(BuildContext context) {
     final strings = SourcesStrings.of(context);
     final margin = ongakuPageMargin(context);
-    final showResults = _query.isNotEmpty && !_typing;
     final showSuggestions = _typing && _suggestions.isNotEmpty;
+    // While a new query is typed, the last results stay until suggestions
+    // arrive.
+    final showResults = _query.isNotEmpty && !showSuggestions;
 
     return Scaffold(
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: _focus.unfocus,
         child: CustomScrollView(
+          controller: _scroll,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
             SliverToBoxAdapter(
-              child: OngakuLargeTitle(title: context.l10n!.search),
+              child: OngakuLargeTitle(
+                key: _titleKey,
+                title: context.l10n!.search,
+              ),
             ),
             PinnedHeaderSliver(
-              child: ColoredBox(
+              child: _StatusBarInset(
+                scroll: _scroll,
+                titleKey: _titleKey,
                 color: Theme.of(context).scaffoldBackgroundColor,
                 child: Center(
                   child: ConstrainedBox(
@@ -676,6 +687,47 @@ void _openCollection(BuildContext context, Map item) {
     return;
   }
   context.push('/home/playlist/$id');
+}
+
+/// The pinned search field: once the large title has scrolled away, it
+/// moves down out of the status bar, exactly as fast as the page scrolls,
+/// so the field itself never jumps.
+class _StatusBarInset extends StatelessWidget {
+  const _StatusBarInset({
+    required this.scroll,
+    required this.titleKey,
+    required this.color,
+    required this.child,
+  });
+
+  final ScrollController scroll;
+  final GlobalKey titleKey;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).top;
+    return ListenableBuilder(
+      listenable: scroll,
+      builder: (context, child) {
+        final title = titleKey.currentContext?.findRenderObject();
+        final titleHeight = title is RenderBox && title.hasSize
+            ? title.size.height
+            : 0.0;
+        final offset = scroll.hasClients ? scroll.offset : 0.0;
+        final top = (offset - (titleHeight - inset)).clamp(0.0, inset);
+        return ColoredBox(
+          color: color,
+          child: Padding(
+            padding: EdgeInsets.only(top: top),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
 }
 
 class _FilterChips extends StatelessWidget {

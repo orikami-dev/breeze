@@ -124,6 +124,22 @@ void main() {
     expect(find.text('Capital London'), findsOneWidget);
   });
 
+  testWidgets('small phone with large text, and a tablet', (tester) async {
+    RadioBrowserClient.shared = _fakeDirectory(online: true);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final size in [const Size(320, 640), const Size(1280, 800)]) {
+      tester.view.physicalSize = size * 2;
+      tester.view.devicePixelRatio = 2;
+      await tester.pumpWidget(_app(const OndeaRadioPage()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('KEXP'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    }
+    tester.view.reset();
+  });
+
   testWidgets('Explorer shelf', (tester) async {
     RadioBrowserClient.shared = _fakeDirectory(online: true);
     await pumpPage(

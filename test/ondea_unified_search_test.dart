@@ -228,6 +228,24 @@ void main() {
     expect(find.text('Daft Radio'), findsNothing);
   });
 
+  testWidgets('tablet with large text lays out without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1180, 820) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_app(_fakeSources([])));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'daft punk');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('ondea-top-result')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('nothing found says so', (tester) async {
     await pumpPhone(tester, _app(_fakeSources([])));
     await tester.enterText(find.byType(TextField), 'nothing');

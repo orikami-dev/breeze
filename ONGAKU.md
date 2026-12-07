@@ -15,7 +15,10 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/main.dart` | `getOngakuTheme` / `getOngakuColorScheme` / `OngakuScrollBehavior`, name constants |
 | `lib/services/router_service.dart` | `OngakuShell` instead of `BottomNavigationPage`, iOS page transitions, Local Files route |
 | `lib/screens/library_page.dart` | "Local Files" row, large title |
-| `lib/screens/search_page.dart` | large title |
+| `lib/screens/search_page.dart` | Ondéa: the page is `OndeaUnifiedSearch` (`lib/ongaku/search/`): one search for songs, artists, albums, playlists, radios and phone files, filter chips, top result, recent searches, Browse grid, voice search; `searchHistoryNotifier` stays here |
+| `lib/screens/radio_stations_page.dart` | Ondéa: the page is `OndeaRadioPage` (`lib/ongaku/radio/`): radios of the world from Radio Browser, Musify's 20 stations as the offline fallback |
+| `lib/services/audio_service.dart` (`buildAudioSource`) | Ondéa: `ondeaRadioStreamHeaders`: plain-HTTP radio streams go through just_audio's proxy on 127.0.0.1 (the network security config stays HTTPS only) |
+| `android/app/src/main/AndroidManifest.xml` (voice search) | Ondéa: `<queries>` for `RECOGNIZE_SPEECH` and the `OndeaVoiceSearchInit` provider, which adds the voice search channel (`android/app/src/main/kotlin/com/orikami/ongaku/voice/`) to audio_service's Flutter engine |
 | `lib/widgets/section_header.dart` | Ongaku section title, compact action buttons |
 | `lib/services/common_services.dart` | 3 guards: local songs never call YouTube |
 | `lib/utilities/mediaitem.dart` | carries local artwork/path through `MediaItem` |
@@ -54,7 +57,6 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/services/router_service.dart`, `lib/screens/library_page.dart` | "Tous les titres": `ongakuAllSongsRoute`, `ongakuAllSongsBar` |
 | `lib/services/router_service.dart`, `lib/screens/library_page.dart` | Apple Music Library tab: `OngakuLibraryPage` as tab root, `ongakuLibraryRoutes`; `ongakuPlaylistsOnly` turns the upstream page into Library > Playlists |
 | `lib/widgets/song_bar.dart` | Swipe a song to the right to like it (`OngakuSwipeToLike`, theme colour) |
-| `lib/screens/search_page.dart` | "Recherches récentes" header with "Effacer" (`OngakuSearchHistoryHeader`) |
 | `lib/services/logger_service.dart` | every log line also goes to `OngakuJournal` (for "Exporter les journaux") |
 | `lib/screens/settings_page.dart` | "Aide et dépannage" group: "Exporter les journaux" replaces "Copy logs" |
 | `lib/services/update_manager.dart` | `ongakuOfferUpdate`: download, check (same signing key, newer, SHA-256) and install in the app; Musify's dialog stays as the fallback |
