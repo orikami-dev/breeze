@@ -9,7 +9,7 @@
  */
 
 import 'package:flutter/foundation.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/ongaku/sound/sound_math.dart';
 
 /// How a profile was made.

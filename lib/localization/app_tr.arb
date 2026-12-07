@@ -13,16 +13,16 @@
   "addedToLikedSongs": "Beğenilen şarkılara eklendi",
   "album": "Albüm",
   "albums": "Albümler",
-  "allSongs": "All songs",
-  "alreadyDownloading": "Hali hazırda indirliyor",
-  "annualRecap": "Annual recap",
+  "allSongs": "Tüm şarkılar",
+  "alreadyDownloading": "Hali hazırda indiriliyor",
+  "annualRecap": "Yıllık özet",
   "appUpdateIsAvailable": "Yeni bir uygulama güncellemesi var",
   "artist": "Sanatçı",
-  "artistNotFound": "Artist not found. Check logs or try again.",
-  "artists": "Artists",
+  "artistNotFound": "Sanatçı bulunamadı. Kayıtları kontrol edin veya tekrar deneyin.",
+  "artists": "Sanatçılar",
   "audioQuality": "Ses Kalitesi",
-  "audioQualityBadge": "Show audio quality badge",
-  "audioQualityBadgeDescription": "Display a small bitrate/codec badge on the now playing artwork.",
+  "audioQualityBadge": "Ses kalitesi rozetini göster",
+  "audioQualityBadgeDescription": "Oynatılan şarkının kapak fotoğrafında küçük bir bitrate/codec rozeti gösterir.",
   "audioQualityHigh": "Yüksek",
   "audioQualityLow": "Düşük",
   "audioQualityMedium": "Orta",
@@ -43,23 +43,23 @@
   "checkForUpdates": "Güncellemeler kontrol edilsin mi?",
   "chooseBackupDir": "Yedeklemek için klasör seç",
   "chooseBackupFiles": "Yedeklemek için dosyaları seç",
+  "chooseCsvFile": "CSV dosyası seç",
   "clear": "Temizle",
   "clearCache": "Belleği Temizle",
-  "clearListeningStats": "Clear listening stats",
-  "clearListeningStatsQuestion": "This will delete Time Machine listening stats stored on this device. Continue?",
+  "clearListeningStats": "Dinleme istatistiklerini temizle",
+  "clearListeningStatsQuestion": "Bu işlem, bu cihazda depolanan Time Machine dinleme istatistiklerini silecektir. Devam etmek istiyor musunuz?",
   "clearQueue": "Kuyruğu temizle",
   "clearQueueQuestion": "Sırayı temizlemek istediğinizden emin misiniz?",
   "clearRecentlyPlayed": "Son Çalınanları Sil",
   "clearRecentlyPlayedQuestion": "Son çalınanları silmek istiyor musun?",
   "clearSearchHistory": "Arama Geçmişini Temizle",
   "clearSearchHistoryQuestion": "Arama geçmişini temizlemek istiyor musun?",
-  "copy": "Copy",
   "confirm": "Onayla",
   "confirmation": "Doğrulama",
+  "copy": "Kopyala",
   "copyLogs": "Kayıtları Kopyala",
   "copyLogsNoLogs": "Kopyalanacak kayıt yok",
   "copyLogsSuccess": "Kayıtlar panoya kopyalandı.",
-  "songInfoCopied": "Song info copied to clipboard",
   "create": "Oluştur",
   "createFolder": "Klasör oluştur",
   "custom": "Özel",
@@ -81,13 +81,14 @@
   "downloadPlaylist": "Çalma Listesini İndir",
   "downloadsDeleted": "İndirilenler başarıyla silindi",
   "dynamicColor": "Değişken Vurgu Rengi (Android 12+)",
-  "dynamicColorDescription": "Use the accent colors from your Android system theme.",
+  "dynamicColorDescription": "Android sistem temanızdaki vurgu renklerini kullanır.",
   "editFolder": "Klasörü düzenle",
   "editPlaylist": "Çalma listesini düzenle",
   "emptyFolderMsg": "Bu klasör boş. Müziklerinizi düzenlemek için çalma listeleri ekleyin.",
   "enableUpdateChecksDescription": "Ongaku'ın GitHub sürümlerinden gelen güncellemeleri otomatik olarak kontrol etmesini ister misiniz? Güncellemeleri istediğiniz zaman ayarlardan manuel olarak kontrol edebilirsiniz",
   "endOfSong": "Parça sonu",
   "enterFolderName": "Lütfen bir klasör adı girin",
+  "enterPlaylistName": "Lütfen bir oynatma listesi ismi girin",
   "equalizer": "Ekolayzer",
   "equalizerAndroidOnly": "Ekolayzer yalnızca Android'de mevcuttur.",
   "equalizerBands": "Bandlar",
@@ -107,36 +108,21 @@
   "error": "Bir hata oluştu.",
   "externalRecommendations": "Dış öneriler",
   "externalRecommendationsDescription": "Ongaku'ın yerleşik öneri algoritması yerine dış bir tanesini kullan.",
-  "failedPlayingRadio": "Failed to play radio station",
+  "failedPlayingRadio": "Radyo istasyonu oynatılamadı",
   "failedToLoadPlaylist": "Çalma listesi yüklenemedi",
   "fieldsNotEmpty": "Tüm alanlar doldurulmalıdır",
   "folderAlreadyExists": "Bu isimde bir klasör zaten var",
   "folderDeleted": "Klasör başarıyla silindi",
   "folderName": "Klasör adı",
   "folderUpdated": "Klasör başarıyla güncellendi",
-  "goToArtist": "Go to artist",
+  "goToArtist": "Sanatçıya git",
   "home": "Ana Sayfa",
   "hours": "Saat",
   "imagePicked": "Resim seçildi",
-  "importSpotifyPlaylist": "Import playlist from Spotify",
-  "importSpotifyPlaylistTitle": "Import Spotify playlist",
+  "importPlaylist": "Çalma listesini içe aktar",
+  "importSpotifyPlaylist": "Spotify'dan çalma listesini içe aktar",
   "importSpotifyPlaylistInstructions": "Export your Spotify playlist as CSV at chosic.com/spotify-playlist-exporter/, then choose the file or paste its contents below. Ongaku will search YouTube for each song.",
-  "chooseCsvFile": "Choose CSV file",
-  "openChosicExporter": "Open Chosic Spotify exporter",
-  "pasteCsv": "Paste CSV",
-  "playlistName": "Playlist name",
-  "importPlaylist": "Import playlist",
-  "spotifyCsvHint": "Paste CSV content here",
-  "spotifyPlaylistNameHint": "Imported Spotify playlist",
-  "spotifyPlaylistEmpty": "Choose a CSV file or paste CSV content first",
-  "enterPlaylistName": "Please enter a playlist name",
-  "spotifyPlaylistInvalid": "The CSV does not contain Song and Artist columns",
-  "spotifyPlaylistImporting": "Importing playlist...",
-  "spotifyPlaylistImportResult": "{found} of {total} songs imported",
-  "spotifyPlaylistProgress": "Searching {done} of {total}",
-  "spotifyPlaylistAlreadyImporting": "An import is already in progress",
-  "spotifyPlaylistMissingSongs": "Songs not found",
-  "spotifyPlaylistImportFailed": "Playlist import failed",
+  "importSpotifyPlaylistTitle": "Spotify listesini içe aktar",
   "invalidYouTubePlaylist": "Geçersiz Çalma Listesi veya Linki",
   "language": "Dil (Language)",
   "languageDe": "Almanca",
@@ -167,16 +153,16 @@
   "likedPlaylists": "Beğenilen Çalma Listeleri",
   "likedSongs": "Beğenilen Parçalar",
   "linkCopied": "Oynatma listesi linki panoya kopyalandı",
-  "listeningStats": "Listening stats",
-  "listeningStatsCleared": "Listening stats cleared",
-  "listeningStatsDescription": "Track local listening stats for monthly and yearly recaps.",
+  "listeningStats": "Dinleme istatistikleri",
+  "listeningStatsCleared": "Dinleme istatistikleri temizlendi",
+  "listeningStatsDescription": "Aylık ve yıllık özetler için dinleme istatistiklerini takip edin.",
   "loading": "Yükleniyor",
   "lyrics": "Sözler",
   "lyricsNotAvailable": "Sözler kullanılabilir değil",
   "makeOffline": "Çevrimdışı kullanılabilir yap",
   "minutes": "Dakika",
-  "minutesListened": "minutes listened",
-  "monthlyListeners": "monthly listeners",
+  "minutesListened": "dakika dinlendi",
+  "monthlyListeners": "aylık dinleyici",
   "moreOptions": "Diğer ayarlar",
   "mostPlayed": "En çok oynatılan",
   "moveToFolder": "Klasöre taşı",
@@ -186,10 +172,10 @@
   "no": "Hayır",
   "noCustomPlaylists": "Henüz çalma listesi oluşturulmadı.",
   "noFolders": "Henüz hiç klasör oluşturulmamış",
-  "noListeningStats": "No listening stats yet",
+  "noListeningStats": "Henüz dinleme istatistiği yok",
   "noOfflineLibraryContent": "Çevrimdışı içerik yok. Kütüphaneyi kullanmak için çevrimiçi modu açın yada oynatma listesi/şarkı indirin.",
   "noPlaylistsAdded": "Henüz oynatma listesi eklenmedi",
-  "noRadioStations": "No radio stations available",
+  "noRadioStations": "Radyo istasyonu mevcut değil",
   "noSongsInPlaylist": "Çalma listesinde şarkı yok",
   "noSongsInQueue": "Sırada parça yok",
   "notYTlist": "Geçersiz çalma listesi linki",
@@ -197,7 +183,9 @@
   "offlineModeDescription": "Çevrimiçi özellikleri devre dışı bırakın ve Ongaku'ı tamamen çevrimdışı kullanın.",
   "offlinePlaylists": "Çevrimdışı Listeler",
   "offlineSongs": "Çevrimdışı Parçalar",
+  "openChosicExporter": "Open Chosic Spotify exporter",
   "others": "Diğerleri",
+  "pasteCsv": "CVS yapıştır",
   "pause": "Durdur",
   "pickImageFromDevice": "Cihazdan resim seç",
   "pinToLibrary": "Kütüphaneye sabitle",
@@ -211,19 +199,20 @@
   "playlistDownloaded": "Çalma listesi İndirildi",
   "playlistEmpty": "Liste boş",
   "playlistFolders": "Çalma listesi klasörleri",
+  "playlistName": "Oynatma listesi adı",
   "playlistRemovedFromOffline": "Liste çevrim dışı depolamadan kaldırıldı",
   "playlistUpdated": "Çalma Listesi başarı ile güncellendi.",
   "playlists": "Çalma Listeleri",
   "preferences": "Tercihler",
   "provideIdOrNameError": "Lütfen YouTube bağlantısı veya kişisel çalma listesi ismi girin",
   "pureBlackTheme": "Saf Siyah (OLED)",
-  "pureBlackThemeDescription": "Use a true black background in dark mode for OLED displays.",
+  "pureBlackThemeDescription": "OLED ekranlarda karanlık modda gerçek siyah bir arka plan kullanın.",
   "queue": "Kuyruk",
-  "radioStations": "Radio Stations",
+  "radioStations": "Radyo istasyonları",
   "recentlyPlayed": "Son Çalınanlar",
   "recentlyPlayedMsg": "Son çalınanlar temizlendi",
   "recommendedForYou": "Önerilenler",
-  "recommendedSongs": "Recommended songs",
+  "recommendedSongs": "Önerilen şarkılar",
   "remove": "Sil",
   "removeFromFolder": "Klasörden kaldır",
   "removeFromLikedPlaylists": "Beğenilen Çalma Listelerinden Çıkar",
@@ -249,11 +238,11 @@
   "settingChangedMsg": "Ayarlar başarıyla güncellendi",
   "settings": "Ayarlar",
   "share": "Paylaş",
-  "shareRecap": "Share recap",
+  "shareRecap": "Özeti Paylaş",
   "shareTimeMachineText": "My Ongaku recap",
   "shuffle": "Karıştır",
-  "single": "Single",
-  "singlesAndEps": "Singles & EPs",
+  "single": "",
+  "singlesAndEps": "Tekliler ve EP'ler",
   "skipToNext": "Sonrakine atla",
   "skipToPrevious": "Öncekine geç",
   "sleepTimer": "Uyku zamanlayıcısı",
@@ -262,21 +251,197 @@
   "songAdded": "Parça Eklendi",
   "songAddedToOffline": "Parça artık çevrim dışında kullanılabilir",
   "songAlreadyInPlaylist": "Bu parça zaten listede var",
+  "songInfoCopied": "Şarkı bilgileri panoya kopyalandı",
   "songRemoved": "Parça kaldırıldı",
   "songRemovedFromOffline": "Şarkı artık çevrim dışında kullanılamaz",
   "songs": "Parçalar",
   "sponsorBlockDescription": "Desteklenen parçalarda sponsorlu bölümleri atla.",
   "sponsorProject": "Bu Projeyi Destekle",
+  "spotifyCsvHint": "CVS içeriğini buraya yapıştırın",
+  "spotifyPlaylistAlreadyImporting": "Bir içe aktarma işlemi zaten devam ediyor",
+  "spotifyPlaylistEmpty": "Öncelikle bir CSV dosyası seçin veya CSV içeriğini yapıştırın",
+  "spotifyPlaylistImportFailed": "Oynatma listesi içe aktarılamadı",
+  "spotifyPlaylistImportResult": "{found} of {total} songs imported",
+  "spotifyPlaylistImporting": "Oynatma listesi içe aktarılıyor...",
+  "spotifyPlaylistInvalid": "The CSV does not contain Song and Artist columns",
+  "spotifyPlaylistMissingSongs": "Şarkı bulunamadı",
+  "spotifyPlaylistNameHint": "İçe aktarılmış spotify oynatma listesi",
+  "spotifyPlaylistProgress": "Searching {done} of {total}",
   "suggestedArtists": "Önerilen Sanatçılar",
   "suggestedPlaylists": "Önerilen Listeler",
+  "syncAllNow": "Şimdi eşle",
+  "syncAllNowDescription": "{count, plural, =1{With the paired device that is online} other{With the {count} paired devices online}}",
+  "syncNow": "Eşle",
+  "syncOnline": "{address} • Çevrimiçi",
+  "syncSyncedAll": "Tüm cihazlarınız ile senkronizasyon başarılı",
+  "syncThisDevice": "Bu cihaz",
+  "syncTitle": "Yerel senkronizasyon",
+  "syncData": "Neyin eşitleneceğini seçin",
+  "syncSelections": "Only categories selected on both devices are exchanged. Settings and downloaded files stay on each device.",
+  "syncFavourites": "Beğenilen şarkılar",
+  "syncPlaylists": "Oynatma listeleri, dosyalar ve pinler",
+  "syncRecent": "Son çalınanlar",
+  "syncRecap": "Dinleme Özeti",
+  "syncSearches": "Arama geçmişi",
+  "syncRadio": "Beğenilen radyo istasyonları",
+  "syncPairTitle": "Bu cihazla eşitlensin mi?",
+  "syncPinInstructions": "Enter the six-digit PIN shown on the other device.",
+  "syncPairDescription": "{device} wants to pair. Type this PIN there; cancel if you did not start it.",
+  "syncUnchanged": "Seçilen hiçbir veri değişmedi.",
+  "syncOverNetwork": "Yerel ağ üzerinden eşitle",
+  "syncOffDescription": "Sync your library and listening recap between your devices over Wi-Fi. No account or cloud server.",
+  "syncDevices": "Cihazlar",
+  "syncFindDevices": "Bu ağdaki cihazları bulun ve eşitleyin.",
+  "syncLastSynced": "Son eşleme: {time}",
+  "syncAutomatic": "Otomatik eşle",
+  "syncAutomaticDescription": "With paired devices that are online: at startup, shortly after a change and every 30 minutes.",
+  "syncCouldNotStart": "Yerel senkronizasyon başlatılamadı",
+  "syncIsOff": "Turn on local sync to make this device visible to your other Musify devices on the same network.",
+  "syncVisible": "Bu cihaz, aynı bağlantıda olan diğer cihazlardan tarafından görülebilir.",
+  "syncNotVisible": "Şu anda görülür değil. Yerel senkronizasyon başlatılamadı.",
+  "syncScanAgain": "Tekrar tara",
+  "syncScanning": "Ağınızdaki cihazlar aranıyor...",
+  "syncConnecting": "Bağlanıyor...",
+  "syncPreparing": "Kütüphaneniz hazırlanıyor...",
+  "syncSending": "Diğer cihaza gönderiliyor...",
+  "syncMerging": "Merging what came back...",
+  "syncSyncingWith": "{device} ile senkronizasyon",
+  "syncSyncedWith": "{device} ile senkronizasyon başarılı",
+  "syncPairWith": "{device} ile eşleştir",
+  "syncPairedWith": "{device} ile eşleştirildi",
+  "syncPair": "Eşleşme",
+  "syncDone": "Tamamlandı",
+  "syncOfflineDevice": "Çevrimdışı",
+  "syncNoDevices": "Başka bir cihaz bulunamadı. Diğer cihazda yerel senkronizasyonu açın ve iki cihazın da aynı ağa bağlandığından emin olun.",
+  "syncForget": "Unut",
+  "syncForgetConfirm": "{device} mu unuttunuz? Tekrar eşleştirmek için PIN kodunu girmeniz gerekecek.",
+  "syncForgetAll": "Tüm cihazları unut",
+  "syncForgetAllConfirm": "Forget every paired device? Each one will ask for a PIN again.",
+  "syncErrorNotRunning": "Öncelikle bu cihazda yerel eşitlemeyi etkinleştirin.",
+  "syncErrorIncorrectPin": "Yanlış PIN. {device}'de gösterilen kodu kontrol edin.",
+  "syncErrorRejected": "{device} eşitlemeyi reddetti.",
+  "syncErrorBusy": "{device} başka bir eşitleme denemesiyle meşgul. Birkaç saniye bekleyin ve tekrar deneyin.",
+  "syncErrorUntrusted": "{device} artık bu cihaza güvenmiyor. Cihaz listesinden silin ve tekrar eşleştirin.",
+  "syncErrorUpdate": "Yerel senkronizasyonu kullanmak için iki cihazda da uygulamayı güncelleyin.",
+  "syncErrorNoCategories": "Her iki cihazda da etkinleştirilmiş en az bir kategori seçin.",
+  "syncErrorTooLarge": "Seçilen veri miktarı çok fazla. Daha az kategori seçin.",
+  "syncErrorUnreachable": "{device} ulaşılamadı. Verileriniz güvende; lütfen her iki cihazın da aynı ağda olduğundan emin olun.",
+  "syncErrorFailed": "{device} ile eşleme başarısız oldu. Tekrar deneyin.",
+  "@syncAllNowDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncOnline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairDescription": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncingWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncForgetConfirm": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorIncorrectPin": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorRejected": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorBusy": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUntrusted": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUnreachable": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorFailed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncedLyrics": "Eşlenmiş şarkı sözleri",
+  "syncedLyricsDescription": "Highlight the current line and scroll along with the song when timed lyrics are available.",
   "tapToView": "Görüntülemek için dokun",
   "themeMode": "Tema Modu",
   "themeModeDark": "Koyu",
   "themeModeLight": "Açık",
   "themeModeSystem": "Sistem",
-  "timeMachine": "Time Machine",
+  "timeMachine": "Zaman makinesi",
   "tools": "Aletler",
-  "topSongs": "Top songs",
+  "topSongs": "En Popüler şarkılar",
   "translate": "Çevir",
   "translateDescription": "Musify'ı Crowdin'de kendi dilinize çevirmeye yardımcı olun.",
   "understand": "Anlıyorum",

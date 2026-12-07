@@ -13,7 +13,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:http/http.dart' as http;
-import 'package:musify/services/common_services.dart' show getSongLyrics;
+import 'package:musify/services/common_services.dart' show getSongLyricsResult;
 import 'package:musify/services/data_manager.dart';
 
 /// One line of lyrics and the moment it is sung.
@@ -90,7 +90,13 @@ Future<TimedLyrics?> fetchTimedLyrics(MediaItem item) async {
   }
 
   if (result == null) {
-    final plain = await getSongLyrics(item.artist, item.title);
+    final found = await getSongLyricsResult(
+      item.artist,
+      item.title,
+      duration: duration,
+      album: item.album,
+    );
+    final plain = found?.text;
     if (plain != null && plain.trim().isNotEmpty) {
       result = spreadPlainLyrics(plain, duration);
     }

@@ -43,6 +43,7 @@
   "checkForUpdates": "Проверить наличие обновлений?",
   "chooseBackupDir": "Выберите папку для резервного копирования",
   "chooseBackupFiles": "Выберите файлы для резервного копирования",
+  "chooseCsvFile": "Выбрать CSV файл",
   "clear": "Очистить",
   "clearCache": "Очистить кэш",
   "clearListeningStats": "Очистить статистику прослушиваний",
@@ -53,13 +54,12 @@
   "clearRecentlyPlayedQuestion": "Очистить историю недавно воспроизведенных песен?",
   "clearSearchHistory": "Очистить историю поиска",
   "clearSearchHistoryQuestion": "Вы уверены, что хотите очистить историю поиска?",
-  "copy": "Копировать",
   "confirm": "Подтвердить",
   "confirmation": "Подтверждение",
+  "copy": "Копировать",
   "copyLogs": "Копировать журналы",
   "copyLogsNoLogs": "Нет журналов для копирования",
   "copyLogsSuccess": "Журналы успешно скопированы",
-  "songInfoCopied": "Информация о песне скопирована в буфер обмена",
   "create": "Создать",
   "createFolder": "Создать папку",
   "custom": "Собственный",
@@ -88,6 +88,7 @@
   "enableUpdateChecksDescription": "Хотите, чтобы Ongaku автоматически проверял наличие обновлений для релизов из GitHub? Вы всегда можете проверить наличие обновлений вручную в настройках",
   "endOfSong": "Конец песни",
   "enterFolderName": "Пожалуйста, введите имя папки",
+  "enterPlaylistName": "Пожалуйста, введите имя плейлиста",
   "equalizer": "Эквалайзер",
   "equalizerAndroidOnly": "Эквалайзер доступен только на Android.",
   "equalizerBands": "Группы",
@@ -118,25 +119,10 @@
   "home": "Главная",
   "hours": "Часы",
   "imagePicked": "Изображение выбрано",
-  "importSpotifyPlaylist": "Импортировать плейлист из Spotify",
-  "importSpotifyPlaylistTitle": "Импорт плейлиста Spotify",
-  "importSpotifyPlaylistInstructions": "Экспортируйте свой плейлист Spotify в формате CSV на chosic.com/spotify-playlist-exporter./, затем выберите файл или вставьте его содержимое ниже. Ongaku будет искать на YouTube каждую песню.",
-  "chooseCsvFile": "Выбрать CSV файл",
-  "openChosicExporter": "Открыть Chosic Spotify экспортер",
-  "pasteCsv": "Вставить CSV",
-  "playlistName": "Имя плейлиста",
   "importPlaylist": "Импорт плейлиста",
-  "spotifyCsvHint": "Вставить содержимое CSV здесь",
-  "spotifyPlaylistNameHint": "Импортированный плейлист Spotify",
-  "spotifyPlaylistEmpty": "Выберите файл CSV или сначала вставьте содержимое CSV",
-  "enterPlaylistName": "Пожалуйста, введите имя плейлиста",
-  "spotifyPlaylistInvalid": "CSV не содержит столбцов Песня и Исполнитель",
-  "spotifyPlaylistImporting": "Импорт плейлиста...",
-  "spotifyPlaylistImportResult": "Импортировано {found} из {total} песен",
-  "spotifyPlaylistProgress": "Идет поиск {done} и {total}",
-  "spotifyPlaylistAlreadyImporting": "Импорт уже осуществляется",
-  "spotifyPlaylistMissingSongs": "Песни не найдены",
-  "spotifyPlaylistImportFailed": "Импорт плейлиста не удался",
+  "importSpotifyPlaylist": "Импортировать плейлист из Spotify",
+  "importSpotifyPlaylistInstructions": "Экспортируйте свой плейлист Spotify в формате CSV на chosic.com/spotify-playlist-exporter./, затем выберите файл или вставьте его содержимое ниже. Ongaku будет искать на YouTube каждую песню.",
+  "importSpotifyPlaylistTitle": "Импорт плейлиста Spotify",
   "invalidYouTubePlaylist": "Недействительный плейлист YouTube",
   "language": "Язык",
   "languageDe": "Немецкий",
@@ -197,7 +183,9 @@
   "offlineModeDescription": "Отключить онлайн функцию и использовать Ongaku полностью офлайн.",
   "offlinePlaylists": "Офлайн плейлисты",
   "offlineSongs": "Офлайн песни",
+  "openChosicExporter": "Открыть Chosic Spotify экспортер",
   "others": "Другое",
+  "pasteCsv": "Вставить CSV",
   "pause": "Пауза",
   "pickImageFromDevice": "Выбрать изображение из устройства",
   "pinToLibrary": "Закрепить в библиотеке",
@@ -211,6 +199,7 @@
   "playlistDownloaded": "Плейлист загружен",
   "playlistEmpty": "Плейлист пуст",
   "playlistFolders": "Папки плейлистов",
+  "playlistName": "Имя плейлиста",
   "playlistRemovedFromOffline": "Плейлист удален из офлайн хранилища",
   "playlistUpdated": "Плейлист успешно обновлен",
   "playlists": "Плейлисты",
@@ -262,13 +251,189 @@
   "songAdded": "Песню добавлено",
   "songAddedToOffline": "Песня теперь доступна офлайн",
   "songAlreadyInPlaylist": "Песня уже в плейлисте",
+  "songInfoCopied": "Информация о песне скопирована в буфер обмена",
   "songRemoved": "Песня удалена",
   "songRemovedFromOffline": "Песня больше недоступна в офлайн",
   "songs": "Песни",
   "sponsorBlockDescription": "Пропускать спонсорские сегменты в поддерживаемых треках.",
   "sponsorProject": "Поддержите проект",
+  "spotifyCsvHint": "Вставить содержимое CSV здесь",
+  "spotifyPlaylistAlreadyImporting": "Импорт уже осуществляется",
+  "spotifyPlaylistEmpty": "Выберите файл CSV или сначала вставьте содержимое CSV",
+  "spotifyPlaylistImportFailed": "Импорт плейлиста не удался",
+  "spotifyPlaylistImportResult": "Импортировано {found} из {total} песен",
+  "spotifyPlaylistImporting": "Импорт плейлиста...",
+  "spotifyPlaylistInvalid": "CSV не содержит столбцов Песня и Исполнитель",
+  "spotifyPlaylistMissingSongs": "Песни не найдены",
+  "spotifyPlaylistNameHint": "Импортированный плейлист Spotify",
+  "spotifyPlaylistProgress": "Идет поиск {done} и {total}",
   "suggestedArtists": "Рекомендуемые исполнители",
   "suggestedPlaylists": "Рекомендуемые плейлисты",
+  "syncAllNow": "Sync now",
+  "syncAllNowDescription": "{count, plural, =1{С сопряжённым устройством, находящемся онлайн} other{С {count} сопряжёнными устройствами онлайн}}",
+  "syncNow": "Sync",
+  "syncOnline": "{address} · Онлайн",
+  "syncSyncedAll": "Synced with your devices",
+  "syncThisDevice": "Это устройство",
+  "syncTitle": "Локальная синхронизация",
+  "syncData": "Выберите, что синхронизировать",
+  "syncSelections": "Только категории, выбранные на обоих устройствах, обмениваются. Настройки и загруженные файлы останутся на каждом устройстве.",
+  "syncFavourites": "Понравившиеся песни",
+  "syncPlaylists": "Плейлисты, папки и закрепленные",
+  "syncRecent": "Недавно проиграны",
+  "syncRecap": "Итог прослушивания",
+  "syncSearches": "История поиска",
+  "syncRadio": "Понравившиеся радиостанции",
+  "syncPairTitle": "Подключиться к этому устройству?",
+  "syncPinInstructions": "Введите шестизначный PIN-код, отображаемый на другом устройстве.",
+  "syncPairDescription": "{device} хочет подключить его. Введите этот PIN-код; отмените, если вы не запустили его.",
+  "syncUnchanged": "Нет выбранных данных изменений.",
+  "syncOverNetwork": "Синхронизация через локальную сеть",
+  "syncOffDescription": "Синхронизировать библиотеку и краткое описание прослушивания устройства через Wi-Fi. Без учетной записи или облачного сервера.",
+  "syncDevices": "Устройства",
+  "syncFindDevices": "Найдите устройства в этой сети и выполните их сопряжение.",
+  "syncLastSynced": "Последняя синхронизация: {time}",
+  "syncAutomatic": "Авто синхронизация",
+  "syncAutomaticDescription": "С сопряженными устройствами, находящимися в сети: при запуске, вскоре после изменения и каждые 30 минут.",
+  "syncCouldNotStart": "Не удалось запустить локальную синхронизацию",
+  "syncIsOff": "Включите локальную синхронизацию, чтобы сделать это устройство видимым для других ваших устройств Musify в той же сети.",
+  "syncVisible": "Это устройство видно другим устройствам Musify в той же сети.",
+  "syncNotVisible": "Сейчас не видно. Не удалось запустить локальную синхронизацию.",
+  "syncScanAgain": "Сканировать ещё раз",
+  "syncScanning": "Поиск устройств в вашей сети...",
+  "syncConnecting": "Подключение...",
+  "syncPreparing": "Подготовка вашей библиотеки...",
+  "syncSending": "Отправка на другое устройство...",
+  "syncMerging": "Объединение того, что вернулось...",
+  "syncSyncingWith": "Синхронизация с {device}",
+  "syncSyncedWith": "Синхронизировано с {device}",
+  "syncPairWith": "Сопряжение с {device}",
+  "syncPairedWith": "Сопряжено с {device}",
+  "syncPair": "Сопряжение",
+  "syncDone": "Готово",
+  "syncOfflineDevice": "Офлайн",
+  "syncNoDevices": "Других устройств Musify не найдено. Включите локальную синхронизацию на другом устройстве и убедитесь, что оба устройства подключены к одному Wi-Fi.",
+  "syncForget": "Забыть",
+  "syncForgetConfirm": "Забыть {device}? Перед синхронизацией с ним вам потребуется еще раз выполнить сопряжение с PIN кодом.",
+  "syncForgetAll": "Забыть все устройства",
+  "syncForgetAllConfirm": "Забыть все сопряженные устройства? Каждый из них снова попросит PIN-код.",
+  "syncErrorNotRunning": "Сначала включите локальную синхронизацию на этом устройстве.",
+  "syncErrorIncorrectPin": "Некорректный PIN. Проверьте код, указанный на {device}.",
+  "syncErrorRejected": "{device} отклонил это сопряжение.",
+  "syncErrorBusy": "{device} занят очередной попыткой сопряжения. Подождите несколько секунд и повторите попытку.",
+  "syncErrorUntrusted": "{device} больше не доверяет этому устройству. Забыть его в списке устройств, а затем выполните сопряжение еще раз.",
+  "syncErrorUpdate": "Обновите Musify на обоих устройствах, чтобы использовать локальную синхронизацию.",
+  "syncErrorNoCategories": "Выберите хотя бы одну категорию, которая включена на обоих устройствах.",
+  "syncErrorTooLarge": "Выбранные данные слишком велики. Выбирайте меньше категорий.",
+  "syncErrorUnreachable": "Не удалось связаться {device}. Ваши данные в безопасности; убедитесь, что оба устройства находятся в одной сети.",
+  "syncErrorFailed": "Синхронизировать с {device} не удалась. Попробуйте еще раз.",
+  "@syncAllNowDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncOnline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairDescription": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncingWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncForgetConfirm": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorIncorrectPin": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorRejected": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorBusy": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUntrusted": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUnreachable": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorFailed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncedLyrics": "Синхронизированные тексты песен",
+  "syncedLyricsDescription": "Выделите текущую строку и прокрутите вместе с песней, когда доступны тексты песен с фиксированным временем.",
   "tapToView": "Нажмите для просмотра",
   "themeMode": "Тема приложения",
   "themeModeDark": "Темная",

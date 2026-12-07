@@ -28,7 +28,16 @@ ColorScheme getOngakuColorScheme(
   ColorScheme? lightColorScheme,
   ColorScheme? darkColorScheme,
 ) {
-  final scheme = getAppColorScheme(lightColorScheme, darkColorScheme);
+  // Upstream's seed logic (Musify 10.7 builds it in main.dart).
+  final selected = brightness == Brightness.dark
+      ? darkColorScheme
+      : lightColorScheme;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: useSystemColor.value && selected != null
+        ? selected.primary
+        : primaryColorSetting,
+    brightness: brightness,
+  );
   final isDark = scheme.brightness == Brightness.dark;
   final palette = ongakuPalette.value;
   final grays = palette.neutrals(isDark);

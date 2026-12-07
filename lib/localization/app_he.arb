@@ -13,15 +13,15 @@
   "addedToLikedSongs": "נוסף לשירים שאהבתי",
   "album": "אלבום",
   "albums": "אלבומים",
-  "allSongs": "All songs",
+  "allSongs": "כל השירים",
   "alreadyDownloading": "כבר מתבצעת הורדה",
   "annualRecap": "סיכום שנתי",
   "appUpdateIsAvailable": "עדכון אפליקציה זמין",
   "artist": "אמן",
-  "artistNotFound": "Artist not found. Check logs or try again.",
+  "artistNotFound": "אומן לא נמצא. תבדוק לוגים או נסה שוב.",
   "artists": "אמנים",
   "audioQuality": "איכות שמע",
-  "audioQualityBadge": "Show audio quality badge",
+  "audioQualityBadge": "תראה תג איכות שמע",
   "audioQualityBadgeDescription": "Display a small bitrate/codec badge on the now playing artwork.",
   "audioQualityHigh": "גבוהה",
   "audioQualityLow": "נמוכה",
@@ -43,6 +43,7 @@
   "checkForUpdates": "לבדוק עדכונים?",
   "chooseBackupDir": "בחר תיקיית גיבוי",
   "chooseBackupFiles": "בחר קבצים לגיבוי",
+  "chooseCsvFile": "Choose CSV file",
   "clear": "נקה",
   "clearCache": "נקה מטמון",
   "clearListeningStats": "נקה נתוני האזנה",
@@ -53,13 +54,12 @@
   "clearRecentlyPlayedQuestion": "האם אתה בטוח שברצונך למחוק את היסטוריית ההשמעה האחרונה?",
   "clearSearchHistory": "נקה היסטוריית חיפוש",
   "clearSearchHistoryQuestion": "האם אתה בטוח שברצונך למחוק את היסטוריית החיפוש?",
-  "copy": "Copy",
   "confirm": "אישור",
   "confirmation": "אישור",
+  "copy": "Copy",
   "copyLogs": "העתק יומנים",
   "copyLogsNoLogs": "אין יומנים להעתקה",
   "copyLogsSuccess": "היומנים הועתקו בהצלחה",
-  "songInfoCopied": "Song info copied to clipboard",
   "create": "צור",
   "createFolder": "צור תיקייה",
   "custom": "מותאם אישית",
@@ -88,6 +88,7 @@
   "enableUpdateChecksDescription": "האם תרצה ש-Ongaku תבדוק עדכונים אוטומטית מגרסאות GitHub? תמיד ניתן לבדוק עדכונים באופן ידני דרך ההגדרות.",
   "endOfSong": "סוף השיר",
   "enterFolderName": "הזן שם תיקייה",
+  "enterPlaylistName": "Please enter a playlist name",
   "equalizer": "אקולייזר",
   "equalizerAndroidOnly": "האקולייזר זמין רק באנדרואיד.",
   "equalizerBands": "רצועות",
@@ -118,25 +119,10 @@
   "home": "בית",
   "hours": "שעות",
   "imagePicked": "התמונה נבחרה",
-  "importSpotifyPlaylist": "Import playlist from Spotify",
-  "importSpotifyPlaylistTitle": "Import Spotify playlist",
-  "importSpotifyPlaylistInstructions": "Export your Spotify playlist as CSV at chosic.com/spotify-playlist-exporter/, then choose the file or paste its contents below. Ongaku will search YouTube for each song.",
-  "chooseCsvFile": "Choose CSV file",
-  "openChosicExporter": "Open Chosic Spotify exporter",
-  "pasteCsv": "Paste CSV",
-  "playlistName": "Playlist name",
   "importPlaylist": "Import playlist",
-  "spotifyCsvHint": "Paste CSV content here",
-  "spotifyPlaylistNameHint": "Imported Spotify playlist",
-  "spotifyPlaylistEmpty": "Choose a CSV file or paste CSV content first",
-  "enterPlaylistName": "Please enter a playlist name",
-  "spotifyPlaylistInvalid": "The CSV does not contain Song and Artist columns",
-  "spotifyPlaylistImporting": "Importing playlist...",
-  "spotifyPlaylistImportResult": "{found} of {total} songs imported",
-  "spotifyPlaylistProgress": "Searching {done} of {total}",
-  "spotifyPlaylistAlreadyImporting": "An import is already in progress",
-  "spotifyPlaylistMissingSongs": "Songs not found",
-  "spotifyPlaylistImportFailed": "Playlist import failed",
+  "importSpotifyPlaylist": "Import playlist from Spotify",
+  "importSpotifyPlaylistInstructions": "Export your Spotify playlist as CSV at chosic.com/spotify-playlist-exporter/, then choose the file or paste its contents below. Ongaku will search YouTube for each song.",
+  "importSpotifyPlaylistTitle": "Import Spotify playlist",
   "invalidYouTubePlaylist": "פלייליסט YouTube לא חוקי",
   "language": "שפה",
   "languageDe": "גרמנית",
@@ -176,7 +162,7 @@
   "makeOffline": "הפוך לזמין במצב לא מקוון",
   "minutes": "דקות",
   "minutesListened": "דקות האזנה",
-  "monthlyListeners": "monthly listeners",
+  "monthlyListeners": "מאזינים חודשיים",
   "moreOptions": "אפשרויות נוספות",
   "mostPlayed": "המושמעים ביותר",
   "moveToFolder": "העבר לתיקייה",
@@ -197,7 +183,9 @@
   "offlineModeDescription": "השבת תכונות מקוונות והשתמש ב-Ongaku באופן מלא במצב לא מקוון.",
   "offlinePlaylists": "פלייליסטים לא מקוונים",
   "offlineSongs": "שירים לא מקוונים",
+  "openChosicExporter": "Open Chosic Spotify exporter",
   "others": "אחרים",
+  "pasteCsv": "Paste CSV",
   "pause": "השהה",
   "pickImageFromDevice": "בחר תמונה מהמכשיר",
   "pinToLibrary": "הצמד לספרייה",
@@ -211,6 +199,7 @@
   "playlistDownloaded": "הפלייליסט הורד",
   "playlistEmpty": "הפלייליסט ריק",
   "playlistFolders": "תיקיות פלייליסטים",
+  "playlistName": "Playlist name",
   "playlistRemovedFromOffline": "הפלייליסט הוסר מהמצב הלא מקוון",
   "playlistUpdated": "הפלייליסט עודכן בהצלחה",
   "playlists": "פלייליסטים",
@@ -262,13 +251,189 @@
   "songAdded": "השיר נוסף",
   "songAddedToOffline": "השיר זמין כעת במצב לא מקוון",
   "songAlreadyInPlaylist": "השיר כבר נמצא בפלייליסט",
+  "songInfoCopied": "Song info copied to clipboard",
   "songRemoved": "השיר הוסר",
   "songRemovedFromOffline": "השיר אינו זמין יותר במצב לא מקוון",
   "songs": "שירים",
   "sponsorBlockDescription": "דלג על קטעים ממומנים בשירים נתמכים.",
   "sponsorProject": "תמוך בפרויקט",
+  "spotifyCsvHint": "Paste CSV content here",
+  "spotifyPlaylistAlreadyImporting": "An import is already in progress",
+  "spotifyPlaylistEmpty": "Choose a CSV file or paste CSV content first",
+  "spotifyPlaylistImportFailed": "Playlist import failed",
+  "spotifyPlaylistImportResult": "{found} of {total} songs imported",
+  "spotifyPlaylistImporting": "Importing playlist...",
+  "spotifyPlaylistInvalid": "The CSV does not contain Song and Artist columns",
+  "spotifyPlaylistMissingSongs": "Songs not found",
+  "spotifyPlaylistNameHint": "Imported Spotify playlist",
+  "spotifyPlaylistProgress": "Searching {done} of {total}",
   "suggestedArtists": "אמנים מומלצים",
   "suggestedPlaylists": "פלייליסטים מומלצים",
+  "syncAllNow": "Sync now",
+  "syncAllNowDescription": "{count, plural, =1{With the paired device that is online} other{With the {count} paired devices online}}",
+  "syncNow": "Sync",
+  "syncOnline": "{address} · Online",
+  "syncSyncedAll": "Synced with your devices",
+  "syncThisDevice": "המכשיר הזה",
+  "syncTitle": "Local sync",
+  "syncData": "Choose what to sync",
+  "syncSelections": "Only categories selected on both devices are exchanged. Settings and downloaded files stay on each device.",
+  "syncFavourites": "Liked songs",
+  "syncPlaylists": "Playlists, folders and pins",
+  "syncRecent": "Recently played",
+  "syncRecap": "Listening recap",
+  "syncSearches": "Search history",
+  "syncRadio": "Liked radio stations",
+  "syncPairTitle": "Pair with this device?",
+  "syncPinInstructions": "Enter the six-digit PIN shown on the other device.",
+  "syncPairDescription": "{device} wants to pair. Type this PIN there; cancel if you did not start it.",
+  "syncUnchanged": "No selected data changed.",
+  "syncOverNetwork": "Sync over local network",
+  "syncOffDescription": "Sync your library and listening recap between your devices over Wi-Fi. No account or cloud server.",
+  "syncDevices": "Devices",
+  "syncFindDevices": "Find devices on this network and pair them.",
+  "syncLastSynced": "Last sync: {time}",
+  "syncAutomatic": "Automatic sync",
+  "syncAutomaticDescription": "With paired devices that are online: at startup, shortly after a change and every 30 minutes.",
+  "syncCouldNotStart": "Could not start local sync",
+  "syncIsOff": "Turn on local sync to make this device visible to your other Musify devices on the same network.",
+  "syncVisible": "This device is visible to other Musify devices on the same network.",
+  "syncNotVisible": "Not visible right now. Local sync could not start.",
+  "syncScanAgain": "Scan again",
+  "syncScanning": "Looking for devices on your network...",
+  "syncConnecting": "Connecting...",
+  "syncPreparing": "Preparing your library...",
+  "syncSending": "Sending it to the other device...",
+  "syncMerging": "Merging what came back...",
+  "syncSyncingWith": "Syncing with {device}",
+  "syncSyncedWith": "Synced with {device}",
+  "syncPairWith": "Pair with {device}",
+  "syncPairedWith": "Paired with {device}",
+  "syncPair": "Pair",
+  "syncDone": "Done",
+  "syncOfflineDevice": "Offline",
+  "syncNoDevices": "No other Musify device found. Turn on local sync on the other device and make sure both are on the same Wi-Fi.",
+  "syncForget": "Forget",
+  "syncForgetConfirm": "Forget {device}? You will need to pair again with a PIN before syncing with it.",
+  "syncForgetAll": "Forget all devices",
+  "syncForgetAllConfirm": "Forget every paired device? Each one will ask for a PIN again.",
+  "syncErrorNotRunning": "Turn on local sync on this device first.",
+  "syncErrorIncorrectPin": "Incorrect PIN. Check the code shown on {device}.",
+  "syncErrorRejected": "{device} rejected the pairing.",
+  "syncErrorBusy": "{device} is busy with another pairing attempt. Wait a few seconds and try again.",
+  "syncErrorUntrusted": "{device} no longer trusts this device. Forget it in the device list, then pair again.",
+  "syncErrorUpdate": "Update Musify on both devices to use local sync.",
+  "syncErrorNoCategories": "Select at least one category that is enabled on both devices.",
+  "syncErrorTooLarge": "The selected data is too large. Choose fewer categories.",
+  "syncErrorUnreachable": "Could not reach {device}. Your data is safe; make sure both devices are on the same network.",
+  "syncErrorFailed": "Sync with {device} failed. Try again.",
+  "@syncAllNowDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncOnline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairDescription": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncingWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncForgetConfirm": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorIncorrectPin": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorRejected": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorBusy": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUntrusted": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUnreachable": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorFailed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncedLyrics": "Synced lyrics",
+  "syncedLyricsDescription": "Highlight the current line and scroll along with the song when timed lyrics are available.",
   "tapToView": "הקש לצפייה",
   "themeMode": "מצב ערכת נושא",
   "themeModeDark": "כהה",

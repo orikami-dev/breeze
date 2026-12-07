@@ -8,30 +8,30 @@
   "addToLikedSongs": "Hozzáadás a kedvenc zenékhez",
   "addToPlaylist": "Hozzáadás a lejátszási listához",
   "addToQueue": "Hozzáadás a lejátszási sorhoz",
-  "addedPlaylists": "Lejátszási listák hozzádva",
+  "addedPlaylists": "Lejátszási listák hozzáadva",
   "addedSuccess": "Sikeresen hozzáadva",
   "addedToLikedSongs": "Hozzáadva a kedvelt dalokhoz",
   "album": "Lejátszási lista",
-  "albums": "Leátszási listák",
+  "albums": "Lejátszási listák",
   "allSongs": "All songs",
   "alreadyDownloading": "Már letöltés alatt",
   "annualRecap": "Annual recap",
   "appUpdateIsAvailable": "Frissítés elérhető",
   "artist": "Előadó",
-  "artistNotFound": "Artist not found. Check logs or try again.",
-  "artists": "Artists",
+  "artistNotFound": "Az előadó nem található. Ellenőrizd a naplófájlokat, vagy próbáld újra.",
+  "artists": "Előadók",
   "audioQuality": "Hangminőség",
-  "audioQualityBadge": "Show audio quality badge",
+  "audioQualityBadge": "Hangminőség jelvény megjelenítése",
   "audioQualityBadgeDescription": "Display a small bitrate/codec badge on the now playing artwork.",
   "audioQualityHigh": "Magas",
   "audioQualityLow": "Alacsony",
   "audioQualityMedium": "Közepes",
-  "audioQualityMsg": "Hang minősége frissítva",
+  "audioQualityMsg": "Hang minősége frissítve",
   "automaticSongPicker": "Automatikus zene választó",
   "automaticSongPickerDescription": "Automatikusan játssz le egy véletlenszerű dalt az aktuális szám vége után.",
   "automaticUpdateChecks": "Frissítések automatikus keresése",
   "automaticUpdateChecksDescription": "Alkalmazásfrissítések automatikus ellenőrzése indításkor.",
-  "back": "Back",
+  "back": "Vissza",
   "backToFavorites": "Vissza a kedvencekhez",
   "backedupSuccess": "Adatok sikeresen biztonsági mentve",
   "backupError": "Hiba lépett fel a biztonsági mentés közben",
@@ -39,27 +39,27 @@
   "becomeSponsor": "Legyél támogató",
   "cacheMsg": "Gyorsítótár törlése",
   "cancel": "Mégse",
-  "cancellingDownload": "Cancelling download...",
+  "cancellingDownload": "Letöltés visszavonása...",
   "checkForUpdates": "Keressen frissítéseket?",
   "chooseBackupDir": "Válasszon mappát a biztonsági mentéshez",
   "chooseBackupFiles": "Válasszon ki fájlokat a biztonsági mentéshez",
+  "chooseCsvFile": "CSV fájl kiválasztása",
   "clear": "Törlés",
   "clearCache": "Gyorsítótár törlése",
-  "clearListeningStats": "Clear listening stats",
-  "clearListeningStatsQuestion": "This will delete Time Machine listening stats stored on this device. Continue?",
+  "clearListeningStats": "Hallgatási statisztikák törlése",
+  "clearListeningStatsQuestion": "Ez törölni fogja az ezen az eszközön tárolt időgép hallgatási statisztikáit. Folytatja?",
   "clearQueue": "Lejátszási sor törlése",
-  "clearQueueQuestion": "Are you sure you want to clear the queue?",
+  "clearQueueQuestion": "Biztosan törölni szeretnéd a várólistát?",
   "clearRecentlyPlayed": "Nemrég lejátszottak törlése",
   "clearRecentlyPlayedQuestion": "Biztos törölni akarod a nemrég lejátszottak listáját?",
   "clearSearchHistory": "Keresési előzmények törlése",
   "clearSearchHistoryQuestion": "Biztos törölni akarod a keresési előzményeket?",
-  "copy": "Copy",
   "confirm": "Megerősít",
   "confirmation": "Megerősítés",
+  "copy": "Másolás",
   "copyLogs": "Naplók másolása",
   "copyLogsNoLogs": "Nincsenek másolható naplók",
   "copyLogsSuccess": "Naplók sikeresen másolva",
-  "songInfoCopied": "Song info copied to clipboard",
   "create": "Létrehozás",
   "createFolder": "Mappa létrehozása",
   "custom": "Saját",
@@ -69,8 +69,8 @@
   "dateAdded": "Hozzáadás Dátuma",
   "default_": "Alapértelmezett",
   "delete": "Törlés",
-  "deleteDownloads": "Delete downloads",
-  "deleteDownloadsQuestion": "Are you sure you want to delete all downloads?",
+  "deleteDownloads": "Letöltés eltávolítása",
+  "deleteDownloadsQuestion": "Biztosan törölni szeretnéd az összes letöltést?",
   "deleteFolder": "Mappa törlése",
   "deleteFolderQuestion": "Biztos törölni akarod a mappát? A benne lévő lejátszási listák átkerülnek a fő könyvtárba.",
   "deletePlaylist": "Lejátszási lista törlése",
@@ -79,15 +79,16 @@
   "downloadCancelled": "Letöltés megszakítva",
   "downloadFailed": "Sikertelen letöltés",
   "downloadPlaylist": "Lejátszási lista letöltése",
-  "downloadsDeleted": "Downloads deleted successfully",
+  "downloadsDeleted": "Letöltések sikeresen eltávolítva",
   "dynamicColor": "Dinamikus kiemelési szín (Android 12+)",
-  "dynamicColorDescription": "Use the accent colors from your Android system theme.",
-  "editFolder": "Edit folder",
+  "dynamicColorDescription": "Használja az Android rendszertéma kiemelő színeit.",
+  "editFolder": "Mappa szerkesztése",
   "editPlaylist": "Lejátszási lista szerkesztése",
   "emptyFolderMsg": "Ez a mappa üres. Adjon hozzá lejátszási listákat hogy rendszerezze a zenéit.",
   "enableUpdateChecksDescription": "Szeretnéd, hogy a Ongaku automatikusan keressen frissítéseket a GitHub kiadásaiból? A frissítéseket manuálisan is ellenőrizheted a beállításokban.",
   "endOfSong": "Dal vége",
   "enterFolderName": "Adja meg a mappa nevét",
+  "enterPlaylistName": "Kérjük, adja meg a lejátszási lista nevét",
   "equalizer": "Equalizer",
   "equalizerAndroidOnly": "Equalizer is available on Android only.",
   "equalizerBands": "Bands",
@@ -118,25 +119,10 @@
   "home": "Főoldal",
   "hours": "Óra",
   "imagePicked": "Kép kiválasztva",
-  "importSpotifyPlaylist": "Import playlist from Spotify",
-  "importSpotifyPlaylistTitle": "Import Spotify playlist",
-  "importSpotifyPlaylistInstructions": "Export your Spotify playlist as CSV at chosic.com/spotify-playlist-exporter/, then choose the file or paste its contents below. Ongaku will search YouTube for each song.",
-  "chooseCsvFile": "Choose CSV file",
-  "openChosicExporter": "Open Chosic Spotify exporter",
-  "pasteCsv": "Paste CSV",
-  "playlistName": "Playlist name",
   "importPlaylist": "Import playlist",
-  "spotifyCsvHint": "Paste CSV content here",
-  "spotifyPlaylistNameHint": "Imported Spotify playlist",
-  "spotifyPlaylistEmpty": "Choose a CSV file or paste CSV content first",
-  "enterPlaylistName": "Please enter a playlist name",
-  "spotifyPlaylistInvalid": "The CSV does not contain Song and Artist columns",
-  "spotifyPlaylistImporting": "Importing playlist...",
-  "spotifyPlaylistImportResult": "{found} of {total} songs imported",
-  "spotifyPlaylistProgress": "Searching {done} of {total}",
-  "spotifyPlaylistAlreadyImporting": "An import is already in progress",
-  "spotifyPlaylistMissingSongs": "Songs not found",
-  "spotifyPlaylistImportFailed": "Playlist import failed",
+  "importSpotifyPlaylist": "Import playlist from Spotify",
+  "importSpotifyPlaylistInstructions": "Export your Spotify playlist as CSV at chosic.com/spotify-playlist-exporter/, then choose the file or paste its contents below. Ongaku will search YouTube for each song.",
+  "importSpotifyPlaylistTitle": "Import Spotify playlist",
   "invalidYouTubePlaylist": "Érvénytelen YouTube lejátszási lista",
   "language": "Nyelv",
   "languageDe": "German",
@@ -163,7 +149,7 @@
   "languageZh": "Chinese (Simplified)",
   "languageZhHant": "Chinese (Traditional)",
   "library": "Könyvtár",
-  "licenses": "Licenzek",
+  "licenses": "Licencek",
   "likedPlaylists": "Kedvelt lejátszási listák",
   "likedSongs": "Kedvelt zenék",
   "linkCopied": "Playlist link copied to clipboard",
@@ -192,12 +178,14 @@
   "noRadioStations": "No radio stations available",
   "noSongsInPlaylist": "No songs in playlist",
   "noSongsInQueue": "Nincsenek zenék a sorban",
-  "notYTlist": "Érvénytlen YouTube lejátszási lista azonosító",
+  "notYTlist": "Érvénytelen YouTube lejátszási lista azonosító",
   "offlineMode": "Offline mód",
   "offlineModeDescription": "Tiltsd le az online funkciókat, és használd a Ongaku-t teljesen offline.",
   "offlinePlaylists": "Offline lejátszási listák",
   "offlineSongs": "Offline zenék",
+  "openChosicExporter": "Open Chosic Spotify exporter",
   "others": "Egyéb",
+  "pasteCsv": "Paste CSV",
   "pause": "Pause",
   "pickImageFromDevice": "Kép választása az eszközről",
   "pinToLibrary": "Pin to library",
@@ -211,6 +199,7 @@
   "playlistDownloaded": "Lejátszási lista letöltve",
   "playlistEmpty": "Üres lejátszási lista",
   "playlistFolders": "Lejátszási lista mappa",
+  "playlistName": "Playlist name",
   "playlistRemovedFromOffline": "Lejátszási lista eltávolítva az Offline tárhelyről",
   "playlistUpdated": "Lejátszási lista sikeresen frissítve",
   "playlists": "Lejátszási listák",
@@ -241,7 +230,7 @@
   "replay": "Replay",
   "restoreError": "Hiba lépett fel az adatok visszaállításakor",
   "restoreUserData": "Felhasználói adatok visszaállítása",
-  "restoredSuccess": "Felhasználói adatok sikeresen visszállítva",
+  "restoredSuccess": "Felhasználói adatok sikeresen visszaállítva",
   "search": "Keresés",
   "searchHistoryMsg": "Keresési előzmények törölve",
   "selectDuration": "Időtartam kiválasztása",
@@ -260,15 +249,191 @@
   "sleepTimerCancelled": "Elalvás időzítő törölve",
   "sleepTimerSet": "Elalvás időzítő beállítva",
   "songAdded": "Zene hozzáadva",
-  "songAddedToOffline": "Zene már elérhető Offline ",
+  "songAddedToOffline": "Zene már elérhető Offline",
   "songAlreadyInPlaylist": "Zene már megtalálható a lejátszási listán",
+  "songInfoCopied": "Song info copied to clipboard",
   "songRemoved": "Zene eltávolítva",
-  "songRemovedFromOffline": "Zene már nem elérhető Offline ",
+  "songRemovedFromOffline": "Zene már nem elérhető Offline",
   "songs": "Zenék",
   "sponsorBlockDescription": "Szponzorált szegmensek kihagyása a támogatott sávokban.",
   "sponsorProject": "Projekt támogatása",
+  "spotifyCsvHint": "Paste CSV content here",
+  "spotifyPlaylistAlreadyImporting": "An import is already in progress",
+  "spotifyPlaylistEmpty": "Choose a CSV file or paste CSV content first",
+  "spotifyPlaylistImportFailed": "Playlist import failed",
+  "spotifyPlaylistImportResult": "{found} of {total} songs imported",
+  "spotifyPlaylistImporting": "Importing playlist...",
+  "spotifyPlaylistInvalid": "The CSV does not contain Song and Artist columns",
+  "spotifyPlaylistMissingSongs": "Songs not found",
+  "spotifyPlaylistNameHint": "Imported Spotify playlist",
+  "spotifyPlaylistProgress": "Searching {done} of {total}",
   "suggestedArtists": "Ajánlott előadók",
   "suggestedPlaylists": "Ajánlott lejátszási listák",
+  "syncAllNow": "Sync now",
+  "syncAllNowDescription": "{count, plural, =1{With the paired device that is online} other{With the {count} paired devices online}}",
+  "syncNow": "Sync",
+  "syncOnline": "{address} · Online",
+  "syncSyncedAll": "Synced with your devices",
+  "syncThisDevice": "This device",
+  "syncTitle": "Local sync",
+  "syncData": "Choose what to sync",
+  "syncSelections": "Only categories selected on both devices are exchanged. Settings and downloaded files stay on each device.",
+  "syncFavourites": "Liked songs",
+  "syncPlaylists": "Playlists, folders and pins",
+  "syncRecent": "Recently played",
+  "syncRecap": "Listening recap",
+  "syncSearches": "Search history",
+  "syncRadio": "Liked radio stations",
+  "syncPairTitle": "Pair with this device?",
+  "syncPinInstructions": "Enter the six-digit PIN shown on the other device.",
+  "syncPairDescription": "{device} wants to pair. Type this PIN there; cancel if you did not start it.",
+  "syncUnchanged": "No selected data changed.",
+  "syncOverNetwork": "Sync over local network",
+  "syncOffDescription": "Sync your library and listening recap between your devices over Wi-Fi. No account or cloud server.",
+  "syncDevices": "Devices",
+  "syncFindDevices": "Find devices on this network and pair them.",
+  "syncLastSynced": "Last sync: {time}",
+  "syncAutomatic": "Automatic sync",
+  "syncAutomaticDescription": "With paired devices that are online: at startup, shortly after a change and every 30 minutes.",
+  "syncCouldNotStart": "Could not start local sync",
+  "syncIsOff": "Turn on local sync to make this device visible to your other Musify devices on the same network.",
+  "syncVisible": "This device is visible to other Musify devices on the same network.",
+  "syncNotVisible": "Not visible right now. Local sync could not start.",
+  "syncScanAgain": "Scan again",
+  "syncScanning": "Looking for devices on your network...",
+  "syncConnecting": "Connecting...",
+  "syncPreparing": "Preparing your library...",
+  "syncSending": "Sending it to the other device...",
+  "syncMerging": "Merging what came back...",
+  "syncSyncingWith": "Syncing with {device}",
+  "syncSyncedWith": "Synced with {device}",
+  "syncPairWith": "Pair with {device}",
+  "syncPairedWith": "Paired with {device}",
+  "syncPair": "Pair",
+  "syncDone": "Done",
+  "syncOfflineDevice": "Offline",
+  "syncNoDevices": "No other Musify device found. Turn on local sync on the other device and make sure both are on the same Wi-Fi.",
+  "syncForget": "Forget",
+  "syncForgetConfirm": "Forget {device}? You will need to pair again with a PIN before syncing with it.",
+  "syncForgetAll": "Forget all devices",
+  "syncForgetAllConfirm": "Forget every paired device? Each one will ask for a PIN again.",
+  "syncErrorNotRunning": "Turn on local sync on this device first.",
+  "syncErrorIncorrectPin": "Incorrect PIN. Check the code shown on {device}.",
+  "syncErrorRejected": "{device} rejected the pairing.",
+  "syncErrorBusy": "{device} is busy with another pairing attempt. Wait a few seconds and try again.",
+  "syncErrorUntrusted": "{device} no longer trusts this device. Forget it in the device list, then pair again.",
+  "syncErrorUpdate": "Update Musify on both devices to use local sync.",
+  "syncErrorNoCategories": "Select at least one category that is enabled on both devices.",
+  "syncErrorTooLarge": "The selected data is too large. Choose fewer categories.",
+  "syncErrorUnreachable": "Could not reach {device}. Your data is safe; make sure both devices are on the same network.",
+  "syncErrorFailed": "Sync with {device} failed. Try again.",
+  "@syncAllNowDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncOnline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairDescription": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncingWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncForgetConfirm": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorIncorrectPin": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorRejected": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorBusy": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUntrusted": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUnreachable": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorFailed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncedLyrics": "Synced lyrics",
+  "syncedLyricsDescription": "Highlight the current line and scroll along with the song when timed lyrics are available.",
   "tapToView": "Koppintson a megtekintéséhez",
   "themeMode": "Téma mód",
   "themeModeDark": "Sötét",

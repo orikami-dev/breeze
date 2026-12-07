@@ -12,7 +12,7 @@ import 'dart:collection';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive_ce.dart';
 
 /// Where "Exporter les journaux" sends the report: the project's own logs
 /// mailbox (chosen by Orikami for every version, public ones included).

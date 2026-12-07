@@ -43,6 +43,7 @@
   "checkForUpdates": "Vérifier les mises à jour ?",
   "chooseBackupDir": "Choisissez un dossier de sauvegarde",
   "chooseBackupFiles": "Sélectionnez les fichiers à sauvegarder",
+  "chooseCsvFile": "Choisissez un fichier CSV",
   "clear": "Effacer",
   "clearCache": "Vider le cache",
   "clearListeningStats": "Effacer les statistiques d'écoute",
@@ -53,13 +54,12 @@
   "clearRecentlyPlayedQuestion": "Êtes-vous sûr de vouloir effacer l'historique des titres récemment écoutés ?",
   "clearSearchHistory": "Effacer l'historique de recherche",
   "clearSearchHistoryQuestion": "Êtes-vous sûr de vouloir effacer l'historique de recherche ?",
-  "copy": "Copier",
   "confirm": "Confirmer",
   "confirmation": "Confirmation",
+  "copy": "Copier",
   "copyLogs": "Copier les journaux",
   "copyLogsNoLogs": "Aucun journal à copier",
   "copyLogsSuccess": "Journaux copiés avec succès",
-  "songInfoCopied": "Informations sur le titre copiées dans le presse-papiers",
   "create": "Créer",
   "createFolder": "Créer un dossier",
   "custom": "Personnalisé",
@@ -88,6 +88,7 @@
   "enableUpdateChecksDescription": "Souhaitez-vous qu'Ongaku vérifie automatiquement la présence de mises à jour à partir des versions publiées sur GitHub ? Vous pouvez à tout moment vérifier manuellement la présence de mises à jour depuis les paramètres.",
   "endOfSong": "Fin du titre",
   "enterFolderName": "Veuillez saisir un nom de dossier",
+  "enterPlaylistName": "Veuillez saisir un nom pour la playlist",
   "equalizer": "Égaliseur",
   "equalizerAndroidOnly": "L'égaliseur est uniquement disponible sur Android.",
   "equalizerBands": "Bandes",
@@ -118,25 +119,10 @@
   "home": "Accueil",
   "hours": "Heures",
   "imagePicked": "Image sélectionnée",
-  "importSpotifyPlaylist": "Importer une playlist depuis Spotify",
-  "importSpotifyPlaylistTitle": "Importer une playlist Spotify",
-  "importSpotifyPlaylistInstructions": "Exportez votre playlist Spotify au format CSV sur chosic.com/spotify-playlist-exporter/, puis sélectionnez le fichier ou collez son contenu ci-dessous. Ongaku recherchera chaque titre sur YouTube.",
-  "chooseCsvFile": "Choisissez un fichier CSV",
-  "openChosicExporter": "Ouvrir l'exportateur Chosic pour Spotify",
-  "pasteCsv": "Coller un fichier CSV",
-  "playlistName": "Nom de la playlist",
   "importPlaylist": "Importer une playlist",
-  "spotifyCsvHint": "Collez ici le contenu du fichier CSV",
-  "spotifyPlaylistNameHint": "Playlist Spotify importée",
-  "spotifyPlaylistEmpty": "Commencez par sélectionner un fichier CSV ou collez le contenu d'un fichier CSV",
-  "enterPlaylistName": "Veuillez saisir un nom pour la playlist",
-  "spotifyPlaylistInvalid": "Le fichier CSV ne contient pas de colonnes « Titre » et « Artiste »",
-  "spotifyPlaylistImporting": "Importation de la playlist...",
-  "spotifyPlaylistImportResult": "{found} sur {total} de titres importés",
-  "spotifyPlaylistProgress": "Recherche {done} sur {total}",
-  "spotifyPlaylistAlreadyImporting": "Une importation est déjà en cours",
-  "spotifyPlaylistMissingSongs": "Titres introuvables",
-  "spotifyPlaylistImportFailed": "Échec de l'importation de la playlist",
+  "importSpotifyPlaylist": "Importer une playlist depuis Spotify",
+  "importSpotifyPlaylistInstructions": "Exportez votre playlist Spotify au format CSV sur chosic.com/spotify-playlist-exporter/, puis sélectionnez le fichier ou collez son contenu ci-dessous. Ongaku recherchera chaque titre sur YouTube.",
+  "importSpotifyPlaylistTitle": "Importer une playlist Spotify",
   "invalidYouTubePlaylist": "Playlist YouTube invalide",
   "language": "Langue",
   "languageDe": "Allemand",
@@ -197,7 +183,9 @@
   "offlineModeDescription": "Désactivez les fonctionnalités en ligne et utilisez Ongaku complètement hors ligne.",
   "offlinePlaylists": "Playlists hors ligne",
   "offlineSongs": "Titres hors ligne",
+  "openChosicExporter": "Ouvrir l'exportateur Chosic pour Spotify",
   "others": "Autres",
+  "pasteCsv": "Coller un fichier CSV",
   "pause": "Pause",
   "pickImageFromDevice": "Sélectionner une image sur l'appareil",
   "pinToLibrary": "Épingler à la bibliothèque",
@@ -211,6 +199,7 @@
   "playlistDownloaded": "Playlist téléchargée",
   "playlistEmpty": "La playlist est vide",
   "playlistFolders": "Dossiers de playlists",
+  "playlistName": "Nom de la playlist",
   "playlistRemovedFromOffline": "Playlist supprimée du stockage hors ligne",
   "playlistUpdated": "Playlist mise à jour avec succès",
   "playlists": "Playlists",
@@ -262,13 +251,189 @@
   "songAdded": "Titre ajouté avec succès",
   "songAddedToOffline": "Le titre est désormais disponible hors ligne",
   "songAlreadyInPlaylist": "Ce titre figure déjà dans la playlist",
+  "songInfoCopied": "Informations sur le titre copiées dans le presse-papiers",
   "songRemoved": "Titre supprimé avec succès",
   "songRemovedFromOffline": "Le titre n'est plus disponible hors ligne",
   "songs": "Titres",
   "sponsorBlockDescription": "Ignorer les segments sponsorisés dans les titres pris en charge.",
   "sponsorProject": "Financer le projet",
+  "spotifyCsvHint": "Collez ici le contenu du fichier CSV",
+  "spotifyPlaylistAlreadyImporting": "Une importation est déjà en cours",
+  "spotifyPlaylistEmpty": "Commencez par sélectionner un fichier CSV ou collez le contenu d'un fichier CSV",
+  "spotifyPlaylistImportFailed": "Échec de l'importation de la playlist",
+  "spotifyPlaylistImportResult": "{found} sur {total} de titres importés",
+  "spotifyPlaylistImporting": "Importation de la playlist...",
+  "spotifyPlaylistInvalid": "Le fichier CSV ne contient pas de colonnes « Titre » et « Artiste »",
+  "spotifyPlaylistMissingSongs": "Titres introuvables",
+  "spotifyPlaylistNameHint": "Playlist Spotify importée",
+  "spotifyPlaylistProgress": "Recherche {done} sur {total}",
   "suggestedArtists": "Artistes recommandés",
   "suggestedPlaylists": "Playlists recommandées",
+  "syncAllNow": "Synchroniser maintenant",
+  "syncAllNowDescription": "{count, plural, =1{Avec l'appareil jumelé en ligne} other{Avec les {count} appareils jumelés en ligne}}",
+  "syncNow": "Synchronisation",
+  "syncOnline": "{address} · En ligne",
+  "syncSyncedAll": "Synchronisé avec vos appareils",
+  "syncThisDevice": "Synchronisé avec vos appareils",
+  "syncTitle": "Synchronisation locale",
+  "syncData": "Choisissez les éléments à synchroniser",
+  "syncSelections": "Seules les catégories sélectionnées sur les deux appareils sont échangées. Les paramètres et les fichiers téléchargés restent sur chaque appareil.",
+  "syncFavourites": "Titres que j'ai aimés",
+  "syncPlaylists": "Playlists, dossiers et épingles",
+  "syncRecent": "Récemment joués",
+  "syncRecap": "Résumé de l'écoute",
+  "syncSearches": "Historique des recherches",
+  "syncRadio": "Stations de radio préférées",
+  "syncPairTitle": "Associer cet appareil ?",
+  "syncPinInstructions": "Saisissez le code PIN à six chiffres affiché sur l'autre appareil.",
+  "syncPairDescription": "{device} souhaite s'appairer. Saisissez ce code PIN ici ; annulez si vous n'avez pas lancé cette opération.",
+  "syncUnchanged": "Aucune donnée sélectionnée n'a été modifiée.",
+  "syncOverNetwork": "Synchronisation via le réseau local",
+  "syncOffDescription": "Synchronisez votre bibliothèque musicale et votre historique d'écoute entre vos appareils via le Wi-Fi. Sans compte ni serveur cloud.",
+  "syncDevices": "Appareils",
+  "syncFindDevices": "Recherchez les appareils présents sur ce réseau et associez-les.",
+  "syncLastSynced": "Dernière synchronisation : {time}",
+  "syncAutomatic": "Synchronisation automatique",
+  "syncAutomaticDescription": "Pour les appareils appairés qui sont connectés : au démarrage, peu après une modification et toutes les 30 minutes.",
+  "syncCouldNotStart": "Impossible de lancer la synchronisation locale",
+  "syncIsOff": "Activez la synchronisation locale pour que cet appareil soit visible par vos autres appareils Musify connectés au même réseau.",
+  "syncVisible": "Cet appareil est visible par les autres appareils Musify connectés au même réseau.",
+  "syncNotVisible": "Invisible pour le moment. La synchronisation locale n'a pas pu démarrer.",
+  "syncScanAgain": "Analyser à nouveau",
+  "syncScanning": "Recherche d'appareils sur votre réseau...",
+  "syncConnecting": "Connexion en cours...",
+  "syncPreparing": "Préparation de votre bibliothèque...",
+  "syncSending": "Envoi vers l'autre appareil...",
+  "syncMerging": "Fusionner les données reçues…",
+  "syncSyncingWith": "Synchronisation avec {device}",
+  "syncSyncedWith": "Synchronisé avec {device}",
+  "syncPairWith": "Appairer avec {device}",
+  "syncPairedWith": "Appairé avec {device}",
+  "syncPair": "Appairer",
+  "syncDone": "Terminé",
+  "syncOfflineDevice": "Hors ligne",
+  "syncNoDevices": "Aucun autre appareil Musify n'a été détecté. Activez la synchronisation locale sur l'autre appareil et assurez-vous que les deux appareils sont connectés au même réseau Wi-Fi.",
+  "syncForget": "Oublier",
+  "syncForgetConfirm": "Vous avez oublié {device} ? Vous devrez le coupler à nouveau à l'aide d'un code PIN avant de pouvoir le synchroniser.",
+  "syncForgetAll": "Oubliez tous vos appareils",
+  "syncForgetAllConfirm": "Vous avez oublié tous vos appareils appairés ? Chacun d'entre eux vous demandera à nouveau un code PIN.",
+  "syncErrorNotRunning": "Commencez par activer la synchronisation locale sur cet appareil.",
+  "syncErrorIncorrectPin": "Code PIN incorrect. Vérifiez le code affiché sur {device}.",
+  "syncErrorRejected": "{device} a refusé l'appairage.",
+  "syncErrorBusy": "{device} est occupé à effectuer une autre tentative d'appairage. Patientez quelques secondes, puis réessayez.",
+  "syncErrorUntrusted": "{device} ne fait plus confiance à cet appareil. Supprimez-le de la liste des appareils, puis effectuez à nouveau l'appairage.",
+  "syncErrorUpdate": "Mettez à jour Musify sur les deux appareils pour pouvoir utiliser la synchronisation locale.",
+  "syncErrorNoCategories": "Sélectionnez au moins une catégorie activée sur les deux appareils.",
+  "syncErrorTooLarge": "Les données sélectionnées sont trop volumineuses. Choisissez moins de catégories.",
+  "syncErrorUnreachable": "Impossible d'accéder à {device}. Vos données sont en sécurité ; assurez-vous que les deux appareils sont connectés au même réseau.",
+  "syncErrorFailed": "Échec de la synchronisation avec {device}. Veuillez réessayer.",
+  "@syncAllNowDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@syncOnline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairDescription": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncingWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncSyncedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncPairedWith": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncForgetConfirm": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorIncorrectPin": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorRejected": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorBusy": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUntrusted": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorUnreachable": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncErrorFailed": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "syncedLyrics": "Paroles synchronisées",
+  "syncedLyricsDescription": "Mettez en surbrillance la ligne actuelle et faites défiler le texte au rythme de la chanson lorsque les paroles synchronisées sont disponibles.",
   "tapToView": "Appuyez pour afficher",
   "themeMode": "Mode de thème",
   "themeModeDark": "Sombre",

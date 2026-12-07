@@ -20,7 +20,7 @@
  */
 
 import 'package:audio_service/audio_service.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/screens/playlist_page.dart';
@@ -34,7 +34,7 @@ final shouldWeCheckUpdates = ValueNotifier<bool?>(
 );
 
 final playNextSongAutomatically = ValueNotifier<bool>(
-  Hive.box('settings').get('playNextSongAutomatically', defaultValue: false),
+  Hive.box('settings').get('playNextSongAutomatically', defaultValue: true),
 );
 
 final useSystemColor = ValueNotifier<bool>(
@@ -71,6 +71,10 @@ final audioQualitySetting = ValueNotifier<String>(
 
 final showAudioQualityBadge = ValueNotifier<bool>(
   Hive.box('settings').get('showAudioQualityBadge', defaultValue: false),
+);
+
+final syncedLyricsEnabled = ValueNotifier<bool>(
+  Hive.box('settings').get('syncedLyricsEnabled', defaultValue: true),
 );
 
 List<double> _readEqualizerGains() {
@@ -118,6 +122,18 @@ final repeatNotifier = ValueNotifier<AudioServiceRepeatMode>(
       .get('repeatMode', defaultValue: 0)],
 );
 
+final localSyncEnabled = ValueNotifier<bool>(
+  Hive.box('settings').get('localSyncEnabled', defaultValue: false),
+);
+
+final localSyncAutomatic = ValueNotifier<bool>(
+  Hive.box('settings').get('localSyncAutomatic', defaultValue: true),
+);
+
+final localSyncLastSyncedAt = ValueNotifier<DateTime?>(
+  _readDateTimeSetting('localSyncLastSyncedAt'),
+);
+
 // Non-storage notifiers
 
 var sleepTimerNotifier = ValueNotifier<Duration?>(null);
@@ -125,6 +141,9 @@ var sleepTimerNotifier = ValueNotifier<Duration?>(null);
 // Server-Notifiers
 
 final announcementURL = ValueNotifier<String?>(null);
+
+DateTime? _readDateTimeSetting(String key) =>
+    DateTime.tryParse(Hive.box('settings').get(key)?.toString() ?? '');
 
 void reloadSettingsFromStorage() {
   final settings = Hive.box('settings');
@@ -160,6 +179,10 @@ void reloadSettingsFromStorage() {
   showAudioQualityBadge.value = settings.get(
     'showAudioQualityBadge',
     defaultValue: false,
+  );
+  syncedLyricsEnabled.value = settings.get(
+    'syncedLyricsEnabled',
+    defaultValue: true,
   );
   equalizerEnabled.value = settings.get(
     'equalizerEnabled',
@@ -209,4 +232,15 @@ void reloadSettingsFromStorage() {
       restoredRepeatIndex < AudioServiceRepeatMode.values.length) {
     repeatNotifier.value = AudioServiceRepeatMode.values[restoredRepeatIndex];
   }
+
+  localSyncEnabled.value = settings.get(
+    'localSyncEnabled',
+    defaultValue: false,
+  );
+  localSyncAutomatic.value = settings.get(
+    'localSyncAutomatic',
+    defaultValue: true,
+  );
+
+  localSyncLastSyncedAt.value = _readDateTimeSetting('localSyncLastSyncedAt');
 }
