@@ -207,26 +207,26 @@ class TransfertStrings {
       'and': ' and ',
     },
     'fr': {
-      'title': 'Transférer ta musique',
+      'title': 'Transférer votre musique',
       'intro':
-          'Partage une playlist depuis ton app de musique vers {app} : il '
-          'retrouve chaque titre et ajoute la playlist à ta bibliothèque.',
+          'Partagez une playlist depuis votre app de musique vers {app} : il '
+          'retrouve chaque titre et ajoute la playlist à votre bibliothèque.',
       'privacy':
-          '{app} ne regarde jamais dans tes autres apps (Android ne le '
-          'permet pas). Seuls les liens que tu partages sont lus.',
+          '{app} ne regarde jamais dans vos autres apps (Android ne le '
+          'permet pas). Seuls les liens que vous partagez sont lus.',
       'onThisPhone': 'Sur ce téléphone',
-      'looking': 'Recherche de tes apps de musique…',
+      'looking': 'Recherche de vos apps de musique…',
       'noApps':
-          'Aucune app de musique trouvée sur ce téléphone. Colle un lien '
+          'Aucune app de musique trouvée sur ce téléphone. Collez un lien '
           'plus bas.',
       'transferFrom': 'Transférer depuis {service}',
-      'howTo': 'Ouvre une playlist, puis Partager > {app}',
+      'howTo': 'Ouvrez une playlist, puis Partager > {app}',
       'howToMore':
-          '{app} n’est pas dans la liste ? Touche « Plus », ou copie le lien '
-          'et reviens : {app} proposera de l’importer.',
+          '{app} n’est pas dans la liste ? Touchez « Plus », ou copiez le '
+          'lien et revenez : {app} proposera de l’importer.',
       'openFailed': 'Impossible d’ouvrir {service}.',
       'otherServices': 'Autres services',
-      'otherServicesHelp': 'Colle le lien d’une playlist ou d’un album.',
+      'otherServicesHelp': 'Collez le lien d’une playlist ou d’un album.',
       'linkField': 'Lien de la playlist',
       'importLink': 'Importer',
       'linkNotRecognized':
@@ -247,7 +247,7 @@ class TransfertStrings {
       'upToDate': 'Déjà à jour',
       'addedOne': '1 nouveau titre ajouté',
       'addedMany': '{n} nouveaux titres ajoutés',
-      'known': 'Déjà dans ta bibliothèque',
+      'known': 'Déjà dans votre bibliothèque',
       'cancelled': 'Annulé',
       'update': 'Mettre à jour',
       'ignore': 'Ignorer',
@@ -261,14 +261,14 @@ class TransfertStrings {
       'errLink': 'Ce lien ne mène pas à une playlist.',
       'errNotFound': 'Playlist introuvable.',
       'errPrivate':
-          'Playlist privée ou vide : rends-la publique, puis réessaie.',
+          'Playlist privée ou vide : rendez-la publique, puis réessayez.',
       'errUnreadable':
           '{service} ne montre pas cette playlist depuis son lien. '
-          'Exporte-la en fichier CSV, puis importe le fichier depuis '
+          'Exportez-la en fichier CSV, puis importez le fichier depuis '
           'Réglages > Sources.',
       'errNetwork': 'Pas de connexion, ou le service ne répond pas.',
       'errRateLimited':
-          'YouTube demande une pause : réessaie dans quelques minutes.',
+          'YouTube demande une pause : réessayez dans quelques minutes.',
       'errFile': 'Ce fichier n’a pas pu être lu.',
       'cardTitle': 'Transfert de musique',
       'runningOne': '1 import en cours',
@@ -283,8 +283,9 @@ class TransfertStrings {
       'offerBody': 'Le titre partagé fait partie d’une playlist YouTube.',
       'entryDescription': 'Depuis Spotify, Deezer, YouTube Music…',
       'detected': '{services} sur ce téléphone',
-      'promoTitle': 'Tu as {services} : transfère tes playlists en 2 taps',
-      'promoBody': 'Partage une playlist vers {app}, il s’occupe du reste.',
+      'promoTitle':
+          'Vous avez {services} : transférez vos playlists en 2 touches',
+      'promoBody': 'Partagez une playlist vers {app}, il s’occupe du reste.',
       'promoAction': 'Transférer',
       'hide': 'Masquer',
       'and': ' et ',
