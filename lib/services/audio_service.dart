@@ -1679,7 +1679,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   Future<List<MediaItem>> getChildren(
     String parentMediaId, [
     Map<String, dynamic>? options,
-  ]) => _androidAutoBrowser.children(parentMediaId);
+  ]) => _androidAutoBrowser.children(parentMediaId, options); // Ondéa: paging
 
   @override
   ValueStream<Map<String, dynamic>> subscribeToChildren(String parentMediaId) =>
@@ -1693,7 +1693,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> playFromSearch(String query, [Map<String, dynamic>? extras]) =>
-      _androidAutoBrowser.playFromSearch(query);
+      _androidAutoBrowser.playFromSearch(query, extras); // Ondéa: voice extras
 
   @override
   Future<MediaItem?> getMediaItem(String mediaId) =>

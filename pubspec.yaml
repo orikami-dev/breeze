@@ -45,6 +45,8 @@ dependencies:
   media_kit_libs_windows_audio: ^1.0.9
   ondea_storage: # Ondéa: network type and free space (local plugin)
     path: ./packages/ondea_storage
+  ongaku_android: # Ondéa: widgets, Quick Settings tile, car artwork (local plugin)
+    path: ./packages/ongaku_android
   ongaku_sound: # Ongaku: calibrated sound (local plugin)
     path: ./packages/ongaku_sound
   path_provider: ^2.1.6

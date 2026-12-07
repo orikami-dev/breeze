@@ -278,7 +278,12 @@ class AndroidAutoBrowser {
         : _songsForPlaylist(playlist.source, playlist.id);
   }
 
-  Future<List<MediaItem>> children(String parentMediaId) async {
+  // Ondéa: [options] carries Android Auto's paging hints
+  // (android.media.browse.extra.PAGE / PAGE_SIZE), used by OngakuAutoBrowser.
+  Future<List<MediaItem>> children(
+    String parentMediaId, [
+    Map<String, dynamic>? options,
+  ]) async {
     try {
       return await _buildChildren(parentMediaId);
     } catch (error, stackTrace) {
@@ -440,7 +445,11 @@ class AndroidAutoBrowser {
     }
   }
 
-  Future<void> playFromSearch(String query) async {
+  // Ondéa: [extras] carries the assistant's focus, artist, album, playlist.
+  Future<void> playFromSearch(
+    String query, [
+    Map<String, dynamic>? extras,
+  ]) async {
     try {
       if (query.trim().isEmpty) {
         if (_host.browserQueue.isNotEmpty) {

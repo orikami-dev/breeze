@@ -667,6 +667,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  ongaku_android:
+    dependency: "direct main"
+    description:
+      path: "packages/ongaku_android"
+      relative: true
+    source: path
+    version: "1.0.0"
   ongaku_sound:
     dependency: "direct main"
     description:

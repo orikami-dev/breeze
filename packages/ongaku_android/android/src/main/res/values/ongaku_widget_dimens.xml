@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="ongaku_widget_radius">24dp</dimen>
+    <dimen name="ongaku_widget_padding">12dp</dimen>
+    <dimen name="ongaku_widget_small_padding">8dp</dimen>
+    <dimen name="ongaku_widget_play_size">44dp</dimen>
+    <dimen name="ongaku_widget_button_size">36dp</dimen>
+    <dimen name="ongaku_widget_small_art_max">96dp</dimen>
+    <dimen name="ongaku_widget_large_art_max">160dp</dimen>
+</resources>

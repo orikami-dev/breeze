@@ -88,6 +88,11 @@ check lib/services/audio_service.dart "ondeaHandlePlaybackError(_lastError)"
 check lib/services/audio_service.dart "if (!OndeaPlaybackRecovery.running)"
 check lib/services/audio_service.dart "bool get ondeaIsLoading"
 check lib/services/router_service.dart "ondeaLecteurRoutes(_pushPage)"
+check lib/services/audio_service.dart "children(parentMediaId, options)"
+check lib/services/audio_service.dart "playFromSearch(query, extras)"
+check lib/services/audio_service_android_auto.dart "Map<String, dynamic>? options"
+check pubspec.yaml "ongaku_android"
+check android/app/src/main/AndroidManifest.xml "@string/app_name"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

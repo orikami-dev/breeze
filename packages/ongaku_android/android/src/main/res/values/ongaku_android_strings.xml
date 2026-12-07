@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ongaku_widget_name" translatable="false">Ondéa</string>
+    <string name="ongaku_widget_small_description">Artwork, play and next</string>
+    <string name="ongaku_widget_large_description">Now playing, with previous, play, next and like</string>
+    <string name="ongaku_widget_nothing">Nothing playing</string>
+    <string name="ongaku_widget_open">Open Ondéa</string>
+    <string name="ongaku_widget_play">Play</string>
+    <string name="ongaku_widget_pause">Pause</string>
+    <string name="ongaku_widget_next">Next</string>
+    <string name="ongaku_widget_previous">Previous</string>
+    <string name="ongaku_widget_like">Like</string>
+    <string name="ongaku_widget_unlike">Remove from Liked</string>
+    <string name="ongaku_widget_playing">Playing</string>
+    <string name="ongaku_widget_paused">Paused</string>
+</resources>

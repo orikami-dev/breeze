@@ -1,0 +1,224 @@
+/*
+ *     Ondéa — an Apple Music style edition of Musify.
+ *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
+ */
+
+package com.orikami.ongaku.platform
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.net.Uri
+import android.os.Binder
+import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.util.Base64
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.Locale
+
+/**
+ * Artwork for Android Auto and other media clients, which only load
+ * `content://` URIs: the Dart side turns each song's artwork into
+ *
+ * - `content://<package>.ongaku.art/f/<base64url path>`: a file of the app
+ *   (downloaded songs, local files' covers) or a folder cover;
+ * - `content://<package>.ongaku.art/w/<base64url https url>`: an online
+ *   cover, downloaded once into the cache, full resolution.
+ *
+ * Read only. Image files only. Anything outside the app's own storage, and
+ * any download, is served to known media clients only (car, system media
+ * controls, assistant), so other apps cannot use this provider to read
+ * shared storage or reach the network.
+ */
+class CarArtProvider : ContentProvider() {
+    companion object {
+        fun authority(context: Context) = "${context.packageName}.ongaku.art"
+
+        private val TRUSTED_CLIENTS = setOf(
+            "com.google.android.projection.gearhead", // Android Auto
+            "com.android.car.media", // Android Automotive OS
+            "com.google.android.carassistant",
+            "com.android.systemui", // media controls, media resumption
+            "com.google.android.googlequicksearchbox", // Assistant
+            "com.google.android.wearable.app", // Wear OS companion
+        )
+        private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
+        private const val CACHE_DIR = "ongaku_car_art"
+        private const val MAX_BYTES = 8 * 1024 * 1024
+        private const val MAX_CACHED_FILES = 400
+        private const val CONNECT_TIMEOUT_MS = 8_000
+        private const val READ_TIMEOUT_MS = 12_000
+    }
+
+    override fun onCreate(): Boolean = true
+
+    override fun getType(uri: Uri): String {
+        val segment = uri.pathSegments.getOrNull(1) ?: return "image/jpeg"
+        val name = try {
+            decode(segment)
+        } catch (_: Exception) {
+            return "image/jpeg"
+        }
+        return when (name.substringAfterLast('.', "").substringBefore('?').lowercase(Locale.ROOT)) {
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "gif" -> "image/gif"
+            else -> "image/jpeg"
+        }
+    }
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        if (mode != "r") throw SecurityException("Read only")
+        val appContext = context ?: throw FileNotFoundException()
+        val segments = uri.pathSegments
+        if (segments.size != 2) throw FileNotFoundException()
+        val value = try {
+            decode(segments[1])
+        } catch (_: Exception) {
+            throw FileNotFoundException()
+        }
+        val file = when (segments[0]) {
+            "f" -> localFile(appContext, value)
+            "w" -> downloaded(appContext, value)
+            else -> throw FileNotFoundException()
+        }
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    private fun decode(segment: String): String = String(
+        Base64.decode(segment, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING),
+        Charsets.UTF_8,
+    )
+
+    private fun trustedCaller(): Boolean {
+        if (Binder.getCallingUid() == Process.myUid()) return true
+        val caller = try {
+            callingPackage
+        } catch (_: SecurityException) {
+            null
+        }
+        return caller != null && caller in TRUSTED_CLIENTS
+    }
+
+    private fun isImage(file: File) =
+        file.extension.lowercase(Locale.ROOT) in IMAGE_EXTENSIONS
+
+    private fun inside(file: File, dir: File?): Boolean {
+        if (dir == null) return false
+        val root = dir.canonicalPath.trimEnd('/') + "/"
+        return file.path.startsWith(root)
+    }
+
+    private fun localFile(context: Context, path: String): File {
+        if (!path.startsWith("/")) throw FileNotFoundException()
+        val file = File(path).canonicalFile
+        if (!isImage(file) || !file.isFile || !file.canRead()) throw FileNotFoundException()
+        val own = inside(file, context.dataDir) || inside(file, context.cacheDir) ||
+            inside(file, context.filesDir)
+        if (!own && !trustedCaller()) throw SecurityException("Not allowed")
+        return file
+    }
+
+    private fun downloaded(context: Context, address: String): File {
+        if (!trustedCaller()) throw SecurityException("Not allowed")
+        val url = try {
+            URL(address)
+        } catch (_: Exception) {
+            throw FileNotFoundException()
+        }
+        if (url.protocol != "https" || url.host.isNullOrEmpty()) throw FileNotFoundException()
+
+        val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
+        val target = File(dir, sha256(address) + ".img")
+        if (target.isFile && target.length() > 0) {
+            target.setLastModified(System.currentTimeMillis())
+            return target
+        }
+        download(url, dir, target)
+        prune(dir)
+        return target
+    }
+
+    private fun download(url: URL, dir: File, target: File) {
+        val connection = url.openConnection() as HttpURLConnection
+        connection.connectTimeout = CONNECT_TIMEOUT_MS
+        connection.readTimeout = READ_TIMEOUT_MS
+        connection.instanceFollowRedirects = true
+        connection.setRequestProperty("Accept", "image/*")
+        try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw FileNotFoundException()
+            // Redirects must stay on https.
+            if (connection.url.protocol != "https") throw FileNotFoundException()
+            val type = connection.contentType?.lowercase(Locale.ROOT) ?: ""
+            if (!type.startsWith("image/") && !type.startsWith("application/octet-stream")) {
+                throw FileNotFoundException()
+            }
+            if (connection.contentLengthLong > MAX_BYTES) throw FileNotFoundException()
+            val partial = File.createTempFile("art", ".part", dir)
+            try {
+                var total = 0L
+                connection.inputStream.use { input ->
+                    FileOutputStream(partial).use { output ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > MAX_BYTES) throw FileNotFoundException()
+                            output.write(buffer, 0, read)
+                        }
+                    }
+                }
+                if (total == 0L || !partial.renameTo(target)) throw FileNotFoundException()
+            } finally {
+                partial.delete()
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Keeps the most recently used covers only. */
+    private fun prune(dir: File) {
+        val files = dir.listFiles { file -> file.name.endsWith(".img") } ?: return
+        if (files.size <= MAX_CACHED_FILES) return
+        files.sortedBy { it.lastModified() }
+            .take(files.size - MAX_CACHED_FILES)
+            .forEach { it.delete() }
+    }
+
+    private fun sha256(text: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(text.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor? = null
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
+}
