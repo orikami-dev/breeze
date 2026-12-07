@@ -128,9 +128,19 @@ class OngakuScrubber {
   final _words = <String, String>{};
   final _ids = <String, int>{};
 
-  static final _email = RegExp(r'[\w.+-]+@[\w-]+(\.[\w-]+)+');
+  // Ondéa: also "name%40host" (an e-mail inside a URL).
+  static final _email = RegExp(r'[\w.+-]+(@|%40)[\w-]+(\.[\w-]+)+');
+  // Ondéa: a path runs to a quote, a bracket or the end of the line, spaces
+  // included ("/storage/.../Jean Dupont/Mon titre.mp3"); [_pathEnd] then
+  // gives back the words after its file name.
   static final _path = RegExp(
-    r'''(/storage|/sdcard|/data/user|/data/data|/mnt|/document|content://)[^\s'"),\]]*''',
+    r'''(/storage|/sdcard|/data/user|/data/data|/mnt|/document|content://|/home/|/Users/|[A-Za-z]:\\Users\\)[^'"\n)\]]*''',
+  );
+  // Ondéa: "fe80::1c2d:3e4f" and other shortened IPv6 addresses ("::"
+  // inside; clock times and "file.dart:12:5" have none).
+  static final _ipv6Short = RegExp(
+    r'(?<![\w:])(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)?::'
+    r'(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)?(?:%\w+)?(?![\w:])',
   );
   static final _query = RegExp(r'''(https?://[^\s?'"]+)\?[^\s'"]*''');
   static final _ipv4 = RegExp(r'\b\d{1,3}(\.\d{1,3}){3}\b');
@@ -153,14 +163,30 @@ class OngakuScrubber {
   String _number(String id) =>
       '<id-${_ids.putIfAbsent(id, () => _ids.length + 1)}>';
 
+  /// A [_path] match as `<fichier>` and the words after the file name:
+  /// everything up to the last folder separator, then up to the last
+  /// file extension (". mp3" + space or end). Without an extension the
+  /// whole rest is removed: a folder name with spaces cannot be told
+  /// apart from the words after it.
+  static String _pathEnd(String match) {
+    final cut = match.lastIndexOf(RegExp(r'[/\\]'));
+    final tail = match.substring(cut + 1);
+    final extensions = RegExp(r'\.[A-Za-z0-9]{1,5}(?=$|[\s:;,])')
+        .allMatches(tail)
+        .toList();
+    if (extensions.isEmpty) return '<fichier>';
+    return '<fichier>${tail.substring(extensions.last.end)}';
+  }
+
   String scrub(String text) {
     var out = text
         .replaceAll(_email, '<email>')
         .replaceAllMapped(_query, (m) => '${m[1]}?<masqué>')
-        .replaceAll(_path, '<fichier>')
+        .replaceAllMapped(_path, (m) => _pathEnd(m[0]!))
         .replaceAll(_mac, '<mac>')
         .replaceAll(_ipv6, '<ip>')
-        .replaceAll(_ipv4, '<ip>');
+        .replaceAll(_ipv4, '<ip>')
+        .replaceAll(_ipv6Short, '<ip>');
     // Longest first, so "Paper Moons (Live)" goes before "Paper Moons".
     final words = _words.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));

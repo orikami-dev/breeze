@@ -32,6 +32,51 @@ void main() {
     expect(out, contains('player: completed exception'));
   });
 
+  test('paths with spaces, desktop folders, IPv6 and encoded e-mails', () {
+    final scrubber = OngakuScrubber(deviceNames: ['Pixel de Jean']);
+    String scrub(String line) => scrubber.scrub(line);
+
+    // Dart's own message: the whole quoted path, spaces included.
+    expect(
+      scrub(
+        "FileSystemException: Cannot open file, path = '/storage/emulated/0/"
+        "Music/Jean Dupont/Mon titre.mp3' (OS Error: No such file, errno = 2)",
+      ),
+      "FileSystemException: Cannot open file, path = '<fichier>' "
+      '(OS Error: No such file, errno = 2)',
+    );
+    // Unquoted: up to the file name, the words after it stay.
+    expect(
+      scrub(
+        'loading /storage/emulated/0/Download/Jean Dupont/Ma chanson.mp3 now',
+      ),
+      'loading <fichier> now',
+    );
+    expect(
+      scrub('java.io.FileNotFoundException: /sdcard/A B/c d.flac: open failed'),
+      'java.io.FileNotFoundException: <fichier>: open failed',
+    );
+    // A folder with spaces and no file name: all of it goes.
+    expect(
+      scrub('scanning /storage/emulated/0/Jean Dupont'),
+      'scanning <fichier>',
+    );
+    expect(scrub('/home/jean/Music/song.mp3'), '<fichier>');
+    expect(scrub(r'C:\Users\Jean\Music\song.mp3'), '<fichier>');
+    expect(scrub('to=jean.dupont%40gmail.com'), 'to=<email>');
+    expect(
+      scrub('peer fe80::1c2d:3e4f:5a6b:7c8d%wlan0 and ::1 down'),
+      'peer <ip> and <ip> down',
+    );
+    expect(
+      scrub('Automatic local sync with Pixel de Jean failed'),
+      'Automatic local sync with <appareil> failed',
+    );
+    // Times and stack frames are not addresses.
+    const kept = '[2026-12-07 20:30:45.123] at x.dart:123:45 std::string';
+    expect(scrub(kept), kept);
+  });
+
   test('the journal keeps the last lines only', () {
     for (var i = 0; i < ongakuJournalLines + 20; i++) {
       OngakuJournal.add('line $i');
