@@ -10,6 +10,7 @@
 
 package com.orikami.ongaku.platform
 
+import android.annotation.SuppressLint
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -43,6 +44,9 @@ class CarConnectionWatcher(
         override fun onReceive(context: Context, intent: Intent) = check()
     }
 
+    // Before Android 13 a runtime receiver takes no export flag (the car
+    // connection and car mode broadcasts come from other apps / the system).
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     fun start() {
         val filter = IntentFilter().apply {
             addAction(UiModeManager.ACTION_ENTER_CAR_MODE)

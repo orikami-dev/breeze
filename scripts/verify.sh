@@ -64,6 +64,11 @@ check lib/services/logger_service.dart "OngakuJournal.add(logMessage)"
 check lib/screens/settings_page.dart "Exporter les journaux"
 check lib/services/update_manager.dart "ongakuOfferUpdate("
 check lib/main.dart "ongakuEnableAutoUpdatesOnce()"
+check lib/services/audio_service.dart "children(parentMediaId, options)"
+check lib/services/audio_service.dart "playFromSearch(query, extras)"
+check lib/services/audio_service_android_auto.dart "Map<String, dynamic>? options"
+check pubspec.yaml "ongaku_android"
+check android/app/src/main/AndroidManifest.xml "@string/app_name"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ongaku hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

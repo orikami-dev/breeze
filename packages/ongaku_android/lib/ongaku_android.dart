@@ -106,9 +106,17 @@ class OngakuAndroid {
   static Future<void> updateNowPlaying(NowPlayingSnapshot snapshot) =>
       _methods.invokeMethod<void>('updateNowPlaying', snapshot.toMap());
 
-  /// What the tile asked when it opened the app ("play"), once.
+  /// What the tile asked when it opened the app ("play"), once. Requests
+  /// older than a minute are dropped.
   static Future<String?> takeLaunchAction() =>
       _methods.invokeMethod<String>('takeLaunchAction');
+
+  /// Called when the tile left a launch action while the app runs.
+  static void onLaunchAction(void Function() handler) {
+    _methods.setMethodCallHandler((call) async {
+      if (call.method == 'launchAction') handler();
+    });
+  }
 
   /// True while the phone is connected to a car (Android Auto or car mode).
   /// The current state comes first.

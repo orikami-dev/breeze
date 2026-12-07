@@ -10,6 +10,7 @@
 
 package com.orikami.ongaku.platform
 
+import android.annotation.SuppressLint
 import android.content.Context
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
@@ -26,6 +27,28 @@ import io.flutter.plugin.common.MethodChannel
  * and plugins are the only code attached to every engine.
  */
 class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+    companion object {
+        /** The plugin of the running engine, if any (the player's). It only
+         *  holds the application context. */
+        @SuppressLint("StaticFieldLeak")
+        @Volatile
+        private var attached: OngakuAndroidPlugin? = null
+
+        /**
+         * Tells a running player that a launch action waits (the tile opened
+         * the app, which may already be on screen and not resume).
+         */
+        fun notifyLaunchAction() {
+            val plugin = attached ?: return
+            NowPlayingStore.main.post {
+                try {
+                    plugin.methods.invokeMethod("launchAction", null)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     private lateinit var context: Context
     private lateinit var methods: MethodChannel
     private lateinit var car: EventChannel
@@ -35,6 +58,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         context = binding.applicationContext
         methods = MethodChannel(binding.binaryMessenger, "ongaku_android")
         methods.setMethodCallHandler(this)
+        attached = this
         car = EventChannel(binding.binaryMessenger, "ongaku_android/car")
         car.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -52,6 +76,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        if (attached === this) attached = null
         methods.setMethodCallHandler(null)
         car.setStreamHandler(null)
         carWatcher?.stop()

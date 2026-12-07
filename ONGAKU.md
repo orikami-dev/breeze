@@ -60,6 +60,10 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/services/update_manager.dart` | `ongakuOfferUpdate`: download, check (same signing key, newer, SHA-256) and install in the app; Musify's dialog stays as the fallback |
 | `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once |
 | `lib/screens/settings_page.dart` | Listening statistics switch, clear play history and clear statistics rows removed (now on the Statistiques d'écoute page), clear search history row removed (Search tab); `_toggleWrapped` removed with them |
+| `lib/services/audio_service.dart` (Android Auto) | `getChildren` passes the car's paging `options`, `playFromSearch` the assistant's `extras` (`// Ondéa:`) |
+| `lib/services/audio_service_android_auto.dart` | optional `options` on `children` and `extras` on `playFromSearch` (`// Ondéa:`) |
+| `pubspec.yaml` | `ongaku_android` local plugin: home screen widgets, Quick Settings tile, car artwork provider, car connection |
+| `android/app/src/main/AndroidManifest.xml`, `res/values/strings.xml` | application label `@string/app_name` ("Ondéa") |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -85,7 +89,41 @@ playlists, shuffle and offline mode work with them.
 
 ## Paused
 
-Android Auto and the video mode. The Android Auto tabs (Recents, Library, Playlists, Up Next, with local files) are written in `lib/ongaku/services/ongaku_auto_browser.dart` but not enabled; to enable them, replace `AndroidAutoBrowser(this)` by `OngakuAutoBrowser(this)` in `lib/services/audio_service.dart`.
+The video mode. (Android Auto is on: see "Android integrations (2.0)".)
+
+## Android integrations (2.0)
+
+* Android Auto (`lib/ongaku/services/ongaku_auto_browser.dart`): four tabs
+  with icons, Accueil (library shuffle, Up Next, For You, your playlists),
+  Bibliothèque (Playlists, Artists, Albums, Liked, All Songs, Local Files,
+  Downloaded), Récents, Radios (favourite stations, then Musify's fixed
+  list). Lists over 100 items are split into pages; the car's PAGE /
+  PAGE_SIZE hints are honoured. Artwork reaches the car as `content://`
+  URIs (`CarArtProvider`: app files, or https covers downloaded once,
+  served to known media clients only).
+* Radios: `radioStationsProvider` (`lib/ongaku/android/auto_radios.dart`)
+  takes the favourites of the world radio directory, mapped to Musify's
+  `RadioStation`; call `notifyRadioStationsChanged()` when they change.
+  Null or failing: Musify's liked stations.
+* Voice ("joue X sur Ondéa"): `lib/ongaku/android/auto_voice_search.dart`
+  reads the query and the assistant's extras: liked songs, playlists,
+  albums (liked, or local album tags), artists, radios, then song search.
+* Media buttons (`services/ongaku_notification.dart`): J'aime, Aléatoire,
+  Répéter and Mode doux are session custom actions (Android 13+ media
+  controls show the first two, Android Auto all of them). audio_service
+  0.18 leaves custom actions out of the notification on Android 12 and
+  older, which only shows previous / play / next.
+* Widgets and tile: `packages/ongaku_android` (Kotlin, RemoteViews, no
+  extra dependency). Small widget (artwork, play/pause, next), large widget
+  (artwork, title, artist, previous/play/next, J'aime), Quick Settings tile
+  (play/pause, song as subtitle). Fed by `lib/ongaku/android/android_bridge.dart`
+  (started by `ongakuWatchNotificationState`); buttons talk to the media
+  session through a `MediaBrowser`. With nothing loaded, the tile opens the
+  app and asks it to play (no foreground service start from a tile).
+* "Reprendre la lecture au branchement" (off by default, Hive
+  `ondeaResumeOnCar`): `androidAutoSettingsEntry(context)` /
+  `androidAutoSettingsGroup(context)` in `lib/ongaku/android/android_settings.dart`.
+* Tests: `test/ongaku_auto_browser_test.dart`, `test/ondea_android_test.dart`.
 
 ## Changing the name
 

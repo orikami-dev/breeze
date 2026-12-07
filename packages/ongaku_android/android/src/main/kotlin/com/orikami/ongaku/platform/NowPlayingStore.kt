@@ -54,6 +54,7 @@ data class NowPlayingState(
 object NowPlayingStore {
     private const val PREFS = "ongaku_android_now_playing"
     private const val LAUNCH_ACTION = "launchAction"
+    private const val LAUNCH_ACTION_AT = "launchActionAt"
 
     /**
      * True once the player sent a state in this process: the Flutter
@@ -100,15 +101,22 @@ object NowPlayingStore {
         return if (playerAlive) state else state.copy(playing = false, active = false)
     }
 
+    /** A request older than this is dropped rather than played late. */
+    private const val LAUNCH_ACTION_TTL_MS = 60_000L
+
     /** Asks the app to start playing once it is open (from the tile). */
     fun setLaunchAction(context: Context, action: String) {
-        prefs(context).edit().putString(LAUNCH_ACTION, action).apply()
+        prefs(context).edit()
+            .putString(LAUNCH_ACTION, action)
+            .putLong(LAUNCH_ACTION_AT, System.currentTimeMillis())
+            .apply()
     }
 
     fun takeLaunchAction(context: Context): String? {
         val prefs = prefs(context)
         val action = prefs.getString(LAUNCH_ACTION, null) ?: return null
-        prefs.edit().remove(LAUNCH_ACTION).apply()
-        return action
+        val age = System.currentTimeMillis() - prefs.getLong(LAUNCH_ACTION_AT, 0L)
+        prefs.edit().remove(LAUNCH_ACTION).remove(LAUNCH_ACTION_AT).apply()
+        return if (age in 0..LAUNCH_ACTION_TTL_MS) action else null
     }
 }

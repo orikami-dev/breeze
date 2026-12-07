@@ -408,6 +408,7 @@ VoicePlan? resolveVoicePlan(
     final name = normalizeVoice(titleOf(playlist));
     return name == text || (text.length >= 3 && name.startsWith('$text '));
   }
+
   final station = radios
       .where((r) => normalizeVoice(r.name) == text)
       .firstOrNull;

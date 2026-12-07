@@ -66,6 +66,7 @@ Future<void> ongakuStartAndroidBridge() async {
   _NowPlayingPublisher().start();
   _watchCar();
   unawaited(_takeLaunchAction());
+  OngakuAndroid.onLaunchAction(() => unawaited(_takeLaunchAction()));
   AppLifecycleListener(onResume: () => unawaited(_takeLaunchAction()));
 }
 

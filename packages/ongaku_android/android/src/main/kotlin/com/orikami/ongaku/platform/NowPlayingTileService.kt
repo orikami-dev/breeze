@@ -83,6 +83,9 @@ class NowPlayingTileService : TileService() {
                 @Suppress("DEPRECATION")
                 startActivityAndCollapse(intent)
             }
+            // Once the app is in front (allowed to start playback), a running
+            // player takes the request at once.
+            NowPlayingStore.main.postDelayed({ OngakuAndroidPlugin.notifyLaunchAction() }, 700)
         } catch (_: Exception) {
             NowPlayingStore.takeLaunchAction(this)
         }
