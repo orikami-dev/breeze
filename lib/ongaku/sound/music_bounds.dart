@@ -125,10 +125,7 @@ Duration? fadeOutStartIn(AudioEnvelope tail, Duration musicEnd) {
   );
   if (last <= 0) return null;
   // Average over one second, so a single loud beat does not count.
-  final span = math.max(
-    1,
-    (1000 / tail.window.inMilliseconds).round(),
-  );
+  final span = math.max(1, (1000 / tail.window.inMilliseconds).round());
   var from = last;
   for (var i = last - 1; i >= 0; i--) {
     final lo = math.max(0, i - span + 1);
@@ -218,8 +215,7 @@ FadePlan planCrossfade({
   var nextStart = next?.start ?? Duration.zero;
   // Start a little before the first sound, and never skip a long intro.
   nextStart -= const Duration(milliseconds: 80);
-  if (nextStart < Duration.zero ||
-      nextStart > const Duration(seconds: 10)) {
+  if (nextStart < Duration.zero || nextStart > const Duration(seconds: 10)) {
     nextStart = Duration.zero;
   }
   return FadePlan(fadeAt: fadeAt, fadeEnd: end, nextStart: nextStart);

@@ -220,11 +220,9 @@ class OngakuCrossfade {
       final source = _main.audioSource;
       if (source is UriAudioSource) {
         unawaited(
-          _envelope(
-            source.uri.toString(),
-            source.headers,
-            tail: true,
-          ).then((tail) {
+          _envelope(source.uri.toString(), source.headers, tail: true).then((
+            tail,
+          ) {
             _remember(
               _tails,
               current.id,
@@ -332,7 +330,7 @@ class OngakuCrossfade {
         AudioSource.uri(source.uri, headers: source.headers),
         initialPosition: at,
       );
-      await OndeaPlaybackEffects.mirrorOn(ghost, effects);
+      await OndeaPlaybackEffects.mirrorOn(ghost, effects, from: _main);
       // The calibrated sound applies to the ending song too.
       ghost.androidAudioSessionIdStream
           .where((id) => id != null)

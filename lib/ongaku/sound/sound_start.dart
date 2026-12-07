@@ -11,6 +11,7 @@
 import 'dart:async';
 
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
+import 'package:musify/ongaku/lecteur/sleep_clock.dart';
 import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
 import 'package:musify/ongaku/services/ongaku_logs.dart';
 import 'package:musify/ongaku/sound/crossfade.dart';
@@ -31,4 +32,6 @@ void ongakuStartSound(MusifyAudioHandler handler) {
   OndeaOfflineLyrics.start();
   // Ondéa: a song that cannot play never stops the music.
   OndeaPlaybackRecovery.start(handler);
+  // Ondéa: the minutes left on the sleep timer, for the player.
+  OndeaSleepClock.start();
 }

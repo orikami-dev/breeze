@@ -18,8 +18,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
+import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart' show foldSplitFrom;
+import 'package:musify/ongaku/lecteur/lyrics_preview.dart';
+import 'package:musify/ongaku/lecteur/player_controls.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
@@ -33,11 +36,8 @@ import 'package:musify/ongaku/widgets/ongaku_popover.dart';
 import 'package:musify/ongaku/widgets/swipe_to_skip.dart';
 import 'package:musify/ongaku/widgets/synced_lyrics_view.dart';
 import 'package:musify/services/common_services.dart';
-import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/settings_manager.dart';
-import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
-import 'package:musify/utilities/playlist_dialogs.dart';
 import 'package:musify/widgets/marquee.dart';
 import 'package:musify/widgets/song_artwork.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
@@ -70,6 +70,9 @@ Rect? tabletopHinge(MediaQueryData media) {
 const _white = Colors.white;
 Color _whiteA(double a) => Colors.white.withValues(alpha: a);
 
+/// The artwork flies from the mini player into the player (Hero).
+const ondeaArtworkHeroTag = 'ondea-now-playing-artwork';
+
 enum _View { artwork, lyrics, queue }
 
 class OngakuNowPlayingPage extends StatefulWidget {
@@ -90,6 +93,11 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
 
   // The lyrics card stays built once opened, so it reopens at once.
   bool _lyricsBuilt = false;
+
+  // The background rests while the music is paused.
+  late final Stream<bool> _playing = audioHandler.playbackState
+      .map((s) => s.playing)
+      .distinct();
   StreamSubscription<MediaItem?>? _prefetch;
 
   @override
@@ -203,6 +211,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
               _View.artwork => _PhoneArtworkView(
                 key: const ValueKey('art'),
                 metadata: metadata,
+                onLyrics: () => _toggleLyrics(false),
               ),
               _View.lyrics => Column(
                 key: const ValueKey('lyrics'),
@@ -239,11 +248,11 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
         const SizedBox(height: 10),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 28),
-          child: _VolumeBar(),
+          child: Column(children: [_VolumeBar(), OndeaOutputCaption()]),
         ),
         const SizedBox(height: 10),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: _BottomButtons(
             metadata: metadata,
             lyricsOn: _phoneView == _View.lyrics,
@@ -302,6 +311,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
           type: MaterialType.transparency,
           child: ArtworkBackground(
             translucent: true,
+            playing: _playing,
             child: DefaultTextStyle.merge(
               style: const TextStyle(color: _white),
               child: content,
@@ -349,12 +359,15 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
             Expanded(child: _TitleArtist(metadata: metadata)),
             const SizedBox(width: 8),
             _StarButton(metadata: metadata),
+            const SizedBox(width: 8),
+            _MoreButton(metadata: metadata),
           ],
         ),
         const SizedBox(height: 8),
         const _ProgressBar(),
         const SizedBox(height: 2),
         const _TransportControls(size: 40),
+        const OndeaOutputCaption(),
         const SizedBox(height: 10),
         _BottomButtons(
           metadata: metadata,
@@ -370,7 +383,14 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
       duration: OngakuMotion.medium,
       transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
       child: _panelQueue
-          ? const OndeaQueueView(key: ValueKey('queue'), dense: true)
+          ? const Column(
+              key: ValueKey('queue'),
+              children: [
+                _ModeChips(),
+                SizedBox(height: 8),
+                Expanded(child: OndeaQueueView(dense: true)),
+              ],
+            )
           : const SizedBox.shrink(),
     );
 
@@ -459,6 +479,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
       child: ArtworkBackground(
         dim: 0.35,
         translucent: true,
+        playing: _playing,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             22,
@@ -504,6 +525,10 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                               ),
                             ),
                             const SizedBox(height: 14),
+                            OndeaLyricsPreview(
+                              item: metadata,
+                              onOpen: () => _toggleLyrics(true),
+                            ),
                             Row(
                               children: [
                                 Expanded(
@@ -514,6 +539,8 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                                 ),
                                 const SizedBox(width: 8),
                                 _StarButton(metadata: metadata),
+                                const SizedBox(width: 8),
+                                _MoreButton(metadata: metadata),
                               ],
                             ),
                           ],
@@ -524,6 +551,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
               const _ProgressBar(),
               const SizedBox(height: 4),
               const _TransportControls(size: 44),
+              const OndeaOutputCaption(),
               const SizedBox(height: 12),
               _BottomButtons(
                 metadata: metadata,
@@ -596,6 +624,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                           borderRadius: BorderRadius.circular(26),
                           child: ArtworkBackground(
                             translucent: true,
+                            playing: _playing,
                             child: _lyricsBuilt
                                 ? SyncedLyricsView(
                                     fontSize: w - panelWidth > 600 ? 30 : 25,
@@ -666,9 +695,12 @@ class _Grabber extends StatelessWidget {
 
 /// Big artwork that eases smaller while paused, like Apple Music.
 class _BigArtwork extends StatelessWidget {
-  const _BigArtwork({required this.metadata});
+  const _BigArtwork({required this.metadata, this.hero = false});
 
   final MediaItem metadata;
+
+  /// Flies in from the mini player's artwork (phones).
+  final bool hero;
 
   @override
   Widget build(BuildContext context) {
@@ -715,7 +747,7 @@ class _BigArtwork extends StatelessWidget {
         return OngakuSwipeToSkip(
           onNext: audioHandler.skipToNext,
           onPrevious: audioHandler.skipToPrevious,
-          child: art,
+          child: hero ? Hero(tag: ondeaArtworkHeroTag, child: art) : art,
         );
       },
     );
@@ -723,9 +755,16 @@ class _BigArtwork extends StatelessWidget {
 }
 
 class _PhoneArtworkView extends StatelessWidget {
-  const _PhoneArtworkView({super.key, required this.metadata});
+  const _PhoneArtworkView({
+    super.key,
+    required this.metadata,
+    required this.onLyrics,
+  });
 
   final MediaItem metadata;
+
+  /// The lyrics preview under the artwork opens the lyrics.
+  final VoidCallback onLyrics;
 
   @override
   Widget build(BuildContext context) {
@@ -736,14 +775,17 @@ class _PhoneArtworkView extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: _BigArtwork(metadata: metadata)),
+              child: Center(child: _BigArtwork(metadata: metadata, hero: true)),
             ),
           ),
+          OndeaLyricsPreview(item: metadata, onOpen: onLyrics),
           Row(
             children: [
               Expanded(child: _TitleArtist(metadata: metadata, large: true)),
               const SizedBox(width: 8),
               _StarButton(metadata: metadata),
+              const SizedBox(width: 8),
+              _MoreButton(metadata: metadata),
             ],
           ),
           const SizedBox(height: 14),
@@ -847,9 +889,28 @@ class _PanelHeader extends StatelessWidget {
         Expanded(child: _TitleArtist(metadata: metadata)),
         const SizedBox(width: 8),
         _StarButton(metadata: metadata),
+        const SizedBox(width: 8),
+        _MoreButton(metadata: metadata),
       ],
     );
   }
+}
+
+/// ⋯: download, add to a playlist, share as an image, sound settings.
+class _MoreButton extends StatelessWidget {
+  const _MoreButton({required this.metadata});
+
+  final MediaItem metadata;
+
+  @override
+  Widget build(BuildContext context) => _CircleButton(
+    icon: Icons.more_horiz_rounded,
+    tooltip: LecteurStrings.of(context).moreOptions,
+    onPressed: () {
+      HapticFeedback.selectionClick();
+      showOndeaMoreMenu(context, metadata);
+    },
+  );
 }
 
 /// Favourite star: white disc when the song is liked.
@@ -942,42 +1003,47 @@ class _CircleButton extends StatelessWidget {
   }
 }
 
-/// Add to a playlist, sleep timer, autoplay and Mode doux as pill buttons.
+/// Shuffle, repeat and Mode doux, above the queue (as in Apple Music).
 class _ModeChips extends StatelessWidget {
   const _ModeChips();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final metadata = audioHandler.mediaItem.valueOrNull;
-    final canAdd =
-        metadata != null &&
-        metadata.extras?['isLive'] != true &&
-        !offlineMode.value;
+    final strings = LecteurStrings.of(context);
+    final isRadio =
+        audioHandler.mediaItem.valueOrNull?.extras?['isLive'] == true;
     return Row(
       children: [
         Expanded(
-          child: _Chip(
-            icon: Icons.playlist_add_rounded,
-            on: false,
-            tooltip: l10n?.addToPlaylist,
-            onTap: canAdd
-                ? () => showAddToPlaylistDialog(
-                    context,
-                    song: mediaItemToMap(metadata),
-                  )
-                : null,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: shuffleNotifier,
+            builder: (context, on, _) => _Chip(
+              icon: Icons.shuffle_rounded,
+              on: on,
+              tooltip: strings.shuffle,
+              onTap: isRadio
+                  ? null
+                  : () => audioHandler.setShuffleMode(
+                      on
+                          ? AudioServiceShuffleMode.none
+                          : AudioServiceShuffleMode.all,
+                    ),
+            ),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: ValueListenableBuilder<Duration?>(
-            valueListenable: sleepTimerNotifier,
-            builder: (context, remaining, _) => _Chip(
-              icon: Icons.bedtime_rounded,
-              on: remaining != null,
-              tooltip: l10n?.sleepTimer,
-              onTap: () => _toggleSleep(context),
+          child: ValueListenableBuilder<AudioServiceRepeatMode>(
+            valueListenable: repeatNotifier,
+            builder: (context, mode, _) => _Chip(
+              icon: mode == AudioServiceRepeatMode.one
+                  ? Icons.repeat_one_rounded
+                  : Icons.repeat_rounded,
+              on: mode != AudioServiceRepeatMode.none,
+              tooltip: mode == AudioServiceRepeatMode.one
+                  ? strings.repeatOne
+                  : strings.repeat,
+              onTap: isRadio ? null : () => _cycleRepeat(mode),
             ),
           ),
         ),
@@ -1011,18 +1077,6 @@ void _cycleRepeat(AudioServiceRepeatMode mode) {
   };
   repeatNotifier.value = next;
   audioHandler.setRepeatMode(next);
-}
-
-/// Sleep timer: opens the choices, or cancels the running timer.
-void _toggleSleep(BuildContext context) {
-  final l10n = context.l10n!;
-  if (sleepTimerNotifier.value != null) {
-    audioHandler.cancelSleepTimer();
-    sleepTimerNotifier.value = null;
-    showToast(context, l10n.sleepTimerCancelled);
-  } else {
-    _showSleepSheet(context);
-  }
 }
 
 class _Chip extends StatelessWidget {
@@ -1366,8 +1420,9 @@ class _VolumeBarState extends State<_VolumeBar> {
   }
 }
 
-/// The row under the volume: lyrics, shuffle, download, repeat and queue.
-/// Add to a playlist and the sleep timer sit with the queue's chips.
+/// The row under the volume: lyrics, audio output, sleep timer, speed and
+/// queue. Shuffle, repeat and Mode doux sit above the queue; download, add
+/// to a playlist and share under ⋯.
 class _BottomButtons extends StatelessWidget {
   const _BottomButtons({
     required this.metadata,
@@ -1385,105 +1440,29 @@ class _BottomButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final strings = LecteurStrings.of(context);
     final isRadio = metadata.extras?['isLive'] == true;
-    final isLocal = metadata.extras?['isLocal'] == true;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _ToggleSquare(
-          icon: Icons.format_quote_rounded,
-          on: lyricsOn,
-          tooltip: l10n?.lyrics,
-          onTap: isRadio ? null : onLyrics,
-        ),
-        ValueListenableBuilder<bool>(
-          valueListenable: shuffleNotifier,
-          builder: (context, on, _) => _ToggleSquare(
-            icon: Icons.shuffle_rounded,
-            on: on,
-            tooltip: l10n?.shuffle,
-            onTap: isRadio
-                ? null
-                : () => audioHandler.setShuffleMode(
-                    on
-                        ? AudioServiceShuffleMode.none
-                        : AudioServiceShuffleMode.all,
-                  ),
+        for (final button in [
+          OndeaSquareButton(
+            icon: Icons.format_quote_rounded,
+            on: lyricsOn,
+            tooltip: strings.lyrics,
+            onTap: isRadio ? null : onLyrics,
           ),
-        ),
-        _DownloadSquare(metadata: metadata, enabled: !isRadio && !isLocal),
-        ValueListenableBuilder<AudioServiceRepeatMode>(
-          valueListenable: repeatNotifier,
-          builder: (context, mode, _) => _ToggleSquare(
-            icon: mode == AudioServiceRepeatMode.one
-                ? Icons.repeat_one_rounded
-                : Icons.repeat_rounded,
-            on: mode != AudioServiceRepeatMode.none,
-            tooltip: l10n?.repeat,
-            onTap: isRadio ? null : () => _cycleRepeat(mode),
+          const OndeaOutputButton(),
+          const OndeaSleepButton(),
+          OndeaSpeedButton(enabled: !isRadio),
+          OndeaSquareButton(
+            icon: Icons.format_list_bulleted_rounded,
+            on: queueOn,
+            tooltip: strings.queue,
+            onTap: isRadio ? null : onQueue,
           ),
-        ),
-        _ToggleSquare(
-          icon: Icons.format_list_bulleted_rounded,
-          on: queueOn,
-          tooltip: l10n?.queue,
-          onTap: isRadio ? null : onQueue,
-        ),
+        ])
+          Expanded(child: Center(child: button)),
       ],
-    );
-  }
-}
-
-/// Download for offline listening, filled when the song is saved.
-class _DownloadSquare extends StatefulWidget {
-  const _DownloadSquare({required this.metadata, required this.enabled});
-
-  final MediaItem metadata;
-  final bool enabled;
-
-  @override
-  State<_DownloadSquare> createState() => _DownloadSquareState();
-}
-
-class _DownloadSquareState extends State<_DownloadSquare> {
-  bool _busy = false;
-
-  Future<void> _toggle(String id, bool saved) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      if (saved) {
-        await OfflinePlaylistService().removeSongFromOfflineAndResync(id);
-      } else {
-        await makeSongOffline(mediaItemToMap(widget.metadata));
-      }
-    } catch (e) {
-      logger.log('Error toggling offline status', error: e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final id = widget.metadata.extras?['ytid']?.toString();
-    final strings = OngakuStrings.of(context);
-    return ListenableBuilder(
-      listenable: userOfflineSongs,
-      builder: (context, _) {
-        final saved = id != null && isSongAlreadyOffline(id);
-        return _ToggleSquare(
-          icon: _busy
-              ? Icons.hourglass_top_rounded
-              : (saved
-                    ? Icons.download_done_rounded
-                    : Icons.arrow_circle_down_rounded),
-          on: saved,
-          tooltip: saved ? strings.removeDownload : strings.download,
-          onTap: widget.enabled && id != null ? () => _toggle(id, saved) : null,
-        );
-      },
     );
   }
 }
@@ -1510,131 +1489,4 @@ void _showCrossfadeSheet(BuildContext context) {
       ],
     ),
   );
-}
-
-void _showSleepSheet(BuildContext context) {
-  final l10n = context.l10n!;
-  final strings = OngakuStrings.of(context);
-  const minutes = [5, 10, 15, 30, 45, 60, 90];
-
-  showOngakuPopover<void>(
-    context,
-    builder: (sheet) => Padding(
-      padding: EdgeInsets.zero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.sleepTimer,
-            style: const TextStyle(
-              color: _white,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final m in minutes)
-                _SleepChip(
-                  label: strings.minShort(m),
-                  onTap: () {
-                    audioHandler.setSleepTimer(Duration(minutes: m));
-                    Navigator.pop(sheet);
-                    showToast(context, l10n.sleepTimerSet);
-                  },
-                ),
-              _SleepChip(
-                label: strings.endOfSong,
-                onTap: () {
-                  audioHandler.setSleepTimerEndOfSong();
-                  Navigator.pop(sheet);
-                  showToast(context, l10n.sleepTimerSet);
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _SleepChip extends StatelessWidget {
-  const _SleepChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-        decoration: ShapeDecoration(
-          shape: const StadiumBorder(),
-          color: _whiteA(0.14),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: _white,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ToggleSquare extends StatelessWidget {
-  const _ToggleSquare({
-    required this.icon,
-    required this.on,
-    required this.onTap,
-    this.tooltip,
-  });
-
-  final IconData icon;
-  final bool on;
-  final VoidCallback? onTap;
-  final String? tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return Tooltip(
-      message: tooltip ?? '',
-      child: GestureDetector(
-        onTap: enabled
-            ? () {
-                HapticFeedback.selectionClick();
-                onTap!();
-              }
-            : null,
-        child: AnimatedContainer(
-          duration: OngakuMotion.quick,
-          curve: Curves.easeOutCubic,
-          width: 44,
-          height: 40,
-          decoration: BoxDecoration(
-            color: on ? _whiteA(0.85) : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Icon(
-            icon,
-            size: 26,
-            color: on
-                ? Colors.black.withValues(alpha: 0.75)
-                : _whiteA(enabled ? 0.85 : 0.3),
-          ),
-        ),
-      ),
-    );
-  }
 }

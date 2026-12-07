@@ -233,7 +233,6 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
 
   void _clear() {
     if (_upcoming.isEmpty) return;
-    HapticFeedback.mediumImpact();
     setState(() => _queue = _queue.take(_start).toList());
     unawaited(_source.clearUpNext());
     // Above the player: a snack bar would show behind it.
@@ -324,17 +323,9 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
                       AnimatedOpacity(
                         opacity: upcoming.isEmpty ? 0 : 1,
                         duration: OngakuMotion.quick,
-                        child: TextButton(
-                          onPressed: upcoming.isEmpty ? null : _clear,
-                          style: TextButton.styleFrom(
-                            foregroundColor: _white,
-                            textStyle: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: Text(strings.clear),
+                        child: OndeaTextAction(
+                          label: strings.clear,
+                          onTap: upcoming.isEmpty ? null : _clear,
                         ),
                       ),
                     ],
@@ -425,6 +416,50 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
 
 const _white = Colors.white;
 Color _whiteA(double a) => Colors.white.withValues(alpha: a);
+
+/// A word to tap ("Effacer", "Désactiver"), white on the artwork's colours,
+/// in the page's font (a TextButton would bring the theme's).
+class OndeaTextAction extends StatelessWidget {
+  const OndeaTextAction({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final onTap = this.onTap;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap();
+              },
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: _white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _Title extends StatelessWidget {
   const _Title(this.text, {this.top = 12});

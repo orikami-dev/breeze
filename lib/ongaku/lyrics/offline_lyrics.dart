@@ -92,9 +92,8 @@ String toLrc(TimedLyrics lyrics) {
   String stamp(Duration t) =>
       '${two(t.inMinutes)}:${two(t.inSeconds % 60)}.'
       '${two((t.inMilliseconds % 1000) ~/ 10)}';
-  return [
-    for (final line in lyrics.lines) '[${stamp(line.time)}]${line.text}',
-  ].join('\n');
+  return [for (final line in lyrics.lines) '[${stamp(line.time)}]${line.text}']
+      .join('\n');
 }
 
 /// Fetches and keeps the lyrics of songs when they are downloaded (and,

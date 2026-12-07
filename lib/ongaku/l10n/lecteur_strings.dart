@@ -41,9 +41,9 @@ class LecteurStrings {
   String get speedAndPitch => _t('speedAndPitch');
   String get normal => _t('normal');
   String get reset => _t('reset');
-  String semitones(int n) => _t(
-    n.abs() == 1 ? 'semitoneOne' : 'semitoneMany',
-  ).replaceAll('{n}', n > 0 ? '+$n' : '$n');
+  String semitones(int n) =>
+      _t(n.abs() == 1 ? 'semitoneOne' : 'semitoneMany')
+          .replaceAll('{n}', n > 0 ? '+$n' : '$n');
   String get pitchHelp => _t('pitchHelp');
   String get soundSettings => _t('soundSettings');
   String get moreOptions => _t('moreOptions');
@@ -51,6 +51,32 @@ class LecteurStrings {
   String get shareImageFailed => _t('shareImageFailed');
   String get shareListening => _t('shareListening');
   String get openLyrics => _t('openLyrics');
+  String get sleepOff => _t('sleepOff');
+  String sleepRemaining(int minutes) =>
+      _t('sleepRemaining').replaceAll('{n}', '$minutes');
+  String get sleepAtEnd => _t('sleepAtEnd');
+  String get sleepEndShort => _t('sleepEndShort');
+  String get sleepSet => _t('sleepSet');
+  String get sleepCancelled => _t('sleepCancelled');
+  String get outputHint => _t('outputHint');
+  String playingOn(String name) => _t('playingOn').replaceAll('{name}', name);
+  String get download => _t('download');
+  String get removeDownload => _t('removeDownload');
+  String get addToPlaylist => _t('addToPlaylist');
+  String get favorite => _t('favorite');
+  String get shareCardMaking => _t('shareCardMaking');
+  String get downloading => _t('downloading');
+  String get downloaded => _t('downloaded');
+  String get downloadFailed => _t('downloadFailed');
+  String get downloadRemoved => _t('downloadRemoved');
+
+  /// 1.25 → "1.25×" (English) or "1,25×" (French).
+  String speedValue(double speed) {
+    var text = speed.toStringAsFixed(2);
+    text = text.replaceFirst(RegExp(r'0$'), '');
+    text = text.replaceFirst(RegExp(r'\.0$'), '');
+    return '${_t('decimal') == ',' ? text.replaceAll('.', ',') : text}×';
+  }
 
   // Queue
   String get upNext => _t('upNext');
@@ -124,6 +150,25 @@ class LecteurStrings {
       'shareImageFailed': 'The image could not be made.',
       'shareListening': 'Listening on',
       'openLyrics': 'Open the lyrics',
+      'sleepOff': 'Turn off',
+      'sleepRemaining': '{n} min left',
+      'sleepAtEnd': 'Stops at the end of this song',
+      'sleepEndShort': 'End',
+      'sleepSet': 'Sleep timer set',
+      'sleepCancelled': 'Sleep timer off',
+      'outputHint':
+          'Choose where the music plays from Android’s quick settings.',
+      'playingOn': 'Playing on {name}',
+      'download': 'Download',
+      'removeDownload': 'Remove download',
+      'addToPlaylist': 'Add to a playlist',
+      'favorite': 'Favourite',
+      'shareCardMaking': 'Making the image…',
+      'decimal': '.',
+      'downloading': 'Downloading…',
+      'downloaded': 'Downloaded',
+      'downloadFailed': 'The download failed.',
+      'downloadRemoved': 'Download removed',
       'upNext': 'Up Next',
       'history': 'History',
       'clear': 'Clear',
@@ -139,7 +184,8 @@ class LecteurStrings {
       'removeFromQueue': 'Remove',
       'errorSkipped': 'Couldn’t play “{title}”. Playing the next song.',
       'errorNotPlayable': 'Couldn’t play “{title}”.',
-      'errorStopped': 'Playback stopped: several songs in a row couldn’t be played.',
+      'errorStopped':
+          'Playback stopped: several songs in a row couldn’t be played.',
       'soundTitle': 'Sound',
       'soundEntryDesc': 'Calibrated sound, equalizer, volume, transitions',
       'calibrated': 'Calibrated sound',
@@ -159,7 +205,8 @@ class LecteurStrings {
       'normalize': 'Even volume',
       'normalizeDesc': 'Quiet songs are lifted and loud ones held back, so you don’t reach for the volume between songs.',
       'skipSilence': 'Skip silences',
-      'skipSilenceDesc': 'Skips the blanks at the start, the end and inside songs.',
+      'skipSilenceDesc':
+          'Skips the blanks at the start, the end and inside songs.',
       'smartFade': 'Smart transitions',
       'smartFadeDesc': 'Smooth mode fades on the music, not on the silence at the end or start of a song.',
       'on': 'On',
@@ -188,13 +235,33 @@ class LecteurStrings {
       'shareImageFailed': 'L’image n’a pas pu être créée.',
       'shareListening': 'En écoute sur',
       'openLyrics': 'Ouvrir les paroles',
+      'sleepOff': 'Désactiver',
+      'sleepRemaining': 'Encore {n} min',
+      'sleepAtEnd': 'S’arrête à la fin de ce titre',
+      'sleepEndShort': 'Fin',
+      'sleepSet': 'Minuteur réglé',
+      'sleepCancelled': 'Minuteur désactivé',
+      'outputHint':
+          'Choisissez où joue la musique dans les réglages rapides d’Android.',
+      'playingOn': 'Lecture sur {name}',
+      'download': 'Télécharger',
+      'removeDownload': 'Retirer le téléchargement',
+      'addToPlaylist': 'Ajouter à une playlist',
+      'favorite': 'Favori',
+      'shareCardMaking': 'Création de l’image…',
+      'decimal': ',',
+      'downloading': 'Téléchargement…',
+      'downloaded': 'Téléchargé',
+      'downloadFailed': 'Le téléchargement a échoué.',
+      'downloadRemoved': 'Téléchargement retiré',
       'upNext': 'À suivre',
       'history': 'Historique',
       'clear': 'Effacer',
       'queueCleared': 'File d’attente effacée',
       'queueEmpty': 'Rien à suivre',
       'autoplay': 'Lecture automatique',
-      'autoplayDesc': 'Quand la file se termine, des titres similaires prennent le relais.',
+      'autoplayDesc':
+          'Quand la file se termine, des titres similaires prennent le relais.',
       'autoplayOffline': 'Indisponible en mode hors ligne.',
       'shuffle': 'Aléatoire',
       'repeat': 'Répéter',
@@ -203,11 +270,13 @@ class LecteurStrings {
       'removeFromQueue': 'Retirer',
       'errorSkipped': '« {title} » n’a pas pu être lu. Titre suivant.',
       'errorNotPlayable': '« {title} » n’a pas pu être lu.',
-      'errorStopped': 'Lecture arrêtée : plusieurs titres d’affilée n’ont pas pu être lus.',
+      'errorStopped':
+          'Lecture arrêtée : plusieurs titres d’affilée n’ont pas pu être lus.',
       'soundTitle': 'Son',
       'soundEntryDesc': 'Son calibré, égaliseur, volume, transitions',
       'calibrated': 'Son calibré',
-      'calibratedDesc': 'Un profil par sortie : haut-parleur, écouteurs, voiture',
+      'calibratedDesc':
+          'Un profil par sortie : haut-parleur, écouteurs, voiture',
       'equalizer': 'Égaliseur',
       'equalizerDesc': 'Graves, médiums et aigus, à la main ou par préréglage',
       'equalizerOn': 'Égaliseur',
@@ -223,7 +292,8 @@ class LecteurStrings {
       'normalize': 'Volume homogène',
       'normalizeDesc': 'Les titres trop doux sont relevés et les plus forts retenus : plus besoin de toucher au volume d’un titre à l’autre.',
       'skipSilence': 'Sauter les silences',
-      'skipSilenceDesc': 'Passe les blancs au début, à la fin et au milieu des titres.',
+      'skipSilenceDesc':
+          'Passe les blancs au début, à la fin et au milieu des titres.',
       'smartFade': 'Transitions intelligentes',
       'smartFadeDesc': 'Le Mode doux fond sur la musique, pas sur le silence de fin ou de début d’un titre.',
       'on': 'Activé',

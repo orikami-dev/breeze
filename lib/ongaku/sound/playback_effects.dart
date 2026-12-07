@@ -87,14 +87,19 @@ class OndeaPlaybackEffects {
     );
   }
 
-  /// Gives [player] (with [effects]) the same settings as Musify's player,
-  /// once its audio is loaded.
+  /// Gives [player] (with [effects]) the same settings as Musify's player
+  /// [from], once its audio is loaded: speed and pitch too.
   static Future<void> mirrorOn(
     AudioPlayer player,
-    ExtraPlayerEffects? effects,
-  ) async {
+    ExtraPlayerEffects? effects, {
+    AudioPlayer? from,
+  }) async {
     try {
       await player.setSkipSilenceEnabled(_android && skipSilence.value);
+      if (from != null) {
+        await player.setSpeed(from.speed);
+        if (_android) await player.setPitch(from.pitch);
+      }
       if (effects == null) return;
       await _applyLoudness(effects.loudness);
       if (!equalizerEnabled.value) return;
