@@ -36,6 +36,7 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/sound_start.dart';
+import 'package:musify/ongaku/storage/storage_start.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/widgets/ongaku_system_bars.dart';
@@ -376,6 +377,9 @@ Future<void> initialisation() async {
 
     unawaited(initializeWindowsMediaControls());
     unawaited(initializeLinuxMediaControls());
+    // Ondéa: listening cache, downloads resumed after a restart, smart
+    // downloads.
+    unawaited(ondeaStartStorage(audioHandler));
 
     // Init router
     NavigationManager.instance;

@@ -32,6 +32,7 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -1441,6 +1442,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   void _preloadUpcomingSongs() {
     // Don't attempt to preload while offline mode is enabled or no current song
     if (offlineMode.value || _currentQueueIndex < 0) return;
+    if (!ondeaShouldPreload()) return; // Ondéa: data saver on mobile data
 
     Future.microtask(() async {
       try {
@@ -1863,6 +1865,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       );
     }
 
+    // Ondéa: songs kept in the listening cache play from their file.
+    if (await ondeaUseListenCache(songData)) return true;
+
     // Fallback: prefer an existing local `audioPath` on the passed song
     // object if the file exists.
     try {
@@ -2131,8 +2136,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       unawaited(updateRecentlyPlayed(song['ytid'], songFallback: song));
 
       if (!isOffline) {
-        final cacheKey =
-            'song_${song['ytid']}_${audioQualitySetting.value}_url';
+        // Ondéa: the quality used now (per network).
+        final quality = ondeaAudioQuality(audioQualitySetting.value);
+        final cacheKey = 'song_${song['ytid']}_${quality}_url';
         unawaited(addOrUpdateData<String>('cache', cacheKey, songUrl));
       }
 

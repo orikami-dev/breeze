@@ -21,6 +21,7 @@
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 import 'package:musify/utilities/artwork_provider.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
 
@@ -53,7 +54,12 @@ class PlaylistArtwork extends StatelessWidget {
     if (image == null) return _nullArtwork();
 
     try {
-      final provider = ArtworkProvider.get(image);
+      // Ondéa: decoded at the size shown.
+      final provider = ondeaSizedProvider(
+        context,
+        ArtworkProvider.get(image),
+        size,
+      );
       return SizedBox(
         width: size,
         height: size,

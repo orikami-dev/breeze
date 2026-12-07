@@ -36,8 +36,10 @@ void main() {
         ),
         isFalse,
       );
-      expect(isYoutubeVideoThumbnail('https://evil.com/vi/dQw4w9WgXcQ/a.jpg'),
-          isFalse);
+      expect(
+        isYoutubeVideoThumbnail('https://evil.com/vi/dQw4w9WgXcQ/a.jpg'),
+        isFalse,
+      );
       expect(isYoutubeVideoThumbnail('/data/artworks/x.jpg'), isFalse);
       expect(isYoutubeVideoThumbnail(null), isFalse);
       expect(
@@ -309,10 +311,7 @@ void main() {
                       },
                       {
                         'status': 'Official',
-                        'release-group': {
-                          'id': group,
-                          'primary-type': 'Album',
-                        },
+                        'release-group': {'id': group, 'primary-type': 'Album'},
                       },
                     ],
                   },
@@ -433,7 +432,8 @@ void main() {
                 {
                   'artistName': 'Adele',
                   'trackName': 'Hello',
-                  'artworkUrl100': 'http://is1-ssl.mzstatic.com/a/100x100bb.jpg',
+                  'artworkUrl100':
+                      'http://is1-ssl.mzstatic.com/a/100x100bb.jpg',
                 },
                 {
                   'artistName': 'Adele',

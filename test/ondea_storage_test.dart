@@ -17,9 +17,9 @@ void main() {
   });
 
   File write(String path, int bytes) {
-    final file = File('${root.path}/$path')..createSync(recursive: true);
-    file.writeAsBytesSync(List.filled(bytes, 7));
-    return file;
+    return File('${root.path}/$path')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(bytes, 7));
   }
 
   group('breakdown', () {
@@ -69,20 +69,22 @@ void main() {
       );
     });
 
-    test('lyrics larger than the database never make "other" negative',
-        () async {
-      write('db.hive', 100);
-      final breakdown = await measureStorage(
-        StorageLocations(
-          files: {
-            StorageCategory.other: ['${root.path}/db.hive'],
-          },
-          extraBytes: {StorageCategory.lyrics: 500},
-        ),
-      );
-      expect(breakdown[StorageCategory.other], 0);
-      expect(breakdown[StorageCategory.lyrics], 500);
-    });
+    test(
+      'lyrics larger than the database never make "other" negative',
+      () async {
+        write('db.hive', 100);
+        final breakdown = await measureStorage(
+          StorageLocations(
+            files: {
+              StorageCategory.other: ['${root.path}/db.hive'],
+            },
+            extraBytes: {StorageCategory.lyrics: 500},
+          ),
+        );
+        expect(breakdown[StorageCategory.other], 0);
+        expect(breakdown[StorageCategory.lyrics], 500);
+      },
+    );
 
     test('empty and missing places weigh nothing', () async {
       final breakdown = await measureStorage(
@@ -150,14 +152,18 @@ void main() {
         entry('never', lastPlayed: 9),
         entry('twice', plays: 2),
       ];
-      expect(
-        planEviction(entries, 200).map((e) => e.id),
-        ['never', 'old-once', 'new-once'],
-      );
-      expect(
-        planEviction(entries, 0).map((e) => e.id),
-        ['never', 'old-once', 'new-once', 'twice', 'loved'],
-      );
+      expect(planEviction(entries, 200).map((e) => e.id), [
+        'never',
+        'old-once',
+        'new-once',
+      ]);
+      expect(planEviction(entries, 0).map((e) => e.id), [
+        'never',
+        'old-once',
+        'new-once',
+        'twice',
+        'loved',
+      ]);
     });
 
     test('same plays and date: oldest in the cache first', () {
@@ -167,10 +173,9 @@ void main() {
 
     test('the song playing is kept', () {
       final entries = [entry('playing'), entry('other', plays: 5)];
-      expect(
-        planEviction(entries, 0, keep: {'playing'}).map((e) => e.id),
-        ['other'],
-      );
+      expect(planEviction(entries, 0, keep: {'playing'}).map((e) => e.id), [
+        'other',
+      ]);
     });
 
     test('big songs free the space faster', () {
@@ -203,8 +208,7 @@ void main() {
       return cache;
     }
 
-    test('commit, play counts and eviction delete the right files',
-        () async {
+    test('commit, play counts and eviction delete the right files', () async {
       final cache = await cacheWith({'aaa': 400, 'bbb': 300, 'ccc': 300});
       expect(cache.totalBytes, 1000);
       expect(await cache.fileFor('aaa'), isNotNull);
@@ -252,8 +256,7 @@ void main() {
       File('${dir.path}/aaa.m4a').deleteSync();
       File('${dir.path}/zzz.webm').writeAsBytesSync(List.filled(55, 0));
       File('${dir.path}/half.part').writeAsBytesSync(List.filled(10, 0));
-      File('${dir.path}/../evil name.m4a')
-          .writeAsBytesSync(List.filled(1, 0));
+      File('${dir.path}/../evil name.m4a').writeAsBytesSync(List.filled(1, 0));
 
       final again = ListenCache(dir, now: () => now);
       await again.load();
@@ -360,7 +363,12 @@ void main() {
 
     test('liked first, then the most played, without repeats', () {
       final targets = smartDownloadTargets(
-        liked: [song('l1'), song('l2'), song('local_x'), song('live', live: true)],
+        liked: [
+          song('l1'),
+          song('l2'),
+          song('local_x'),
+          song('live', live: true),
+        ],
         mostPlayed: [song('l2'), song('t1'), song('t2'), song('t3')],
         topLimit: 2,
       );
@@ -416,15 +424,17 @@ void main() {
   });
 
   group('download queue', () {
-    test('a song is downloaded once at a time and leaves when done',
-        () async {
+    test('a song is downloaded once at a time and leaves when done', () async {
       final store = MemoryDownloadQueueStore();
       final tracker = DownloadTracker(store);
       var calls = 0;
       Future<bool> download() async {
         calls++;
-        expect(store.songs.single['ytid'], 'abc',
-            reason: 'kept while downloading');
+        expect(
+          store.songs.single['ytid'],
+          'abc',
+          reason: 'kept while downloading',
+        );
         await Future<void>.delayed(const Duration(milliseconds: 5));
         return true;
       }
@@ -452,8 +462,7 @@ void main() {
       expect(store.songs, isEmpty);
     });
 
-    test('a download cut by a restart resumes, without duplicates',
-        () async {
+    test('a download cut by a restart resumes, without duplicates', () async {
       // The app was killed during two downloads and a playlist.
       final store = MemoryDownloadQueueStore()
         ..songs = [

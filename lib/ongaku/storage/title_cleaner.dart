@@ -254,23 +254,71 @@ final _nameSeparator = RegExp(
 
 /// Words that mark a group as noise on their own.
 const _strongNoise = {
-  'official', 'officiel', 'officielle', 'oficial', 'video', 'videoclip',
-  'clip', 'audio', 'lyrics', 'lyric', 'letra', 'letras', 'paroles',
-  'visualizer', 'visualiser', 'visualizador', 'visualisation', 'hd', 'hq',
-  '4k', '8k', 'uhd', '1080p', '720p', '60fps', 'mv', 'explicit',
-  'explicite', 'explicito', 'karaoke',
+  'official',
+  'officiel',
+  'officielle',
+  'oficial',
+  'video',
+  'videoclip',
+  'clip',
+  'audio',
+  'lyrics',
+  'lyric',
+  'letra',
+  'letras',
+  'paroles',
+  'visualizer',
+  'visualiser',
+  'visualizador',
+  'visualisation',
+  'hd',
+  'hq',
+  '4k',
+  '8k',
+  'uhd',
+  '1080p',
+  '720p',
+  '60fps',
+  'mv',
+  'explicit',
+  'explicite',
+  'explicito',
+  'karaoke',
 };
 
 /// Words that are noise only next to a strong one ("Official Music Video").
 const _weakNoise = {
-  'music', 'musical', 'musique', 'full', 'new', 'song', 'track', 'version',
-  'only', 'high', 'quality', 'qualite', 'calidad', 'alta',
+  'music',
+  'musical',
+  'musique',
+  'full',
+  'new',
+  'song',
+  'track',
+  'version',
+  'only',
+  'high',
+  'quality',
+  'qualite',
+  'calidad',
+  'alta',
 };
 
 /// Glue words allowed inside a noise run ("Official Video with Lyrics").
 const _filler = {
-  'with', 'and', 'the', 'a', 'in', 'en', 'avec', 'et', 'con', 'y', 'de',
-  'by', 'w',
+  'with',
+  'and',
+  'the',
+  'a',
+  'in',
+  'en',
+  'avec',
+  'et',
+  'con',
+  'y',
+  'de',
+  'by',
+  'w',
 };
 
 /// Noise even alone at the very end of a title ("Song MV", "Song HD").
@@ -367,9 +415,8 @@ String? _cleanNoise(String text, {required bool whole}) {
   return _tidy(result);
 }
 
-String _capitaliseFirst(String text) => text.isEmpty
-    ? text
-    : '${text[0].toUpperCase()}${text.substring(1)}';
+String _capitaliseFirst(String text) =>
+    text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
 
 const _parkOpen = '\uE000';
 const _parkBase = 0xE100;
@@ -416,14 +463,52 @@ String _decodeEntities(String text) => text
     .replaceAll('&gt;', '>');
 
 const _folds = {
-  'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a',
-  'ç': 'c', 'č': 'c', 'ć': 'c',
-  'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ē': 'e', 'ě': 'e',
-  'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i',
-  'ñ': 'n', 'ń': 'n',
-  'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o', 'ō': 'o',
-  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u', 'ů': 'u',
-  'ý': 'y', 'ÿ': 'y',
-  'š': 's', 'ś': 's', 'ž': 'z', 'ź': 'z', 'ż': 'z', 'ł': 'l', 'ř': 'r',
-  'œ': 'oe', 'æ': 'ae', 'ß': 'ss',
+  'à': 'a',
+  'á': 'a',
+  'â': 'a',
+  'ã': 'a',
+  'ä': 'a',
+  'å': 'a',
+  'ā': 'a',
+  'ç': 'c',
+  'č': 'c',
+  'ć': 'c',
+  'è': 'e',
+  'é': 'e',
+  'ê': 'e',
+  'ë': 'e',
+  'ē': 'e',
+  'ě': 'e',
+  'ì': 'i',
+  'í': 'i',
+  'î': 'i',
+  'ï': 'i',
+  'ī': 'i',
+  'ñ': 'n',
+  'ń': 'n',
+  'ò': 'o',
+  'ó': 'o',
+  'ô': 'o',
+  'õ': 'o',
+  'ö': 'o',
+  'ø': 'o',
+  'ō': 'o',
+  'ù': 'u',
+  'ú': 'u',
+  'û': 'u',
+  'ü': 'u',
+  'ū': 'u',
+  'ů': 'u',
+  'ý': 'y',
+  'ÿ': 'y',
+  'š': 's',
+  'ś': 's',
+  'ž': 'z',
+  'ź': 'z',
+  'ż': 'z',
+  'ł': 'l',
+  'ř': 'r',
+  'œ': 'oe',
+  'æ': 'ae',
+  'ß': 'ss',
 };

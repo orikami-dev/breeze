@@ -105,9 +105,10 @@ class PoliteRateLimiter {
     });
     _tail = result
         .then((_) {}, onError: (_) {})
-        .then((_) => spacing == Duration.zero
-            ? null
-            : Future<void>.delayed(spacing));
+        .then(
+          (_) =>
+              spacing == Duration.zero ? null : Future<void>.delayed(spacing),
+        );
     return result;
   }
 }

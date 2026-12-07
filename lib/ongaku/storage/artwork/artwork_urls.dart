@@ -39,8 +39,7 @@ enum YoutubeThumbnail {
   /// square: the frame is 3/4 of the picture's height.
   double get squareCropScale => letterboxed ? 4 / 3 : 1;
 
-  String urlFor(String videoId) =>
-      'https://i.ytimg.com/vi/$videoId/$file.jpg';
+  String urlFor(String videoId) => 'https://i.ytimg.com/vi/$videoId/$file.jpg';
 }
 
 final _videoId = RegExp(r'^[A-Za-z0-9_-]{11}$');
@@ -67,8 +66,7 @@ bool isYoutubeVideoThumbnail(String? url) =>
 
 /// Thumbnails to try for a video, best first. With [lowData] (data saver
 /// on mobile data, small tiles), the light ones only.
-List<YoutubeThumbnail> youtubeThumbnailOrder({bool lowData = false}) =>
-    lowData
+List<YoutubeThumbnail> youtubeThumbnailOrder({bool lowData = false}) => lowData
     ? const [YoutubeThumbnail.mq, YoutubeThumbnail.hq]
     : const [YoutubeThumbnail.maxres, YoutubeThumbnail.sd, YoutubeThumbnail.hq];
 
@@ -123,5 +121,4 @@ String? songArtworkUrl(Map song) {
 
 /// The YouTube video id behind a song's artwork when the artwork is a
 /// video frame (a clip), else null (album art, local file).
-String? songVideoId(Map song) =>
-    youtubeVideoIdFromImage(songArtworkUrl(song));
+String? songVideoId(Map song) => youtubeVideoIdFromImage(songArtworkUrl(song));

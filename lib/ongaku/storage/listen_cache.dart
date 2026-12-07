@@ -255,9 +255,7 @@ class ListenCache {
   Future<void> _save() {
     // Writes one after the other, each to a temporary file then renamed, so
     // a crash never leaves half an index.
-    final snapshot = jsonEncode([
-      for (final e in _entries.values) e.toJson(),
-    ]);
+    final snapshot = jsonEncode([for (final e in _entries.values) e.toJson()]);
     return _saving = _saving.then((_) async {
       try {
         await directory.create(recursive: true);

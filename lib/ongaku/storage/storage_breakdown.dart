@@ -148,7 +148,8 @@ int estimateEntryBytes(Object? key, Object? value) {
     if (v == null) return 0;
     if (v is String) return utf8.encode(v).length;
     try {
-      return utf8.encode(jsonEncode(v, toEncodable: (o) => o.toString()))
+      return utf8
+          .encode(jsonEncode(v, toEncodable: (o) => o.toString()))
           .length;
     } catch (_) {
       return v.toString().length;

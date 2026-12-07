@@ -62,6 +62,10 @@ class OndeaStorage {
   /// Set while downloads move to another folder: new downloads wait.
   Future<void>? moving;
 
+  /// Measures under [directory] instead of the system's temporary folder.
+  @visibleForTesting
+  void useTemporaryDirectory(Directory directory) => _temporary = directory;
+
   /// Opens the stores. Called once at start, after Hive.
   Future<void> init() async {
     if (_started) return;
@@ -117,7 +121,9 @@ class OndeaStorage {
   /// Measures every category on disk, and the phone's free space.
   Future<StorageBreakdown> refresh() async {
     final temporary = _temporary ?? await getTemporaryDirectory();
-    final cacheBoxPath = Hive.isBoxOpen('cache') ? Hive.box('cache').path : null;
+    final cacheBoxPath = Hive.isBoxOpen('cache')
+        ? Hive.box('cache').path
+        : null;
     final measured = await measureStorage(
       StorageLocations(
         directories: {

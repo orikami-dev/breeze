@@ -60,6 +60,17 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/services/update_manager.dart` | `ongakuOfferUpdate`: download, check (same signing key, newer, SHA-256) and install in the app; Musify's dialog stays as the fallback |
 | `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once |
 | `lib/screens/settings_page.dart` | Listening statistics switch, clear play history and clear statistics rows removed (now on the Statistiques d'écoute page), clear search history row removed (Search tab); `_toggleWrapped` removed with them |
+| `pubspec.yaml` (Stockage) | `flutter_cache_manager` (empty the artwork cache) and the local `packages/ondea_storage` plugin (network type, free space), both `# Ondéa` |
+| `lib/main.dart` (start, Stockage) | `ondeaStartStorage(audioHandler)`: listening cache, downloads resumed after a restart, smart downloads |
+| `lib/services/io_service.dart` | download paths under `ondeaDownloadsRoot()` (internal storage or memory card) |
+| `lib/services/playlist_download_service.dart` | `ondeaRememberPlaylistDownload` / `ondeaForgetPlaylistDownload` (resume after a restart); "delete all downloads" uses `ondeaDownloadsRoot()` |
+| `lib/services/common_services.dart` (Stockage) | `makeSongOffline` goes through `ondeaTrackedDownload` (queue, no duplicates, download quality); stream cache keys use `ondeaAudioQuality` |
+| `lib/utilities/app_utils.dart` | stream chosen with `ondeaAudioQuality` (Wi-Fi, mobile data or download quality) |
+| `lib/services/audio_service.dart` (Stockage) | `ondeaUseListenCache` plays songs kept in the listening cache; `ondeaShouldPreload` (data saver on mobile data); cache key uses `ondeaAudioQuality` |
+| `lib/utilities/mediaitem.dart` (Stockage) | title and artist cleaned for display (`ondeaDisplayTitle` / `ondeaDisplayArtist`), stored ones kept in `ondeaRawTitle` / `ondeaRawArtist`; `ondeaArtUri` (real album cover for clips) |
+| `lib/widgets/song_bar.dart` (Stockage) | `ondeaListArtworkUrl` (sized artwork, album cover for clips), `cacheHeight` on local files, cleaned title and artist |
+| `lib/widgets/playlist_cube.dart` | `OndeaPlaylistCover`: a playlist without a picture shows a mosaic of its songs, or a gradient with its title |
+| `lib/widgets/playlist_artwork.dart` | `ondeaSizedProvider`: artwork decoded at the size shown |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API

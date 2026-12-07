@@ -89,7 +89,8 @@ void main() {
       'Levitating (Remix)': 'Levitating (Remix)',
       'Levitating (The Blessed Madonna Remix)':
           'Levitating (The Blessed Madonna Remix)',
-      'Tu me manques (Version acoustique)': 'Tu me manques (Version acoustique)',
+      'Tu me manques (Version acoustique)':
+          'Tu me manques (Version acoustique)',
       'Song (Radio Edit)': 'Song (Radio Edit)',
       'Song (Extended Mix)': 'Song (Extended Mix)',
       'Song (Original Mix)': 'Song (Original Mix)',
@@ -164,10 +165,7 @@ void main() {
     });
 
     test('featuring, & and x', () {
-      expect(
-        cleanTrackTitle('Song featuring A & B').featured,
-        ['A', 'B'],
-      );
+      expect(cleanTrackTitle('Song featuring A & B').featured, ['A', 'B']);
       expect(cleanTrackTitle('Song [ft. A x B]').featured, ['A', 'B']);
       expect(cleanTrackTitle('Song (Feat. A, B and C)').featured, [
         'A',
@@ -215,8 +213,10 @@ void main() {
     test('"Artist - Title" loses the artist', () {
       expect(clean('Daft Punk - Get Lucky', 'Daft Punk'), 'Get Lucky');
       expect(clean('Daft Punk – Get Lucky', 'Daft Punk - Topic'), 'Get Lucky');
-      expect(clean('DAFT PUNK - Get Lucky (Official Video)', 'Daft Punk'),
-          'Get Lucky');
+      expect(
+        clean('DAFT PUNK - Get Lucky (Official Video)', 'Daft Punk'),
+        'Get Lucky',
+      );
     });
 
     test('another prefix stays', () {

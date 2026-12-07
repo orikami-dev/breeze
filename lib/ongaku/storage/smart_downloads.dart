@@ -67,14 +67,15 @@ class SmartDownloads {
     try {
       songs.addAll(listeningStatsService.yearTopSongs(limit: 60));
     } catch (_) {}
-    final history = [
-      for (final song in userRecentlyPlayed.value)
-        if (song is Map) song,
-    ]..sort((a, b) {
-        int count(Map s) =>
-            s['listeningCount'] is int ? s['listeningCount'] as int : 0;
-        return count(b) - count(a);
-      });
+    final history =
+        [
+          for (final song in userRecentlyPlayed.value)
+            if (song is Map) song,
+        ]..sort((a, b) {
+          int count(Map s) =>
+              s['listeningCount'] is int ? s['listeningCount'] as int : 0;
+          return count(b) - count(a);
+        });
     return [...songs, ...history];
   }
 
@@ -87,9 +88,7 @@ class SmartDownloads {
         mostPlayed: mostPlayed(),
       );
       final budget = ondeaCacheMaxBytes.value;
-      var smartIds = smartDownloadIds()
-          .where(isSongAlreadyOffline)
-          .toList();
+      var smartIds = smartDownloadIds().where(isSongAlreadyOffline).toList();
 
       // Make room: songs no longer liked nor played much go first.
       final sizes = <String, int>{

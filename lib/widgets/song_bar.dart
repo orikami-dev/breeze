@@ -29,6 +29,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/ongaku/widgets/swipe_to_like.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -548,7 +550,13 @@ class _SongBarState extends State<SongBar> {
         alignment: Alignment.center,
         children: [
           _ArtworkDisplay(
-            lowResImageUrl: _lowResImageUrl,
+            // Ondéa: sized artwork, real album cover for clips.
+            lowResImageUrl: ondeaListArtworkUrl(
+              context,
+              widget.song,
+              _lowResImageUrl,
+              size,
+            ),
             artworkPath: _artworkPath,
             size: size,
             isDurationAvailable: isDurationAvailable,
@@ -686,7 +694,7 @@ class _SongInfo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          title,
+          ondeaDisplayTitle(title, artist), // Ondéa: cleaned for display
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontWeight: FontWeight.w600,
@@ -699,7 +707,7 @@ class _SongInfo extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                artist,
+                ondeaDisplayArtist(artist, title), // Ondéa
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.w400,
@@ -773,6 +781,7 @@ class _OfflineArtwork extends StatelessWidget {
               File(artworkPath),
               width: size,
               height: size,
+              cacheHeight: ondeaCacheExtent(context, size), // Ondéa
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) =>
                   NullArtworkWidget(iconSize: 30, size: size),
@@ -954,6 +963,7 @@ class _ArtworkDisplay extends StatelessWidget {
               File(artworkPath!),
               width: size,
               height: size,
+              cacheHeight: ondeaCacheExtent(context, size), // Ondéa
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) =>
                   NullArtworkWidget(iconSize: 30, size: size),

@@ -26,14 +26,15 @@ export 'package:musify/ongaku/storage/storage_settings.dart'
 
 const _qualityZoneKey = #ondeaQuality;
 
-/// The audio quality to pick now: Musify's setting on Wi-Fi, the mobile
-/// data choice (or 'low' with the data saver) on mobile data, and the
-/// download quality inside a download. Replaces Musify's reads of
+/// The audio quality to pick now: Musify's setting ([wifiQuality], read
+/// from `audioQualitySetting` when not given) on Wi-Fi, the mobile data
+/// choice (or 'low' with the data saver) on mobile data, and the download
+/// quality inside a download. Wraps Musify's reads of
 /// `audioQualitySetting.value` where a stream is chosen or cached.
-String ondeaAudioQuality() {
+String ondeaAudioQuality([String? wifiQuality]) {
   final override = Zone.current[_qualityZoneKey];
   return effectiveStreamQuality(
-    wifiQuality: audioQualitySetting.value,
+    wifiQuality: wifiQuality ?? audioQualitySetting.value,
     mobileQuality: ondeaMobileQuality.value,
     metered: ondeaOnMeteredNetwork,
     dataSaver: ondeaDataSaver.value,
@@ -67,11 +68,9 @@ Future<bool> ondeaTrackedDownload(
   );
 
   final tracker = storage.tracker;
-  final ok = tracker == null ? await run() : await tracker.track(
-    song,
-    run,
-    smart: smart,
-  );
+  final ok = tracker == null
+      ? await run()
+      : await tracker.track(song, run, smart: smart);
   if (ok && !smart && song is Map) {
     // Downloaded by hand: no longer a smart download to tidy away.
     unawaited(forgetSmartDownload(song['ytid']?.toString()));

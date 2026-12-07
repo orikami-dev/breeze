@@ -221,8 +221,7 @@ class DownloadTracker {
     final entry = {
       ...queueableSong(song),
       'attempts': previous?['attempts'] is int ? previous!['attempts'] : 0,
-      'addedAt':
-          previous?['addedAt'] ?? DateTime.now().millisecondsSinceEpoch,
+      'addedAt': previous?['addedAt'] ?? DateTime.now().millisecondsSinceEpoch,
       if (smart || previous?['smart'] == true) 'smart': true,
     };
     final updated = [...songs];
