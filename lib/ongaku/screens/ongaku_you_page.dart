@@ -582,8 +582,10 @@ class _TopArtists extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final artists = month.artists.take(10).toList();
     const size = 104.0;
+    // The name and the minutes under the artwork, at the system text size.
+    final scaler = MediaQuery.textScalerOf(context);
     return OngakuShelf(
-      height: size + 58,
+      height: size + 8 + scaler.scale(14) * 1.4 + scaler.scale(13) * 1.4 + 6,
       itemWidth: size,
       itemCount: artists.length,
       itemBuilder: (context, index) {

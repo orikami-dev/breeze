@@ -554,48 +554,59 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
   }) {
     final wide = MediaQuery.sizeOf(context).width >= 600;
     final columns = wide ? phoneColumns + 2 : phoneColumns;
-    return SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: pinned ? 12 : 16,
-        // Square artwork plus one or two lines of text.
-        childAspectRatio: pinned ? 0.78 : 0.74,
-      ),
-      itemCount: items.length,
-      itemBuilder: (context, i) {
-        final item = items[i];
-        final artist = isArtistPlaylist(item);
-        final tile = OngakuSquareTile(
-          artwork: artist
-              ? ClipOval(child: OngakuCoverImage(item['image']?.toString()))
-              : OngakuCoverImage(item['image']?.toString()),
-          title: item['title']?.toString() ?? '',
-          subtitle: pinned ? null : _subtitle(context, item),
-          onTap: _editing ? null : () => ongakuOpenCollection(context, item),
-        );
-        if (!pinned) return tile;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            tile,
-            Positioned(
-              top: -6,
-              left: -6,
-              child: AnimatedScale(
-                scale: _editing ? 1 : 0,
-                duration: OngakuMotion.quick,
-                child: _UnpinBadge(
-                  onTap: () => togglePinnedPlaylist(
-                    item['ytid']?.toString() ?? '',
-                    context,
+    final gap = pinned ? 12.0 : 16.0;
+    // Square artwork plus one or two lines of text, at the system's text
+    // size (a fixed ratio cut the title off on small phones with large
+    // text).
+    final scaler = MediaQuery.textScalerOf(context);
+    final text = scaler.scale(14) * 1.4 + (pinned ? 0 : scaler.scale(13) * 1.4);
+    return SliverLayoutBuilder(
+      builder: (context, constraints) => SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisSpacing: 16,
+          crossAxisSpacing: gap,
+          mainAxisExtent:
+              (constraints.crossAxisExtent - gap * (columns - 1)) / columns +
+              8 +
+              text +
+              4,
+        ),
+        itemCount: items.length,
+        itemBuilder: (context, i) {
+          final item = items[i];
+          final artist = isArtistPlaylist(item);
+          final tile = OngakuSquareTile(
+            artwork: artist
+                ? ClipOval(child: OngakuCoverImage(item['image']?.toString()))
+                : OngakuCoverImage(item['image']?.toString()),
+            title: item['title']?.toString() ?? '',
+            subtitle: pinned ? null : _subtitle(context, item),
+            onTap: _editing ? null : () => ongakuOpenCollection(context, item),
+          );
+          if (!pinned) return tile;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              tile,
+              Positioned(
+                top: -6,
+                left: -6,
+                child: AnimatedScale(
+                  scale: _editing ? 1 : 0,
+                  duration: OngakuMotion.quick,
+                  child: _UnpinBadge(
+                    onTap: () => togglePinnedPlaylist(
+                      item['ytid']?.toString() ?? '',
+                      context,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 

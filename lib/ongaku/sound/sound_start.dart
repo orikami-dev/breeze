@@ -10,6 +10,7 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/lecteur/playback_rate.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/lecteur/sleep_clock.dart';
 import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
@@ -34,4 +35,6 @@ void ongakuStartSound(MusifyAudioHandler handler) {
   OndeaPlaybackRecovery.start(handler);
   // Ondéa: the minutes left on the sleep timer, for the player.
   OndeaSleepClock.start();
+  // Ondéa: the speed and pitch chosen last time.
+  unawaited(ondeaRestorePlaybackRate(handler));
 }

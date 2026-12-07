@@ -152,54 +152,55 @@ class RecoStrings {
     'fr': {
       'discoveries': 'Découvertes de la semaine',
       'discoveriesSubtitle':
-          'De nouveaux artistes proches de tes favoris, chaque lundi',
+          'De nouveaux artistes proches de vos favoris, chaque lundi',
       'lessLikeThis': 'Moins comme ça',
-      'lessLikeThisDesc': 'Ce titre sort de tes mixes et de la radio',
+      'lessLikeThisDesc': 'Ce titre sort de vos mixes et de la radio',
       'noMoreArtist': 'Ne plus recommander {artist}',
-      'noMoreArtistDesc': 'Ses titres sortent de tes mixes et découvertes',
+      'noMoreArtistDesc': 'Ses titres sortent de vos mixes et découvertes',
       'lessDone': 'C’est noté : moins de titres comme celui-ci',
       'artistBlocked': '{artist} ne sera plus recommandé',
-      'tasteTitle': 'Tes goûts',
-      'entryDescription': 'Ce qu’Ondéa apprend de tes écoutes',
+      'tasteTitle': 'Vos goûts',
+      'entryDescription': 'Ce qu’Ondéa apprend de vos écoutes',
       'personalize': 'Personnaliser mes recommandations',
       'personalizeDesc':
-          'Ondéa apprend de ce que tu écoutes, passes et aimes pour tes '
-          'mixes, tes découvertes et la radio.',
+          'Ondéa apprend de ce que vous écoutez, passez et aimez pour vos '
+          'mixes, vos découvertes et la radio.',
       'statsOff':
-          'Les statistiques d’écoute sont coupées : tes écoutes ne sont pas '
-          'enregistrées. Tes recommandations gardent ce qui a été appris '
+          'Les statistiques d’écoute sont coupées : vos écoutes ne sont pas '
+          'enregistrées. Vos recommandations gardent ce qui a été appris '
           'avant.',
       'privacy':
           'Tout est calculé sur ce téléphone. Rien n’est envoyé ailleurs.',
       'groupPersonal': 'Personnalisation',
       'groupFavorites': 'Artistes favoris détectés',
       'noFavorites':
-          'Écoute quelques titres : tes artistes favoris apparaîtront ici.',
+          'Écoutez quelques titres : vos artistes favoris apparaîtront ici.',
       'personalOff': 'La personnalisation est coupée.',
-      'groupBalance': 'Dans tes mixes',
+      'groupBalance': 'Dans vos mixes',
       'familiar': 'Familier',
       'discovery': 'Découverte',
       'balanceValue': '{n} % de découvertes',
       'balanceDesc':
-          'Des titres que tu connais, ou des nouveautés d’artistes qui '
-          'pourraient te plaire.',
+          'Des titres que vous connaissez, ou des nouveautés d’artistes qui '
+          'pourraient vous plaire.',
       'groupHidden': 'Écartés',
       'hiddenArtists': 'Artistes plus recommandés',
       'hiddenSongs': 'Titres écartés',
       'nothingHidden':
-          'Rien d’écarté. Utilise « Moins comme ça » dans le menu d’un titre.',
+          'Rien d’écarté. Utilisez « Moins comme ça » dans le menu d’un '
+          'titre.',
       'restore': 'Rétablir',
       'groupReset': 'Repartir de zéro',
       'reset': 'Réinitialiser mes goûts',
       'resetDesc':
           'Oublier ce qui a été appris, les titres écartés et les artistes '
           'plus recommandés.',
-      'resetQuestion': 'Réinitialiser tes goûts ?',
+      'resetQuestion': 'Réinitialiser vos goûts ?',
       'resetBody':
-          'Ondéa oubliera ce qu’il a appris de tes écoutes, les titres '
-          'écartés et les artistes plus recommandés. Tes favoris, tes '
-          'playlists et tes statistiques ne changent pas.',
-      'resetDone': 'Tes goûts ont été réinitialisés',
+          'Ondéa oubliera ce qu’il a appris de vos écoutes, les titres '
+          'écartés et les artistes plus recommandés. Vos favoris, vos '
+          'playlists et vos statistiques ne changent pas.',
+      'resetDone': 'Vos goûts ont été réinitialisés',
       'cancel': 'Annuler',
       'undo': 'Annuler',
       'signalsOne': '{n} écoute retenue sur ce téléphone',

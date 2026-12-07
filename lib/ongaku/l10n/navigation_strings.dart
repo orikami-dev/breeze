@@ -230,31 +230,31 @@ class NavigationStrings {
       'likedSongs': 'Morceaux préférés',
       'localFiles': 'Fichiers locaux',
       'downloaded': 'Téléchargés',
-      'mixesForYou': 'Mixes pour toi',
+      'mixesForYou': 'Mixes pour vous',
       'dailyMix': 'Mix du jour {n}',
       'mixArtists': '{artists} et plus',
       'shuffleMix': 'Mix aléatoire',
       'shuffleMixSubtitle': 'Favoris et fichiers locaux',
       'nothingToMix':
-          'Ajoute des morceaux préférés ou des fichiers locaux pour créer '
+          'Ajoutez des morceaux préférés ou des fichiers locaux pour créer '
           'un mix.',
-      'newFromArtists': 'Nouveautés de tes artistes',
-      'becauseYouListened': 'Parce que tu as écouté {title}',
+      'newFromArtists': 'Nouveautés de vos artistes',
+      'becauseYouListened': 'Parce que vous avez écouté {title}',
       'recentlyPlayed': 'Écouté récemment',
       'stats': "Statistiques d'écoute",
       'refresh': 'Actualiser',
       'refreshed': 'Accueil actualisé',
       'offlineTitle': 'Mode hors ligne',
       'offlineBody':
-          'Tes téléchargements, fichiers locaux et playlists sont prêts. '
+          'Vos téléchargements, fichiers locaux et playlists sont prêts. '
           'Les étagères en ligne reviennent quand le mode hors ligne est '
           'désactivé.',
       'cachedNotice': 'Pas de connexion · dernier contenu enregistré',
-      'loadFailed': 'Chargement impossible. Vérifie ta connexion.',
+      'loadFailed': 'Chargement impossible. Vérifiez votre connexion.',
       'retry': 'Réessayer',
-      'welcomeTitle': 'Ton accueil se remplit au fil des écoutes',
+      'welcomeTitle': 'Votre accueil se remplit au fil des écoutes',
       'welcomeBody':
-          'Écoute quelques morceaux : tes mixes, les nouveautés et tes '
+          'Écoutez quelques morceaux : vos mixes, les nouveautés et vos '
           'favoris apparaîtront ici.',
       'play': 'Lecture',
       'shuffle': 'Aléatoire',
@@ -285,7 +285,7 @@ class NavigationStrings {
       'genresGroup': 'Genres',
       'curated': 'Playlists à découvrir',
       'exploreOffline':
-          "Explorer a besoin d'une connexion. Désactive le mode hors ligne "
+          "Explorer a besoin d'une connexion. Désactivez le mode hors ligne "
           'pour parcourir les classements, les genres et les nouveautés.',
       'nothingHere': "Rien à afficher pour l'instant.",
       'playAll': 'Lecture',

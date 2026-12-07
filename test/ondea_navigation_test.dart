@@ -235,7 +235,10 @@ void main() {
       await start(tester, '/home');
 
       expect(find.text('Mix du jour 1'), findsOneWidget);
-      expect(find.text('Parce que tu as écouté Paper Cranes'), findsOneWidget);
+      expect(
+        find.text('Parce que vous avez écouté Paper Cranes'),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('ondea-shuffle-mix')), findsOneWidget);
       // The refresh found no connection: the saved copy stays, with a note.
       expect(find.byKey(const ValueKey('ondea-home-cached')), findsOneWidget);

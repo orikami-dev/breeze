@@ -102,9 +102,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/library_page.dart` | Ondéa 2.0: `ongakuPlaylistsOnly` returns `OndeaPlaylistsPage` (folders, grid or list, create, move to a folder) |
 | `lib/screens/playlist_folder_page.dart` | Ondéa 2.0: `ondeaFolderPages` opens `OndeaFolderPage` (cover mosaic, add playlists, rename, delete) |
 | `lib/screens/playlist_page.dart`, `lib/screens/user_songs_page.dart` | Ondéa 2.0: multi-select, `.ondeaSongSelection(...)` on the `Scaffold` and `.ondeaSelectable(song)` on each `SongBar` (long press, action bar) |
-| `lib/services/router_service.dart` | Ondéa 2.0: `ondeaRecapRoute()` ("Ton année en musique", top level) and `ondeaBackupRoute(_pushPage)` (Settings > Sauvegarde) |
+| `lib/services/router_service.dart` | Ondéa 2.0: `ondeaRecapRoute()` ("Votre année en musique", top level) and `ondeaBackupRoute(_pushPage)` (Settings > Sauvegarde) |
 | `lib/main.dart` (app builder) | Ondéa 2.0: `OndeaTransferHost` inside `OngakuSystemBars`: the music transfer's progress card above the app; listens to shared playlist links (`lib/ongaku/transfert/`) |
-| `lib/services/router_service.dart` (settings) | Ondéa 2.0: `ondeaTransferRoutes(_pushPage)` (`/settings/transfer`, Transférer ta musique) |
+| `lib/services/router_service.dart` (settings) | Ondéa 2.0: `ondeaTransferRoutes(_pushPage)` (`/settings/transfer`, Transférer votre musique) |
 | `android/app/src/main/AndroidManifest.xml` (transfer) | Ondéa 2.0: `<queries>` naming the eight music app packages, and the `OndeaTransferInit` provider, which adds the transfer channel (`android/app/src/main/kotlin/com/orikami/ongaku/transfer/`) to audio_service's Flutter engine |
 | `lib/services/audio_service.dart` (recommendations) | Ondéa: `ondeaWatchListening(this)` in the handler's constructor: listening signals for the recommendations (`lib/ongaku/reco/`), observed from the handler's streams |
 | `lib/services/common_services.dart` (recommendations) | Ondéa: `getSimilarSong` walks `ondeaRankSimilar(relatedSongs, ...)`: the endless radio's next song ranked by the taste profile, songs set aside, skipped often or by a blocked artist left out |
@@ -386,9 +386,9 @@ in `CHANGELOG.md` and in the README's major updates table.
   mixes), `lib/ongaku/explore/` (YouTube Music browse client and parser,
   pages), texts in `lib/ongaku/l10n/navigation_strings.dart`.
 * Home: greeting by the hour, Reprendre (8 shortcuts from likes, playlists,
-  top and recent songs), mood chips, Mixes pour toi (three daily mixes seeded
+  top and recent songs), mood chips, Mixes pour vous (three daily mixes seeded
   by the month's top songs through Musify's recommendations), Nouveautés de
-  tes artistes, Parce que tu as écouté, Écouté récemment, Replay. The feed is
+  vos artistes, Parce que vous avez écouté, Écouté récemment, Replay. The feed is
   shown at once from the Hive `cache` box (`ondea_home_feed_v1`) and
   refreshed in the background; offline it shows downloads and local files.
 * Explore: charts by country (Top France, Top Monde, other countries),
@@ -407,7 +407,8 @@ Code in `lib/ongaku/lecteur/` and `lib/ongaku/sound/`, strings in
   `ondea_player`: `MediaRouter2` on Android 14+, the System UI dialog on 12–13,
   the Settings panel on 11, Bluetooth settings before); the output in use shows
   under the volume. Speed (0.5×–2×) and pitch (±6 semitones, Android) in a small
-  sheet, not saved across launches. Shuffle, repeat and Mode doux sit above the
+  sheet, kept across launches (`playback_rate.dart`, Hive `settings` /
+  `ondeaPlaybackSpeed`, `ondeaPlaybackSemitones`). Shuffle, repeat and Mode doux sit above the
   queue; download, add to a playlist, "Partager en image" and sound settings
   under ⋯. Two lines of synced lyrics under the artwork (phones 700 dp and
   taller, tablets). The artwork flies from the mini player (`Hero`,
@@ -446,7 +447,7 @@ Code in `lib/ongaku/transfert/`, strings in
 - Android lets no app read another app's data, and Ondéa does not try. The
   transfer goes through the share sheet: the listener opens a playlist in
   their music app, then Partager > Ondéa. Nothing else is automated.
-- Assistant "Transférer ta musique" (`/settings/transfer`,
+- Assistant "Transférer votre musique" (`/settings/transfer`,
   `transfer_page.dart`): the music apps found on the phone (Spotify, Deezer,
   YouTube Music, Apple Music, Amazon Music, TIDAL, SoundCloud, Qobuz), each
   with its logo and "Transférer depuis X", which opens the app on its home
@@ -481,8 +482,8 @@ Code in `lib/ongaku/transfert/`, strings in
   offered), `settings` / `ondeaTransferCardHidden`.
 - For the integrator: `ondeaTransferSettingsEntry(context)` (and
   `ondeaTransferSettingsTerms(context)`) for Réglages > Sources;
-  `OndeaTransferCard()` ("Tu as Spotify : transfère tes playlists en 2
-  taps") for the Library or Home: it takes no space unless an app is found,
+  `OndeaTransferCard()` ("Vous avez Spotify : transférez vos playlists en
+  2 touches") for the Library or Home: it takes no space unless an app is found,
   nothing was transferred and it was not closed.
 - Tests: `test/ondea_transfer_links_test.dart`, `test/ondea_transfer_test.dart`.
 ## Ondéa 2.0: recommendations
@@ -510,7 +511,7 @@ Everything is computed on the phone; nothing is sent anywhere.
   songs as a start, "skipped often", and how each artist is heard by part
   of the day (morning 5–12, afternoon 12–18, evening 18–23, night) and in
   the week or at the weekend.
-- Uses (`reco_engine.dart`, pure): "Mixes pour toi" seeded by the profile
+- Uses (`reco_engine.dart`, pure): "Mixes pour vous" seeded by the profile
   for the moment, 70 % familiar / 30 % discoveries (setting), never more
   than two songs of an artist in a row, without songs heard in the last 4 h,
   skipped often, set aside or by a blocked artist; mixes change with the
@@ -522,7 +523,7 @@ Everything is computed on the phone; nothing is sent anywhere.
   `ongaku_home_page.dart`, `reco_home.dart`.
 - Control: "Personnaliser mes recommandations" (on by default; off: nothing
   recorded, nothing ranked by taste). Listening statistics off: nothing
-  recorded either. "Tes goûts" page (`taste_page.dart`): the switch,
+  recorded either. "Vos goûts" page (`taste_page.dart`): the switch,
   favourite artists found with when they are heard, the familiar /
   discovery slider, what was set aside, "Réinitialiser mes goûts".
   `ondeaTasteSettingsEntry(context)` (row for Réglages > Lecture),

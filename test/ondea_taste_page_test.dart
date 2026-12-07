@@ -224,7 +224,7 @@ void main() {
       await _settle(tester);
       expect(find.text(strings.personalOff), findsOneWidget);
       final context = tester.element(find.byType(Scaffold));
-      expect(ondeaTasteSettingsTerms(context), contains('Tes goûts'));
+      expect(ondeaTasteSettingsTerms(context), contains('Vos goûts'));
     });
   });
 

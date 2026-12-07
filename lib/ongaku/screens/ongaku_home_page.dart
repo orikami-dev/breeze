@@ -8,6 +8,8 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:math' as math;
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -575,10 +577,12 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
         if (!hasMonth && !hasHistory) return const SizedBox.shrink();
 
         final width = ongakuShelfItemWidth(context, phone: 1.5, wide: 3.15);
-        final height = (width * 1.33).clamp(
-          240.0,
-          MediaQuery.sizeOf(context).height * 0.58,
-        );
+        // Short screens (landscape phones) may leave less than 240 under
+        // the cap: the cap wins (clamp throws when min > max).
+        final maxHeight = MediaQuery.sizeOf(context).height * 0.58;
+        final height = (width * 1.33)
+            .clamp(math.min(240.0, maxHeight), maxHeight)
+            .toDouble();
         final month = formatMonthPeriodLabel(
           Localizations.localeOf(context),
           monthKey,
