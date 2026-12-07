@@ -433,7 +433,8 @@ class _OndeaSongSelectionScopeState extends State<OndeaSongSelectionScope> {
           for (final song in todo) {
             if (await actions.removeDownload(song)) removed++;
           }
-          if (mounted) actions.toast(context, strings.downloadsRemoved(removed));
+          if (mounted)
+            actions.toast(context, strings.downloadsRemoved(removed));
         case _SelectionAction.remove:
           final removal = widget.removal;
           if (removal == null) return;
@@ -585,18 +586,19 @@ class _SelectionBar extends StatelessWidget {
                               ? selection.clear
                               : () => selection.selectAll(all),
                           child: Text(
-                            everything ? strings.deselectAll : strings.selectAll,
+                            everything
+                                ? strings.deselectAll
+                                : strings.selectAll,
                           ),
                         ),
                       ],
                     ),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: buttons,
-                      ),
+                    // Every action stays in sight: a second row on narrow
+                    // screens rather than a hidden scroll.
+                    Wrap(
+                      alignment: WrapAlignment.spaceEvenly,
+                      runSpacing: 4,
+                      children: buttons,
                     ),
                   ],
                 ),
@@ -699,7 +701,9 @@ class OndeaSelectableSong extends StatelessWidget {
 
     return Semantics(
       selected: active ? selected : null,
-      onLongPressHint: active ? null : BibliothequeStrings.of(context).selectHint,
+      onLongPressHint: active
+          ? null
+          : BibliothequeStrings.of(context).selectHint,
       child: GestureDetector(
         behavior: active
             ? HitTestBehavior.opaque
@@ -804,4 +808,20 @@ class _RenderSizeReporter extends RenderProxyBox {
       WidgetsBinding.instance.addPostFrameCallback((_) => onSize(reported));
     }
   }
+}
+
+/// One-line hooks for upstream pages, chained after an existing widget so
+/// the upstream code keeps its indentation: `Padding(...).ondeaSongSelection(
+/// ...)`, `SongBar(...).ondeaSelectable(song)`.
+extension OndeaSelectionHooks on Widget {
+  Widget ondeaSongSelection({
+    required List<Map> Function() songs,
+    OndeaSelectionRemoval? removal,
+  }) => OndeaSongSelectionScope(songs: songs, removal: removal, child: this);
+
+  Widget ondeaSelectable(
+    Map song, {
+    BorderRadius borderRadius = BorderRadius.zero,
+  }) =>
+      OndeaSelectableSong(song: song, borderRadius: borderRadius, child: this);
 }

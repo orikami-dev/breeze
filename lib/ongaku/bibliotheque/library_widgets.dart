@@ -83,13 +83,12 @@ String ondeaItemSubtitle(BuildContext context, Map item) {
 }
 
 /// Columns of a grid of covers for the window's width.
-int ondeaGridColumns(BuildContext context) =>
-    switch (windowSizeOf(context)) {
-      WindowSize.compact => 2,
-      WindowSize.medium => 3,
-      WindowSize.expanded => 4,
-      WindowSize.large => 6,
-    };
+int ondeaGridColumns(BuildContext context) => switch (windowSizeOf(context)) {
+  WindowSize.compact => 2,
+  WindowSize.medium => 3,
+  WindowSize.expanded => 4,
+  WindowSize.large => 6,
+};
 
 /// Section title in the Apple Music style, with an optional chevron and
 /// buttons on its right.
@@ -469,8 +468,7 @@ class OndeaCollectionSliver extends StatelessWidget {
 }
 
 String _title(Map item) =>
-    (PlaylistUtils.isFolder(item) ? item['name'] : item['title'])
-        ?.toString() ??
+    (PlaylistUtils.isFolder(item) ? item['name'] : item['title'])?.toString() ??
     '';
 
 class _CollectionRow extends StatelessWidget {
@@ -553,11 +551,7 @@ class _CollectionRow extends StatelessWidget {
 
 /// Actions of a library item, in a sheet: pin, move to a folder, delete;
 /// rename or delete for a folder.
-Future<void> showOndeaItemMenu(
-  BuildContext context,
-  Map item, {
-  Map? folder,
-}) {
+Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
   final strings = BibliothequeStrings.of(context);
   final l10n = context.l10n!;
   final isFolder = PlaylistUtils.isFolder(item);
@@ -565,7 +559,8 @@ Future<void> showOndeaItemMenu(
   final own = ondeaIsOwnPlaylist(item);
   final inFolder = folder ?? (own ? ondeaFolderOf(item) : null);
   final pinned = id.isNotEmpty && isPlaylistPinned(id);
-  final liked = !isFolder && !own && id.isNotEmpty && isPlaylistAlreadyLiked(id);
+  final liked =
+      !isFolder && !own && id.isNotEmpty && isPlaylistAlreadyLiked(id);
 
   return showModalBottomSheet<void>(
     context: context,
@@ -987,7 +982,11 @@ class OndeaEmptyMessage extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(margin, 40, margin, 24),
       child: Column(
         children: [
-          Icon(icon, size: 52, color: colorScheme.primary.withValues(alpha: .8)),
+          Icon(
+            icon,
+            size: 52,
+            color: colorScheme.primary.withValues(alpha: .8),
+          ),
           const SizedBox(height: 14),
           Text(
             title,

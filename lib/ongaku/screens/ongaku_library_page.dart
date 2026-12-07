@@ -8,30 +8,32 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/bibliotheque/library_filters.dart';
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
+import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
+import 'package:musify/services/common_services.dart'
+    show userLikedSongsList, userOfflineSongs;
+import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
-import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
-import 'package:musify/utilities/playlist_dialogs.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
+import 'package:musify/widgets/song_bar.dart';
 
-/// Opens a playlist, album or artist of the library.
-void ongakuOpenCollection(BuildContext context, Map item) {
-  final id = item['ytid']?.toString() ?? '';
-  if (id.isEmpty) return;
-  if (isArtistPlaylist(item)) {
-    context.push(NavigationManager.artistPath(context, id), extra: item);
-    return;
-  }
-  context.push('/home/playlist/$id');
-}
+/// Opens a playlist, album, artist or folder of the library.
+void ongakuOpenCollection(BuildContext context, Map item) =>
+    ondeaOpenLibraryItem(context, item);
 
 /// The most recently added playlists and albums, newest first. Liked items
 /// are stored in the order they were added and have no date, so they are
@@ -182,6 +184,15 @@ List<String> ongakuMoveCategory(
   return full;
 }
 
+/// Reads the order and hidden categories again (after a restore).
+void ongakuReloadLibraryLayout() {
+  ongakuHiddenLibraryCategories.value = _readList(
+    'ongakuHiddenLibraryCategories',
+  );
+  ongakuLibraryOrder.value = _readList('ongakuLibraryOrder');
+  ondeaCollectionLayout.value = readOndeaCollectionLayout();
+}
+
 void _setOrder(List<String> ids) {
   ongakuLibraryOrder.value = ids;
   try {
@@ -201,142 +212,333 @@ class OngakuLibraryPage extends StatefulWidget {
 class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
   bool _editing = false;
 
+  /// The chip picked at the top, if any.
+  OndeaLibraryFilter? _filter;
+
+  /// Songs of the current filter, for the selection's "Select All".
+  List<Map> _filteredSongs = const [];
+
   @override
   Widget build(BuildContext context) {
-    final strings = OngakuStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final margin = ongakuPageMargin(context);
-
     return Scaffold(
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          pinnedPlaylistIds,
-          offlineMode,
-          userCustomPlaylists,
-          userLikedPlaylists,
-          ongakuHiddenLibraryCategories,
-          ongakuLibraryOrder,
-        ]),
-        builder: (context, _) {
-          final pins = resolvePinnedPlaylists(pinnedPlaylistIds.value);
-          final hidden = ongakuHiddenLibraryCategories.value;
-          final ordered = ongakuOrderedCategories(ongakuLibraryOrder.value);
-          final categories = ordered
-              .where((c) => !c.online || !offlineMode.value)
-              .where((c) => _editing || !hidden.contains(c.id))
-              .toList();
-          final recent = offlineMode.value
-              ? const <Map>[]
-              : ongakuRecentlyAdded(
-                  liked: userLikedPlaylists.value,
-                  custom: userCustomPlaylists.value,
-                );
-
-          return CustomScrollView(
+      body: OndeaSongSelectionScope(
+        songs: () => _filteredSongs,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([
+            pinnedPlaylistIds,
+            offlineMode,
+            userCustomPlaylists,
+            userLikedPlaylists,
+            userPlaylistFolders,
+            ongakuHiddenLibraryCategories,
+            ongakuLibraryOrder,
+            ondeaCollectionLayout,
+            userOfflineSongs,
+            userLikedSongsList,
+            localSongs,
+            offlinePlaylistService.offlinePlaylists,
+          ]),
+          builder: (context, _) => CustomScrollView(
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
             ),
             slivers: [
-              SliverToBoxAdapter(
-                child: OngakuLargeTitle(
-                  title: context.l10n!.library,
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        onPressed: () => setState(() => _editing = !_editing),
-                        child: Text(
-                          _editing ? strings.libDone : strings.libEdit,
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: _editing
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (!offlineMode.value)
-                        IconButton(
-                          tooltip: context.l10n!.addPlaylist,
-                          onPressed: () => showCreatePlaylistDialog(context),
-                          icon: Icon(
-                            Icons.add_rounded,
-                            size: 28,
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (pins.isNotEmpty || _editing)
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(margin, 16, margin, 4),
-                  sliver: pins.isEmpty
-                      ? SliverToBoxAdapter(
-                          child: Text(
-                            strings.libPinHint,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                          ),
-                        )
-                      : _grid(context, pins, phoneColumns: 3, pinned: true),
-                ),
-              SliverPadding(
-                padding: EdgeInsets.only(left: margin, top: 8),
-                sliver: SliverReorderableList(
-                  itemCount: categories.length,
-                  proxyDecorator: (child, _, __) => Material(
-                    color: colorScheme.surfaceContainerHigh,
-                    elevation: 6,
-                    child: child,
-                  ),
-                  onReorderItem: (from, to) => _setOrder(
-                    ongakuMoveCategory(
-                      [for (final c in ordered) c.id],
-                      [for (final c in categories) c.id],
-                      from,
-                      to,
-                    ),
-                  ),
-                  itemBuilder: (context, i) => _CategoryRow(
-                    key: ValueKey(categories[i].id),
-                    index: i,
-                    category: categories[i],
-                    label: _label(context, categories[i].id),
-                    editing: _editing,
-                    shown: !hidden.contains(categories[i].id),
-                    last: i == categories.length - 1,
-                    onToggle: () {
-                      final id = categories[i].id;
-                      _setHidden(
-                        hidden.contains(id)
-                            ? (List.of(hidden)..remove(id))
-                            : [...hidden, id],
-                      );
-                    },
-                  ),
-                ),
-              ),
-              if (recent.isNotEmpty && !_editing) ...[
+              SliverToBoxAdapter(child: _title(context)),
+              if (!_editing)
                 SliverToBoxAdapter(
-                  child: OngakuSectionTitle(title: strings.libRecentlyAdded),
+                  child: OndeaFilterChips(
+                    filters: [
+                      OndeaLibraryFilter.downloaded,
+                      OndeaLibraryFilter.onDevice,
+                      if (!offlineMode.value) OndeaLibraryFilter.liked,
+                    ],
+                    selected: _filter,
+                    onSelected: (filter) => setState(() => _filter = filter),
+                  ),
                 ),
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: margin),
-                  sliver: _grid(context, recent, phoneColumns: 2),
-                ),
-              ],
+              if (_filter != null && !_editing)
+                ..._filtered(context, _filter!)
+              else
+                ..._overview(context),
               const SliverMiniPlayerBottomSpace(),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
+  }
+
+  Widget _title(BuildContext context) {
+    final strings = OngakuStrings.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return OngakuLargeTitle(
+      title: context.l10n!.library,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextButton(
+            onPressed: () => setState(() {
+              _editing = !_editing;
+              if (_editing) _filter = null;
+            }),
+            child: Text(
+              _editing ? strings.libDone : strings.libEdit,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: _editing ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+          if (!offlineMode.value)
+            IconButton(
+              tooltip: context.l10n!.addPlaylist,
+              onPressed: () => showOndeaAddMenu(context),
+              icon: Icon(
+                Icons.add_rounded,
+                size: 28,
+                color: colorScheme.primary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Pins, categories, folders and recent additions.
+  List<Widget> _overview(BuildContext context) {
+    final strings = OngakuStrings.of(context);
+    final ondea = BibliothequeStrings.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final margin = ongakuPageMargin(context);
+    _filteredSongs = const [];
+
+    final pins = resolvePinnedPlaylists(pinnedPlaylistIds.value);
+    final hidden = ongakuHiddenLibraryCategories.value;
+    final ordered = ongakuOrderedCategories(ongakuLibraryOrder.value);
+    final categories = ordered
+        .where((c) => !c.online || !offlineMode.value)
+        .where((c) => _editing || !hidden.contains(c.id))
+        .toList();
+    final recent = offlineMode.value
+        ? const <Map>[]
+        : ongakuRecentlyAdded(
+            liked: userLikedPlaylists.value,
+            custom: userCustomPlaylists.value,
+          );
+    final folders = offlineMode.value
+        ? const <Map>[]
+        : userPlaylistFolders.value;
+    final layout = ondeaCollectionLayout.value;
+
+    return [
+      if (pins.isNotEmpty || _editing)
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(margin, 16, margin, 4),
+          sliver: pins.isEmpty
+              ? SliverToBoxAdapter(
+                  child: Text(
+                    strings.libPinHint,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: colorScheme.onSurface.withValues(alpha: 0.55),
+                    ),
+                  ),
+                )
+              : _grid(context, pins, phoneColumns: 3, pinned: true),
+        ),
+      SliverPadding(
+        padding: EdgeInsets.only(left: margin, top: 8),
+        sliver: SliverReorderableList(
+          itemCount: categories.length,
+          proxyDecorator: (child, _, __) => Material(
+            color: colorScheme.surfaceContainerHigh,
+            elevation: 6,
+            child: child,
+          ),
+          onReorderItem: (from, to) => _setOrder(
+            ongakuMoveCategory(
+              [for (final c in ordered) c.id],
+              [for (final c in categories) c.id],
+              from,
+              to,
+            ),
+          ),
+          itemBuilder: (context, i) => _CategoryRow(
+            key: ValueKey(categories[i].id),
+            index: i,
+            category: categories[i],
+            label: _label(context, categories[i].id),
+            editing: _editing,
+            shown: !hidden.contains(categories[i].id),
+            last: i == categories.length - 1,
+            onToggle: () {
+              final id = categories[i].id;
+              _setHidden(
+                hidden.contains(id)
+                    ? (List.of(hidden)..remove(id))
+                    : [...hidden, id],
+              );
+            },
+          ),
+        ),
+      ),
+      if (folders.isNotEmpty && !_editing) ...[
+        SliverToBoxAdapter(
+          child: OndeaSectionHeader(
+            title: ondea.folders,
+            onTap: () => context.go('/library/playlists'),
+            trailing: const OndeaLayoutButton(),
+          ),
+        ),
+        OndeaCollectionSliver(items: folders, layout: layout),
+      ],
+      if (recent.isNotEmpty && !_editing) ...[
+        SliverToBoxAdapter(
+          child: OndeaSectionHeader(
+            title: strings.libRecentlyAdded,
+            trailing: folders.isEmpty ? const OndeaLayoutButton() : null,
+          ),
+        ),
+        OndeaCollectionSliver(items: recent, layout: layout),
+      ],
+    ];
+  }
+
+  /// What a filter chip keeps: collections, then songs (selectable).
+  List<Widget> _filtered(BuildContext context, OndeaLibraryFilter filter) {
+    final ondea = BibliothequeStrings.of(context);
+    final l10n = context.l10n!;
+    final margin = ongakuPageMargin(context);
+    final data = ondeaFilterLibrary(
+      filter,
+      offlineSongs: userOfflineSongs.value,
+      offlinePlaylists: offlinePlaylistService.offlinePlaylists.value,
+      localSongs: localSongs.value,
+      likedSongs: userLikedSongsList.value,
+      likedCollections: getLikedPlaylistItems(includeArtists: true),
+    );
+    _filteredSongs = data.songs;
+    final fullPage = switch (filter) {
+      OndeaLibraryFilter.downloaded => '/library/userSongs/offline',
+      OndeaLibraryFilter.onDevice => localFilesPath,
+      OndeaLibraryFilter.liked => '/library/userSongs/liked',
+    };
+
+    if (data.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: OndeaEmptyMessage(
+            icon: switch (filter) {
+              OndeaLibraryFilter.downloaded => Icons.arrow_circle_down_rounded,
+              OndeaLibraryFilter.onDevice => Icons.smartphone_rounded,
+              OndeaLibraryFilter.liked => Icons.star_rounded,
+            },
+            title: switch (filter) {
+              OndeaLibraryFilter.downloaded => ondea.filterDownloaded,
+              OndeaLibraryFilter.onDevice => ondea.filterOnDevice,
+              OndeaLibraryFilter.liked => ondea.filterLiked,
+            },
+            body: switch (filter) {
+              OndeaLibraryFilter.downloaded => ondea.filterEmptyDownloaded,
+              OndeaLibraryFilter.onDevice => ondea.filterEmptyOnDevice,
+              OndeaLibraryFilter.liked => ondea.filterEmptyLiked,
+            },
+            action: filter == OndeaLibraryFilter.onDevice
+                ? ondea.openLocalFiles
+                : null,
+            onAction: () => context.go(localFilesPath),
+          ),
+        ),
+      ];
+    }
+
+    final songs = data.songs;
+    final playlist = <String, dynamic>{
+      'ytid': '',
+      'title': switch (filter) {
+        OndeaLibraryFilter.downloaded => ondea.filterDownloaded,
+        OndeaLibraryFilter.onDevice => ondea.filterOnDevice,
+        OndeaLibraryFilter.liked => ondea.filterLiked,
+      },
+      'source': 'user-created',
+      'list': songs,
+    };
+    return [
+      if (data.collections.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: OndeaSectionHeader(
+            title: filter == OndeaLibraryFilter.downloaded
+                ? ondea.downloadedPlaylists
+                : ondea.collections,
+            trailing: const OndeaLayoutButton(),
+          ),
+        ),
+        OndeaCollectionSliver(
+          items: data.collections,
+          layout: ondeaCollectionLayout.value,
+        ),
+      ],
+      if (songs.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: OndeaSectionHeader(
+            title: ondea.songs,
+            onTap: () => context.go(fullPage),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(margin, 0, margin, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    icon: const Icon(FluentIcons.play_24_filled),
+                    label: Text(l10n.play),
+                    onPressed: () => audioHandler.playPlaylistSong(
+                      playlist: playlist,
+                      songIndex: 0,
+                      shuffle: false,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
+                    label: Text(l10n.shuffle),
+                    onPressed: () => audioHandler.addPlaylistToQueue(
+                      songs,
+                      replace: true,
+                      shuffle: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: margin - 12),
+          sliver: SliverList.builder(
+            itemCount: songs.length,
+            itemBuilder: (context, i) => OndeaSelectableSong(
+              key: ValueKey('${songs[i]['ytid']}|${songs[i]['title']}'),
+              song: songs[i],
+              borderRadius: BorderRadius.circular(12),
+              child: SongBar(
+                songs[i],
+                true,
+                backgroundColor: Colors.transparent,
+                onPlay: () => audioHandler.playPlaylistSong(
+                  playlist: playlist,
+                  songIndex: i,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ];
   }
 
   Widget _grid(
@@ -567,11 +769,14 @@ class OngakuCollectionPage extends StatelessWidget {
     final l10n = context.l10n!;
     final strings = OngakuStrings.of(context);
     final margin = ongakuPageMargin(context);
-    final wide = MediaQuery.sizeOf(context).width >= 600;
 
     return Scaffold(
       body: ListenableBuilder(
-        listenable: Listenable.merge([userLikedPlaylists, offlineMode]),
+        listenable: Listenable.merge([
+          userLikedPlaylists,
+          offlineMode,
+          ondeaCollectionLayout,
+        ]),
         builder: (context, _) {
           final items = artists
               ? getLikedArtistItems(offlineOnly: offlineMode.value)
@@ -584,6 +789,7 @@ class OngakuCollectionPage extends StatelessWidget {
                 child: OngakuLargeTitle(
                   title: artists ? l10n.artists : l10n.albums,
                   showBack: true,
+                  trailing: const OndeaLayoutButton(),
                 ),
               ),
               if (items.isEmpty)
@@ -601,29 +807,14 @@ class OngakuCollectionPage extends StatelessWidget {
                     ),
                   ),
                 )
-              else
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(margin, 16, margin, 0),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: wide ? 4 : 2,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      childAspectRatio: artists ? 0.82 : 0.74,
-                    ),
-                    itemCount: items.length,
-                    itemBuilder: (context, i) {
-                      final item = items[i];
-                      final cover = OngakuCoverImage(item['image']?.toString());
-                      return OngakuSquareTile(
-                        artwork: artists ? ClipOval(child: cover) : cover,
-                        title: item['title']?.toString() ?? '',
-                        subtitle: artists ? null : item['artist']?.toString(),
-                        onTap: () => ongakuOpenCollection(context, item),
-                      );
-                    },
-                  ),
+              else ...[
+                const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                // Ondéa: grid or list, like the rest of the library.
+                OndeaCollectionSliver(
+                  items: items,
+                  layout: ondeaCollectionLayout.value,
                 ),
+              ],
               const SliverMiniPlayerBottomSpace(),
             ],
           );

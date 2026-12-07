@@ -82,8 +82,7 @@ class BibliothequeStrings {
   String get noOtherFolder => _t('noOtherFolder');
 
   // Selection.
-  String selectedCount(int n) =>
-      n == 0 ? _t('selectNone') : _n('selected', n);
+  String selectedCount(int n) => n == 0 ? _t('selectNone') : _n('selected', n);
   String get selectHint => _t('selectHint');
   String get selectAll => _t('selectAll');
   String get deselectAll => _t('deselectAll');
@@ -116,11 +115,11 @@ class BibliothequeStrings {
   String get recapBannerBody => _t('recapBannerBody');
   String get recapBannerCta => _t('recapBannerCta');
   String get recapSoFar => _t('recapSoFar');
-  String get recapIntroBody => _t('recapIntroBody').replaceAll('{app}', appName);
+  String get recapIntroBody =>
+      _t('recapIntroBody').replaceAll('{app}', appName);
   String get recapMinutesTitle => _t('recapMinutesTitle');
-  String recapMinutesHours(int hours) => hours < 1
-      ? _t('recapMinutesStart')
-      : _n('recapMinutesHours', hours);
+  String recapMinutesHours(int hours) =>
+      hours < 1 ? _t('recapMinutesStart') : _n('recapMinutesHours', hours);
   String recapMinutesDays(int days) => _n('recapMinutesDays', days);
   String recapBestMonth(String month) =>
       _t('recapBestMonth').replaceAll('{month}', month);
@@ -144,9 +143,10 @@ class BibliothequeStrings {
       _t('recapNotEnoughBody').replaceAll('{year}', '$year');
   String get recapStatsOff => _t('recapStatsOff');
   String get recapShare => _t('recapShare');
-  String recapShareText(int year) => _t(
-    'recapShareText',
-  ).replaceAll('{year}', '$year').replaceAll('{app}', appName);
+  String recapShareText(int year) =>
+      _t('recapShareText')
+          .replaceAll('{year}', '$year')
+          .replaceAll('{app}', appName);
   String get recapClose => _t('recapClose');
   String get recapNext => _t('recapNext');
   String get recapPrevious => _t('recapPrevious');
@@ -381,7 +381,8 @@ class BibliothequeStrings {
       'restoreReplace': 'Replace',
       'restoreDone': 'Library restored',
       'restoreInvalid': 'This file is not a valid backup.',
-      'restoreFailed': 'The library could not be restored. Nothing was changed.',
+      'restoreFailed':
+          'The library could not be restored. Nothing was changed.',
       'restoreUndo': 'Go back to the library before the import',
       'restoreUndoBody': 'Copy kept on {date}',
       'backupContents': 'In this backup',

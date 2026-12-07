@@ -27,6 +27,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/services/artist_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -247,6 +248,24 @@ class _PlaylistPageState extends State<PlaylistPage> {
               )
             : EmptyPlaylistState(message: context.l10n!.error),
       ),
+      // Ondéa: long press selects songs (add, queue, download, remove).
+    ).ondeaSongSelection(
+      songs: () => List<Map>.from(
+        _getSourceList(_searchQueryNotifier.value).whereType<Map>(),
+      ),
+      removal: _playlist?['source'] == 'user-created'
+          ? OndeaSelectionRemoval(
+              kind: OndeaRemovalKind.playlist,
+              onRemove: (songs) => setState(() {
+                _originalPlaylistList = ondeaRemoveFromPlaylist(
+                  _playlist,
+                  _originalPlaylistList,
+                  songs,
+                );
+                _applySort();
+              }),
+            )
+          : null,
     );
   }
 
@@ -728,6 +747,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
       borderRadius: borderRadius,
       playlistId: playlistId,
       onRenamed: () => setState(() {}),
-    );
+      // Ondéa: selectable with a long press.
+    ).ondeaSelectable(song, borderRadius: borderRadius);
   }
 }
