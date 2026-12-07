@@ -64,6 +64,12 @@ check lib/services/logger_service.dart "OngakuJournal.add(logMessage)"
 check lib/screens/settings_page.dart "Exporter les journaux"
 check lib/services/update_manager.dart "ongakuOfferUpdate("
 check lib/main.dart "ongakuEnableAutoUpdatesOnce()"
+# Ondéa 2.0, player zone
+check lib/services/audio_service.dart "OndeaPlaybackEffects.forMainPlayer()"
+check lib/services/audio_service.dart "ondeaHandlePlaybackError(_lastError)"
+check lib/services/audio_service.dart "if (!OndeaPlaybackRecovery.running)"
+check lib/services/audio_service.dart "bool get ondeaIsLoading"
+check lib/services/router_service.dart "ondeaLecteurRoutes(_pushPage)"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ongaku hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
