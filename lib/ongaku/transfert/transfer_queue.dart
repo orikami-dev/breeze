@@ -14,6 +14,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:musify/ongaku/import/playlist_sources.dart';
 import 'package:musify/ongaku/import/track_matcher.dart' show MatchResult;
+import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/ongaku/transfert/transfer_links.dart';
 import 'package:musify/ongaku/transfert/transfer_readers.dart';
 import 'package:musify/ongaku/transfert/transfer_store.dart';
@@ -345,7 +346,8 @@ class TransferQueue extends ChangeNotifier {
         ..name =
             record?.name ??
             (name == null || name.isEmpty ? fallbackName(job.link) : name)
-        ..image = source.image
+        // A web page names the cover: https only (Musify opens paths).
+        ..image = ondeaSafeCoverUrl(source.image)
         ..total = source.total;
 
       final List<Map<String, dynamic>> songs;

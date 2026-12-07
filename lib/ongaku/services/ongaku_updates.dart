@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/update_manager.dart';
@@ -97,20 +98,6 @@ const ondeaUpdateTotalTimeout = Duration(minutes: 15);
 
 final _dottedVersion = RegExp(r'^\d{1,6}(\.\d{1,6}){0,3}$');
 const _checkLinks = ['url', 'arm64url', 'announcementurl'];
-
-/// [value] as an https address with a host and no credentials, or null.
-@visibleForTesting
-Uri? ondeaHttpsUri(Object? value) {
-  if (value is! String) return null;
-  final text = value.trim();
-  if (text.isEmpty || text.length > 2048 || text.contains(RegExp(r'\s'))) {
-    return null;
-  }
-  final uri = Uri.tryParse(text);
-  if (uri == null || uri.scheme.toLowerCase() != 'https') return null;
-  if (uri.host.isEmpty || uri.userInfo.isNotEmpty) return null;
-  return uri;
-}
 
 /// check.json as the app accepts it, or null: a map whose `version` is made
 /// of dotted numbers and whose links (`url`, `arm64url`, `announcementurl`)

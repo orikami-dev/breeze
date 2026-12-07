@@ -104,12 +104,14 @@ class FakeMatcher {
 class FakeLibrary implements TransferLibrary {
   final playlists = <String, List<Map<String, dynamic>>>{};
   final names = <String, String>{};
+  final images = <String, String?>{};
 
   @override
   String create(String name, String? image, List<Map<String, dynamic>> songs) {
     final id = 'p${playlists.length + 1}';
     playlists[id] = [...songs];
     names[id] = name;
+    images[id] = image;
     return id;
   }
 
@@ -199,6 +201,32 @@ void main() {
       expect(focus.missing.single.title, '?x');
       expect(library.names.values, ['Road Trip', 'Focus']);
       expect(store.record(link(_deezer).key)?.playlistId, focus.playlistId);
+    });
+
+    test('a cover that is not an https address is left out', () async {
+      final spotify = link(_spotifyA);
+      final deezer = link(_deezer);
+      reader.sources[spotify.key] = TransferSource(
+        link: spotify,
+        name: 'Local',
+        image: 'file:///data/data/com.orikami.ongaku/files/secret.png',
+        tracks: _tracks('a', 2),
+      );
+      reader.sources[deezer.key] = TransferSource(
+        link: deezer,
+        name: 'Web',
+        image: 'https://e-cdns-images.dzcdn.net/images/cover/1/500x500.jpg',
+        tracks: _tracks('d', 2),
+      );
+      queue
+        ..submit(spotify)
+        ..submit(deezer);
+      await queue.idle;
+      expect(library.images.values, [
+        null,
+        'https://e-cdns-images.dzcdn.net/images/cover/1/500x500.jpg',
+      ]);
+      expect(queue.jobs.first.image, isNull);
     });
 
     test('the found count moves while the songs are looked up', () async {
