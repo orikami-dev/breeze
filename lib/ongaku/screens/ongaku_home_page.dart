@@ -11,19 +11,21 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/constants/app_constants.dart';
-import 'package:musify/database/playlists.db.dart';
-import 'package:musify/database/radio_stations.db.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/brand.dart' show appName;
-import 'package:musify/ongaku/home/home_shelves.dart';
+import 'package:musify/ongaku/home/home_feed.dart';
+import 'package:musify/ongaku/home/home_resume.dart';
+import 'package:musify/ongaku/home/home_widgets.dart';
+import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/navigation/ondea_play.dart';
+import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
-import 'package:musify/services/artist_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -36,74 +38,86 @@ import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/widgets/announcement_box.dart';
 import 'package:musify/widgets/song_artwork.dart';
 
-/// Apple Music "Accueil", laid out like the app: a small title that settles
-/// in the top bar on scroll, "Pour vous" tall cards, recently played,
-/// "Plus de : artist" shelves, themed playlist shelves, radios, your
-/// playlists and Replay. Same data and actions as Musify's home.
+/// Ondéa's Accueil: a large greeting of the hour with the statistics and
+/// settings buttons, mood chips, eight "Reprendre" shortcuts, then "Mixes
+/// pour toi" (with the shuffle mix), "Nouveautés de tes artistes", "Parce
+/// que tu as écouté", "Écouté récemment" and Replay.
+///
+/// The network shelves show their last saved copy at once (Hive) and are
+/// refreshed in the background; pull down to refresh them now. Offline, the
+/// page keeps what works without a connection (downloads, local files,
+/// playlists).
 class OngakuHomePage extends StatefulWidget {
-  const OngakuHomePage({super.key});
+  const OngakuHomePage({super.key, this.source});
+
+  /// Where the feed comes from; Musify's recommendations by default.
+  final HomeFeedSource? source;
 
   @override
   State<OngakuHomePage> createState() => _OngakuHomePageState();
 }
 
 class _OngakuHomePageState extends State<OngakuHomePage> {
-  late final Future<List> _suggestedPlaylistsFuture = getPlaylists(
-    playlistsNum: recommendedCubesNumber,
+  late final HomeFeedController _feed = HomeFeedController(
+    topSongs: _topSongs,
+    recent: () => userRecentlyPlayed.value,
+    isOffline: () => offlineMode.value,
+    source: widget.source,
   );
-  late Future<List> _recommendedSongsFuture = getRecommendedSongs();
-  late final Future<List<Map<String, dynamic>>> _artistsFuture = _loadArtists();
   final _scrolled = ValueNotifier<bool>(false);
 
   @override
   void initState() {
     super.initState();
-    externalRecommendations.addListener(_refreshRecommendedSongs);
+    _feed.addListener(_onFeed);
+    offlineMode.addListener(_onOfflineMode);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _feed.refresh();
+    });
   }
 
   @override
   void dispose() {
-    externalRecommendations.removeListener(_refreshRecommendedSongs);
+    _feed
+      ..removeListener(_onFeed)
+      ..dispose();
+    offlineMode.removeListener(_onOfflineMode);
     _scrolled.dispose();
     super.dispose();
   }
 
-  void _refresh() {
-    _refreshRecommendedSongs();
-    showToast(context, OngakuStrings.of(context).refreshed);
+  void _onFeed() {
+    if (mounted) setState(() {});
   }
 
-  void _refreshRecommendedSongs() {
-    if (!mounted) return;
-    setState(() => _recommendedSongsFuture = getRecommendedSongs());
+  void _onOfflineMode() {
+    if (!offlineMode.value) _feed.refresh();
+    if (mounted) setState(() {});
   }
 
-  /// The two artists heard most in the recently played songs, with their
-  /// releases, for the "Plus de :" shelves.
-  Future<List<Map<String, dynamic>>> _loadArtists() async {
-    if (offlineMode.value) return const [];
-    final picks = topRecentArtists(userRecentlyPlayed.value, count: 2);
-    final profiles = await Future.wait(
-      picks.map(
-        (pick) => getArtistProfile(
-          pick.id,
-          preferredName: pick.name,
-        ).catchError((_) => null),
-      ),
-    );
-    return [
-      for (final profile in profiles)
-        if (profile != null && (profile['releases'] as List? ?? []).isNotEmpty)
-          profile,
-    ];
+  /// The songs heard most this month, then this year.
+  static List _topSongs() {
+    final monthKey = listeningStatsMonthKey(DateTime.now());
+    final month = listeningStatsService.monthTopSongs(monthKey, limit: 30);
+    if (month.length >= 8) return month;
+    return [...month, ...listeningStatsService.yearTopSongs()];
+  }
+
+  Future<void> _refresh() async {
+    await _feed.refresh(force: true);
+    if (mounted && !_feed.unreachable && !offlineMode.value) {
+      showToast(context, NavigationStrings.of(context).refreshed);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n!;
-    final strings = OngakuStrings.of(context);
+    final strings = NavigationStrings.of(context);
     final topInset = MediaQuery.paddingOf(context).top;
     const barHeight = 48.0;
+    final offline = offlineMode.value;
+    final feed = _feed.feed;
+    final waiting = _feed.loading && (feed == null || feed.isEmpty);
 
     return Scaffold(
       body: Stack(
@@ -113,57 +127,66 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
               if (n.depth == 0) _scrolled.value = n.metrics.pixels > 8;
               return false;
             },
-            child: CustomScrollView(
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: SizedBox(height: topInset + barHeight - 20),
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              edgeOffset: topInset + barHeight,
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
                 ),
-                SliverToBoxAdapter(
-                  child: OngakuLargeTitle(
-                    title: l10n.home,
-                    includeStatusBar: false,
-                    trailing: _TitleButtons(onRefresh: _refresh),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: topInset + barHeight - 20),
                   ),
-                ),
-                SliverToBoxAdapter(child: _announcement(context)),
-                SliverToBoxAdapter(
-                  child: OngakuSectionTitle(title: strings.forYou),
-                ),
-                SliverToBoxAdapter(child: _forYouShelf(context)),
-                SliverToBoxAdapter(child: _recentlyPlayed(context)),
-                SliverToBoxAdapter(child: _artistShelf(context, 0)),
-                SliverToBoxAdapter(
-                  child: _themeShelf(context, PlaylistTheme.moods),
-                ),
-                SliverToBoxAdapter(child: _radios(context)),
-                SliverToBoxAdapter(child: _artistShelf(context, 1)),
-                SliverToBoxAdapter(child: _yourPlaylists(context)),
-                SliverToBoxAdapter(
-                  child: _themeShelf(context, PlaylistTheme.charts),
-                ),
-                SliverToBoxAdapter(child: _recommended(context)),
-                SliverToBoxAdapter(
-                  child: _themeShelf(context, PlaylistTheme.hipHop),
-                ),
-                SliverToBoxAdapter(
-                  child: _themeShelf(context, PlaylistTheme.party),
-                ),
-                SliverToBoxAdapter(child: _albums(context)),
-                SliverToBoxAdapter(
-                  child: _themeShelf(context, PlaylistTheme.rock),
-                ),
-                SliverToBoxAdapter(
-                  child: _themeShelf(context, PlaylistTheme.world),
-                ),
-                SliverToBoxAdapter(
-                  child: _themeShelf(context, PlaylistTheme.other),
-                ),
-                SliverToBoxAdapter(child: _replay(context)),
-                const SliverToBoxAdapter(child: SizedBox(height: 32)),
-              ],
+                  SliverToBoxAdapter(
+                    child: OngakuLargeTitle(
+                      title: greetingFor(DateTime.now(), strings),
+                      includeStatusBar: false,
+                      trailing: const _TitleButtons(),
+                    ),
+                  ),
+                  SliverToBoxAdapter(child: _announcement(context)),
+                  if (offline)
+                    SliverToBoxAdapter(
+                      child: OndeaNotice(
+                        key: const ValueKey('ondea-home-offline'),
+                        icon: Icons.cloud_off_rounded,
+                        title: strings.offlineTitle,
+                        message: strings.offlineBody,
+                      ),
+                    )
+                  else if (_feed.unreachable && feed != null && !feed.isEmpty)
+                    SliverToBoxAdapter(
+                      child: OndeaNotice(
+                        key: const ValueKey('ondea-home-cached'),
+                        icon: Icons.wifi_off_rounded,
+                        message: strings.cachedNotice,
+                        action: strings.retry,
+                        onAction: () => _feed.refresh(force: true),
+                      ),
+                    ),
+                  if (!offline)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 16),
+                        child: MoodChipsRow(),
+                      ),
+                    ),
+                  SliverToBoxAdapter(child: _resume(context)),
+                  if (offline) SliverToBoxAdapter(child: _downloaded(context)),
+                  SliverToBoxAdapter(child: _mixes(context, feed, waiting)),
+                  if (!offline) ...[
+                    SliverToBoxAdapter(
+                      child: _releases(context, feed, waiting),
+                    ),
+                    SliverToBoxAdapter(child: _because(context, feed, waiting)),
+                  ],
+                  SliverToBoxAdapter(child: _recentlyPlayed(context, offline)),
+                  SliverToBoxAdapter(child: _welcome(context, feed)),
+                  SliverToBoxAdapter(child: _replay(context)),
+                  const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                ],
+              ),
             ),
           ),
           _TopBar(scrolled: _scrolled, height: topInset + barHeight),
@@ -172,10 +195,16 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
     );
   }
 
+  double _squareWidth(BuildContext context) =>
+      ongakuShelfItemWidth(context, phone: 2.3, wide: 4.6);
+
+  double _shelfHeight(BuildContext context, double width) =>
+      width + 48 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+
   Widget _announcement(BuildContext context) {
     return ValueListenableBuilder<String?>(
       valueListenable: announcementURL,
-      builder: (_, url, __) {
+      builder: (_, url, _) {
         if (url == null) return const SizedBox.shrink();
         final sponsorship = isSponsorshipAnnouncementUrl(url);
         return Padding(
@@ -197,400 +226,244 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
     );
   }
 
-  ({double width, double height}) _tallSize(BuildContext context) {
-    final width = ongakuShelfItemWidth(context, phone: 1.5, wide: 3.15);
-    final height = (width * 1.33).clamp(
-      240.0,
-      MediaQuery.sizeOf(context).height * 0.58,
+  /// "Reprendre": eight shortcuts to what was heard most or last.
+  Widget _resume(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        userLikedSongsList,
+        userRecentlyPlayed,
+        userCustomPlaylists,
+        userLikedPlaylists,
+        localSongs,
+      ]),
+      builder: (context, _) {
+        final shortcuts = buildResumeShortcuts(
+          liked: userLikedSongsList.value,
+          recent: userRecentlyPlayed.value,
+          topSongs: listeningStatsService.monthTopSongs(
+            listeningStatsMonthKey(DateTime.now()),
+            limit: 12,
+          ),
+          customPlaylists: userCustomPlaylists.value,
+          likedPlaylists: userLikedPlaylists.value,
+          localCount: localSongs.value.length,
+        );
+        if (shortcuts.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            OngakuSectionTitle(title: NavigationStrings.of(context).resume),
+            ResumeGrid(shortcuts: shortcuts),
+          ],
+        );
+      },
     );
-    return (width: width, height: height);
   }
 
-  /// Liked playlists first ("listen again"), then Musify's suggestions.
-  Widget _forYouShelf(BuildContext context) {
-    final strings = OngakuStrings.of(context);
-    final l10n = context.l10n!;
-    final size = _tallSize(context);
-
-    return ValueListenableBuilder<List<Map>>(
-      valueListenable: userLikedPlaylists,
-      builder: (context, liked, _) {
-        return FutureBuilder<List>(
-          future: _suggestedPlaylistsFuture,
-          builder: (context, snapshot) {
-            final favourites = liked
-                .where((p) => !isArtistPlaylist(p))
-                .take(recommendedCubesNumber)
-                .map((p) => (p, strings.listenAgain));
-            final suggested = (snapshot.data ?? const []).whereType<Map>().map(
-              (p) =>
-                  (p, p['isAlbum'] == true ? l10n.album : strings.madeForYou),
-            );
-            final items = [...favourites, ...suggested];
-
-            if (items.isEmpty) {
-              return SizedBox(
-                height: size.height,
-                child: snapshot.connectionState == ConnectionState.done
-                    ? null
-                    : const Center(child: CircularProgressIndicator()),
+  /// "Mixes pour toi": the shuffle mix, then the daily mixes.
+  Widget _mixes(BuildContext context, HomeFeed? feed, bool waiting) {
+    final strings = NavigationStrings.of(context);
+    final offline = offlineMode.value;
+    final mixes = offline ? const <HomeMix>[] : (feed?.mixes ?? const []);
+    final width = _squareWidth(context);
+    final loadingCount = waiting && mixes.isEmpty && !offline ? 3 : 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HomeSectionHeader(
+          title: strings.mixesForYou,
+          action: offline ? null : Icons.refresh_rounded,
+          actionTooltip: strings.refresh,
+          onAction: _refresh,
+        ),
+        OngakuShelf(
+          height: _shelfHeight(context, width),
+          itemWidth: width,
+          itemCount: 1 + mixes.length + loadingCount,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return OngakuSquareTile(
+                key: const ValueKey('ondea-shuffle-mix'),
+                artwork: const ShuffleMixCover(),
+                title: strings.shuffleMix,
+                subtitle: strings.shuffleMixSubtitle,
+                onTap: () => ondeaPlayShuffleMix(context),
               );
             }
-
-            return OngakuShelf(
-              height: size.height,
-              itemWidth: size.width,
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final (playlist, caption) = items[index];
-                return OngakuTallCard(
-                  image: playlist['image']?.toString(),
-                  caption: caption,
-                  title: playlist['title']?.toString() ?? '',
-                  subtitle: playlist['artist']?.toString(),
-                  onTap: () =>
-                      context.push('/home/playlist/${playlist['ytid']}'),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-  double _squareWidth(BuildContext context) =>
-      ongakuShelfItemWidth(context, phone: 2.3, wide: 4.6);
-
-  /// "Écoutés récemment": the favourite songs first, as in Apple Music,
-  /// then the songs played last.
-  Widget _recentlyPlayed(BuildContext context) {
-    final l10n = context.l10n!;
-    final strings = OngakuStrings.of(context);
-    final width = _squareWidth(context);
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return ValueListenableBuilder<List>(
-      valueListenable: userRecentlyPlayed,
-      builder: (context, songs, _) {
-        final shown = songs.take(20).toList();
-        return ValueListenableBuilder<List>(
-          valueListenable: userLikedSongsList,
-          builder: (context, liked, _) {
-            final hasLiked = liked.isNotEmpty;
-            if (shown.isEmpty && !hasLiked) return const SizedBox.shrink();
-            final offset = hasLiked ? 1 : 0;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                OngakuSectionTitle(
-                  title: strings.recentlyPlayed,
-                  onTap: () => context.push('/home/recents'),
+            if (index > mixes.length) {
+              return OndeaShimmer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OndeaSkeletonBox(width: width, height: width),
+                    const SizedBox(height: 9),
+                    OndeaSkeletonBox(width: width * 0.7, height: 12, radius: 4),
+                  ],
                 ),
-                OngakuShelf(
-                  height: width + 48,
-                  itemWidth: width,
-                  itemCount: shown.length + offset,
-                  itemBuilder: (context, index) {
-                    if (hasLiked && index == 0) {
-                      return OngakuSquareTile(
-                        artwork: ColoredBox(
-                          color: colorScheme.onSurface.withValues(alpha: 0.07),
-                          child: Center(
-                            child: Icon(
-                              Icons.star_rounded,
-                              size: width * 0.55,
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        title: l10n.likedSongs,
-                        onTap: () => context.push('/home/liked'),
-                      );
-                    }
-                    final song = shown[index - offset] as Map;
-                    return OngakuSquareTile(
-                      artwork: LayoutBuilder(
-                        builder: (context, c) => SongArtworkWidget(
-                          metadata: mapToMediaItem(song),
-                          size: c.maxWidth,
-                          borderRadius: 0,
-                        ),
-                      ),
-                      title: song['title']?.toString() ?? '',
-                      subtitle: song['artist']?.toString(),
-                      onTap: () => audioHandler.playPlaylistSong(
-                        playlist: {'title': l10n.recentlyPlayed, 'list': shown},
-                        songIndex: index - offset,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  /// "Plus de : artist": the releases of an artist heard recently.
-  Widget _artistShelf(BuildContext context, int position) {
-    final width = _squareWidth(context);
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _artistsFuture,
-      builder: (context, snapshot) {
-        final artists = snapshot.data ?? const [];
-        if (artists.length <= position) return const SizedBox.shrink();
-        final artist = artists[position];
-        final releases = (artist['releases'] as List).whereType<Map>().toList();
-        final artistId = artist['ytid']?.toString() ?? '';
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            OngakuArtistSectionTitle(
-              label: OngakuStrings.of(context).moreBy,
-              name: artist['title']?.toString() ?? '',
-              image: artist['image']?.toString(),
+              );
+            }
+            final mix = mixes[index - 1];
+            final title = strings.dailyMix(mix.number);
+            final subtitle = mix.artists.isEmpty
+                ? strings.songCount(mix.songs.length)
+                : strings.mixArtists(mix.artists.join(', '));
+            return OngakuSquareTile(
+              artwork: MixCover(mix: mix),
+              title: title,
+              subtitle: subtitle,
               onTap: () => context.push(
-                NavigationManager.artistPath(context, artistId),
-                extra: artist,
+                '/home/mix/${mix.id}',
+                extra: {
+                  'title': title,
+                  'subtitle': subtitle,
+                  'number': mix.number,
+                  'songs': mix.songs,
+                },
               ),
-            ),
-            OngakuShelf(
-              height: width + 48,
-              itemWidth: width,
-              itemCount: releases.length,
-              itemBuilder: (context, index) {
-                final release = releases[index];
-                return OngakuSquareTile(
-                  artwork: OngakuCoverImage(release['image']?.toString()),
-                  title: release['title']?.toString() ?? '',
-                  subtitle:
-                      release['artist']?.toString() ??
-                      release['year']?.toString(),
-                  onTap: () => context.push(
-                    NavigationManager.albumPath(
-                      context,
-                      release['ytid']?.toString() ?? '',
-                    ),
-                    extra: release,
-                  ),
-                );
-              },
-            ),
-          ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  /// "Nouveautés de tes artistes".
+  Widget _releases(BuildContext context, HomeFeed? feed, bool waiting) {
+    final releases = feed?.releases ?? const [];
+    final width = _squareWidth(context);
+    if (releases.isEmpty) {
+      return waiting && userRecentlyPlayed.value.isNotEmpty
+          ? OndeaSkeletonShelf(itemWidth: width, count: 4)
+          : const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OngakuSectionTitle(title: NavigationStrings.of(context).newFromArtists),
+        OngakuShelf(
+          height: _shelfHeight(context, width),
+          itemWidth: width,
+          itemCount: releases.length,
+          itemBuilder: (context, index) {
+            final release = releases[index];
+            final subtitle = [
+              release['artist']?.toString(),
+              release['year']?.toString(),
+            ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+            return OngakuSquareTile(
+              artwork: OngakuCoverImage(release['image']?.toString()),
+              title: release['title']?.toString() ?? '',
+              subtitle: subtitle,
+              onTap: () => context.push(
+                NavigationManager.albumPath(
+                  context,
+                  release['ytid']?.toString() ?? '',
+                ),
+                extra: release,
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  /// "Parce que tu as écouté X".
+  Widget _because(BuildContext context, HomeFeed? feed, bool waiting) {
+    final because = feed?.because;
+    final width = _squareWidth(context);
+    if (because == null) {
+      return waiting && userRecentlyPlayed.value.isNotEmpty
+          ? OndeaSkeletonShelf(itemWidth: width, count: 4)
+          : const SizedBox.shrink();
+    }
+    final strings = NavigationStrings.of(context);
+    final title = strings.becauseYouListened(
+      because.seed['title']?.toString() ?? '',
+    );
+    return _songShelf(
+      context,
+      title: title,
+      songs: because.songs,
+      onTitleTap: () => context.push(
+        '/home/mix/because',
+        extra: {
+          'title': title,
+          'subtitle': because.seed['artist']?.toString(),
+          'songs': because.songs,
+          'number': 2,
+        },
+      ),
+    );
+  }
+
+  /// Offline: the downloaded songs.
+  Widget _downloaded(BuildContext context) {
+    return ValueListenableBuilder<List>(
+      valueListenable: userOfflineSongs,
+      builder: (context, songs, _) {
+        if (songs.isEmpty) return const SizedBox.shrink();
+        return _songShelf(
+          context,
+          title: NavigationStrings.of(context).downloaded,
+          songs: songs.whereType<Map>().take(30).toList(),
+          onTitleTap: () => context.push('/home/offline'),
         );
       },
     );
   }
 
-  /// A shelf of Musify's playlists on one theme.
-  Widget _themeShelf(BuildContext context, PlaylistTheme theme) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: offlineMode,
-      builder: (context, offline, _) {
-        if (offline) return const SizedBox.shrink();
-        final items = playlistsForTheme(playlistsDB, theme);
-        if (items.isEmpty) return const SizedBox.shrink();
+  /// "Écouté récemment": the favourite songs first, then the last played
+  /// (offline, only those that play without a connection).
+  Widget _recentlyPlayed(BuildContext context, bool offline) {
+    final strings = NavigationStrings.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: Listenable.merge([userRecentlyPlayed, userLikedSongsList]),
+      builder: (context, _) {
+        final songs = [
+          for (final song in userRecentlyPlayed.value.whereType<Map>())
+            if (!offline || _playsOffline(song)) song,
+        ].take(20).toList();
+        final hasLiked = userLikedSongsList.value.isNotEmpty;
+        if (songs.isEmpty) return const SizedBox.shrink();
         final width = _squareWidth(context);
+        final offset = hasLiked ? 1 : 0;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             OngakuSectionTitle(
-              title: OngakuStrings.of(context).themeTitle(theme),
-              shrinkToFit: true,
+              title: strings.recentlyPlayed,
+              onTap: () => context.push('/home/recents'),
             ),
             OngakuShelf(
-              height: width + 30,
+              height: _shelfHeight(context, width),
               itemWidth: width,
-              itemCount: items.length,
+              itemCount: songs.length + offset,
               itemBuilder: (context, index) {
-                final playlist = items[index];
-                return OngakuSquareTile(
-                  artwork: OngakuCoverImage(playlist['image']?.toString()),
-                  title: playlist['title']?.toString() ?? '',
-                  onTap: () =>
-                      context.push('/home/playlist/${playlist['ytid']}'),
-                );
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  /// Musify's album list, as a shelf.
-  Widget _albums(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: offlineMode,
-      builder: (context, offline, _) {
-        if (offline) return const SizedBox.shrink();
-        final albums = playlists
-            .where((p) => p['isAlbum'] == true)
-            .take(24)
-            .toList();
-        if (albums.isEmpty) return const SizedBox.shrink();
-        final width = _squareWidth(context);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            OngakuSectionTitle(
-              title: OngakuStrings.of(context).essentialAlbums,
-            ),
-            OngakuShelf(
-              height: width + 48,
-              itemWidth: width,
-              itemCount: albums.length,
-              itemBuilder: (context, index) {
-                final album = albums[index];
-                return OngakuSquareTile(
-                  artwork: OngakuCoverImage(album['image']?.toString()),
-                  title: album['title']?.toString() ?? '',
-                  subtitle: album['artist']?.toString(),
-                  onTap: () => context.push('/home/playlist/${album['ytid']}'),
-                );
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  /// Radio stations, liked ones first; a tap starts the stream.
-  Widget _radios(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: offlineMode,
-      builder: (context, offline, _) {
-        if (offline || radioStationsDB.isEmpty) return const SizedBox.shrink();
-        final strings = OngakuStrings.of(context);
-        final liked = userLikedRadioStations.value.toSet();
-        final stations = [...radioStationsDB]
-          ..sort(
-            (a, b) =>
-                (liked.contains(b.id) ? 1 : 0) - (liked.contains(a.id) ? 1 : 0),
-          );
-        final shown = stations.take(16).toList();
-        final width = _squareWidth(context);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            OngakuSectionTitle(
-              title: strings.radios,
-              onTap: () => context.push('/library/radioStations'),
-            ),
-            OngakuShelf(
-              height: width + 48,
-              itemWidth: width,
-              itemCount: shown.length,
-              itemBuilder: (context, index) {
-                final station = shown[index];
-                return OngakuSquareTile(
-                  artwork: ColoredBox(
-                    color: Colors.white,
-                    child: Padding(
-                      padding: EdgeInsets.all(width * 0.12),
-                      child: OngakuCoverImage(
-                        station.image,
-                        fit: BoxFit.contain,
+                if (hasLiked && index == 0) {
+                  return OngakuSquareTile(
+                    artwork: ColoredBox(
+                      color: colorScheme.onSurface.withValues(alpha: 0.07),
+                      child: Center(
+                        child: Icon(
+                          Icons.star_rounded,
+                          size: width * 0.55,
+                          color: colorScheme.primary,
+                        ),
                       ),
                     ),
-                  ),
-                  title: station.name,
-                  subtitle: strings.radioStation,
-                  onTap: () async {
-                    final ok = await audioHandler.playRadioStream(
-                      id: station.id,
-                      name: station.name,
-                      streamUrl: station.streamUrl,
-                      image: station.image,
-                      genre: station.genre,
-                    );
-                    if (!ok && context.mounted) {
-                      showToast(context, context.l10n!.error);
-                    }
-                  },
-                );
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  /// The user's own playlists (created or imported) as tall cards.
-  Widget _yourPlaylists(BuildContext context) {
-    final strings = OngakuStrings.of(context);
-    final size = _tallSize(context);
-    return ValueListenableBuilder<List>(
-      valueListenable: userCustomPlaylists,
-      builder: (context, custom, _) {
-        final items = custom.whereType<Map>().toList().reversed.toList();
-        if (items.isEmpty) return const SizedBox.shrink();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            OngakuSectionTitle(
-              title: strings.yourPlaylists,
-              onTap: () => context.go('/library'),
-            ),
-            OngakuShelf(
-              height: size.height,
-              itemWidth: size.width,
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final playlist = items[index];
-                final count = (playlist['list'] as List?)?.length ?? 0;
-                return OngakuTallCard(
-                  image: playlist['image']?.toString(),
-                  caption: strings.songCount(count),
-                  title: playlist['title']?.toString() ?? '',
-                  onTap: () =>
-                      context.push('/home/playlist/${playlist['ytid']}'),
-                );
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  /// Musify's suggested songs, as a shelf.
-  Widget _recommended(BuildContext context) {
-    return FutureBuilder<List>(
-      future: _recommendedSongsFuture,
-      builder: (context, snapshot) {
-        final data = (snapshot.data ?? const []).whereType<Map>().toList();
-        if (data.isEmpty) return const SizedBox.shrink();
-        final width = _squareWidth(context);
-        final title = context.l10n!.recommendedForYou;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            OngakuSectionTitle(title: title),
-            OngakuShelf(
-              height: width + 48,
-              itemWidth: width,
-              itemCount: data.length,
-              itemBuilder: (context, index) {
-                final song = data[index];
-                return OngakuSquareTile(
-                  artwork: LayoutBuilder(
-                    builder: (context, c) => SongArtworkWidget(
-                      metadata: mapToMediaItem(song),
-                      size: c.maxWidth,
-                      borderRadius: 0,
-                    ),
-                  ),
-                  title: song['title']?.toString() ?? '',
-                  subtitle: song['artist']?.toString(),
+                    title: strings.likedSongs,
+                    onTap: () => context.push('/home/liked'),
+                  );
+                }
+                final song = songs[index - offset];
+                return _songTile(
+                  context,
+                  song,
                   onTap: () => audioHandler.playPlaylistSong(
-                    playlist: {'title': title, 'list': data},
-                    songIndex: index,
+                    playlist: {'title': strings.recentlyPlayed, 'list': songs},
+                    songIndex: index - offset,
                   ),
                 );
               },
@@ -598,6 +471,72 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
           ],
         );
       },
+    );
+  }
+
+  static bool _playsOffline(Map song) {
+    final id = song['ytid']?.toString() ?? '';
+    return id.startsWith('local_') || isSongAlreadyOffline(id);
+  }
+
+  Widget _songShelf(
+    BuildContext context, {
+    required String title,
+    required List<Map> songs,
+    VoidCallback? onTitleTap,
+  }) {
+    final width = _squareWidth(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OngakuSectionTitle(title: title, onTap: onTitleTap, shrinkToFit: true),
+        OngakuShelf(
+          height: _shelfHeight(context, width),
+          itemWidth: width,
+          itemCount: songs.length,
+          itemBuilder: (context, index) => _songTile(
+            context,
+            songs[index],
+            onTap: () => audioHandler.playPlaylistSong(
+              playlist: {'title': title, 'list': songs},
+              songIndex: index,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _songTile(BuildContext context, Map song, {VoidCallback? onTap}) {
+    return OngakuSquareTile(
+      artwork: LayoutBuilder(
+        builder: (context, c) => SongArtworkWidget(
+          metadata: mapToMediaItem(song),
+          size: c.maxWidth,
+          borderRadius: 0,
+        ),
+      ),
+      title: song['title']?.toString() ?? '',
+      subtitle: song['artist']?.toString(),
+      onTap: onTap,
+    );
+  }
+
+  /// First start: nothing heard yet.
+  Widget _welcome(BuildContext context, HomeFeed? feed) {
+    final empty =
+        userRecentlyPlayed.value.isEmpty &&
+        userLikedSongsList.value.isEmpty &&
+        userCustomPlaylists.value.isEmpty &&
+        (feed == null || feed.isEmpty);
+    if (!empty) return const SizedBox.shrink();
+    final strings = NavigationStrings.of(context);
+    return OndeaNotice(
+      icon: Icons.waving_hand_rounded,
+      title: strings.welcomeTitle,
+      message: strings.welcomeBody,
+      action: offlineMode.value ? null : strings.explore,
+      onAction: () => context.go(ondeaExplorePath),
     );
   }
 
@@ -605,7 +544,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
   Widget _replay(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: wrappedEnabled,
-      builder: (context, enabled, __) {
+      builder: (context, enabled, _) {
         if (!enabled) return const SizedBox.shrink();
         final strings = OngakuStrings.of(context);
         final monthKey = listeningStatsMonthKey(DateTime.now());
@@ -616,12 +555,17 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
         final hasHistory = userRecentlyPlayed.value.isNotEmpty;
         if (!hasMonth && !hasHistory) return const SizedBox.shrink();
 
-        final size = _tallSize(context);
+        final width = ongakuShelfItemWidth(context, phone: 1.5, wide: 3.15);
+        final height = (width * 1.33).clamp(
+          240.0,
+          MediaQuery.sizeOf(context).height * 0.58,
+        );
         final month = formatMonthPeriodLabel(
           Localizations.localeOf(context),
           monthKey,
         );
-        final artists = top
+        String artistsOf(Iterable songs) => songs
+            .whereType<Map>()
             .map((s) => s['artist']?.toString() ?? '')
             .where((a) => a.isNotEmpty)
             .toSet()
@@ -632,7 +576,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
             OngakuReplayCard(
               title: strings.replayMonth(month),
               caption: strings.minShort(minutes),
-              subtitle: artists,
+              subtitle: artistsOf(top),
               colors: const [
                 Color(0xFFF7B733),
                 Color(0xFF6EE7C7),
@@ -645,13 +589,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
             OngakuReplayCard(
               title: strings.replayHistory,
               caption: context.l10n!.recentlyPlayed,
-              subtitle: userRecentlyPlayed.value
-                  .whereType<Map>()
-                  .map((s) => s['artist']?.toString() ?? '')
-                  .where((a) => a.isNotEmpty)
-                  .toSet()
-                  .take(3)
-                  .join(', '),
+              subtitle: artistsOf(userRecentlyPlayed.value),
               colors: const [
                 Color(0xFF5B4FD6),
                 Color(0xFF3FA7D6),
@@ -666,8 +604,8 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
           children: [
             OngakuSectionTitle(title: strings.replayTitle),
             OngakuShelf(
-              height: size.height,
-              itemWidth: size.width,
+              height: height,
+              itemWidth: width,
               itemCount: cards.length,
               itemBuilder: (context, index) => cards[index],
             ),
@@ -678,9 +616,23 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
   }
 }
 
+/// The buttons on the right of the greeting: the listening statistics,
+/// then the settings.
+class _TitleButtons extends StatelessWidget {
+  const _TitleButtons();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [OngakuYouButton(), SizedBox(width: 8), OndeaSettingsButton()],
+    );
+  }
+}
+
 /// The home page's top bar: the app's logo (in the theme's colours) and
-/// name. It stays put; the page fades out under it as it
-/// scrolls, instead of a solid bar following the scroll.
+/// name. It stays put; once the page scrolls, the page fades out under it
+/// and a small settings button takes the place of the large title's.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.scrolled, required this.height});
 
@@ -694,14 +646,14 @@ class _TopBar extends StatelessWidget {
     final margin = ongakuPageMargin(context);
     return SizedBox(
       height: height + 18,
-      child: Stack(
-        children: [
-          // The fade: solid at the top, clear at the bottom.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ValueListenableBuilder<bool>(
-                valueListenable: scrolled,
-                builder: (context, isScrolled, _) => AnimatedOpacity(
+      child: ValueListenableBuilder<bool>(
+        valueListenable: scrolled,
+        builder: (context, isScrolled, _) => Stack(
+          children: [
+            // The fade: solid at the top, clear at the bottom.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
                   duration: OngakuMotion.medium,
                   opacity: isScrolled ? 1 : 0,
                   child: DecoratedBox(
@@ -721,91 +673,58 @@ class _TopBar extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-          Container(
-            height: height,
-            padding: EdgeInsets.only(
-              top: MediaQuery.paddingOf(context).top,
-              left: margin,
-              right: margin - 12,
-            ),
-            child: Row(
-              children: [
-                ValueListenableBuilder<OngakuPalette>(
-                  valueListenable: ongakuPalette,
-                  builder: (context, palette, _) => ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/icons/palettes/${palette.name}.png',
-                      width: 30,
-                      height: 30,
+            Container(
+              height: height,
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top,
+                left: margin,
+                right: margin,
+              ),
+              child: Row(
+                children: [
+                  ValueListenableBuilder<OngakuPalette>(
+                    valueListenable: ongakuPalette,
+                    builder: (context, palette, _) => ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.asset(
+                        'assets/icons/palettes/${palette.name}.png',
+                        width: 30,
+                        height: 30,
+                        errorBuilder: (_, _, _) =>
+                            const SizedBox.square(dimension: 30),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    appName,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: colorScheme.onSurface,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      appName,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  IgnorePointer(
+                    ignoring: !isScrolled,
+                    child: AnimatedOpacity(
+                      duration: OngakuMotion.quick,
+                      opacity: isScrolled ? 1 : 0,
+                      child: const ExcludeSemantics(
+                        child: OndeaSettingsButton(size: 34),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
-}
-
-/// Plays the liked songs and the local files, shuffled.
-Future<void> _playMix(BuildContext context) async {
-  final seen = <String>{};
-  final songs = <Map>[
-    for (final song in [...userLikedSongsList.value, ...localSongs.value])
-      if (song is Map && seen.add(song['ytid']?.toString() ?? '')) song,
-  ]..shuffle();
-  if (songs.isEmpty) {
-    showToast(context, OngakuStrings.of(context).nothingToMix);
-    return;
-  }
-  await audioHandler.addPlaylistToQueue(songs, replace: true, startIndex: 0);
-}
-
-/// The buttons next to the large title: fresh recommendations, a shuffled
-/// mix, then the listening statistics.
-class _TitleButtons extends StatelessWidget {
-  const _TitleButtons({required this.onRefresh});
-
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = OngakuStrings.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        OngakuCircleButton(
-          icon: FluentIcons.arrow_clockwise_24_regular,
-          tooltip: strings.refreshRecommendations,
-          onTap: onRefresh,
-        ),
-        const SizedBox(width: 8),
-        OngakuCircleButton(
-          icon: FluentIcons.arrow_shuffle_24_regular,
-          tooltip: strings.shuffleMix,
-          onTap: () => _playMix(context),
-        ),
-        const SizedBox(width: 8),
-        const OngakuYouButton(),
-      ],
     );
   }
 }
