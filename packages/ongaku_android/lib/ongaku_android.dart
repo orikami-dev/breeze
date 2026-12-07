@@ -20,6 +20,7 @@ class NowPlayingSnapshot {
     required this.playing,
     required this.liked,
     required this.live,
+    required this.active,
   });
 
   const NowPlayingSnapshot.empty()
@@ -29,7 +30,8 @@ class NowPlayingSnapshot {
       artPath = '',
       playing = false,
       liked = false,
-      live = false;
+      live = false,
+      active = false;
 
   final bool hasItem;
   final String title;
@@ -44,6 +46,10 @@ class NowPlayingSnapshot {
   /// A radio stream: no previous / next.
   final bool live;
 
+  /// The player has something loaded (its service is in the foreground), so
+  /// the tile can play / pause without opening the app.
+  final bool active;
+
   Map<String, Object> toMap() => {
     'hasItem': hasItem,
     'title': title,
@@ -52,6 +58,7 @@ class NowPlayingSnapshot {
     'playing': playing,
     'liked': liked,
     'live': live,
+    'active': active,
   };
 
   @override
@@ -63,11 +70,20 @@ class NowPlayingSnapshot {
       other.artPath == artPath &&
       other.playing == playing &&
       other.liked == liked &&
-      other.live == live;
+      other.live == live &&
+      other.active == active;
 
   @override
-  int get hashCode =>
-      Object.hash(hasItem, title, artist, artPath, playing, liked, live);
+  int get hashCode => Object.hash(
+    hasItem,
+    title,
+    artist,
+    artPath,
+    playing,
+    liked,
+    live,
+    active,
+  );
 }
 
 /// Ondéa's Android integrations (home screen widgets, Quick Settings tile,
