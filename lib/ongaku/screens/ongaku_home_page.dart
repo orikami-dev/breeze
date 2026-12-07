@@ -139,10 +139,8 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                     child: SizedBox(height: topInset + barHeight - 20),
                   ),
                   SliverToBoxAdapter(
-                    child: OngakuLargeTitle(
+                    child: _GreetingTitle(
                       title: greetingFor(DateTime.now(), strings),
-                      includeStatusBar: false,
-                      trailing: const _TitleButtons(),
                     ),
                   ),
                   SliverToBoxAdapter(child: _announcement(context)),
@@ -616,16 +614,62 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
   }
 }
 
-/// The buttons on the right of the greeting: the listening statistics,
-/// then the settings.
-class _TitleButtons extends StatelessWidget {
-  const _TitleButtons();
+/// The large greeting, laid out like the other tabs' large titles, with
+/// the listening statistics and settings buttons on its right. A long
+/// greeting ("Bon après-midi") shrinks a little instead of being cut.
+class _GreetingTitle extends StatelessWidget {
+  const _GreetingTitle({required this.title});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [OngakuYouButton(), SizedBox(width: 8), OndeaSettingsButton()],
+    final colorScheme = Theme.of(context).colorScheme;
+    final margin = ongakuPageMargin(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(margin, 28, margin, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: colorScheme.onSurface,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.1,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const OngakuYouButton(),
+              const SizedBox(width: 8),
+              const OndeaSettingsButton(),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Divider(
+              height: 1,
+              thickness: 0.5,
+              color: colorScheme.onSurface.withValues(alpha: 0.18),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
