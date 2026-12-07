@@ -25,13 +25,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/lecteur/lecteur_routes.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_routes.dart';
-import 'package:musify/ongaku/lecteur/lecteur_routes.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
+import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
+import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/screens/about_page.dart';
 import 'package:musify/screens/artist_page.dart';
@@ -320,6 +322,8 @@ class NavigationManager {
               ...ondeaLecteurRoutes(_pushPage), // Ondéa: Son, égaliseur
               ondeaBackupRoute(_pushPage), // Ondéa: Settings > Sauvegarde.
               ...ondeaTransferRoutes(_pushPage), // Ondéa: Transférer ta musique
+              ...ondeaStorageRoutes(_pushPage), // Ondéa: Stockage
+              ...ondeaRecoRoutes(_pushPage), // Ondéa: Tes goûts
               GoRoute(
                 path: 'local-sync',
                 pageBuilder: (context, state) =>

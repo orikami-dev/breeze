@@ -19,6 +19,7 @@ import 'package:musify/ongaku/home/home_widgets.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
+import 'package:musify/ongaku/radio/radio_routes.dart';
 import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 
@@ -140,6 +141,8 @@ StatefulShellBranch ondeaExploreBranch({
           },
         ),
         ...shared,
+        // Ondéa: world radios under Explore (zone sources).
+        ...ondeaRadioRoutes(pushPage),
       ],
     ),
   ],

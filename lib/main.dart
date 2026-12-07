@@ -33,6 +33,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/integration/ondea_wiring.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/sound_start.dart';
@@ -383,6 +384,8 @@ Future<void> initialisation() async {
     // Ondéa: listening cache, downloads resumed after a restart, smart
     // downloads.
     unawaited(ondeaStartStorage(audioHandler));
+    // Ondéa: links between the 2.0 zones (car radios, backup restore).
+    ondeaWireZones();
 
     // Init router
     NavigationManager.instance;

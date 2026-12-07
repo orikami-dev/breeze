@@ -23,6 +23,7 @@ import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
+import 'package:musify/ongaku/radio/radio_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
@@ -106,7 +107,10 @@ class _OndeaExplorePageState extends State<OndeaExplorePage> {
             ),
             SliverToBoxAdapter(child: _chartCards(context)),
             SliverToBoxAdapter(child: _newReleases(context, language)),
-            // Ondéa: étagère radios
+            // Ondéa: world radios shelf (zone sources).
+            const SliverToBoxAdapter(
+              child: OndeaRadioShelf(seeAllPath: '$ondeaExplorePath/radio'),
+            ),
             SliverToBoxAdapter(
               child: OngakuSectionTitle(title: strings.genresAndMoods),
             ),

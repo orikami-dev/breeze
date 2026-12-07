@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/brand.dart' show appName;
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_resume.dart';
@@ -176,6 +177,8 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                         child: MoodChipsRow(),
                       ),
                     ),
+                  // Ondéa: "Ton année en musique" (December-January).
+                  const SliverToBoxAdapter(child: OndeaRecapBanner()),
                   SliverToBoxAdapter(child: _resume(context)),
                   if (offline) SliverToBoxAdapter(child: _downloaded(context)),
                   SliverToBoxAdapter(child: _mixes(context, feed, waiting)),

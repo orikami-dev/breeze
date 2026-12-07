@@ -97,19 +97,21 @@ void main() {
     expect(logs.join('\n'), contains('fresh stream'));
   });
 
-  test('the same song failing again goes to the next song with a toast',
-      () async {
-    final player = FakePlayer(['a', 'b']);
-    final recovery = build(player);
+  test(
+    'the same song failing again goes to the next song with a toast',
+    () async {
+      final player = FakePlayer(['a', 'b']);
+      final recovery = build(player);
 
-    await recovery.onPlaybackError('403');
-    now = now.add(const Duration(seconds: 30));
-    expect(await recovery.onPlaybackError('403'), RecoveryOutcome.skipped);
-    expect(player.reloads, hasLength(1));
-    expect(player.currentKey, 'b');
-    expect(toasts.single.kind, RecoveryMessageKind.skipped);
-    expect(toasts.single.title, 'Title of a');
-  });
+      await recovery.onPlaybackError('403');
+      now = now.add(const Duration(seconds: 30));
+      expect(await recovery.onPlaybackError('403'), RecoveryOutcome.skipped);
+      expect(player.reloads, hasLength(1));
+      expect(player.currentKey, 'b');
+      expect(toasts.single.kind, RecoveryMessageKind.skipped);
+      expect(toasts.single.title, 'Title of a');
+    },
+  );
 
   test('a failed reload skips to the next song', () async {
     final player = FakePlayer(['a', 'b'])..reloadWorks = false;
@@ -164,8 +166,7 @@ void main() {
     );
   });
 
-  test('autoplay keeps adding songs but the failures still stop it',
-      () async {
+  test('autoplay keeps adding songs but the failures still stop it', () async {
     final player = FakePlayer(['a'], autoplay: true);
     // Every song autoplay finds fails too (no network, for instance).
     for (var i = 1; i < 20; i++) {

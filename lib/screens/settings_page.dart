@@ -19,31 +19,31 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
-import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/android/android_settings.dart';
+import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
+import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
+import 'package:musify/ongaku/sound/ondea_sound_page.dart';
+import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_palette_picker.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
-import 'package:musify/screens/search_page.dart';
-import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
-import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/local_sync_service.dart';
-import 'package:musify/services/playlist_download_service.dart';
-import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_colors.dart';
@@ -54,7 +54,6 @@ import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
-import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
@@ -148,9 +147,19 @@ class _SettingsPageState extends State<SettingsPage> {
         title: marque.catPlayback,
         tint: const Color(0xFFFF2D55),
         items: [
-          // Ondéa: entrée lecture automatique (zone lecteur), for example
-          //   OndeaSettingsItem(id: 'autoplay', terms: [...],
-          //       builder: autoplaySettingsEntry),
+          // Ondéa: Tes goûts (personal recommendations).
+          OndeaSettingsItem(
+            id: 'taste',
+            terms: ondeaTasteSettingsTerms(context),
+            builder: ondeaTasteSettingsEntry,
+          ),
+          // Ondéa: Android Auto options.
+          if (isAndroidPlatform)
+            const OndeaSettingsItem(
+              id: 'androidAuto',
+              terms: ['Android Auto', 'voiture', 'car', 'auto'],
+              builder: androidAutoSettingsEntry,
+            ),
           if (online)
             OndeaSettingsItem(
               id: 'autoPlayNext',
@@ -226,6 +235,7 @@ class _SettingsPageState extends State<SettingsPage> {
               terms: [
                 strings.soundTitle,
                 strings.soundRowDesc,
+                'enchaînement',
                 'mode doux',
                 'fondu',
                 'crossfade',
@@ -239,83 +249,52 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: () => context.push('/settings/sound'),
               ),
             ),
-          // Ondéa: entrée égaliseur (zone lecteur)
-          // Ondéa: entrée normalisation (zone lecteur)
-          // Ondéa: entrée saut des silences (zone lecteur)
+          // Ondéa: Son page (égaliseur, volume homogène, silences, transitions).
+          const OndeaSettingsItem(
+            id: 'soundPage',
+            terms: [
+              'son',
+              'sound',
+              'égaliseur',
+              'equalizer',
+              'normalisation',
+              'volume',
+              'silences',
+              'enchaînement',
+              'transitions',
+            ],
+            builder: ondeaSoundSettingsEntry,
+          ),
         ],
       ),
       OndeaSettingsSection(
         title: marque.catStorage,
         tint: const Color(0xFFFF9500),
         items: [
-          // Ondéa: entrée stockage (zone stockage: the Stockage page)
-          if (online)
-            OndeaSettingsItem(
-              id: 'clearCache',
-              terms: [l10n.clearCache, 'cache', 'espace', 'space'],
-              builder: (context) => CustomBar(
-                l10n.clearCache,
-                FluentIcons.broom_24_regular,
-                onTap: () async {
-                  final cleared = await clearCache();
-                  if (!context.mounted) return;
-                  showToast(
-                    context,
-                    cleared ? '${l10n.cacheMsg}!' : l10n.error,
-                  );
-                },
-              ),
-            ),
-          if (online)
-            OndeaSettingsItem(
-              id: 'deleteDownloads',
-              terms: [l10n.deleteDownloads, 'téléchargements', 'downloads'],
-              builder: (context) => CustomBar(
-                l10n.deleteDownloads,
-                FluentIcons.delete_24_regular,
-                onTap: () => _showConfirmationDialog(
-                  context: context,
-                  confirmationMessage: l10n.deleteDownloadsQuestion,
-                  submitMessage: l10n.delete,
-                  isDangerous: true,
-                  onSubmit: () async {
-                    try {
-                      await offlinePlaylistService.deleteAllDownloads();
-                      if (context.mounted) {
-                        showToast(context, l10n.downloadsDeleted);
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        showToast(context, l10n.error);
-                      }
-                    }
-                  },
-                ),
-              ),
-            ),
+          // Ondéa: Stockage page (space, cache size, downloads, data saver).
+          const OndeaSettingsItem(
+            id: 'storagePage',
+            terms: [
+              'stockage',
+              'storage',
+              'cache',
+              'espace',
+              'téléchargements',
+              'downloads',
+              'carte SD',
+              'données',
+            ],
+            builder: ondeaStorageSettingsEntry,
+          ),
+          // Ondéa: Sauvegarde page (export / import the whole library).
+          const OndeaSettingsItem(
+            id: 'backupPage',
+            terms: ['sauvegarde', 'backup', 'restaurer', 'restore'],
+            builder: ondeaBackupSettingsEntry,
+          ),
           // Ongaku: the listening statistics switch, "clear play history"
           // and "clear statistics" live on the Statistiques d'écoute page,
           // "clear search history" on the Search tab.
-          if (online)
-            OndeaSettingsItem(
-              id: 'backup',
-              terms: [l10n.backupUserData, 'sauvegarde', 'backup', 'export'],
-              builder: (context) => CustomBar(
-                l10n.backupUserData,
-                FluentIcons.cloud_sync_24_regular,
-                onTap: () => _backupUserData(context),
-              ),
-            ),
-          if (online)
-            OndeaSettingsItem(
-              id: 'restore',
-              terms: [l10n.restoreUserData, 'restaurer', 'restore', 'import'],
-              builder: (context) => CustomBar(
-                l10n.restoreUserData,
-                FluentIcons.cloud_add_24_regular,
-                onTap: () => _restoreUserData(context),
-              ),
-            ),
           // Ondéa: Musify's local sync (10.7), opening its page.
           if (LocalSyncService.instance.isSupportedPlatform)
             OndeaSettingsItem(
@@ -407,8 +386,12 @@ class _SettingsPageState extends State<SettingsPage> {
         title: marque.catSources,
         tint: const Color(0xFF007AFF),
         items: [
-          // Ondéa: entrée sources (zone sources)
-          // Ondéa: entrée radios (zone sources)
+          // Ondéa: Transférer ta musique (assistant).
+          OndeaSettingsItem(
+            id: 'transfer',
+            terms: ondeaTransferSettingsTerms(context),
+            builder: ondeaTransferSettingsEntry,
+          ),
           OndeaSettingsItem(
             id: 'offlineMode',
             terms: [
@@ -645,53 +628,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ].join(' '),
     );
     return words.every(haystack.contains);
-  }
-
-  Future<void> _restoreUserData(BuildContext context) async {
-    try {
-      final result = await restoreData(context);
-      if (result.success) {
-        reloadSettingsFromStorage();
-        reloadSongLibraryStateFromStorage();
-        reloadPlaylistLibraryStateFromStorage();
-        reloadSearchHistoryFromStorage();
-        listeningStatsService.reload();
-        await audioHandler.setShuffleMode(
-          shuffleNotifier.value
-              ? AudioServiceShuffleMode.all
-              : AudioServiceShuffleMode.none,
-        );
-        await audioHandler.setRepeatMode(repeatNotifier.value);
-        themeMode = getThemeMode(themeModeSetting);
-        brightness = getBrightnessFromThemeMode(themeMode);
-        if (context.mounted) {
-          await Musify.updateAppState(
-            context,
-            newThemeMode: themeMode,
-            newLocale: languageSetting,
-            newAccentColor: primaryColorSetting,
-            useSystemColor: useSystemColor.value,
-          );
-          NavigationManager.refreshRouter();
-        }
-      }
-      if (context.mounted) {
-        showToast(
-          context,
-          result.message,
-          icon: result.success ? null : FluentIcons.error_circle_24_regular,
-        );
-      }
-    } catch (e, str) {
-      logger.log('Error restoring data', error: e, stackTrace: str);
-      if (context.mounted) {
-        showToast(
-          context,
-          context.l10n!.error,
-          icon: FluentIcons.error_circle_24_regular,
-        );
-      }
-    }
   }
 
   Widget _buildSponsorSection(BuildContext context) {
@@ -1074,51 +1010,5 @@ class _SettingsPageState extends State<SettingsPage> {
     addOrUpdateData<bool>('settings', 'externalRecommendations', value);
     externalRecommendations.value = value;
     showToast(context, context.l10n!.settingChangedMsg);
-  }
-
-  void _showConfirmationDialog({
-    required BuildContext context,
-    required String confirmationMessage,
-    required VoidCallback onSubmit,
-    String? submitMessage,
-    bool isDangerous = false,
-  }) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return ConfirmationDialog(
-          submitMessage: submitMessage ?? context.l10n!.clear,
-          confirmationMessage: confirmationMessage,
-          isDangerous: isDangerous,
-          onCancel: () => Navigator.of(context).pop(),
-          onSubmit: () {
-            Navigator.of(context).pop();
-            onSubmit();
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _backupUserData(BuildContext context) async {
-    try {
-      final result = await backupData(context);
-      if (context.mounted) {
-        showToast(
-          context,
-          result.message,
-          icon: result.success ? null : FluentIcons.error_circle_24_regular,
-        );
-      }
-    } catch (e, stackTrace) {
-      logger.log('Error backing up data', error: e, stackTrace: stackTrace);
-      if (context.mounted) {
-        showToast(
-          context,
-          context.l10n!.error,
-          icon: FluentIcons.error_circle_24_regular,
-        );
-      }
-    }
   }
 }

@@ -31,7 +31,10 @@ void main() {
       expect(gradle, contains('applicationId = "$androidApplicationId"'));
       final label = File('android/app/src/main/res/values/strings.xml')
           .readAsStringSync();
-      expect(label, contains('<string name="app_name">$appName</string>'));
+      expect(
+        label,
+        matches(RegExp('<string name="app_name"[^>]*>$appName</string>')),
+      );
     });
 
     test('texts name the app, not Musify or Ongaku', () {

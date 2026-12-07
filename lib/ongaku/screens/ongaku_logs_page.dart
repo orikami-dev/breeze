@@ -126,7 +126,7 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
             : 'non',
         'Couche': soundLayer.value.name,
         'Couche Auto entendue': OngakuSoundEngine.autoLayer.value?.name ?? '-',
-        'Mode doux': crossfadeMode.value.name,
+        'Enchaînement': crossfadeMode.value.name,
       },
       journal: OngakuJournal.text,
       crash: OngakuJournal.lastCrash,

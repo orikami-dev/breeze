@@ -103,11 +103,7 @@ void main() {
 
   group('crossfade plan', () {
     test('without measures: the fade ends with the file', () {
-      final plan = planCrossfade(
-        length: s(200),
-        fadeSeconds: 6,
-        auto: false,
-      );
+      final plan = planCrossfade(length: s(200), fadeSeconds: 6, auto: false);
       expect(plan.fadeAt, s(194));
       expect(plan.fadeEnd, s(200));
       expect(plan.nextStart, Duration.zero);

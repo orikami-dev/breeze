@@ -208,7 +208,7 @@ class LecteurStrings {
       'skipSilenceDesc':
           'Skips the blanks at the start, the end and inside songs.',
       'smartFade': 'Smart transitions',
-      'smartFadeDesc': 'Smooth mode fades on the music, not on the silence at the end or start of a song.',
+      'smartFadeDesc': 'Seamless mix fades on the music, not on the silence at the end or start of a song.',
       'on': 'On',
       'off': 'Off',
       'androidOnly': 'Available on Android.',
@@ -295,7 +295,7 @@ class LecteurStrings {
       'skipSilenceDesc':
           'Passe les blancs au début, à la fin et au milieu des titres.',
       'smartFade': 'Transitions intelligentes',
-      'smartFadeDesc': 'Le Mode doux fond sur la musique, pas sur le silence de fin ou de début d’un titre.',
+      'smartFadeDesc': 'L’Enchaînement fond sur la musique, pas sur le silence de fin ou de début d’un titre.',
       'on': 'Activé',
       'off': 'Désactivé',
       'androidOnly': 'Disponible sur Android.',

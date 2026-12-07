@@ -94,9 +94,7 @@ void main() {
     removed = [];
   });
 
-  testWidgets('a tap plays, a long press starts the selection', (
-    tester,
-  ) async {
+  testWidgets('a tap plays, a long press starts the selection', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Alpha'));
     expect(played, ['a']);
@@ -201,9 +199,7 @@ void main() {
     expect(actions.toasts.last, '2 songs removed');
   });
 
-  testWidgets('no remove action where songs cannot be removed', (
-    tester,
-  ) async {
+  testWidgets('no remove action where songs cannot be removed', (tester) async {
     await pump(tester, removable: false);
     await tester.longPress(find.text('Alpha'));
     await tester.pumpAndSettle();

@@ -22,6 +22,7 @@ import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedSongsList, userOfflineSongs;
@@ -244,6 +245,10 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
             ),
             slivers: [
               SliverToBoxAdapter(child: _title(context)),
+              // Ondéa: transfer assistant card (only when a music app is
+              // installed and nothing was imported yet).
+              if (!_editing && !offlineMode.value)
+                const SliverToBoxAdapter(child: OndeaTransferCard()),
               if (!_editing)
                 SliverToBoxAdapter(
                   child: OndeaFilterChips(

@@ -24,7 +24,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.gokadzev.musify"
-    compileSdk = 36
+    compileSdk = 37 // Ondéa: permission_handler_android needs 37
     ndkVersion = "28.2.13676358"
 
     compileOptions {

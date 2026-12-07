@@ -29,6 +29,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/reco/taste_actions.dart';
 import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/ongaku/widgets/swipe_to_like.dart';
@@ -56,6 +57,7 @@ List<PopupMenuEntry<String>> _buildSongMenuItems({
   bool canRename = false,
   bool canRemove = false,
   bool showGoToArtist = false,
+  Map? song, // Ondéa: for "Moins comme ça" / "Ne plus recommander".
 }) {
   final l10n = context.l10n!;
   final playNextText = l10n.playNext;
@@ -165,6 +167,8 @@ List<PopupMenuEntry<String>> _buildSongMenuItems({
           },
         ),
       ),
+    // Ondéa: personal recommendation controls.
+    if (song != null) ...ondeaRecoMenuItems(context, song, colorScheme),
   ];
 }
 
@@ -179,6 +183,8 @@ Future<void> _handleSongMenuAction({
   VoidCallback? onRemove,
   FutureOr<void> Function()? onRename,
 }) async {
+  // Ondéa: personal recommendation controls.
+  if (song is Map && ondeaHandleRecoMenuAction(context, value, song)) return;
   switch (value) {
     case 'play_next':
       await audioHandler.playNext(song);
@@ -671,6 +677,7 @@ class _SongBarState extends State<SongBar> {
       canRename: canRename,
       canRemove: widget.onRemove != null,
       showGoToArtist: !offlineMode.value && _songArtist.isNotEmpty,
+      song: widget.song is Map ? widget.song as Map : null, // Ondéa
     );
   }
 }

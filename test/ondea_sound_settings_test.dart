@@ -59,9 +59,7 @@ void main() {
     expect(presetGains('electronic', 3, -6, 6), [6, 3, 6]);
   });
 
-  testWidgets('dragging a band of the equalizer sets its gain', (
-    tester,
-  ) async {
+  testWidgets('dragging a band of the equalizer sets its gain', (tester) async {
     final changes = <(int, double)>[];
     var gains = [0.0, 0.0, 0.0, 0.0, 0.0];
     await tester.pumpWidget(
