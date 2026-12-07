@@ -13,8 +13,11 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:http/http.dart' as http;
+import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
 import 'package:musify/services/common_services.dart' show getSongLyricsResult;
 import 'package:musify/services/data_manager.dart';
+import 'package:musify/services/lyrics/lyrics_models.dart' as musify;
+import 'package:musify/services/settings_manager.dart' show offlineMode;
 
 /// One line of lyrics and the moment it is sung.
 class LyricLine {
@@ -60,18 +63,30 @@ const _cacheCategory = 'cache';
 
 /// Finds lyrics for [item], best source first:
 /// 1. a .lrc file next to a local audio file,
-/// 2. LRCLIB, a free database of time-synced lyrics,
-/// 3. Musify's own plain-text lyrics, spread over the song.
+/// 2. the lyrics kept with a downloaded song (Ondéa: read without network),
+/// 3. LRCLIB, a free database of time-synced lyrics,
+/// 4. Musify's own lyrics (synced when its source has times, otherwise
+///    plain text spread over the song).
+///
+/// Lyrics found for a downloaded or local song are kept with it. A miss is
+/// only remembered when the network answered, so lyrics still come once
+/// the phone is back online.
 Future<TimedLyrics?> fetchTimedLyrics(MediaItem item) async {
   final key = item.id;
   if (_memory.containsKey(key)) return _memory[key];
 
   final duration = item.duration;
+  final ytid = item.extras?['ytid']?.toString();
   TimedLyrics? result;
+  var answered = false;
 
   final audioPath = item.extras?['audioPath']?.toString();
   if (audioPath != null && item.extras?['isLocal'] == true) {
     result = await _fromSidecar(audioPath);
+  }
+
+  if (result == null && ytid != null && ytid.isNotEmpty) {
+    result = await readKeptLyrics(ytid, duration);
   }
 
   if (result == null) {
@@ -79,8 +94,11 @@ Future<TimedLyrics?> fetchTimedLyrics(MediaItem item) async {
     if (stored is String && stored.isNotEmpty) result = parseLrc(stored);
   }
 
-  if (result == null) {
-    final lrc = await _fromLrclib(item);
+  final online = !offlineMode.value;
+  if (result == null && online) {
+    final lrclib = await lrclibLyrics(item);
+    answered = lrclib.answered;
+    final lrc = lrclib.lrc;
     if (lrc != null) {
       result = parseLrc(lrc);
       if (result != null) {
@@ -89,21 +107,34 @@ Future<TimedLyrics?> fetchTimedLyrics(MediaItem item) async {
     }
   }
 
-  if (result == null) {
+  if (result == null && online && answered) {
     final found = await getSongLyricsResult(
       item.artist,
       item.title,
       duration: duration,
       album: item.album,
     );
-    final plain = found?.text;
-    if (plain != null && plain.trim().isNotEmpty) {
-      result = spreadPlainLyrics(plain, duration);
-    }
+    if (found != null) result = timedFromMusify(found, duration);
   }
 
-  _memory[key] = result;
+  if (result != null && ytid != null && keepsLyricsOffline(item)) {
+    await keepLyrics(ytid, result);
+  }
+  if (result != null || answered) _memory[key] = result;
   return result;
+}
+
+/// Musify's lyrics as timed lyrics: its own times when it has them.
+TimedLyrics? timedFromMusify(musify.Lyrics found, Duration? duration) {
+  final synced = found.synced;
+  if (synced != null && synced.isNotEmpty) {
+    return TimedLyrics([
+      for (final line in synced) LyricLine(line.start, line.text),
+    ], synced: true);
+  }
+  final plain = found.text;
+  if (plain.trim().isEmpty) return null;
+  return spreadPlainLyrics(plain, duration);
 }
 
 Future<TimedLyrics?> _fromSidecar(String audioPath) async {
@@ -116,6 +147,18 @@ Future<TimedLyrics?> _fromSidecar(String audioPath) async {
     }
   } catch (_) {}
   return null;
+}
+
+/// LRCLIB's synced lyrics for [item]; `answered` is false when LRCLIB
+/// could not be reached (no network), so a miss is not final.
+Future<({String? lrc, bool answered})> lrclibLyrics(MediaItem item) async {
+  try {
+    return (lrc: await _fromLrclib(item), answered: true);
+  } on FormatException {
+    return (lrc: null, answered: true);
+  } on Exception {
+    return (lrc: null, answered: false);
+  }
 }
 
 Future<String?> _fromLrclib(MediaItem item) async {
@@ -159,7 +202,11 @@ Future<String?> _fromLrclib(MediaItem item) async {
       }
       return candidates.first['syncedLyrics'] as String;
     }
-  } catch (_) {}
+  } on Exception {
+    rethrow; // no network: not a miss (see lrclibLyrics)
+  } catch (_) {
+    // A malformed answer: a miss.
+  }
   return null;
 }
 

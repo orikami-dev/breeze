@@ -11,6 +11,7 @@
 import 'dart:async';
 
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
+import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
 import 'package:musify/ongaku/services/ongaku_logs.dart';
 import 'package:musify/ongaku/sound/crossfade.dart';
 import 'package:musify/ongaku/sound/playback_effects.dart';
@@ -26,6 +27,8 @@ void ongakuStartSound(MusifyAudioHandler handler) {
   OngakuCrossfade.start(handler);
   // Ondéa: even volume and skipped silences.
   OndeaPlaybackEffects.start(handler);
+  // Ondéa: lyrics kept with downloaded songs.
+  OndeaOfflineLyrics.start();
   // Ondéa: a song that cannot play never stops the music.
   OndeaPlaybackRecovery.start(handler);
 }
