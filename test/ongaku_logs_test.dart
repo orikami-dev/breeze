@@ -32,6 +32,20 @@ void main() {
     expect(out, contains('player: completed exception'));
   });
 
+  test('synced devices and searches are removed too', () {
+    final scrubber = OngakuScrubber(
+      deviceNames: ['Ondéa (JEAN-DESKTOP)'],
+      searches: ['chansons pour Léa'],
+    );
+    final out = scrubber.scrub(
+      'Local sync with Ondéa (JEAN-DESKTOP) failed\n'
+      'Error while searching YouTube Music artists for "chansons pour léa"',
+    );
+    expect(out, contains('Local sync with <appareil> failed'));
+    expect(out, contains('artists for "<recherche>"'));
+    expect(out, isNot(contains('JEAN')));
+  });
+
   test('the journal keeps the last lines only', () {
     for (var i = 0; i < ongakuJournalLines + 20; i++) {
       OngakuJournal.add('line $i');
