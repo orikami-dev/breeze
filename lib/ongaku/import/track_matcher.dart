@@ -99,8 +99,10 @@ Future<(Map<String, dynamic>?, bool)> _find(ImportedTrack track) async {
       await Future<void>.delayed(const Duration(seconds: 2));
     } catch (e, stackTrace) {
       if (attempt == attempts - 1) {
+        // Not the song's title and artist: the journal can be exported,
+        // and an imported playlist's songs are not in the library yet.
         logger.log(
-          'Ongaku import: no match for "$query"',
+          'Ongaku import: no match for a song',
           error: e,
           stackTrace: stackTrace,
         );

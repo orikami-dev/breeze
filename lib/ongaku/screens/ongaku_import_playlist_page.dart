@@ -19,6 +19,7 @@ import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/import/playlist_sources.dart';
 import 'package:musify/ongaku/import/track_matcher.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/mini_player.dart';
@@ -170,7 +171,12 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
     }
     if (!mounted) return;
 
-    final (_, playlistId) = createCustomPlaylist(name, playlist.image, context);
+    // The service names the cover: https only (Musify opens local paths).
+    final (_, playlistId) = createCustomPlaylist(
+      name,
+      ondeaSafeCoverUrl(playlist.image),
+      context,
+    );
     addSongsInCustomPlaylist(context, playlistId, result.found);
     setState(() {
       _importing = false;

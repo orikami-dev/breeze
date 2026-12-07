@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/update_manager.dart';
@@ -40,10 +41,10 @@ Future<void> ongakuCheckUpdatesNow(BuildContext context) async {
   try {
     final response = await http
         .get(Uri.parse(updateCheckUrl))
-        .timeout(const Duration(seconds: 12));
+        .timeout(ondeaUpdateRequestTimeout);
     if (response.statusCode == 200) {
-      final map = json.decode(response.body) as Map<String, dynamic>;
-      latest = map['version']?.toString();
+      final map = ondeaValidUpdateCheck(json.decode(response.body));
+      latest = map?['version']?.toString();
     }
   } catch (e) {
     logger.log('Ongaku update check failed', error: e);
@@ -82,6 +83,104 @@ void ongakuEnableAutoUpdatesOnce() {
 /// Name of the downloaded update, in the cache folder Android's installer
 /// can read (the one the share sheet uses).
 const _updateFile = 'ongaku-update.apk';
+
+/// Time limit of the check.json and release notes requests.
+const ondeaUpdateRequestTimeout = Duration(seconds: 12);
+
+/// The update's APK is far smaller; a bigger answer is not the update.
+const ondeaUpdateMaxBytes = 200 * 1024 * 1024;
+
+/// A download that sends nothing for this long is given up.
+const ondeaUpdateIdleTimeout = Duration(seconds: 30);
+
+/// And one that takes longer than this in all.
+const ondeaUpdateTotalTimeout = Duration(minutes: 15);
+
+final _dottedVersion = RegExp(r'^\d{1,6}(\.\d{1,6}){0,3}$');
+const _checkLinks = ['url', 'arm64url', 'announcementurl'];
+
+/// check.json as the app accepts it, or null: a map whose `version` is made
+/// of dotted numbers and whose links (`url`, `arm64url`, `announcementurl`)
+/// are https, when present. A file that is not what the release writes is
+/// refused whole, so no link of it is downloaded or opened.
+Map<String, dynamic>? ondeaValidUpdateCheck(Object? decoded) {
+  if (decoded is! Map) return null;
+  final map = <String, dynamic>{};
+  for (final entry in decoded.entries) {
+    if (entry.key is String) map[entry.key as String] = entry.value;
+  }
+  final version = map['version'];
+  if ((version is! String && version is! num) ||
+      !_dottedVersion.hasMatch('$version')) {
+    return null;
+  }
+  for (final key in _checkLinks) {
+    final link = map[key];
+    if (link != null && ondeaHttpsUri(link) == null) return null;
+  }
+  return map;
+}
+
+/// Downloads [url] into [target]: https only, an answer of 200, at most
+/// [maxBytes], and given up when the server stalls. The file is written
+/// next to [target] first and only takes its name once complete, so a
+/// broken download never stands where a checked update is expected.
+/// Throws on any failure (and leaves no partial file behind).
+@visibleForTesting
+Future<void> ondeaDownloadUpdate(
+  Uri url,
+  File target, {
+  http.Client? client,
+  int maxBytes = ondeaUpdateMaxBytes,
+  Duration idleTimeout = ondeaUpdateIdleTimeout,
+  Duration totalTimeout = ondeaUpdateTotalTimeout,
+}) async {
+  if (ondeaHttpsUri(url.toString()) == null) {
+    throw ArgumentError('update link is not https');
+  }
+  final c = client ?? http.Client();
+  final part = File('${target.path}.part');
+  try {
+    await () async {
+      final response = await c
+          .send(http.Request('GET', url))
+          .timeout(ondeaUpdateRequestTimeout);
+      if (response.statusCode != 200) {
+        throw HttpException('status ${response.statusCode}', uri: url);
+      }
+      final announced = response.contentLength;
+      if (announced != null && announced > maxBytes) {
+        throw const FileSystemException('update too large');
+      }
+      final sink = part.openWrite();
+      var received = 0;
+      try {
+        await for (final chunk in response.stream.timeout(idleTimeout)) {
+          received += chunk.length;
+          if (received > maxBytes) {
+            throw const FileSystemException('update too large');
+          }
+          sink.add(chunk);
+        }
+      } finally {
+        await sink.close();
+      }
+    }().timeout(totalTimeout);
+    await part.rename(target.path);
+  } catch (_) {
+    try {
+      if (part.existsSync()) part.deleteSync();
+    } catch (_) {}
+    rethrow;
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+/// Whether an update is being downloaded, checked or offered: a second
+/// check (the automatic one and the settings button, or two taps) leaves it
+/// to the first instead of writing over the file the first one checked.
+bool _offering = false;
 
 /// Why a downloaded APK must not be installed, or null when it can be: it
 /// must be Ongaku, newer than this version, signed with the same key as
@@ -122,21 +221,32 @@ Future<bool> ongakuOfferUpdate(
   String notes,
 ) async {
   if (kIsWeb || !Platform.isAndroid) return false;
+  if (_offering) return true;
+  _offering = true;
+  try {
+    return await _offerUpdate(check, version, notes);
+  } finally {
+    _offering = false;
+  }
+}
+
+Future<bool> _offerUpdate(
+  Map<String, dynamic> check,
+  String version,
+  String notes,
+) async {
   final File file;
   try {
     final dir = Directory('${(await getTemporaryDirectory()).path}/share_plus')
       ..createSync(recursive: true);
     file = File('${dir.path}/$_updateFile');
-    final url = await getDownloadUrl(check);
-    final request = await http.Client().send(
-      http.Request('GET', Uri.parse(url)),
-    );
-    if (request.statusCode != 200) {
-      logger.log('Ongaku update download: ${request.statusCode}');
-      return false;
+    final url = ondeaHttpsUri(await getDownloadUrl(check));
+    if (url == null) {
+      // No https link for this phone: nothing to download or to open.
+      logger.log('Ongaku update: no https download link');
+      return true;
     }
-    final sink = file.openWrite();
-    await request.stream.pipe(sink);
+    await ondeaDownloadUpdate(url, file);
   } catch (e, stackTrace) {
     logger.log('Ongaku update download', error: e, stackTrace: stackTrace);
     return false;

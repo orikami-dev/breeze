@@ -70,6 +70,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/settings_page.dart` | "Aide et dépannage" group: "Exporter les journaux" replaces "Copy logs" |
 | `lib/services/update_manager.dart` | `ongakuOfferUpdate`: download, check (same signing key, newer, SHA-256) and install in the app; Musify's dialog stays as the fallback |
 | `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once |
+| `lib/services/update_manager.dart` (network audit) | Ondéa: check.json goes through `ondeaValidUpdateCheck` (version made of dotted numbers, `url` / `arm64url` / `announcementurl` https only, otherwise the file is ignored); `ondeaUpdateRequestTimeout` on its three requests; release notes may be null |
+| `lib/services/playlist_sharing.dart` (network audit) | Ondéa: a `musify://playlist/custom/...` link (any page or app can open one) goes through `ondeaSafeSharedPlaylist` (`lib/ongaku/reseau/net_guards.dart`): name cleaned and cut, https cover only, YouTube video ids only (1,000 at most), no id or other field from the link |
+| `lib/services/common_services.dart` (network audit) | Ondéa: the HEAD check of a cached stream URL gives up after 10 s (a fresh URL is fetched) instead of waiting for ever |
 | `lib/screens/settings_page.dart` | Listening statistics switch, clear play history and clear statistics rows removed (now on the Statistiques d'écoute page), clear search history row removed (Search tab); `_toggleWrapped` removed with them |
 | `lib/screens/settings_page.dart` (2.0) | Ondéa: six sections in order (Lecture, Son, Stockage, Apparence, Sources, À propos et aide) as `OndeaSettingsSection` / `OndeaSettingsItem` (`lib/ongaku/marque/settings_search.dart`); `OndeaSettingsSearchField` "Rechercher dans les réglages" filters the rows; places `// Ondéa: entrée <zone>` for the other zones' pages; back chevron when pushed (`ModalRoute.canPop`); sub-pages pushed with `context.push`; Musify 10.7's local sync row back (Stockage) |
 | `lib/services/local_sync_service.dart`, `lib/screens/local_sync_page.dart` | Ondéa: this device's name and the fallback names use `appName` |
@@ -528,3 +531,24 @@ Everything is computed on the phone; nothing is sent anywhere.
   on a long press of a Home song or of a mix's song.
 - Tests: `test/ondea_reco_test.dart`, `test/ondea_reco_home_test.dart`,
   `test/ondea_taste_page_test.dart`.
+
+## Ondéa 2.0: network audit
+
+- `lib/ongaku/reseau/net_guards.dart`: `ondeaHttpsUri` (https, a host, no
+  credentials), `ondeaSafeCoverUrl` (covers named by a service or a web
+  page: Musify shows `/...` and `file://` pictures from the phone and
+  decodes `data:` pictures), `ondeaSafeSharedPlaylist` (a
+  `musify://playlist/custom/` link: name, https cover, video ids only).
+- Updates (`ongaku_updates.dart`): `ondeaValidUpdateCheck` (check.json),
+  `ondeaDownloadUpdate` (https, 200 MB at most, idle and total time
+  limits, `.part` renamed once complete), one update offer at a time.
+- Playlist import: `timeLimitedImportClient` (20 s per request and per
+  pause in an answer); no song title or artist in the journal.
+- Log export: synced devices' names and the search history are filtered
+  like titles and artists.
+- Local sync (Musify 10.7) was read and left as it is: private addresses
+  only, PIN shown on the receiving device, cooldowns, size limits, ids
+  checked. `test/local_sync/discovery_spoofing_test.dart` ("a flood of
+  answers...") needs UDP broadcast, which a sandbox without network
+  refuses.
+- Tests: `test/ondea_update_safety_test.dart`, `test/ondea_net_guards_test.dart`.

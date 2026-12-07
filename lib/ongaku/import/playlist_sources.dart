@@ -11,6 +11,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:html/dom.dart' show Document;
 import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
@@ -57,6 +58,43 @@ const _userAgent =
     'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
 
+/// Time limit of each request of an import, and of each pause while its
+/// answer arrives: a server that stops answering fails the import instead
+/// of leaving it (and the import page's spinner) waiting for ever.
+const importRequestTimeout = Duration(seconds: 20);
+
+/// [inner] with [importRequestTimeout] on every request and answer.
+@visibleForTesting
+http.Client timeLimitedImportClient(
+  http.Client inner, {
+  Duration timeout = importRequestTimeout,
+}) => _TimeLimitedClient(inner, timeout);
+
+class _TimeLimitedClient extends http.BaseClient {
+  _TimeLimitedClient(this._inner, this._timeout);
+
+  final http.Client _inner;
+  final Duration _timeout;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await _inner.send(request).timeout(_timeout);
+    return http.StreamedResponse(
+      response.stream.timeout(_timeout),
+      response.statusCode,
+      contentLength: response.contentLength,
+      request: response.request,
+      headers: response.headers,
+      isRedirect: response.isRedirect,
+      persistentConnection: response.persistentConnection,
+      reasonPhrase: response.reasonPhrase,
+    );
+  }
+
+  @override
+  void close() => _inner.close();
+}
+
 // ---------------------------------------------------------------------------
 // Deezer: public API, no account needed for public playlists and albums.
 // ---------------------------------------------------------------------------
@@ -84,7 +122,7 @@ Future<ImportedPlaylist> fetchDeezerPlaylist(
   String link, {
   http.Client? client,
 }) async {
-  final c = client ?? http.Client();
+  final c = timeLimitedImportClient(client ?? http.Client());
   try {
     var target = link.trim();
     if (parseDeezerLink(target) == null && isDeezerShortLink(target)) {
@@ -216,7 +254,7 @@ Future<ImportedPlaylist> fetchAppleMusicPlaylist(
   if (!isAppleMusicLink(trimmed)) {
     throw const PlaylistImportException(ImportError.invalidLink);
   }
-  final c = client ?? http.Client();
+  final c = timeLimitedImportClient(client ?? http.Client());
   try {
     final http.Response response;
     try {
@@ -532,7 +570,7 @@ Future<ImportedPlaylist> fetchSpotifyPlaylist(
   String link, {
   http.Client? client,
 }) async {
-  final c = client ?? http.Client();
+  final c = timeLimitedImportClient(client ?? http.Client());
   try {
     var target = link.trim();
     if (parseSpotifyLink(target) == null &&
@@ -847,7 +885,7 @@ Future<ImportedPlaylist> fetchSoundCloudPlaylist(
   }
   target = target.replaceFirst('://m.soundcloud.com', '://soundcloud.com');
   if (!target.startsWith('http')) target = 'https://$target';
-  final c = client ?? http.Client();
+  final c = timeLimitedImportClient(client ?? http.Client());
   try {
     final http.Response response;
     try {

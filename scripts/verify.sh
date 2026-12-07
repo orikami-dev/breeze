@@ -108,6 +108,11 @@ check android/app/src/main/AndroidManifest.xml "OndeaTransferInit"
 check android/app/src/main/AndroidManifest.xml '<package android:name="com.spotify.music" />'
 check lib/services/audio_service.dart "ondeaWatchListening(this)"
 check lib/services/common_services.dart "final ranked = ondeaRankSimilar("
+# Ondéa 2.0, network audit
+check lib/services/update_manager.dart "ondeaValidUpdateCheck("
+check lib/services/update_manager.dart "timeout(ondeaUpdateRequestTimeout)"
+check lib/services/playlist_sharing.dart "ondeaSafeSharedPlaylist("
+check lib/services/common_services.dart "a stalled check fetches a fresh URL"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

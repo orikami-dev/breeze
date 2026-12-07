@@ -22,6 +22,7 @@
 import 'dart:convert';
 
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/formatter.dart';
@@ -88,7 +89,10 @@ class PlaylistSharingService {
   ) async {
     try {
       final jsonString = utf8.decode(base64Url.decode(encodedPlaylist));
-      final compactPlaylist = json.decode(jsonString) as Map<String, dynamic>;
+      // Ondéa: a link any page can open; only a name, an https cover and
+      // YouTube video ids are kept from it.
+      final compactPlaylist = ondeaSafeSharedPlaylist(json.decode(jsonString));
+      if (compactPlaylist == null) return null;
       return await expandCompactPlaylist(compactPlaylist);
     } catch (e, stackTrace) {
       logger.log('Failed to decode playlist', error: e, stackTrace: stackTrace);

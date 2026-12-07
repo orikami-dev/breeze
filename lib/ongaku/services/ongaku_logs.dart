@@ -102,14 +102,15 @@ String? _readCrash() {
 /// Removes what is personal from a report, on the phone, before anyone sees
 /// it: e-mails, file paths, the user's songs (titles, artists, albums),
 /// YouTube ids (numbered, so a sequence can still be followed), URL
-/// parameters, IP and MAC addresses, and the names given to the phone and
-/// its accessories.
+/// parameters, IP and MAC addresses, the names given to the phone, its
+/// accessories and the devices it syncs with, and the user's searches.
 class OngakuScrubber {
   OngakuScrubber({
     Iterable<String> titles = const [],
     Iterable<String> artists = const [],
     Iterable<String> albums = const [],
     Iterable<String> deviceNames = const [],
+    Iterable<String> searches = const [],
   }) {
     void addAll(Iterable<String> words, String tag) {
       for (final w in words) {
@@ -123,6 +124,7 @@ class OngakuScrubber {
     addAll(titles, '<titre>');
     addAll(albums, '<album>');
     addAll(artists, '<artiste>');
+    addAll(searches, '<recherche>');
   }
 
   final _words = <String, String>{};

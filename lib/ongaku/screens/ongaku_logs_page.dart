@@ -23,7 +23,9 @@ import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
+import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/local_sync_service.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
@@ -91,7 +93,15 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
       deviceNames: [
         ...((device['names'] as List?) ?? const []).map((n) => '$n'),
         OngakuSoundEngine.route.value.name,
+        // Local sync logs the other devices' names (a computer's is its
+        // host name).
+        LocalSyncService.instance.deviceName,
+        for (final d in LocalSyncService.instance.pairedDevices.value) d.name,
+        for (final d in LocalSyncService.instance.state.value.discoveredDevices)
+          d.name,
       ],
+      // Musify logs the text of a search that failed.
+      searches: [for (final query in searchHistoryNotifier.value) '$query'],
     );
 
     final size = media.size;
