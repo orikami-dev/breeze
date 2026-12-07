@@ -32,6 +32,7 @@ import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
+import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/screens/about_page.dart';
 import 'package:musify/screens/artist_page.dart';
 import 'package:musify/screens/equalizer_page.dart';
@@ -318,6 +319,7 @@ class NavigationManager {
               ...ongakuSoundRoutes(_pushPage),
               ...ondeaLecteurRoutes(_pushPage), // Ondéa: Son, égaliseur
               ondeaBackupRoute(_pushPage), // Ondéa: Settings > Sauvegarde.
+              ...ondeaTransferRoutes(_pushPage), // Ondéa: Transférer ta musique
               GoRoute(
                 path: 'local-sync',
                 pageBuilder: (context, state) =>

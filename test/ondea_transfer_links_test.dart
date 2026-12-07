@@ -25,8 +25,7 @@ void main() {
         'open.spotify.com/playlist/$id',
         'spotify:playlist:$id',
         'spotify:user:someone:playlist:$id',
-        'Écoute « Today\'s Top Hits » sur Spotify : '
-            'https://open.spotify.com/playlist/$id?si=x.',
+        "Écoute « Today's Top Hits » sur Spotify : https://open.spotify.com/playlist/$id?si=x.",
         'Spotify:https://open.spotify.com/playlist/$id',
       ]) {
         final l = link(text);

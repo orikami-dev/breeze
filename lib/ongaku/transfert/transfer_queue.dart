@@ -161,6 +161,7 @@ class TransferQueue extends ChangeNotifier {
 
   final _jobs = <TransferJob>[];
   var _nextId = 0;
+  var _pumping = false;
   Future<void>? _running;
 
   List<TransferJob> get jobs => List.unmodifiable(_jobs);
@@ -279,7 +280,15 @@ class TransferQueue extends ChangeNotifier {
   }
 
   void _start() {
-    _running ??= _pump().whenComplete(() => _running = null);
+    if (_pumping) return;
+    _pumping = true;
+    final run = _pump();
+    _running = run;
+    unawaited(
+      run.whenComplete(() {
+        if (identical(_running, run)) _running = null;
+      }),
+    );
   }
 
   Future<void> _pump() async {
@@ -287,7 +296,12 @@ class TransferQueue extends ChangeNotifier {
       final next = _jobs
           .where((job) => job.stage == TransferStage.waiting)
           .firstOrNull;
-      if (next == null) return;
+      if (next == null) {
+        // Cleared in the same step as the last look: a job added from
+        // now on starts a new round.
+        _pumping = false;
+        return;
+      }
       await _run(next);
     }
   }

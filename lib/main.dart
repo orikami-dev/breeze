@@ -39,6 +39,7 @@ import 'package:musify/ongaku/sound/sound_start.dart';
 import 'package:musify/ongaku/storage/storage_start.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
+import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/widgets/ongaku_system_bars.dart';
 import 'package:musify/screens/local_sync_page.dart';
 import 'package:musify/services/audio_service.dart';
@@ -295,8 +296,10 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
             supportedLocales: appSupportedLocales,
             locale: languageSetting,
             routerConfig: NavigationManager.router,
-            // Ongaku: the system bars follow the app's theme.
-            builder: (context, child) => OngakuSystemBars(child: child!),
+            // Ongaku: the system bars follow the app's theme. Ondéa: the
+            // music transfer's card above the app, and shared playlists.
+            builder: (context, child) =>
+                OngakuSystemBars(child: OndeaTransferHost(child: child!)),
           ),
         );
       },
