@@ -15,15 +15,16 @@ import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart';
 
-/// Apple Music's signature pink-red, used as the default accent color.
-const ongakuAccent = Color(0xFFFA2D48);
+/// Ondéa's aurora pink, the default accent color (Apple Music's red up to
+/// Ongaku 1.3). Same value as `ondeaAccentValue` in brand.dart.
+const ongakuAccent = Color(0xFFFF2E7E);
 
 /// Font bundled in assets/fonts/inter (SIL OFL), close to Apple's SF Pro.
 const ongakuFontFamily = 'Inter';
 
 /// Builds the app color scheme with upstream's logic (system colors, accent
 /// setting), then swaps tinted Material surfaces for the theme's neutrals
-/// (iOS grays for Ongaku, washi or sumi for the ORIKAMI palettes).
+/// (Ondéa's night and off-white, washi or sumi for the ORIKAMI palettes).
 ColorScheme getOngakuColorScheme(
   ColorScheme? lightColorScheme,
   ColorScheme? darkColorScheme,

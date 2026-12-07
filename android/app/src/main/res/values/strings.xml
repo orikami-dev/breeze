@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ondéa: the name under the launcher icon (every theme's alias). -->
+    <string name="app_name">Ondéa</string>
+</resources>

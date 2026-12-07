@@ -37,26 +37,27 @@ class OngakuNeutrals {
   final Color separator;
 }
 
-/// iOS system grays: Ongaku's own look.
-const _iosDay = OngakuNeutrals(
-  background: Color(0xFFFFFFFF),
-  grouped: Color(0xFFF2F2F7),
+/// Ondéa's own look: off-white by day, a slightly blue night by night (the
+/// night of the app icon). Replaced Ongaku's iOS grays in 2.0.
+const _ondeaDay = OngakuNeutrals(
+  background: Color(0xFFFAF9F6),
+  grouped: Color(0xFFF0EFF3),
   elevated: Color(0xFFFFFFFF),
-  fill: Color(0xFFE5E5EA),
-  fillStrong: Color(0xFFD1D1D6),
-  label: Color(0xFF000000),
-  secondaryLabel: Color(0xFF6C6C70),
-  separator: Color(0xFFC6C6C8),
+  fill: Color(0xFFE6E5EB),
+  fillStrong: Color(0xFFD6D5DD),
+  label: Color(0xFF14141A),
+  secondaryLabel: Color(0xFF6B6A75),
+  separator: Color(0xFFD9D8DF),
 );
-const _iosNight = OngakuNeutrals(
-  background: Color(0xFF000000),
-  grouped: Color(0xFF1C1C1E),
-  elevated: Color(0xFF1C1C1E),
-  fill: Color(0xFF2C2C2E),
-  fillStrong: Color(0xFF3A3A3C),
-  label: Color(0xFFFFFFFF),
-  secondaryLabel: Color(0xFF98989F),
-  separator: Color(0xFF38383A),
+const _ondeaNight = OngakuNeutrals(
+  background: Color(0xFF0B0C13),
+  grouped: Color(0xFF161823),
+  elevated: Color(0xFF161823),
+  fill: Color(0xFF222432),
+  fillStrong: Color(0xFF2E3142),
+  label: Color(0xFFF4F3F8),
+  secondaryLabel: Color(0xFF9D9CAE),
+  separator: Color(0xFF2B2D3C),
 );
 
 /// Washi paper by day, tinted ink by night (shared with Kamishibai).
@@ -103,11 +104,13 @@ const _sumiNight = OngakuNeutrals(
   separator: Color(0xFF262626),
 );
 
-/// Ongaku's themes: its own (iOS grays, accent of your choice) and the
-/// ORIKAMI palettes shared with Kamishibai, each with a day and a night
-/// version and its own app icon.
+/// The app's themes: Ondéa (the default: off-white or blue night, accent of
+/// your choice, aurora pink unless changed) and the ORIKAMI palettes shared
+/// with Kamishibai, each with a day and a night version and its own app
+/// icon. The value `ongaku` is kept for the Ondéa theme: it is the name
+/// saved in the settings and the launcher alias of Ongaku 1.3.
 enum OngakuPalette {
-  ongaku('Ongaku', _iosDay, _iosNight, null, null),
+  ongaku('Ondéa', _ondeaDay, _ondeaNight, null, null),
   washi('Washi', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
   sumi('Sumi', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
   ai('Ai', _washiDay, _washiNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
@@ -139,14 +142,14 @@ enum OngakuPalette {
   final OngakuNeutrals day;
   final OngakuNeutrals night;
 
-  /// Null for Ongaku: the accent picked in Couleur (or the system's).
+  /// Null for Ondéa: the accent picked in Couleur (or the system's).
   final Color? dayAccent;
   final Color? nightAccent;
 
   OngakuNeutrals neutrals(bool dark) => dark ? night : day;
   Color? accent(bool dark) => dark ? nightAccent : dayAccent;
 
-  /// Launcher icon preview (made by scripts/make_ongaku_icon.py).
+  /// Launcher icon preview (made by scripts/make_ondea_icon.py).
   String get iconAsset => 'assets/icons/palettes/$name.png';
 }
 

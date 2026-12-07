@@ -13,6 +13,7 @@ import 'dart:collection';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:musify/ongaku/brand.dart';
 
 /// Where "Exporter les journaux" sends the report: the project's own logs
 /// mailbox (chosen by Orikami for every version, public ones included).
@@ -188,7 +189,7 @@ String buildOngakuReport({
   String? crash,
   String? error,
 }) {
-  final b = StringBuffer()..writeln('== Ongaku, journaux ==');
+  final b = StringBuffer()..writeln('== $appName, journaux ==');
   header.forEach((k, v) => b.writeln('$k: $v'));
   b
     ..writeln()

@@ -109,8 +109,9 @@ String playlistSortSetting = Hive.box('settings')
 String offlineSortSetting = Hive.box('settings')
     .get('offlineSortType', defaultValue: OfflineSortType.default_.name);
 
+// Ondéa: aurora pink by default; an accent the user picked is kept.
 Color primaryColorSetting = Color(
-  Hive.box('settings').get('accentColor', defaultValue: 0xFFFA2D48),
+  Hive.box('settings').get('accentColor', defaultValue: 0xFFFF2E7E),
 );
 
 final shuffleNotifier = ValueNotifier<bool>(
@@ -219,7 +220,7 @@ void reloadSettingsFromStorage() {
 
   final restoredAccentColor = settings.get(
     'accentColor',
-    defaultValue: 0xFFFA2D48,
+    defaultValue: 0xFFFF2E7E, // Ondéa: aurora pink by default
   );
   if (restoredAccentColor is int) {
     primaryColorSetting = Color(restoredAccentColor);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks that Ongaku still works after a change or an upstream merge.
+# Checks that Ondéa (formerly Ongaku) still works after a change or an upstream merge.
 set -euo pipefail
 
 flutter pub get
@@ -64,6 +64,18 @@ check lib/services/logger_service.dart "OngakuJournal.add(logMessage)"
 check lib/screens/settings_page.dart "Exporter les journaux"
 check lib/services/update_manager.dart "ongakuOfferUpdate("
 check lib/main.dart "ongakuEnableAutoUpdatesOnce()"
+check lib/screens/settings_page.dart "OndeaSettingsSections"
+check lib/screens/settings_page.dart "OndeaSettingsSearchField"
+check lib/screens/settings_page.dart "Ondéa: entrée stockage"
+check lib/screens/settings_page.dart "Ondéa: entrée lecture automatique"
+check lib/screens/settings_page.dart "Ondéa: entrée égaliseur"
+check lib/screens/settings_page.dart "Ondéa: entrée radios"
+check lib/screens/settings_page.dart "showBack: ModalRoute.of(context)?.canPop"
+check lib/widgets/listening_recap_card.dart "appGlyphAsset"
+check lib/services/local_sync_service.dart "\$appName (Android"
+check lib/services/settings_manager.dart "0xFFFF2E7E"
+check lib/theme/app_colors.dart "0xFFFF2E7E"
+check android/app/src/main/AndroidManifest.xml "@string/app_name"
 python3 scripts/brand_strings.py --check || missing=1
-[ "$missing" = 0 ] || { echo "An upstream change removed an Ongaku hook: re-apply it (see ONGAKU.md)."; exit 1; }
+[ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

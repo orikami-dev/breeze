@@ -1,5 +1,5 @@
 /*
- *     Ongaku — an Apple Music style edition of Musify.
+ *     Ondéa (formerly Ongaku) — an Apple Music style edition of Musify.
  *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
  *
  *     This program is free software: you can redistribute it and/or modify
@@ -12,28 +12,52 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/version.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/shapes/four_sided_cookie_shape.dart';
 
-/// About page header: Ongaku's banner, the version,
-/// Orikami's card with the GitHub link, and the fork notice.
+/// About page header: Ondéa's banner, the version, the credit line
+/// ("Ondéa par ORIKAMI (Orikami), basé sur Musify de Valeri Gokadze"), the
+/// former name, Orikami's card with the GitHub link, and the fork notice.
 class OngakuAboutHeader extends StatelessWidget {
   const OngakuAboutHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
     final strings = OngakuStrings.of(context);
+    final marque = MarqueStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     return Column(
       children: [
         const SizedBox(height: 8),
-        const _Banner('assets/icons/ongaku_banner.png'),
+        Semantics(
+          label: appName,
+          image: true,
+          child: const ExcludeSemantics(
+            child: _Banner('assets/icons/ondea_banner.png'),
+          ),
+        ),
         const SizedBox(height: 14),
         _VersionChip(),
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            marque.credit,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface.withValues(alpha: 0.85),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         Text(
-          strings.basedOnMusify(appVersion),
+          '${marque.formerly} · ${marque.upstreamVersion(appVersion)}',
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12.5,
             color: colorScheme.onSurface.withValues(alpha: 0.5),
@@ -120,7 +144,7 @@ class OngakuUpstreamAuthorCard extends StatelessWidget {
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => initial,
       ),
-      name: 'Valeri Gokadze',
+      name: upstreamAuthor,
       role: OngakuStrings.of(context).aboutOriginalRole,
       actions: const [
         OngakuCreditButton(
@@ -305,7 +329,7 @@ class OngakuSponsorCards extends StatelessWidget {
           url: ongakuSponsorUrl,
         ),
         _SponsorCard(
-          name: 'Valeri Gokadze',
+          name: upstreamAuthor,
           role: strings.aboutOriginalRole,
           url: upstreamSponsorUrl,
         ),

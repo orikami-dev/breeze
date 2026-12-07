@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
+import 'package:musify/ongaku/brand.dart'; // Ondéa: app name
 import 'package:musify/services/local_sync/sync_data.dart';
 import 'package:musify/services/local_sync_service.dart';
 import 'package:musify/services/router_service.dart';
@@ -569,7 +570,7 @@ class _LocalSyncPageState extends State<LocalSyncPage> {
   Widget _buildStatus(BuildContext context, LocalSyncState state) {
     final theme = Theme.of(context);
     final l10n = context.l10n!;
-    final name = state.activeDevice?.name ?? 'Musify';
+    final name = state.activeDevice?.name ?? appName; // Ondéa: app name
 
     switch (state.status) {
       case LocalSyncStatus.idle:

@@ -110,7 +110,7 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
     final route = OngakuSoundEngine.route.value;
     final report = buildOngakuReport(
       header: {
-        'App': 'Ongaku $ongakuVersion ($ongakuVersionCode)',
+        'App': '$appName $ongakuVersion ($ongakuVersionCode)',
         'Thème': ongakuPalette.value.label,
         'Android': '${device['android'] ?? '?'} (API ${device['sdk'] ?? '?'})',
         'Modèle': '${device['maker'] ?? ''} ${device['model'] ?? ''}'.trim(),
@@ -145,7 +145,7 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
     final note = _description.text.trim();
     final opened = await OngakuSound.sendLogs(
       to: ongakuLogsAddress,
-      subject: '[Ongaku $ongakuVersion] Journaux',
+      subject: '[$appName $ongakuVersion] Journaux',
       text: note.isEmpty ? strings.logsMailBody : note,
       fileName: 'ongaku-journaux.txt',
       content: _full(),

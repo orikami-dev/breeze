@@ -1,12 +1,58 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/layout/adaptive.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 
 void main() {
+  group('brand', () {
+    test('Ondéa 2.0, installed over Ongaku with the same app id', () {
+      expect(appName, 'Ondéa');
+      expect(formerAppName, 'Ongaku');
+      expect(ongakuVersion, '2.0');
+      expect(ongakuVersionCode, 2000);
+      expect(androidApplicationId, 'com.orikami.ongaku');
+      expect(releaseRepoName, 'ondea');
+      expect(updateCheckUrl, contains('/ondea/update/check.json'));
+      // The downloaded file keeps to ASCII.
+      expect(apkDownloadFilename, 'Ondea.apk');
+      expect(apkDownloadFilename.codeUnits.every((c) => c < 128), isTrue);
+    });
+
+    test('pubspec and Gradle agree with brand.dart', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      expect(pubspec, contains('version: $ongakuVersion.0+$ongakuVersionCode'));
+      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+      expect(gradle, contains('applicationId = "$androidApplicationId"'));
+      final label = File('android/app/src/main/res/values/strings.xml')
+          .readAsStringSync();
+      expect(label, contains('<string name="app_name">$appName</string>'));
+    });
+
+    test('texts name the app, not Musify or Ongaku', () {
+      // Musify stays only where it points at Musify's own translation project.
+      const keep = {'translate', 'translateDescription'};
+      for (final file in Directory('lib/localization').listSync()) {
+        if (!file.path.endsWith('.arb')) continue;
+        final texts = json.decode((file as File).readAsStringSync()) as Map;
+        for (final MapEntry(:key, :value) in texts.entries) {
+          if ('$key'.startsWith('@') ||
+              keep.contains(key) ||
+              value is! String) {
+            continue;
+          }
+          expect(value, isNot(contains('Musify')), reason: '${file.path} $key');
+          expect(value, isNot(contains('Ongaku')), reason: '${file.path} $key');
+        }
+      }
+    });
+  });
+
   group('window size classes', () {
     test('phones, foldables, tablets and desktops', () {
       expect(windowSizeForWidth(360), WindowSize.compact);

@@ -24,7 +24,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/widgets/song_bar.dart';
 
-const _musifyIconAsset = 'assets/icons/musify_icon.png';
+const _musifyIconAsset = appGlyphAsset; // Ondéa: the app's wave
 
 class ListeningRecapCard extends StatelessWidget {
   const ListeningRecapCard({
