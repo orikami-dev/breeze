@@ -32,6 +32,7 @@ import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/io_service.dart' show applicationDirPath;
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
@@ -68,6 +69,7 @@ void main() {
     themes.brightness = Brightness.dark;
     _mockJustAudio();
     _mockPathProvider(directory.path);
+    applicationDirPath = directory.path;
     NavigationManager.instance;
     audioHandler = MusifyAudioHandler();
     songs = await _seedLibrary(directory.path);
@@ -453,7 +455,8 @@ void main() {
     );
   }, skip: !_enabled);
 
-  // Ondéa 2.0: the main screens on six screen formats, dark then light.
+  // Ondéa 2.0: the main screens on five screen formats, dark then light
+  // (phones stay in portrait: OngakuShell locks them under 600 dp).
   // Run alone with --plain-name 'six formats'.
   testWidgets('Ondéa 2.0, six formats', (tester) async {
     const formats = <(String, Size, EdgeInsets)>[
@@ -462,9 +465,10 @@ void main() {
       ('fold-closed', Size(344, 882), EdgeInsets.only(top: 32, bottom: 20)),
       ('fold-open', Size(673, 841), EdgeInsets.only(top: 32, bottom: 20)),
       ('tablet', Size(1280, 800), EdgeInsets.only(top: 24, bottom: 16)),
-      ('landscape', Size(844, 390), EdgeInsets.only(left: 44, right: 44)),
     ];
+    const only = String.fromEnvironment('ONGAKU_SHOTS_ONLY');
     for (final (name, size, padding) in formats) {
+      if (only.isNotEmpty && only != name) continue;
       await shots(
         tester,
         prefix: 'f-$name-dark',
