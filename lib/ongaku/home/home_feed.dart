@@ -503,6 +503,7 @@ class HomeFeedController extends ChangeNotifier {
   final List Function() topSongs;
   final List Function() recent;
   final bool Function() isOffline;
+
   /// Where the feed comes from; [ondeaHomeFeedSource] when null.
   final HomeFeedSource? source;
   final DateTime Function() _clock;

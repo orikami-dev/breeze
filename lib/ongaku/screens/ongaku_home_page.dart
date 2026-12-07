@@ -694,7 +694,7 @@ class _TopBar extends StatelessWidget {
         valueListenable: scrolled,
         builder: (context, isScrolled, _) => Stack(
           children: [
-            // The fade: solid at the top, clear at the bottom.
+            // Solid behind the bar, then a short fade to the content.
             Positioned.fill(
               child: IgnorePointer(
                 child: AnimatedOpacity(
@@ -707,10 +707,10 @@ class _TopBar extends StatelessWidget {
                         end: Alignment.bottomCenter,
                         colors: [
                           background,
-                          background.withValues(alpha: 0.92),
+                          background,
                           background.withValues(alpha: 0),
                         ],
-                        stops: const [0, 0.6, 1],
+                        stops: [0, height / (height + 18), 1],
                       ),
                     ),
                   ),

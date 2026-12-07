@@ -68,6 +68,7 @@ class NavigationStrings {
       _t(n == 1 ? 'songCountOne' : 'songCountMany').replaceAll('{n}', '$n');
   String get song => _t('song');
   String get playlist => _t('playlist');
+  String get playlists => _t('playlists');
   String get album => _t('album');
   String get artist => _t('artist');
   String get mix => _t('mix');
@@ -139,6 +140,7 @@ class NavigationStrings {
       'songCountMany': '{n} songs',
       'song': 'Song',
       'playlist': 'Playlist',
+      'playlists': 'Playlists',
       'album': 'Album',
       'artist': 'Artist',
       'mix': 'Mix',
@@ -260,6 +262,7 @@ class NavigationStrings {
       'songCountMany': '{n} morceaux',
       'song': 'Morceau',
       'playlist': 'Playlist',
+      'playlists': 'Playlists',
       'album': 'Album',
       'artist': 'Artiste',
       'mix': 'Mix',

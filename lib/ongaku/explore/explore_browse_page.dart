@@ -88,11 +88,12 @@ class ExploreBrowsePage extends StatelessWidget {
   factory ExploreBrowsePage.genre({
     required OndeaGenre genre,
     required String title,
+    required String resultsTitle,
   }) => ExploreBrowsePage(
     title: title,
     colors: genre.colors,
     cacheKey: ExploreKeys.search(genre.query),
-    fetch: () => ondeaExploreSource.searchPlaylists(genre.query),
+    fetch: () => searchSections(genre.query, resultsTitle),
     shufflePlay: true,
   );
 
@@ -101,12 +102,13 @@ class ExploreBrowsePage extends StatelessWidget {
     required String language,
     required OndeaMood mood,
     required String title,
+    required String resultsTitle,
   }) => ExploreBrowsePage(
     title: title,
     colors: mood.colors,
     icon: mood.icon,
     cacheKey: 'ondea_explore_mood_v1_${language}_${mood.key}',
-    fetch: () => loadMoodSections(mood, language),
+    fetch: () => loadMoodSections(mood, language, resultsTitle: resultsTitle),
     shufflePlay: true,
   );
 
@@ -241,8 +243,9 @@ class ExploreBrowsePage extends StatelessWidget {
 /// English "Moods & genres" list, or a playlist search.
 Future<List<ExploreSection>> loadMoodSections(
   OndeaMood mood,
-  String language,
-) async {
+  String language, {
+  required String resultsTitle,
+}) async {
   final source = ondeaExploreSource;
   final key = ExploreKeys.moods('en');
   var categories = cachedCategories(key);
@@ -259,8 +262,16 @@ Future<List<ExploreSection>> loadMoodSections(
       if (sections.isNotEmpty) return sections;
     } catch (_) {}
   }
-  return source.searchPlaylists(mood.query);
+  return searchSections(mood.query, resultsTitle);
 }
+
+/// Playlists found for [query], under [title] (the query itself is an
+/// English search phrase, not a title to show).
+Future<List<ExploreSection>> searchSections(String query, String title) async =>
+    [
+      for (final section in await ondeaExploreSource.searchPlaylists(query))
+        ExploreSection(title: title, items: section.items),
+    ];
 
 /// The colours of a chart card and page.
 List<Color> chartColors(String country) => switch (country) {

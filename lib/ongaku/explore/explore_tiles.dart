@@ -263,7 +263,7 @@ class OndeaTileGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth - margin * 2;
-        final columns = (width / 200).floor().clamp(2, 6);
+        final columns = (width / 170).floor().clamp(2, 6);
         // Larger system text makes the tiles taller instead of cutting it.
         final textScale = MediaQuery.textScalerOf(context)
             .scale(1)

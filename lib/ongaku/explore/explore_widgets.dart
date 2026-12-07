@@ -183,7 +183,8 @@ class ExploreGrid extends StatelessWidget {
               crossAxisCount: columns,
               crossAxisSpacing: 14,
               mainAxisSpacing: 18,
-              childAspectRatio: itemWidth / (itemWidth + 44 * textScale),
+              // Artwork, then a title and a subtitle line.
+              mainAxisExtent: itemWidth + 50 * textScale,
             ),
             itemBuilder: (context, index) {
               final item = section.items[index];

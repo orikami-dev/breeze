@@ -117,6 +117,7 @@ StatefulShellBranch ondeaExploreBranch({
                   : ExploreBrowsePage.genre(
                       genre: genre,
                       title: NavigationStrings.of(context).genre(genre.key),
+                      resultsTitle: NavigationStrings.of(context).playlists,
                     ),
               state: state,
             );
@@ -155,6 +156,7 @@ GoRoute _moodRoute(PushPageBuilder pushPage) => GoRoute(
               language: exploreLanguageOf(context),
               mood: mood,
               title: NavigationStrings.of(context).mood(mood.key),
+              resultsTitle: NavigationStrings.of(context).playlists,
             ),
       state: state,
     );
