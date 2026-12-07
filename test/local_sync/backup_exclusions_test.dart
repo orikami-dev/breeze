@@ -13,6 +13,13 @@ void main() {
       expect(filename, 'usernobackup.hive');
       final lockName = filename.replaceFirst('.hive', '.lock');
       await box.close();
+      // Ondéa: Hive lives in a folder of the documents directory
+      // (applicationDirPath in lib/main.dart), app_flutter on Android.
+      final main = await File('lib/main.dart').readAsString();
+      final folder = RegExp(
+        r"getApplicationDocumentsDirectory\(\)\)\.path\}/(\w+)'",
+      ).firstMatch(main)?.group(1);
+      expect(folder, isNotNull, reason: 'applicationDirPath in lib/main.dart');
       for (final entry in {
         'backup_rules.xml': 1,
         'data_extraction_rules.xml': 2,
@@ -20,7 +27,7 @@ void main() {
         final xml = await File('android/app/src/main/res/xml/${entry.key}')
             .readAsString();
         for (final name in [filename, lockName]) {
-          final rule = 'path="app_flutter/$name"';
+          final rule = 'path="app_flutter/$folder/$name"';
           expect(rule.allMatches(xml).length, entry.value, reason: entry.key);
         }
       }
