@@ -16,6 +16,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/securite/backup_schema.dart';
 import 'package:musify/services/data_manager.dart' show validateHiveBackup;
 import 'package:path_provider/path_provider.dart';
 
@@ -51,7 +52,8 @@ const _maxBoxes = 16;
 final List<String> _backupBoxes = ['user', 'settings'];
 
 /// Settings that belong to this device and stay as they are on import:
-/// Musify's Local Sync (as its own restore does) and the last crash.
+/// Musify's Local Sync (as its own restore does), the last crash and the
+/// downloads folder (a path on this phone's memory card).
 const ondeaDeviceKeys = <String, Set<String>>{
   'settings': {
     'localSyncEnabled',
@@ -59,6 +61,7 @@ const ondeaDeviceKeys = <String, Set<String>>{
     'localSyncCategories',
     'localSyncLastSyncedAt',
     'ongakuLastCrash',
+    'ondeaDownloadRoot',
   },
 };
 
@@ -364,6 +367,9 @@ Future<Map<String, Map>> _decode(Map<String, Uint8List> boxes) async {
     );
     try {
       contents[entry.key] = Map.of(box.toMap());
+      // A value Musify reads with another type would stop the app at every
+      // start: left out, the key gets its default.
+      ondeaDropUnreadableValues(entry.key, contents[entry.key]!);
     } finally {
       await box.close();
     }
