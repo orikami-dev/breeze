@@ -28,7 +28,7 @@ void main() {
         // Only the texts, not the keys.
         for (final text in RegExp(r"'((?:[^'\\]|\\.)*)'").allMatches(line)) {
           final value = text.group(1)!;
-          if (line.trimLeft().startsWith("'${value}':")) continue;
+          if (line.trimLeft().startsWith("'$value':")) continue;
           if (informal.hasMatch(value)) found.add('${file.path}: $value');
         }
       }
