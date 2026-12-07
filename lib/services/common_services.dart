@@ -30,6 +30,7 @@ import 'package:http/http.dart' as http;
 import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:musify/services/lyrics_manager.dart';
@@ -706,8 +707,9 @@ _selectedAudioStreams = {};
 
 const _maxSelectedAudioStreams = 50;
 
+// Ondéa: quality per network (Wi-Fi, mobile data), or the download one.
 String _selectedAudioStreamKey(String songId) =>
-    '${songId}_${audioQualitySetting.value}';
+    '${songId}_${ondeaAudioQuality(audioQualitySetting.value)}';
 
 /// Returns the stream resolved earlier for a song, unless it is old enough
 /// that its URL may have expired.
@@ -739,7 +741,8 @@ void _cacheSelectedAudioStream(String songId, AudioOnlyStreamInfo stream) {
 /// it again. Used when a cached URL turns out to be dead.
 Future<void> invalidateSongStreamCache(String songId) async {
   _selectedAudioStreams.remove(_selectedAudioStreamKey(songId));
-  final cacheKey = 'song_${songId}_${audioQualitySetting.value}_url';
+  final quality = ondeaAudioQuality(audioQualitySetting.value); // Ondéa
+  final cacheKey = 'song_${songId}_${quality}_url';
   await deleteData('cache', cacheKey);
   await deleteData('cache', '${cacheKey}_date');
 }
@@ -803,7 +806,8 @@ Future<String?> fetchSongStreamUrl(String songId, bool isLive) async {
     }
 
     const _cacheDuration = Duration(hours: 3);
-    final cacheKey = 'song_${songId}_${audioQualitySetting.value}_url';
+    final quality = ondeaAudioQuality(audioQualitySetting.value); // Ondéa
+    final cacheKey = 'song_${songId}_${quality}_url';
 
     // Try to get from cache
     final cachedUrl = await _getCachedSongUrl(songId, cacheKey, _cacheDuration);
@@ -904,7 +908,12 @@ Future<Lyrics?> getSongLyricsResult(
   return result;
 }
 
-Future<bool> makeSongOffline(dynamic song) async {
+// Ondéa: downloads are queued (resumed after a restart, never twice at
+// once) and use the download quality.
+Future<bool> makeSongOffline(dynamic song) =>
+    ondeaTrackedDownload(song, _makeSongOffline);
+
+Future<bool> _makeSongOffline(dynamic song) async {
   // Ongaku: songs imported from the device never go through YouTube.
   if (isLocalSongId(song['ytid'])) return false;
   try {

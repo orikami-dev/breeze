@@ -20,6 +20,8 @@
  */
 
 import 'package:audio_service/audio_service.dart';
+import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/utilities/media_duration.dart';
 
@@ -29,8 +31,9 @@ Map mediaItemToMap(MediaItem mediaItem) {
     'id': mediaItem.id,
     'ytid': extras?['ytid'],
     'album': mediaItem.album.toString(),
-    'artist': mediaItem.artist.toString(),
-    'title': mediaItem.title,
+    // Ondéa: the stored title and artist, not the cleaned ones shown.
+    'artist': extras?['ondeaRawArtist'] ?? mediaItem.artist.toString(),
+    'title': extras?['ondeaRawTitle'] ?? mediaItem.title,
     'artistId': extras?['artistId'],
     'videoAuthor': extras?['videoAuthor'],
     'highResImage': extras?['highResImage'] ?? mediaItem.artUri.toString(),
@@ -66,11 +69,15 @@ MediaItem mapToMediaItem(Map song) {
 
   return MediaItem(
     id: song['id'].toString(),
-    artist: song['artist'].toString().trim(),
-    title: song['title'].toString(),
-    artUri: artUri,
+    // Ondéa: titles cleaned for display ("(Official Video)" removed, guests
+    // with the artist), the real album cover of a clip when known.
+    artist: ondeaDisplayArtist(song['artist'], song['title']).trim(),
+    title: ondeaDisplayTitle(song['title'], song['artist']),
+    artUri: ondeaArtUri(song, artUri),
     duration: readMediaDuration(song['duration']),
     extras: {
+      'ondeaRawTitle': song['title']?.toString(),
+      'ondeaRawArtist': song['artist']?.toString(),
       'lowResImage': song['lowResImage'],
       'ytid': song['ytid'],
       'artistId': song['artistId'],

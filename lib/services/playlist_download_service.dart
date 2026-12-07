@@ -29,6 +29,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
@@ -131,6 +132,8 @@ class OfflinePlaylistService {
     final progressNotifier = getProgressNotifier(playlistId)
       ..value = DownloadProgress(total: songsList.length);
     activeDownloads.add(playlistId);
+    // Ondéa: a download cut short goes on at the next launch.
+    unawaited(ondeaRememberPlaylistDownload({...playlist, 'ytid': playlistId}));
 
     try {
       final songQueue = Queue<dynamic>.from(songsList);
@@ -171,6 +174,7 @@ class OfflinePlaylistService {
         showToast(context, '${context.l10n!.error}: $e');
       }
     } finally {
+      unawaited(ondeaForgetPlaylistDownload(playlistId)); // Ondéa
       // Ensure cleanup happens even if _handleDownloadCompletion throws
       if (activeDownloads.contains(playlistId)) {
         activeDownloads.remove(playlistId);
@@ -483,9 +487,12 @@ class OfflinePlaylistService {
     }
 
     try {
-      final tracksDir = Directory('$applicationDirPath/${FilePaths.tracksDir}');
+      // Ondéa: the folder chosen in Stockage (a memory card).
+      final tracksDir = Directory(
+        '${ondeaDownloadsRoot()}/${FilePaths.tracksDir}',
+      );
       final artworksDir = Directory(
-        '$applicationDirPath/${FilePaths.artworksDir}',
+        '${ondeaDownloadsRoot()}/${FilePaths.artworksDir}',
       );
 
       if (await tracksDir.exists()) {

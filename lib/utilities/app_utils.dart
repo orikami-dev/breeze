@@ -22,6 +22,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -129,7 +130,8 @@ AudioOnlyStreamInfo? selectAudioOnlyStreamForQuality(
             : List<AudioOnlyStreamInfo>.from(availableSources))
         ..sort((a, b) => b.bitrate.compareTo(a.bitrate));
 
-  final qualitySetting = audioQualitySetting.value;
+  // Ondéa: quality per network (Wi-Fi, mobile data), or the download one.
+  final qualitySetting = ondeaAudioQuality(audioQualitySetting.value);
 
   if (qualitySetting == 'low') {
     return selectionPool.last;

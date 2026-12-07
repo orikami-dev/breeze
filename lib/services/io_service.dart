@@ -21,6 +21,8 @@
 
 import 'dart:io';
 
+import 'package:musify/ongaku/storage/storage_settings.dart';
+
 late String applicationDirPath;
 
 class FilePaths {
@@ -33,12 +35,13 @@ class FilePaths {
   static const String artworksDir = 'artworks';
 
   // Get full paths for various file types
+  // Ondéa: downloads go to the folder chosen in Stockage (a memory card).
   static String getAudioPath(String songId) {
-    return '$applicationDirPath/$tracksDir/$songId$audioExtension';
+    return '${ondeaDownloadsRoot()}/$tracksDir/$songId$audioExtension';
   }
 
   static String getArtworkPath(String songId) {
-    return '$applicationDirPath/$artworksDir/$songId$artworkExtension';
+    return '${ondeaDownloadsRoot()}/$artworksDir/$songId$artworkExtension';
   }
 
   // Ensure directories exist
