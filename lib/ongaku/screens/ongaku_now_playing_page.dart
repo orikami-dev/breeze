@@ -20,6 +20,7 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart' show foldSplitFrom;
+import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
     show CrossfadeControls;
@@ -29,11 +30,9 @@ import 'package:musify/ongaku/widgets/artwork_background.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
     show MiniPlayPauseButton;
 import 'package:musify/ongaku/widgets/ongaku_popover.dart';
-import 'package:musify/ongaku/widgets/swipe_to_like.dart';
 import 'package:musify/ongaku/widgets/swipe_to_skip.dart';
 import 'package:musify/ongaku/widgets/synced_lyrics_view.dart';
 import 'package:musify/services/common_services.dart';
-import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -225,7 +224,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                     padding: EdgeInsets.fromLTRB(24, 4, 24, 0),
                     child: _ModeChips(),
                   ),
-                  const Expanded(child: _UpNext()),
+                  const Expanded(child: OndeaQueueView()),
                 ],
               ),
             },
@@ -371,7 +370,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
       duration: OngakuMotion.medium,
       transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
       child: _panelQueue
-          ? const _UpNext(key: ValueKey('queue'), dense: true)
+          ? const OndeaQueueView(key: ValueKey('queue'), dense: true)
           : const SizedBox.shrink(),
     );
 
@@ -492,7 +491,10 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                   transitionBuilder: (child, a) =>
                       FadeTransition(opacity: a, child: child),
                   child: _panelQueue
-                      ? const _UpNext(key: ValueKey('queue'), dense: true)
+                      ? const OndeaQueueView(
+                          key: ValueKey('queue'),
+                          dense: true,
+                        )
                       : Column(
                           key: const ValueKey('art'),
                           children: [
@@ -981,26 +983,6 @@ class _ModeChips extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: ValueListenableBuilder<bool>(
-            valueListenable: playNextSongAutomatically,
-            builder: (context, on, _) => _Chip(
-              icon: Icons.all_inclusive_rounded,
-              on: on,
-              tooltip: OngakuStrings.of(context).autoplay,
-              onTap: () {
-                // Same storage as the switch in Musify's settings.
-                addOrUpdateData<bool>(
-                  'settings',
-                  'playNextSongAutomatically',
-                  !on,
-                );
-                playNextSongAutomatically.value = !on;
-              },
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
           child: ValueListenableBuilder<CrossfadeMode>(
             valueListenable: crossfadeMode,
             builder: (context, mode, _) => _Chip(
@@ -1086,260 +1068,6 @@ class _Chip extends StatelessWidget {
                 ? Colors.black.withValues(alpha: 0.75)
                 : _whiteA(onTap == null ? 0.3 : 1),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The songs after the current one: tap to play, drag ≡ to move, swipe to
-/// remove.
-class _UpNext extends StatefulWidget {
-  const _UpNext({super.key, this.dense = false});
-
-  final bool dense;
-
-  @override
-  State<_UpNext> createState() => _UpNextState();
-}
-
-/// The queue: the songs already played above (greyed, a tap plays one
-/// again), then "À suivre". It opens on "À suivre" with the last song
-/// played just showing above it; scroll up for the rest of the history.
-class _UpNextState extends State<_UpNext> {
-  static const _rowHeight = 64.0;
-  final _upNextKey = UniqueKey();
-  ScrollController? _scroll;
-  bool _peeked = false;
-
-  @override
-  void dispose() {
-    _scroll?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = OngakuStrings.of(context);
-    final side = widget.dense ? 0.0 : 24.0;
-
-    return StreamBuilder<List<Map>>(
-      stream: audioHandler.queueAsMapStream,
-      builder: (context, snapshot) {
-        final queue = snapshot.data ?? const <Map>[];
-        final current = audioHandler.currentQueueIndex;
-        final start = current + 1;
-        final upcoming = start < queue.length
-            ? queue.sublist(start)
-            : const <Map>[];
-        final played = current > 0 && current <= queue.length
-            ? queue.sublist(0, current)
-            : const <Map>[];
-        final scroll = _scroll ??= ScrollController();
-        // Once there is a history, show its last song just above
-        // "À suivre", unless the list was scrolled already.
-        if (played.isNotEmpty && !_peeked) {
-          _peeked = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (scroll.hasClients && scroll.offset == 0) {
-              scroll.jumpTo(-_rowHeight * 0.9);
-            }
-          });
-        }
-
-        Widget title(String text, {double top = 12}) => Padding(
-          padding: EdgeInsets.fromLTRB(side, top, side, 6),
-          child: Text(
-            text,
-            style: const TextStyle(
-              color: _white,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
-            ),
-          ),
-        );
-
-        return ShaderMask(
-          shaderCallback: (rect) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.transparent, _white, _white, Colors.transparent],
-            stops: [0, 0.04, 0.9, 1],
-          ).createShader(rect),
-          blendMode: BlendMode.dstIn,
-          child: CustomScrollView(
-            controller: scroll,
-            center: _upNextKey,
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            slivers: [
-              // Before the centre, slivers grow upwards: the last song
-              // played comes first, right above "À suivre".
-              if (played.isNotEmpty)
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: side),
-                  sliver: SliverList.builder(
-                    itemCount: played.length + 1,
-                    itemBuilder: (context, i) {
-                      if (i == played.length) {
-                        return title(strings.statsHistory, top: 4);
-                      }
-                      final index = current - 1 - i;
-                      return Opacity(
-                        opacity: 0.45,
-                        child: _QueueRow(
-                          song: queue[index],
-                          index: index,
-                          reorderable: false,
-                          onTap: () => audioHandler.skipToSong(index),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              SliverToBoxAdapter(
-                key: _upNextKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (played.isNotEmpty)
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(side, 6, side, 0),
-                        child: Divider(
-                          height: 1,
-                          thickness: 0.5,
-                          color: _whiteA(0.25),
-                        ),
-                      ),
-                    title(strings.upNext),
-                  ],
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 0, side, 24),
-                sliver: SliverReorderableList(
-                  itemCount: upcoming.length,
-                  proxyDecorator: (child, _, __) => Material(
-                    color: _whiteA(0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    child: child,
-                  ),
-                  onReorderItem: (oldIndex, newIndex) {
-                    final id = upcoming[oldIndex]['queueEntryId']?.toString();
-                    if (id == null) return;
-                    audioHandler.reorderQueueById(id, start + newIndex);
-                  },
-                  itemBuilder: (context, i) {
-                    final song = upcoming[i];
-                    final key = '${song['queueEntryId'] ?? song['ytid']}_$i';
-                    // Right: favourite (springs back). Left: remove.
-                    return Dismissible(
-                      key: ValueKey(key),
-                      dismissThresholds: const {
-                        DismissDirection.startToEnd: 0.3,
-                      },
-                      confirmDismiss: (direction) async {
-                        if (direction == DismissDirection.endToStart) {
-                          return true;
-                        }
-                        await ongakuToggleLike(context, song);
-                        return false;
-                      },
-                      onDismissed: (_) =>
-                          audioHandler.removeFromQueue(start + i),
-                      background: OngakuSwipeBackground(
-                        icon: isSongAlreadyLiked(song['ytid'])
-                            ? Icons.star_border_rounded
-                            : Icons.star_rounded,
-                        alignment: Alignment.centerLeft,
-                      ),
-                      secondaryBackground: const OngakuSwipeBackground(
-                        icon: Icons.delete_rounded,
-                        alignment: Alignment.centerRight,
-                      ),
-                      child: _QueueRow(
-                        song: song,
-                        index: i,
-                        onTap: () => audioHandler.skipToSong(start + i),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _QueueRow extends StatelessWidget {
-  const _QueueRow({
-    required this.song,
-    required this.index,
-    required this.onTap,
-    this.reorderable = true,
-  });
-
-  final Map song;
-  final int index;
-  final VoidCallback onTap;
-
-  /// Songs already played cannot be moved.
-  final bool reorderable;
-
-  @override
-  Widget build(BuildContext context) {
-    final artist = song['artist']?.toString() ?? '';
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          children: [
-            SongArtworkWidget(
-              metadata: mapToMediaItem(song),
-              size: 50,
-              borderRadius: 5,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    song['title']?.toString() ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  if (artist.isNotEmpty)
-                    Text(
-                      artist,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _whiteA(0.6), fontSize: 14),
-                    ),
-                ],
-              ),
-            ),
-            if (reorderable)
-              ReorderableDragStartListener(
-                index: index,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                  child: Icon(Icons.drag_handle_rounded, color: _whiteA(0.45)),
-                ),
-              ),
-          ],
         ),
       ),
     );
