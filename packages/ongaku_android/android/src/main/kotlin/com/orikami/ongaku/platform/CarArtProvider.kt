@@ -123,10 +123,12 @@ class CarArtProvider : ContentProvider() {
     private fun localFile(context: Context, path: String): File {
         if (!path.startsWith("/")) throw FileNotFoundException()
         val file = File(path).canonicalFile
-        if (!isImage(file) || !file.isFile || !file.canRead()) throw FileNotFoundException()
         val own = inside(file, context.dataDir) || inside(file, context.cacheDir) ||
             inside(file, context.filesDir)
+        // Before looking at the file: another app must not learn whether a
+        // path outside the app's storage exists.
         if (!own && !trustedCaller()) throw SecurityException("Not allowed")
+        if (!isImage(file) || !file.isFile || !file.canRead()) throw FileNotFoundException()
         return file
     }
 
