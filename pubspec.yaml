@@ -42,6 +42,8 @@ dependencies:
   material_ui: ^1.11.1
   media_kit_libs_linux: ^1.2.1
   media_kit_libs_windows_audio: ^1.0.9
+  ongaku_android: # Ondéa: widgets, Quick Settings tile, car artwork (local plugin)
+    path: ./packages/ongaku_android
   ongaku_sound: # Ongaku: calibrated sound (local plugin)
     path: ./packages/ongaku_sound
   path_provider: ^2.1.6

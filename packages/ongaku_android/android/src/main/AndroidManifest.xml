@@ -1,0 +1,61 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Android Auto's connection state (read like the androidx car library does). -->
+    <queries>
+        <provider android:authorities="androidx.car.app.connection" />
+        <package android:name="com.google.android.projection.gearhead" />
+    </queries>
+
+    <application>
+        <!-- Home screen widgets (Ondéa). -->
+        <receiver
+            android:name="com.orikami.ongaku.platform.NowPlayingWidgetSmall"
+            android:exported="false"
+            android:label="@string/ongaku_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ongaku_widget_small_info" />
+        </receiver>
+        <receiver
+            android:name="com.orikami.ongaku.platform.NowPlayingWidgetLarge"
+            android:exported="false"
+            android:label="@string/ongaku_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ongaku_widget_large_info" />
+        </receiver>
+
+        <!-- Widget buttons: only the app's own PendingIntents reach it. -->
+        <receiver
+            android:name="com.orikami.ongaku.platform.MediaCommandReceiver"
+            android:exported="false" />
+
+        <!-- Quick Settings tile: play / pause with the current song. -->
+        <service
+            android:name="com.orikami.ongaku.platform.NowPlayingTileService"
+            android:exported="true"
+            android:icon="@drawable/ongaku_tile_play"
+            android:label="@string/ongaku_widget_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
+        <!-- Artwork for Android Auto (content:// URIs only, read only). -->
+        <provider
+            android:name="com.orikami.ongaku.platform.CarArtProvider"
+            android:authorities="${applicationId}.ongaku.art"
+            android:exported="true"
+            android:grantUriPermissions="false" />
+    </application>
+</manifest>

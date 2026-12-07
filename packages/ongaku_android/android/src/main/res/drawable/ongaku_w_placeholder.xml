@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Artwork placeholder: the icon's aurora gradient with a note. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path android:pathData="M12,0h72a12,12 0,0 1,12 12v72a12,12 0,0 1,-12 12h-72a12,12 0,0 1,-12 -12v-72a12,12 0,0 1,12 -12z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="96"
+                android:endY="96"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FFFF7A3D" android:offset="0" />
+                <item android:color="#FFFF2E7E" android:offset="0.5" />
+                <item android:color="#FF7A3CFF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M48,24v26.4c-1.5,-0.85 -3.2,-1.4 -5,-1.4 -5.5,0 -10,4.5 -10,10s4.5,10 10,10 10,-4.5 10,-10V34h10V24h-15z" />
+</vector>

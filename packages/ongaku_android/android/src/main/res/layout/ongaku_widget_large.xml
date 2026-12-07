@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ondéa large widget: artwork, title, artist, previous / play / next, like. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/ongaku_widget_background"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/ongaku_widget_padding">
+
+    <ImageView
+        android:id="@+id/ongaku_widget_art"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:adjustViewBounds="true"
+        android:contentDescription="@string/ongaku_widget_open"
+        android:maxWidth="@dimen/ongaku_widget_large_art_max"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ongaku_w_placeholder" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/ongaku_widget_texts"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/ongaku_widget_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/ongaku_widget_name"
+                android:textColor="@color/ongaku_widget_text"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/ongaku_widget_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/ongaku_widget_nothing"
+                android:textColor="@color/ongaku_widget_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/ongaku_widget_previous"
+                android:layout_width="@dimen/ongaku_widget_button_size"
+                android:layout_height="@dimen/ongaku_widget_button_size"
+                android:background="@drawable/ongaku_w_button_ghost"
+                android:contentDescription="@string/ongaku_widget_previous"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ongaku_w_previous" />
+
+            <ImageButton
+                android:id="@+id/ongaku_widget_play"
+                android:layout_width="@dimen/ongaku_widget_play_size"
+                android:layout_height="@dimen/ongaku_widget_play_size"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/ongaku_w_button_accent"
+                android:contentDescription="@string/ongaku_widget_play"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ongaku_w_play" />
+
+            <ImageButton
+                android:id="@+id/ongaku_widget_next"
+                android:layout_width="@dimen/ongaku_widget_button_size"
+                android:layout_height="@dimen/ongaku_widget_button_size"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/ongaku_w_button_ghost"
+                android:contentDescription="@string/ongaku_widget_next"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ongaku_w_next" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/ongaku_widget_like"
+                android:layout_width="@dimen/ongaku_widget_button_size"
+                android:layout_height="@dimen/ongaku_widget_button_size"
+                android:background="@drawable/ongaku_w_button_ghost"
+                android:contentDescription="@string/ongaku_widget_like"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ongaku_w_star_outline" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

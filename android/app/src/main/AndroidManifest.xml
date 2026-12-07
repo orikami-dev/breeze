@@ -35,8 +35,9 @@
         </intent>
     </queries>
 
+    <!-- Ondéa: the label comes from @string/app_name. -->
     <application
-        android:label="Ongaku"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"

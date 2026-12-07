@@ -1,0 +1,19 @@
+name: ongaku_android
+description: Ondéa's Android integrations - home screen widgets, Quick Settings tile, car artwork provider and car connection.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.orikami.ongaku.platform
+        pluginClass: OngakuAndroidPlugin
