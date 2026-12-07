@@ -15,6 +15,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/home/you_stats.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/recap/recap_banner.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -111,6 +112,8 @@ class _OngakuYouPageState extends State<OngakuYouPage> {
     if (!keys.contains(_monthKey)) _monthKey = current;
     final month = _month(_monthKey);
     return [
+      // Ondéa: "Ton année en musique", the year in story cards.
+      const SliverToBoxAdapter(child: OndeaRecapBanner.stats()),
       if (keys.length > 1)
         SliverToBoxAdapter(
           child: _MonthChips(
