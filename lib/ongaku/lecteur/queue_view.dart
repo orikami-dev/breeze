@@ -245,14 +245,9 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = LecteurStrings.of(context);
-    final side = widget.dense ? 0.0 : 24.0;
-    final upcoming = _upcoming;
-    final played = _played;
-
     // Once there is a history, show its last song just above "À suivre",
     // unless the list was scrolled already.
-    if (played.isNotEmpty && !_peeked) {
+    if (_played.isNotEmpty && !_peeked) {
       _peeked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients && _scroll.offset == 0) {
@@ -260,6 +255,19 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
         }
       });
     }
+
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _build(context, constraints.maxHeight < 380 || widget.dense),
+    );
+  }
+
+  /// [compact]: little height (small phones, large text, panels).
+  Widget _build(BuildContext context, bool compact) {
+    final strings = LecteurStrings.of(context);
+    final side = widget.dense ? 0.0 : 24.0;
+    final upcoming = _upcoming;
+    final played = _played;
 
     return ShaderMask(
       shaderCallback: (rect) => const LinearGradient(
@@ -330,7 +338,7 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
                       ),
                     ],
                   ),
-                  _AutoplayCard(source: _source),
+                  _AutoplayCard(source: _source, dense: compact),
                   if (upcoming.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
@@ -487,9 +495,13 @@ class _Title extends StatelessWidget {
 
 /// "Lecture automatique": a visible switch, greyed in offline mode.
 class _AutoplayCard extends StatelessWidget {
-  const _AutoplayCard({required this.source});
+  const _AutoplayCard({required this.source, this.dense = false});
 
   final OndeaQueueSource source;
+
+  /// Panels and half folded phones: one line, the explanation for screen
+  /// readers only (the offline note still shows).
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -510,7 +522,12 @@ class _AutoplayCard extends StatelessWidget {
                 child: InkWell(
                   onTap: offline ? null : () => source.setAutoplay(!on),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                    padding: EdgeInsets.fromLTRB(
+                      14,
+                      dense ? 4 : 10,
+                      8,
+                      dense ? 4 : 10,
+                    ),
                     child: Row(
                       children: [
                         AnimatedContainer(
@@ -542,17 +559,23 @@ class _AutoplayCard extends StatelessWidget {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(height: 1),
-                              Text(
-                                offline
-                                    ? strings.autoplayOffline
-                                    : strings.autoplayDesc,
-                                style: TextStyle(
-                                  color: _whiteA(0.62),
-                                  fontSize: 12.5,
-                                  height: 1.25,
+                              if (offline || !dense) ...[
+                                const SizedBox(height: 1),
+                                Text(
+                                  offline
+                                      ? strings.autoplayOffline
+                                      : strings.autoplayDesc,
+                                  style: TextStyle(
+                                    color: _whiteA(0.62),
+                                    fontSize: 12.5,
+                                    height: 1.25,
+                                  ),
                                 ),
-                              ),
+                              ] else
+                                Semantics(
+                                  label: strings.autoplayDesc,
+                                  child: const SizedBox.shrink(),
+                                ),
                             ],
                           ),
                         ),

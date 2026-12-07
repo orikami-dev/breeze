@@ -778,7 +778,9 @@ class _PhoneArtworkView extends StatelessWidget {
               child: Center(child: _BigArtwork(metadata: metadata, hero: true)),
             ),
           ),
-          OndeaLyricsPreview(item: metadata, onOpen: onLyrics),
+          // Not on small screens, where the artwork needs the room.
+          if (MediaQuery.sizeOf(context).height >= 700)
+            OndeaLyricsPreview(item: metadata, onOpen: onLyrics),
           Row(
             children: [
               Expanded(child: _TitleArtist(metadata: metadata, large: true)),
