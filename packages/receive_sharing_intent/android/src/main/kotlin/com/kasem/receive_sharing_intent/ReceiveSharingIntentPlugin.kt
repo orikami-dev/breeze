@@ -96,7 +96,13 @@ class ReceiveSharingIntentPlugin : FlutterPlugin, ActivityAware, MethodCallHandl
                     && (intent.action == Intent.ACTION_SEND
                     || intent.action == Intent.ACTION_SEND_MULTIPLE) -> { // Sharing images or videos
 
-                val value = getMediaUris(intent)
+                // Ondéa: anything an app sends (an unreadable URI, a bad
+                // name) must not crash the app on every start.
+                val value = try {
+                    getMediaUris(intent)
+                } catch (e: Exception) {
+                    null
+                }
                 if (initial) initialMedia = value
                 latestMedia = value
                 eventSinkMedia?.success(latestMedia?.toString())

@@ -108,6 +108,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `android/app/src/main/AndroidManifest.xml` (transfer) | Ondéa 2.0: `<queries>` naming the eight music app packages, and the `OndeaTransferInit` provider, which adds the transfer channel (`android/app/src/main/kotlin/com/orikami/ongaku/transfer/`) to audio_service's Flutter engine |
 | `lib/services/audio_service.dart` (recommendations) | Ondéa: `ondeaWatchListening(this)` in the handler's constructor: listening signals for the recommendations (`lib/ongaku/reco/`), observed from the handler's streams |
 | `lib/services/common_services.dart` (recommendations) | Ondéa: `getSimilarSong` walks `ondeaRankSimilar(relatedSongs, ...)`: the endless radio's next song ranked by the taste profile, songs set aside, skipped often or by a blocked artist left out |
+| `android/app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml` | Ondéa: the `userNoBackup` exclusions name `app_flutter/Musify/` (Hive's real folder), so the Local Sync identity and pairing secrets stay out of cloud backups and device transfers; downloads (`tracks`, `artworks`) and local file copies (cloud only) stay out too (over 25 MB Android backs up nothing) |
+| `packages/receive_sharing_intent` (`FileDirectory.kt`, `ReceiveSharingIntentPlugin.kt`) | Ondéa: a shared file's name is reduced to its last segment and copied into `cache/receive_sharing_intent/` (no `../` overwrite of app data); a bad shared file no longer crashes the app |
+| `lib/services/io_service.dart` (`FilePaths`) | Ondéa: `ondeaSafeFileId(songId)` (`lib/ongaku/securite/safe_paths.dart`): a song id stays one file name, a `../` in it cannot reach a file outside `tracks/` or `artworks/` |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
