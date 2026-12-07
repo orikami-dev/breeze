@@ -30,6 +30,20 @@
         </intent>
     </queries>
 
+    <!-- Ondéa: the music apps the transfer assistant can open
+         (lib/ongaku/transfert/, OndeaTransferPlugin). Only these packages
+         become visible; no QUERY_ALL_PACKAGES, no access to their data. -->
+    <queries>
+        <package android:name="com.spotify.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="com.amazon.mp3" />
+        <package android:name="com.aspiro.tidal" />
+        <package android:name="com.soundcloud.android" />
+        <package android:name="com.qobuz.music" />
+    </queries>
+
     <!-- Required to query activities that can process text, see:
      https://developer.android.com/training/package-visibility and
      https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
@@ -211,6 +225,13 @@
         <provider
             android:name="com.orikami.ongaku.voice.OndeaVoiceSearchInit"
             android:authorities="${applicationId}.ondea-voice-search"
+            android:exported="false" />
+
+        <!-- Ondéa: registers the music transfer channel with the app's
+             Flutter engine (android/app/src/main/kotlin/com/orikami/ongaku/transfer). -->
+        <provider
+            android:name="com.orikami.ongaku.transfer.OndeaTransferInit"
+            android:authorities="${applicationId}.ondea-transfer"
             android:exported="false" />
 
         <!-- Flutter embedding meta-data -->
