@@ -127,7 +127,8 @@ class DownloadTracker {
   }
 
   /// Starts again the songs and playlists left by a previous launch, one
-  /// song at a time. [download] is the real download; [isDone] says whether
+  /// song at a time. [download] is the app's download, which calls [track]
+  /// (a song marked `smart` should be downloaded as one); [isDone] says whether
   /// a song is already downloaded; [canContinue] stops the loop (offline
   /// mode turned on); [onPlaylistDone] marks a playlist offline.
   Future<int> resume({
@@ -157,14 +158,12 @@ class DownloadTracker {
           continue;
         }
         started++;
-        await track(
-          song,
-          () => download(song),
-          smart: song['smart'] == true,
-        );
+        // [download] goes through [track] itself (Musify's download is
+        // wrapped), which keeps the song in the store until it is done.
+        await download(song);
       }
       for (final playlist in playlists) {
-        final songs = (playlist['list'] as List? ?? const []);
+        final songs = playlist['list'] as List? ?? const [];
         final allDone = songs.every((s) {
           final id = _songId(s);
           return id == null || isDone(id);

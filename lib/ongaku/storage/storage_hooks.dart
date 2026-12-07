@@ -1,0 +1,122 @@
+/*
+ *     Ondéa — an Apple Music style edition of Musify.
+ *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
+ */
+
+/// Functions called from Musify's own files (lines marked `// Ondéa:`),
+/// kept small so upstream merges stay easy.
+library;
+
+import 'dart:async';
+
+import 'package:musify/ongaku/storage/smart_downloads.dart';
+import 'package:musify/ongaku/storage/storage_policy.dart';
+import 'package:musify/ongaku/storage/storage_service.dart';
+import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/storage/title_cleaner.dart';
+import 'package:musify/services/settings_manager.dart';
+
+export 'package:musify/ongaku/storage/storage_settings.dart'
+    show ondeaDownloadsRoot;
+
+const _qualityZoneKey = #ondeaQuality;
+
+/// The audio quality to pick now: Musify's setting on Wi-Fi, the mobile
+/// data choice (or 'low' with the data saver) on mobile data, and the
+/// download quality inside a download. Replaces Musify's reads of
+/// `audioQualitySetting.value` where a stream is chosen or cached.
+String ondeaAudioQuality() {
+  final override = Zone.current[_qualityZoneKey];
+  return effectiveStreamQuality(
+    wifiQuality: audioQualitySetting.value,
+    mobileQuality: ondeaMobileQuality.value,
+    metered: ondeaOnMeteredNetwork,
+    dataSaver: ondeaDataSaver.value,
+    override: override is String ? override : null,
+  );
+}
+
+/// Whether Musify may resolve the next songs ahead of time.
+bool ondeaShouldPreload() => shouldPreload(
+  metered: ondeaOnMeteredNetwork,
+  dataSaver: ondeaDataSaver.value,
+);
+
+/// Wraps Musify's `makeSongOffline`: the song joins the download queue
+/// (kept across restarts, one download per song at a time) and is fetched
+/// at the download quality.
+Future<bool> ondeaTrackedDownload(
+  dynamic song,
+  Future<bool> Function(dynamic song) download,
+) async {
+  final storage = OndeaStorage.instance;
+  final moving = storage.moving;
+  if (moving != null) await moving;
+
+  final smart = isSmartDownloadZone;
+  Future<bool> run() => runZoned(
+    () => download(song),
+    zoneValues: {
+      _qualityZoneKey: ondeaDownloadQuality.value ?? audioQualitySetting.value,
+    },
+  );
+
+  final tracker = storage.tracker;
+  final ok = tracker == null ? await run() : await tracker.track(
+    song,
+    run,
+    smart: smart,
+  );
+  if (ok && !smart && song is Map) {
+    // Downloaded by hand: no longer a smart download to tidy away.
+    unawaited(forgetSmartDownload(song['ytid']?.toString()));
+  }
+  return ok;
+}
+
+/// Plays a song kept in the listening cache from its file: sets
+/// `audioPath` like Musify does for downloads. Not with SponsorBlock (its
+/// segments are only kept for downloads) nor for live streams.
+Future<bool> ondeaUseListenCache(Map songData) async {
+  final cache = OndeaStorage.instance.listenCache;
+  final id = songData['ytid']?.toString();
+  if (cache == null || id == null || songData['isLive'] == true) return false;
+  if (sponsorBlockSupport.value) return false;
+  final file = await cache.fileFor(id);
+  if (file == null) return false;
+  songData['audioPath'] = file.path;
+  return true;
+}
+
+/// A playlist download starts: remembered until it ends, so it goes on
+/// after a restart.
+Future<void> ondeaRememberPlaylistDownload(Map playlist) async =>
+    OndeaStorage.instance.tracker?.rememberPlaylist(playlist);
+
+/// A playlist download ended (done, failed or cancelled).
+Future<void> ondeaForgetPlaylistDownload(String? playlistId) async {
+  if (playlistId == null) return;
+  await OndeaStorage.instance.tracker?.forgetPlaylist(playlistId);
+}
+
+/// A song title for display: noise removed, guests split out. Stored data
+/// is never changed.
+String ondeaDisplayTitle(Object? title, [Object? artist]) {
+  final text = title?.toString() ?? '';
+  if (text.isEmpty) return text;
+  return cleanTrackTitle(text, artist: artist?.toString()).title;
+}
+
+/// The artist line for display: " - Topic" removed, guests from the title
+/// added ("Artist, Guest & Guest").
+String ondeaDisplayArtist(Object? artist, [Object? title]) {
+  final text = artist?.toString() ?? '';
+  if (text.isEmpty) return text;
+  final track = cleanTrackTitle(title?.toString() ?? '', artist: text);
+  return track.artistLine.isEmpty ? text : track.artistLine;
+}

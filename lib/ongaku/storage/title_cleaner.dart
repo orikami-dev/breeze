@@ -23,7 +23,7 @@ class CleanTrack {
     this.featured = const [],
   });
 
-  /// The title without "(Official Video)", "[HD]", "feat. X"...
+  /// The title without "(Official Video)", "(HD)", "feat. X"...
   final String title;
 
   /// The main artist, without " - Topic" or "VEVO".
@@ -68,7 +68,7 @@ String cleanArtistName(String artist) {
 
 /// Cleans [rawTitle] for display and separates guest artists.
 ///
-/// Noise such as "(Official Music Video)", "[HD]", "(Lyrics)", "(Audio)",
+/// Noise such as "(Official Music Video)", "(HD)", "(Lyrics)", "(Audio)",
 /// "| Clip officiel", "(Video Oficial)" is removed, in English, French and
 /// Spanish. Real information is kept: "(Live)", "(Remix)", "(Acoustic)",
 /// "(Remastered 2011)", "(I Can't Get No) Satisfaction"... A noise group
@@ -205,8 +205,8 @@ List<String> splitArtistNames(String names) => _dedupe(
 String normalizeForMatch(String text) {
   var t = foldText(_decodeEntities(text));
   t = t.replaceAll('&', ' and ').replaceAll('+', ' and ');
-  t = t.replaceAll(RegExp(r"['’`´]"), '');
-  t = t.replaceAll(RegExp(r'[^a-z0-9Ā-￿]+'), ' ');
+  t = t.replaceAll(RegExp("['’`´]"), '');
+  t = t.replaceAll(RegExp('[^a-z0-9\\u0100-\\uffff]+'), ' ');
   return t.replaceAll(_spaces, ' ').trim();
 }
 
@@ -291,7 +291,7 @@ String? _cleanNoise(String text, {required bool whole}) {
   if (tokens.isEmpty) return whole ? '' : null;
 
   String kind(RegExpMatch m) {
-    final word = foldText(m.group(0)!).replaceAll(RegExp(r"['’.]"), '');
+    final word = foldText(m.group(0)!).replaceAll(RegExp("['’.]"), '');
     if (_strongNoise.contains(word)) return 's';
     if (_weakNoise.contains(word)) return 'w';
     if (_filler.contains(word)) return 'f';

@@ -65,7 +65,7 @@ String? youtubeVideoIdFromImage(String? url) {
 bool isYoutubeVideoThumbnail(String? url) =>
     youtubeVideoIdFromImage(url) != null;
 
-/// Thumbnails to try for [videoId], best first. With [lowData] (data saver
+/// Thumbnails to try for a video, best first. With [lowData] (data saver
 /// on mobile data, small tiles), the light ones only.
 List<YoutubeThumbnail> youtubeThumbnailOrder({bool lowData = false}) =>
     lowData

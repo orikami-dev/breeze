@@ -185,7 +185,7 @@ class CoverLookup {
       try {
         return await _lookUp(key, cleanArtist, cleanTitle);
       } finally {
-        _inFlight.remove(key);
+        unawaited(_inFlight.remove(key));
       }
     });
   }

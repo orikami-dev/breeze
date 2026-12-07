@@ -476,11 +476,12 @@ void main() {
       final marked = <String>[];
       final done = {'done'};
       final started = await tracker.resume(
-        download: (song) async {
+        // The app's download goes through the tracker itself.
+        download: (song) => tracker.track(song, () async {
           downloaded.add(song['ytid']);
           done.add(song['ytid']);
           return true;
-        },
+        }, smart: song['smart'] == true),
         isDone: done.contains,
         onPlaylistDone: (p) => marked.add(p['ytid']),
       );
@@ -501,10 +502,10 @@ void main() {
       var allowed = 1;
       final downloaded = <String>[];
       await tracker.resume(
-        download: (song) async {
+        download: (song) => tracker.track(song, () async {
           downloaded.add(song['ytid']);
           return true;
-        },
+        }),
         isDone: (_) => false,
         canContinue: () => allowed-- > 0,
       );
