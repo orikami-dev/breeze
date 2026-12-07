@@ -58,6 +58,10 @@ class OndeaTransfer {
   /// (Musify plays the song; the card asks about the whole playlist).
   final offer = ValueNotifier<PlaylistLink?>(null);
 
+  /// Counts the playlists shared to Ondéa: the card above the app opens
+  /// again at each one, even a playlist already in line.
+  final shared = ValueNotifier<int>(0);
+
   /// How many assistant pages are open: the card above the app hides
   /// meanwhile (the page shows the same list).
   final assistantOpen = ValueNotifier<int>(0);
@@ -125,7 +129,9 @@ class OndeaTransfer {
       if (!initial && !queue.knows(link)) offer.value = link;
       return null;
     }
-    return queue.submit(link, quietIfKnown: initial);
+    final result = queue.submit(link, quietIfKnown: initial);
+    if (!initial) shared.value++;
+    return result;
   }
 
   /// Imports [link] from the assistant's field or the clipboard prompt.

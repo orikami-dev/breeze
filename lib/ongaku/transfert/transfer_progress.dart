@@ -174,15 +174,14 @@ class _TransferJobTileState extends State<TransferJobTile> {
                     ],
                   ),
                 ),
-                if (job.active || job.stage == TransferStage.known)
+                // A playlist imported before has its own two buttons.
+                if (job.active)
                   _RoundIcon(
                     icon: Icons.close_rounded,
-                    label: job.stage == TransferStage.known
-                        ? s.ignore
-                        : s.cancel,
+                    label: s.cancel,
                     onTap: () => queue.cancel(job),
                   )
-                else
+                else if (job.stage != TransferStage.known)
                   _RoundIcon(
                     icon: Icons.close_rounded,
                     label: s.close,
@@ -367,6 +366,7 @@ class _OndeaTransferHostState extends State<OndeaTransferHost> {
     _jobCount = _transfer.queue.jobs.length;
     _transfer.queue.addListener(_onQueue);
     _transfer.offer.addListener(_onOffer);
+    _transfer.shared.addListener(_open);
   }
 
   @override
@@ -374,6 +374,7 @@ class _OndeaTransferHostState extends State<OndeaTransferHost> {
     _collapse?.cancel();
     _transfer.queue.removeListener(_onQueue);
     _transfer.offer.removeListener(_onOffer);
+    _transfer.shared.removeListener(_open);
     super.dispose();
   }
 
