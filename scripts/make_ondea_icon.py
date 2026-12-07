@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Ondéa icon, "La vague": a luminous wave in the aurora gradient
+(#FF7A3D, #FF2E7E, #7A3CFF) with a soft halo, on a night tile (#1A1C2E to
+#07080D, top to bottom). Same drawing as the 1024 SVG reference:
+
+    M 150 560 C 260 560 290 330 400 330 C 520 330 500 700 624 700
+              C 740 700 760 470 874 470
+    halo: stroke 120, blur 46, opacity 0.85; wave: stroke 96;
+    highlight: white stroke 18, opacity 0.55; tile: rounded square r 232.
+
+Each theme of the app gets the same wave in its own colours, on a night
+tinted by it (one launcher alias per theme, see AndroidManifest.xml).
+
+Writes, from the repository root:
+  android/app/src/main/res/mipmap-*/       legacy and round icons, adaptive
+                                           foregrounds, monochrome layer
+  android/app/src/main/res/mipmap-anydpi-v26/  adaptive icons (+ round)
+  android/app/src/main/res/drawable/ondea_icon_bg_*.xml  night gradients
+  android/app/src/main/res/drawable-*/ic_launcher_foreground.png
+                                           notification icon (white wave)
+  assets/icons/palettes/*.png              theme previews (Settings, Home)
+  assets/icons/ic_launcher.png             desktop icon (Linux)
+  assets/icons/ondea_glyph.png             one-colour wave (recap card)
+  assets/icons/ondea_icon.png              1024 tile (sources, store)
+  assets/icons/ondea_banner.png            About page banner
+  windows/runner/resources/app_icon.{png,ico}
+  docs/images/ondea-icon.png               README
+
+Usage: python3 scripts/make_ondea_icon.py   (Pillow; Inter Display Bold for
+the banner, from the system fonts or --font PATH)
+"""
+import argparse
+import math
+import os
+import sys
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+S = 1024  # reference canvas
+SS = 2  # supersampling of the drawing
+PATH = [
+    ((150, 560), (260, 560), (290, 330), (400, 330)),
+    ((400, 330), (520, 330), (500, 700), (624, 700)),
+    ((624, 700), (740, 700), (760, 470), (874, 470)),
+]
+WAVE_X0, WAVE_X1 = 150, 874  # bounding box of the curve (gradient span)
+
+# name: (wave gradient left to right, night top, night bottom)
+THEMES = {
+    # Ondéa, the default theme (alias "ongaku", kept from Ongaku 1.3).
+    'ongaku': (['#FF7A3D', '#FF2E7E', '#7A3CFF'], '#1A1C2E', '#07080D'),
+    'washi': (['#FFB35C', '#FF5A40', '#D0243F'], '#2A1B1C', '#0D0909'),
+    'sumi': (['#DCCFFF', '#A993F5', '#6A4BC4'], '#1A1726', '#000000'),
+    'ai': (['#8FE3FF', '#7A9DE8', '#4A63D8'], '#141B2E', '#06080F'),
+    'matcha': (['#E3F28C', '#8DC26A', '#3E9A5E'], '#152119', '#060A07'),
+    'sakura': (['#FFD3E0', '#F28DAB', '#C8486F'], '#271920', '#0C0709'),
+    'kin': (['#FFF1B0', '#E8B931', '#C07A12'], '#241E12', '#0B0905'),
+}
+DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
+
+
+def rgb(h):
+    h = h.lstrip('#')
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def bezier(p0, p1, p2, p3, n=900):
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        pts.append((
+            u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
+            u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1],
+        ))
+    return pts
+
+
+CURVE = []
+for seg in PATH:
+    CURVE += bezier(*seg)[(1 if CURVE else 0):]
+
+
+def stroke_mask(size, width, scale=1.0, offset=(0, 0)):
+    """The wave stroked with round caps, as an L mask of size x size.
+
+    The reference curve (1024 units) is scaled by scale * size / S and moved
+    by offset (in output pixels) from the centred position."""
+    k = scale * size / S
+    cx = cy = size / 2
+    pts = [(cx + (x - 512) * k + offset[0], cy + (y - 512) * k + offset[1]) for x, y in CURVE]
+    r = max(0.5, width * k / 2)
+    m = Image.new('L', (size, size), 0)
+    d = ImageDraw.Draw(m)
+    # A disc stamped along the curve: a solid stroke with round caps (wide
+    # polylines leave seams between their segments).
+    for x, y in pts:
+        d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    return m
+
+
+def hgradient(size, stops, scale=1.0, offset=0.0):
+    """Horizontal gradient over the curve's span (SVG objectBoundingBox)."""
+    k = scale * size / S
+    x0 = size / 2 + (WAVE_X0 - 512) * k + offset
+    x1 = size / 2 + (WAVE_X1 - 512) * k + offset
+    cols = [rgb(c) for c in stops]
+    row = Image.new('RGB', (size, 1))
+    px = row.load()
+    for x in range(size):
+        t = min(1.0, max(0.0, (x + 0.5 - x0) / (x1 - x0)))
+        seg = min(len(cols) - 2, int(t * (len(cols) - 1)))
+        f = t * (len(cols) - 1) - seg
+        a, b = cols[seg], cols[seg + 1]
+        px[x, 0] = tuple(round(a[i] + (b[i] - a[i]) * f) for i in range(3))
+    return row.resize((size, size), Image.NEAREST)
+
+
+def vgradient(size, top, bottom):
+    a, b = rgb(top), rgb(bottom)
+    col = Image.new('RGB', (1, size))
+    px = col.load()
+    for y in range(size):
+        t = (y + 0.5) / size
+        px[0, y] = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    return col.resize((size, size), Image.NEAREST)
+
+
+def with_alpha(color_img, mask, opacity=1.0):
+    out = color_img.convert('RGBA')
+    if opacity != 1.0:
+        mask = mask.point(lambda v: round(v * opacity))
+    out.putalpha(mask)
+    return out
+
+
+def wave_layer(size, stops, scale=1.0, halo=True, highlight=True):
+    """The wave alone on a transparent canvas: halo, wave, highlight."""
+    big = size * SS
+    layer = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    grad = hgradient(big, stops, scale)
+    k = scale * big / S
+    if halo:
+        glow = stroke_mask(big, 120, scale).filter(ImageFilter.GaussianBlur(46 * k))
+        layer.alpha_composite(with_alpha(grad, glow, 0.85))
+    layer.alpha_composite(with_alpha(grad, stroke_mask(big, 96, scale)))
+    if highlight:
+        white = Image.new('RGB', (big, big), (255, 255, 255))
+        layer.alpha_composite(with_alpha(white, stroke_mask(big, 18, scale), 0.55))
+    return layer.resize((size, size), Image.LANCZOS)
+
+
+def shape_mask(size, shape):
+    big = size * SS
+    m = Image.new('L', (big, big), 0)
+    d = ImageDraw.Draw(m)
+    if shape == 'circle':
+        d.ellipse((0, 0, big - 1, big - 1), fill=255)
+    else:
+        d.rounded_rectangle((0, 0, big - 1, big - 1), round(big * 232 / S), fill=255)
+    return m.resize((size, size), Image.LANCZOS)
+
+
+def tile(size, theme, shape='square'):
+    """Full icon: night tile (rounded square or circle) with the wave."""
+    stops, top, bottom = THEMES[theme]
+    img = vgradient(size, top, bottom).convert('RGBA')
+    img.alpha_composite(wave_layer(size, stops, 0.94 if shape == 'circle' else 1.0))
+    img.putalpha(shape_mask(size, shape))
+    return img
+
+
+# Adaptive icons: 108 dp canvas, 72 dp shown, 66 dp safe circle. The
+# reference tile (1024) maps onto the 72 dp shown, so the wave keeps its
+# proportions; its stroke then stays within a 29 dp radius (safe: 33 dp).
+ADAPTIVE_SCALE = 72 / 108
+
+
+def foreground(size, theme):
+    stops = THEMES[theme][0]
+    return wave_layer(size, stops, ADAPTIVE_SCALE)
+
+
+def monochrome(size):
+    """Android 13 themed icons: only the alpha counts, the wave alone."""
+    big = size * SS
+    m = stroke_mask(big, 96, ADAPTIVE_SCALE).resize((size, size), Image.LANCZOS)
+    img = Image.new('RGBA', (size, size), (255, 255, 255, 0))
+    img.putalpha(m)
+    return img
+
+
+def silhouette(size, width_ratio=0.84, stroke=124):
+    """White wave filling width_ratio of the canvas (notification, glyph)."""
+    span = (WAVE_X1 - WAVE_X0 + stroke) / S
+    big = size * SS
+    m = stroke_mask(big, stroke, width_ratio / span).resize((size, size), Image.LANCZOS)
+    img = Image.new('RGBA', (size, size), (255, 255, 255, 0))
+    img.putalpha(m)
+    return img
+
+
+def max_radius_dp():
+    """How far the adaptive wave's stroke reaches from the centre, in dp."""
+    k = ADAPTIVE_SCALE * 108 / S
+    return max(math.hypot(x - 512, y - 512) for x, y in CURVE) * k + 48 * k
+
+
+def adaptive_xml(background, foreground_name):
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<!-- Ondéa: made by scripts/make_ondea_icon.py -->\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        f'  <background android:drawable="@drawable/{background}"/>\n'
+        f'  <foreground android:drawable="@mipmap/{foreground_name}"/>\n'
+        '  <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n'
+        '</adaptive-icon>\n'
+    )
+
+
+def gradient_xml(top, bottom):
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<!-- Ondéa: night of the app icon (scripts/make_ondea_icon.py) -->\n'
+        '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        f'    <gradient android:angle="270" android:startColor="{top}" android:endColor="{bottom}"/>\n'
+        '</shape>\n'
+    )
+
+
+def banner(path, font_path, icon):
+    """About page banner, 3:1: the icon and "Ondéa" on the night."""
+    W, H = 1800, 600
+    top, bottom = THEMES['ongaku'][1], THEMES['ongaku'][2]
+    a, b = rgb(top), rgb(bottom)
+    bg = Image.new('RGB', (W, H))
+    px = bg.load()
+    for y in range(H):
+        for x in range(W):
+            # Lighter at the top left, deeper at the bottom right.
+            t = min(1.0, max(0.0, 0.85 * y / H + 0.35 * x / W - 0.1))
+            px[x, y] = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    bg = bg.convert('RGBA')
+
+    font = ImageFont.truetype(font_path, 236)
+    text = 'Ondéa'
+    left, tb, right, bb = font.getbbox(text)
+    tw = right - left
+    size = 300
+    gap = 84
+    x0 = (W - (size + gap + tw)) // 2
+    iy = (H - size) // 2
+
+    # A faint aurora light behind the icon.
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse(
+        (x0 - 120, iy - 120, x0 + size + 120, iy + size + 120), fill=rgb('#FF2E7E') + (60,))
+    bg.alpha_composite(glow.filter(ImageFilter.GaussianBlur(110)))
+
+    # The icon, with a soft shadow and a hairline light edge.
+    ic = icon.resize((size, size), Image.LANCZOS)
+    shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    shadow.paste((0, 0, 0, 150), (x0, iy + 16), ic.split()[3])
+    bg.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(24)))
+    edge = Image.new('RGBA', (size, size), (255, 255, 255, 0))
+    ring = ImageChops.subtract(ic.split()[3], ic.split()[3].filter(ImageFilter.MinFilter(5)))
+    edge.putalpha(ring.point(lambda v: v * 34 // 255))
+    bg.alpha_composite(ic, (x0, iy))
+    bg.alpha_composite(edge, (x0, iy))
+
+    # The name, optically centred on the icon (cap height and x-height).
+    d = ImageDraw.Draw(bg)
+    cap_top = font.getbbox('O')[1]
+    base = font.getbbox('n')[3]
+    ty = H // 2 - (cap_top + base) // 2
+    d.text((x0 + size + gap - left, ty), text, font=font, fill=rgb('#F4F3F8'))
+    bg.convert('RGB').save(path, optimize=True)
+
+
+def find_font(arg):
+    for p in [arg,
+              '/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf',
+              '/usr/share/fonts/truetype/inter/InterDisplay-Bold.ttf']:
+        if p and os.path.exists(p):
+            return p
+    sys.exit('Inter Display Bold not found: pass --font PATH')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--font', help='Inter Display Bold (banner)')
+    args = ap.parse_args()
+    res = 'android/app/src/main/res'
+    for d in ['assets/icons/palettes', f'{res}/mipmap-anydpi-v26', f'{res}/drawable',
+              'docs/images', 'windows/runner/resources']:
+        os.makedirs(d, exist_ok=True)
+
+    assert max_radius_dp() <= 33, max_radius_dp()
+
+    for theme, (_, top, bottom) in THEMES.items():
+        base = 'ic_launcher' if theme == 'ongaku' else f'ic_launcher_{theme}'
+        fore = 'ic_launcher_adaptive_fore' if theme == 'ongaku' else f'ic_launcher_{theme}_fore'
+        big_tile = tile(1024, theme)
+        big_round = tile(1024, theme, 'circle')
+        big_fore = foreground(1024, theme)
+        for dens, f in DENSITIES.items():
+            dd = f'{res}/mipmap-{dens}'
+            os.makedirs(dd, exist_ok=True)
+            big_tile.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{base}.png', optimize=True)
+            big_round.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{base}_round.png', optimize=True)
+            big_fore.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{fore}.png', optimize=True)
+        bgname = f'ondea_icon_bg_{theme}'
+        with open(f'{res}/drawable/{bgname}.xml', 'w') as x:
+            x.write(gradient_xml(top, bottom))
+        for suffix in ('', '_round'):
+            with open(f'{res}/mipmap-anydpi-v26/{base}{suffix}.xml', 'w') as x:
+                x.write(adaptive_xml(bgname, fore))
+        big_tile.resize((192, 192), Image.LANCZOS).save(
+            f'assets/icons/palettes/{theme}.png', optimize=True)
+
+    mono = monochrome(1024)
+    for dens, f in DENSITIES.items():
+        mono.resize((round(108 * f),) * 2, Image.LANCZOS).save(
+            f'{res}/mipmap-{dens}/ic_launcher_monochrome.png', optimize=True)
+        # Notification icon: 24 dp, the wave within 20 dp.
+        silhouette(round(24 * f), 20 / 24).save(
+            f'{res}/drawable-{dens}/ic_launcher_foreground.png', optimize=True)
+
+    icon = tile(1024, 'ongaku')
+    icon.save('assets/icons/ondea_icon.png', optimize=True)
+    icon.resize((512, 512), Image.LANCZOS).save('docs/images/ondea-icon.png', optimize=True)
+    icon.resize((192, 192), Image.LANCZOS).save('assets/icons/ic_launcher.png', optimize=True)
+    silhouette(128, 0.92).save('assets/icons/ondea_glyph.png', optimize=True)
+    # Windows: the PNG is the Android xxxhdpi icon, byte for byte (upstream's
+    # icon check), the ICO carries every size Windows scales to.
+    with open(f'{res}/mipmap-xxxhdpi/ic_launcher.png', 'rb') as src:
+        data = src.read()
+    with open('windows/runner/resources/app_icon.png', 'wb') as dst:
+        dst.write(data)
+    icon.resize((256, 256), Image.LANCZOS).save(
+        'windows/runner/resources/app_icon.ico',
+        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    banner('assets/icons/ondea_banner.png', find_font(args.font), icon)
+    print(f'Ondéa icons written (wave reaches {max_radius_dp():.1f} dp of the 33 dp safe zone)')
+
+
+if __name__ == '__main__':
+    main()
