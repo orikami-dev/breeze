@@ -12,7 +12,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.*
 import android.webkit.MimeTypeMap
-import android.util.Log
 
 
 object FileDirectory {
@@ -99,9 +98,12 @@ object FileDirectory {
                 cursor = context.contentResolver.query(uri, projection, selection, selectionArgs, null)
                 if (cursor != null && cursor.moveToFirst()) {
                     val columnIndex = cursor.getColumnIndexOrThrow(column)
-                    val fileName = cursor.getString(columnIndex)
-                    Log.i("FileDirectory", "File name: $fileName")
-                    targetFile = File(context.cacheDir, fileName)
+                    // Ondéa: the name comes from the sharing app's provider.
+                    // Only its last segment is kept, in a folder of its own,
+                    // so a name like "../app_flutter/x" cannot overwrite the
+                    // app's data (the "Dirty Stream" attack).
+                    val fileName = safeFileName(cursor.getString(columnIndex))
+                    if (fileName != null) targetFile = File(sharedDir(context), fileName)
                 }
             } finally {
                 cursor?.close()
@@ -117,7 +119,7 @@ object FileDirectory {
                     }
                 }
                 val type = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
-                targetFile = File(context.cacheDir, "${prefix}_${Date().time}.$type")
+                targetFile = File(sharedDir(context), "${prefix}_${Date().time}.$type")
             }
 
             context.contentResolver.openInputStream(uri)?.use { input ->
@@ -144,6 +146,17 @@ object FileDirectory {
         return null
     }
 
+
+    /** Ondéa: shared files are copied here, never elsewhere in the app's storage. */
+    private fun sharedDir(context: Context): File =
+        File(context.cacheDir, "receive_sharing_intent").apply { mkdirs() }
+
+    /** Ondéa: a plain file name (no folder, not "." or ".."), or null. */
+    internal fun safeFileName(name: String?): String? {
+        val base = name?.substringAfterLast('/')?.trim() ?: return null
+        if (base.isEmpty() || base == "." || base == ".." || base.contains('\u0000')) return null
+        return base
+    }
 
     /**
      * @param uri The Uri to check.
