@@ -70,7 +70,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once |
 | `lib/screens/settings_page.dart` | Listening statistics switch, clear play history and clear statistics rows removed (now on the Statistiques d'écoute page), clear search history row removed (Search tab); `_toggleWrapped` removed with them |
 | `lib/screens/settings_page.dart` (2.0) | Ondéa: six sections in order (Lecture, Son, Stockage, Apparence, Sources, À propos et aide) as `OndeaSettingsSection` / `OndeaSettingsItem` (`lib/ongaku/marque/settings_search.dart`); `OndeaSettingsSearchField` "Rechercher dans les réglages" filters the rows; places `// Ondéa: entrée <zone>` for the other zones' pages; back chevron when pushed (`ModalRoute.canPop`); sub-pages pushed with `context.push`; Musify 10.7's local sync row back (Stockage) |
-| `lib/services/local_sync_service.dart` | Ondéa: this device's name and the fallback names use `appName` |
+| `lib/services/local_sync_service.dart`, `lib/screens/local_sync_page.dart` | Ondéa: this device's name and the fallback names use `appName` |
 | `lib/widgets/listening_recap_card.dart` | Ondéa: `appGlyphAsset` (the wave) instead of Musify's logo |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<theme>.xml`; opening screen colours of the Ondéa theme |
 
