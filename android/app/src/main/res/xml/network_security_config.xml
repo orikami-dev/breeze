@@ -2,7 +2,9 @@
 <!-- Plain HTTP is only for the player's own proxy on this device: just_audio
      serves streams that need request headers from 127.0.0.1 to ExoPlayer.
      Everything else that goes through Android's own network stack must use
-     HTTPS. Dart's HTTP client (dart:io) does not read this file. -->
+     HTTPS. Dart's HTTP client (dart:io) does not read this file.
+     Ondéa: radios that only broadcast in plain HTTP go through that same
+     proxy (lib/ongaku/radio/radio_stream.dart), so nothing changes here. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
