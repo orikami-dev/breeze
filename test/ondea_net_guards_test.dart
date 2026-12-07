@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:musify/ongaku/import/playlist_sources.dart';
+import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/services/playlist_sharing.dart';
 
@@ -151,5 +152,17 @@ void main() {
       final response = await client.get(uri);
       expect((response.statusCode, response.body), (200, '{"title":"x"}'));
     });
+  });
+
+  test('lyrics with an absurd offset still read', () {
+    final lyrics = parseLrc(
+      '[offset:99999999999999999999]\n[00:01.00]one\n[00:02.50]two',
+    )!;
+    expect(lyrics.lines.map((l) => l.text), ['one', 'two']);
+    expect(lyrics.lines.first.time, const Duration(seconds: 1));
+    expect(
+      parseLrc('[offset:+500]\n[00:01.00]one')!.lines.first.time,
+      const Duration(milliseconds: 500),
+    );
   });
 }

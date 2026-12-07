@@ -274,7 +274,12 @@ TimedLyrics? parseLrc(String lrc) {
   for (final raw in const LineSplitter().convert(lrc)) {
     final offsetMatch = RegExp(r'^\[offset:\s*([+-]?\d+)\]').firstMatch(raw);
     if (offsetMatch != null) {
-      offset = Duration(milliseconds: int.parse(offsetMatch.group(1)!));
+      // LRCLIB's lyrics are written by anyone: an offset too large for an
+      // int (or absurd) is ignored instead of failing the whole lookup.
+      final millis = int.tryParse(offsetMatch.group(1)!);
+      if (millis != null && millis.abs() <= 600000) {
+        offset = Duration(milliseconds: millis);
+      }
       continue;
     }
     final tags = _timeTag.allMatches(raw).toList();
