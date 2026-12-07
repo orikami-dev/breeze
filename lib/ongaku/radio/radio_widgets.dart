@@ -131,6 +131,11 @@ class _LogoFallback extends StatelessWidget {
   }
 }
 
+/// What is playing, for the "playing" marks on stations. Tests, where the
+/// player does not exist, replace it.
+@visibleForTesting
+Stream<MediaItem?> Function() nowPlayingStream = () => audioHandler.mediaItem;
+
 /// True while [stationId] is the stream playing.
 class _PlayingBuilder extends StatelessWidget {
   const _PlayingBuilder({required this.stationId, required this.builder});
@@ -141,7 +146,7 @@ class _PlayingBuilder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<MediaItem?>(
-      stream: audioHandler.mediaItem,
+      stream: nowPlayingStream(),
       builder: (context, snapshot) =>
           builder(context, snapshot.data?.id == stationId),
     );
