@@ -24,6 +24,8 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/navigation/ondea_routes.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart';
@@ -56,7 +58,13 @@ class NavigationManager {
 
   void _setupRouter() {
     final routes = [
-      StatefulShellRoute.indexedStack(
+      // Ondéa: tab changes fade, Settings slides in like a pushed page.
+      StatefulShellRoute(
+        navigatorContainerBuilder: (context, shell, children) =>
+            OndeaBranchContainer(
+              currentIndex: shell.currentIndex,
+              children: children,
+            ),
         parentNavigatorKey: parentNavigatorKey,
         branches: _getRouteBranches(),
         pageBuilder: (context, state, navigationShell) {
@@ -157,17 +165,8 @@ class NavigationManager {
           GoRoute(
             path: homePath,
             pageBuilder: (context, GoRouterState state) {
-              return getPage(
-                child: ValueListenableBuilder<bool>(
-                  valueListenable: offlineMode,
-                  builder: (context, isOffline, _) {
-                    return isOffline
-                        ? const UserSongsPage(page: 'offline')
-                        : const OngakuHomePage();
-                  },
-                ),
-                state: state,
-              );
+              // Ondéa: Home handles offline mode itself (downloads first).
+              return getPage(child: const OngakuHomePage(), state: state);
             },
             routes: [
               GoRoute(
@@ -194,6 +193,8 @@ class NavigationManager {
               ongakuYouRoute(_pushPage),
               ongakuRecentsRoute(_pushPage),
               ongakuLikedRoute(_pushPage),
+              // Ondéa: mood chips, daily mixes, downloads.
+              ...ondeaHomeRoutes(_pushPage),
               GoRoute(
                 path: 'folder/:folderId/:folderName',
                 pageBuilder: (context, state) => _pushPage(
@@ -274,7 +275,11 @@ class NavigationManager {
           GoRoute(
             path: settingsPath,
             pageBuilder: (context, state) {
-              return getPage(child: const SettingsPage(), state: state);
+              // Ondéa: Settings is no longer a tab; a back chevron closes it.
+              return getPage(
+                child: const OndeaSettingsHost(child: SettingsPage()),
+                state: state,
+              );
             },
             routes: [
               GoRoute(
@@ -316,6 +321,12 @@ class NavigationManager {
             ],
           ),
         ],
+      ),
+      // Ondéa: Branch 4, Explore (after upstream's four).
+      ondeaExploreBranch(
+        pushPage: _pushPage,
+        rootPage: getPage,
+        shared: [_artistRoute(), _albumRoute()],
       ),
     ];
   }
@@ -383,6 +394,8 @@ class NavigationManager {
       final currentPath = GoRouterState.of(context).uri.path;
       if (currentPath.startsWith(searchPath)) return searchPath;
       if (currentPath.startsWith(libraryPath)) return libraryPath;
+      // Ondéa: pages opened from Explore stay in Explore.
+      if (currentPath.startsWith(ondeaExplorePath)) return ondeaExplorePath;
     } catch (_) {}
 
     return homePath;

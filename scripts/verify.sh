@@ -76,6 +76,10 @@ check lib/services/local_sync_service.dart "\$appName (Android"
 check lib/services/settings_manager.dart "0xFFFF2E7E"
 check lib/theme/app_colors.dart "0xFFFF2E7E"
 check android/app/src/main/AndroidManifest.xml "@string/app_name"
+check lib/services/router_service.dart "OndeaBranchContainer("
+check lib/services/router_service.dart "ondeaHomeRoutes(_pushPage)"
+check lib/services/router_service.dart "OndeaSettingsHost(child: SettingsPage())"
+check lib/services/router_service.dart "ondeaExploreBranch("
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

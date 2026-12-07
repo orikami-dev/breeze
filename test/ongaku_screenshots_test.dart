@@ -18,6 +18,9 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/explore/explore_client.dart';
+import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
@@ -166,6 +169,17 @@ void main() {
           );
           await _settle(tester);
           await _capture(tester, '$prefix-sound-2');
+        }
+        if (route == '/explore') {
+          // Charts and releases, then the genre and mood tiles.
+          for (var i = 1; i <= 2; i++) {
+            await tester.drag(
+              find.byType(CustomScrollView).first,
+              Offset(0, -size.height * 0.8),
+            );
+            await _settle(tester);
+            await _capture(tester, '$prefix-explore-$i');
+          }
         }
         if (route == '/home') {
           // The rest of the home page, one screen at a time.
@@ -344,6 +358,7 @@ void main() {
       mode: ThemeMode.light,
       routes: [
         '/home',
+        '/explore',
         '/library',
         '/settings',
         '/settings/import-apple-music-playlist',
@@ -359,8 +374,62 @@ void main() {
       size: const Size(673, 841),
       padding: const EdgeInsets.only(top: 32, bottom: 20),
       mode: ThemeMode.dark,
-      routes: ['/home', '/library', '/settings'],
+      routes: ['/home', '/explore', '/library', '/settings'],
     );
+  }, skip: !_enabled);
+
+  testWidgets('tablet landscape, light', (tester) async {
+    await shots(
+      tester,
+      prefix: 'tablet-light',
+      size: const Size(1280, 800),
+      padding: const EdgeInsets.only(top: 24, bottom: 16),
+      mode: ThemeMode.light,
+      routes: ['/home', '/explore'],
+      player: false,
+    );
+  }, skip: !_enabled);
+
+  testWidgets('home and explore with online content', (tester) async {
+    // What the network would bring: a saved Home feed (fresh, so Home does
+    // not ask again) and a fake YouTube Music for Explore.
+    // Hive writes need the real clock, hence runAsync.
+    final previousExplore = ondeaExploreSource;
+    final previousFeed = ondeaHomeFeedSource;
+    ondeaExploreSource = _ShotExplore();
+    ondeaHomeFeedSource = _ShotFeed();
+    addTearDown(() {
+      ondeaExploreSource = previousExplore;
+      ondeaHomeFeedSource = previousFeed;
+    });
+    await tester.runAsync(() => HomeFeedCache.write(_shotFeed()));
+
+    await shots(
+      tester,
+      prefix: 'online-phone',
+      size: const Size(390, 844),
+      padding: const EdgeInsets.only(top: 47, bottom: 34),
+      mode: ThemeMode.light,
+      routes: [
+        '/home',
+        '/home/mix/mix-shot-1',
+        '/home/mood/energy',
+        '/explore',
+        '/explore/category/ggMPOshot01',
+        '/explore/chart/FR',
+      ],
+      player: false,
+    );
+    await shots(
+      tester,
+      prefix: 'online-fold',
+      size: const Size(673, 841),
+      padding: const EdgeInsets.only(top: 32, bottom: 20),
+      mode: ThemeMode.dark,
+      routes: ['/home', '/explore', '/explore/releases'],
+      player: false,
+    );
+    await tester.runAsync(() => Hive.box('cache').delete(HomeFeedCache.key));
   }, skip: !_enabled);
 
   testWidgets('half folded foldables, dark', (tester) async {
@@ -724,4 +793,198 @@ Future<Uint8List> _artwork(int from, int to) async {
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return data!.buffer.asUint8List();
+}
+
+// ------------------------------------------------ online content (fake)
+
+Map<String, dynamic> _shotSong(int i) {
+  const titles = [
+    'Neon Lanterns',
+    'Origami Heart',
+    'Midnight Ferry',
+    'Glass Garden',
+    'Paper Planes',
+    'Silver Tide',
+    'Moonlit Steps',
+    'Velvet Sky',
+    'Summer Static',
+    'Ink & Rain',
+    'Golden Hour',
+    'Northern Lines',
+  ];
+  const artists = ['Hikari Ensemble', 'Nami', 'Kazu', 'Lumen Park'];
+  return {
+    'ytid': 'shot${i.toString().padLeft(7, '0')}',
+    'title': titles[i % titles.length],
+    'artist': artists[i % artists.length],
+    'image': '',
+    'lowResImage': '',
+    'highResImage': '',
+    'isLive': false,
+  };
+}
+
+HomeFeed _shotFeed() => HomeFeed(
+  mixDay: dayKey(DateTime.now()),
+  mixes: [
+    for (var n = 1; n <= 3; n++)
+      HomeMix(
+        id: 'mix-shot-$n',
+        number: n,
+        artists: const ['Nami', 'Kazu', 'Hikari Ensemble'],
+        songs: [for (var i = 0; i < 12; i++) _shotSong(i + n)],
+      ),
+  ],
+  releases: [
+    for (var i = 0; i < 6; i++)
+      {
+        'ytid': 'MPREb_shot$i',
+        'title': ['Paper Moons', 'Lanterns', 'Tide EP', 'Kumo'][i % 4],
+        'artist': ['Nami', 'Kazu', 'Lumen Park'][i % 3],
+        'year': '2026',
+        'releaseType': i.isEven ? 'Album' : 'Single',
+        'source': 'youtube-album',
+        'isAlbum': true,
+      },
+  ],
+  because: HomeBecause(
+    seed: _shotSong(1),
+    songs: [for (var i = 0; i < 8; i++) _shotSong(i + 4)],
+  ),
+);
+
+class _ShotFeed implements HomeFeedSource {
+  @override
+  Future<Map?> artistProfile(String id, String name) async => null;
+
+  @override
+  Future<List<Map>> recommendations(String key, List<Map> seeds) async => [];
+}
+
+class _ShotExplore implements ExploreSource {
+  static List<ExploreItem> _songs(int from) => [
+    for (var i = 0; i < 10; i++)
+      ExploreItem(
+        kind: ExploreKind.song,
+        id: _shotSong(i + from)['ytid'] as String,
+        title: _shotSong(i + from)['title'] as String,
+        subtitle: _shotSong(i + from)['artist'] as String,
+      ),
+  ];
+
+  static List<ExploreItem> _playlists(String prefix) => [
+    for (var i = 0; i < 6; i++)
+      ExploreItem(
+        kind: ExploreKind.playlist,
+        id: 'PLshot$prefix$i',
+        title: '$prefix ${i + 1}',
+        subtitle: 'YouTube Music',
+      ),
+  ];
+
+  @override
+  Future<List<ExploreSection>> category(String params, String hl) async => [
+    ExploreSection(title: 'Playlists du moment', items: _playlists('Mix')),
+    ExploreSection(title: 'Titres', items: _songs(2)),
+    ExploreSection(title: 'Sélection', items: _playlists('Selection')),
+  ];
+
+  @override
+  Future<List<ExploreSection>> charts(String country, String hl) async => [
+    ExploreSection(title: 'Top titres', items: _songs(0)),
+    ExploreSection(title: 'Tendances', items: _songs(5)),
+    ExploreSection(
+      title: 'Top artistes',
+      items: [
+        for (final (i, name) in ['Nami', 'Kazu', 'Lumen Park'].indexed)
+          ExploreItem(kind: ExploreKind.artist, id: 'UCshot$i', title: name),
+      ],
+    ),
+  ];
+
+  @override
+  Future<List<ExploreCategory>> moodsAndGenres(String hl) async => const [
+    ExploreCategory(
+      title: 'Détente',
+      params: 'ggMPOshot01',
+      color: 0xFF2E7D32,
+      group: 'Humeurs et moments',
+    ),
+    ExploreCategory(
+      title: 'Fête',
+      params: 'ggMPOshot02',
+      color: 0xFFD81B60,
+      group: 'Humeurs et moments',
+    ),
+    ExploreCategory(
+      title: 'Concentration',
+      params: 'ggMPOshot03',
+      color: 0xFF3949AB,
+      group: 'Humeurs et moments',
+    ),
+    ExploreCategory(
+      title: 'Entraînement',
+      params: 'ggMPOshot04',
+      color: 0xFFF4511E,
+      group: 'Humeurs et moments',
+    ),
+    ExploreCategory(
+      title: 'Pop',
+      params: 'ggMPOshot05',
+      color: 0xFF8E24AA,
+      group: 'Genres',
+    ),
+    ExploreCategory(
+      title: 'Hip-hop',
+      params: 'ggMPOshot06',
+      color: 0xFFFFB300,
+      group: 'Genres',
+    ),
+    ExploreCategory(
+      title: 'Rock',
+      params: 'ggMPOshot07',
+      color: 0xFFC62828,
+      group: 'Genres',
+    ),
+    ExploreCategory(
+      title: 'Électro',
+      params: 'ggMPOshot08',
+      color: 0xFF00ACC1,
+      group: 'Genres',
+    ),
+    ExploreCategory(
+      title: 'Jazz',
+      params: 'ggMPOshot09',
+      color: 0xFF6D4C41,
+      group: 'Genres',
+    ),
+    ExploreCategory(
+      title: 'Classique',
+      params: 'ggMPOshot10',
+      color: 0xFF546E7A,
+      group: 'Genres',
+    ),
+  ];
+
+  @override
+  Future<List<ExploreSection>> newReleases(String hl) async => [
+    ExploreSection(
+      title: 'Nouveaux albums et singles',
+      items: [
+        for (var i = 0; i < 8; i++)
+          ExploreItem(
+            kind: ExploreKind.album,
+            id: 'MPREb_shot$i',
+            title: ['Paper Moons', 'Lanterns', 'Tide EP', 'Kumo'][i % 4],
+            subtitle: ['Nami', 'Kazu', 'Lumen Park'][i % 3],
+          ),
+      ],
+    ),
+    ExploreSection(title: 'Nouveaux clips', items: _songs(3)),
+  ];
+
+  @override
+  Future<List<ExploreSection>> searchPlaylists(String query) async => [
+    ExploreSection(title: query, items: _playlists('Energy')),
+  ];
 }
