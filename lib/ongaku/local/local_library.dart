@@ -19,6 +19,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/securite/safe_paths.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -178,12 +179,14 @@ Future<void> removeLocalSong(Map song) async {
     localSongs.value.where((s) => s['ytid']?.toString() != id).toList(),
   );
   // Only delete files the app copied itself, never the user's own files.
+  // Ondéa: the paths may come from an imported backup, so a "../" in them
+  // must not reach another file (the library's own Hive files included).
   final path = song['audioPath']?.toString();
-  if (path != null && path.startsWith(_copiesDir)) {
+  if (path != null && ondeaIsInside(path, _copiesDir)) {
     await _deleteQuietly(path);
   }
   final artwork = song['artworkPath']?.toString();
-  if (artwork != null && artwork.startsWith(_artworkDir)) {
+  if (artwork != null && ondeaIsInside(artwork, _artworkDir)) {
     await _deleteQuietly(artwork);
   }
 }
