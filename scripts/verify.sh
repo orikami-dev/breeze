@@ -64,6 +64,10 @@ check lib/services/logger_service.dart "OngakuJournal.add(logMessage)"
 check lib/screens/settings_page.dart "Exporter les journaux"
 check lib/services/update_manager.dart "ongakuOfferUpdate("
 check lib/main.dart "ongakuEnableAutoUpdatesOnce()"
+check lib/services/router_service.dart "OndeaBranchContainer("
+check lib/services/router_service.dart "ondeaHomeRoutes(_pushPage)"
+check lib/services/router_service.dart "OndeaSettingsHost(child: SettingsPage())"
+check lib/services/router_service.dart "ondeaExploreBranch("
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ongaku hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

@@ -60,6 +60,10 @@ small hooks marked `Ongaku:` or importing `package:musify/ongaku/...`:
 | `lib/services/update_manager.dart` | `ongakuOfferUpdate`: download, check (same signing key, newer, SHA-256) and install in the app; Musify's dialog stays as the fallback |
 | `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once |
 | `lib/screens/settings_page.dart` | Listening statistics switch, clear play history and clear statistics rows removed (now on the Statistiques d'écoute page), clear search history row removed (Search tab); `_toggleWrapped` removed with them |
+| `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes fade, Settings slides in) |
+| `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
+| `lib/services/router_service.dart` (settings) | Ondéa: Settings root wrapped in `OndeaSettingsHost` (back chevron); Settings is no longer a tab, `/settings/...` routes unchanged |
+| `lib/services/router_service.dart` (explore) | Ondéa: branch 4 `ondeaExploreBranch` (`/explore`); `basePathFor` keeps pages opened from Explore in Explore |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -258,3 +262,30 @@ keep Ongaku's version. Releases are tagged `vX.Y` or `vX.Y.Z` (1.0.x upstream fi
 x.0 redesign) with one asset `Ongaku-<version>-arm64.apk`; the in-app updater reads `check.json` on the `update` branch.
 Release title `Ongaku <version>`, notes from `docs/releases/<version>.md`, and a line
 in `CHANGELOG.md` and in the README's major updates table.
+
+## Ondéa 2.0: navigation, Home, Explore
+
+* Tabs: Accueil, Explorer, Bibliothèque, Recherche (Recherche hidden offline).
+  Settings is the round button on the Home title (`OndeaSettingsButton`), on
+  the side rail, and still lives at `/settings/...` (hidden branch 3, so deep
+  links, Android Auto and other pages keep working). Back or the chevron
+  returns to the last tab. Tapping the current tab again goes back to its
+  first page, then scrolls it to the top.
+* Phone: the mini player is a floating glass pill above the tab bar. Open
+  foldable and tablet: side rail with the four tabs, pill under the content.
+  The full-screen player keeps its own large-screen panel.
+* Code: `lib/ongaku/navigation/` (shell parts, branch container, routes,
+  Hive screen cache, skeletons), `lib/ongaku/home/` (feed, Reprendre grid,
+  mixes), `lib/ongaku/explore/` (YouTube Music browse client and parser,
+  pages), texts in `lib/ongaku/l10n/navigation_strings.dart`.
+* Home: greeting by the hour, Reprendre (8 shortcuts from likes, playlists,
+  top and recent songs), mood chips, Mixes pour toi (three daily mixes seeded
+  by the month's top songs through Musify's recommendations), Nouveautés de
+  tes artistes, Parce que tu as écouté, Écouté récemment, Replay. The feed is
+  shown at once from the Hive `cache` box (`ondea_home_feed_v1`) and
+  refreshed in the background; offline it shows downloads and local files.
+* Explore: charts by country (Top France, Top Monde, other countries),
+  new releases, YouTube Music moods and genres as coloured tiles (static
+  genres if the request fails), theme playlists. Each answer is validated
+  (ids, https images) and cached 6 h. `// Ondéa: étagère radios` in
+  `explore_page.dart` is where `OndeaRadioShelf` goes.

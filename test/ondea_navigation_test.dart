@@ -10,6 +10,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/explore/explore_browse_page.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_page.dart';
@@ -147,6 +148,49 @@ void main() {
       );
       offlineMode.value = false;
       await _pump(tester);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pump(tester, frames: 3);
+    });
+  });
+
+  testWidgets('tapping the current tab again: first page, then the top', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await start(tester, '/explore');
+      final exploreTab = find.byKey(
+        const ValueKey('ondea-tab-${OndeaBranch.explore}'),
+      );
+
+      // A category opened from Explore...
+      await tester.ensureVisible(find.text('Chill'));
+      await _pump(tester, frames: 4);
+      await tester.tap(find.text('Chill'));
+      await _pump(tester);
+      expect(find.byType(ExploreBrowsePage), findsOneWidget);
+
+      // ...closes when Explorer is tapped again.
+      await tester.tap(exploreTab);
+      await _pump(tester);
+      expect(find.byType(ExploreBrowsePage), findsNothing);
+      expect(find.byType(OndeaExplorePage), findsOneWidget);
+
+      // On the first page, the tap scrolls back to the top.
+      final scrollable = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(OndeaExplorePage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      scrollable.position.jumpTo(300);
+      await _pump(tester, frames: 2);
+      expect(scrollable.position.pixels, greaterThan(0));
+      await tester.tap(exploreTab);
+      await _pump(tester);
+      expect(scrollable.position.pixels, 0);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await _pump(tester, frames: 3);
