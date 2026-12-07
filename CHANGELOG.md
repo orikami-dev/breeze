@@ -2,6 +2,24 @@
 
 Studio: ORIKAMI.
 
+## 2.0 ⭐
+
+- Ongaku becomes Ondéa: new name, new icon (the wave), Ondéa theme
+- Four tabs: Home, Explore, Library, Search; Settings opens from Home
+- Explore: charts by country, new releases, genres, moods and world radios
+- Home: mixes made for you, moods, "Your year in music" recap
+- Personal recommendations that learn on the phone, with a "Your taste" page
+- Playlist transfer from eight music apps, by sharing a link
+- Player: speed and pitch kept, sleep timer, output switch, lyrics kept offline
+- Sound page: equalizer, even loudness, silence skipping, "Seamless mix" (was Soft mode)
+- Library: playlist folders, filters, multi-select
+- Storage page, listening cache, downloads on an SD card, full backup and restore
+- Android Auto: tabs, radios, voice search, like and shuffle buttons
+- Home screen widgets and a Quick Settings tile
+- Based on Musify 10.7.2
+- Security: safer updates, shared files and backups, data kept out of cloud backups
+- Fixes: short screens, large text, dialogs and many small crashes
+
 ## 1.3.0 ⭐
 
 - Apple Music style library: pins, categories to show, hide and reorder, "Recently added"
