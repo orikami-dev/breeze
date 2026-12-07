@@ -2,6 +2,7 @@
 // text: nothing may overflow or throw. The app is built for real (router,
 // shell, pages, Inter font) with fake network sources and a seeded library.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,8 @@ import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/reco/reco_engine.dart' show weekKey;
+import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
+import 'package:musify/ongaku/screens/ongaku_shell.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/widgets/ongaku_ui_scale.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
@@ -25,6 +28,7 @@ import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/utilities/mediaitem.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -133,6 +137,41 @@ void main() {
             await _pump(tester, frames: 4);
           }
         }
+        // The player, its lyrics, queue and speed panels.
+        route = 'player';
+        NavigationManager.router.go('/home');
+        await _pump(tester, frames: 4);
+        final songs = [for (var i = 0; i < 6; i++) _song(i)];
+        await audioHandler.addPlaylistToQueue(songs, replace: true);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+        unawaited(
+          openOngakuNowPlaying(tester.element(find.byType(OngakuShell))),
+        );
+        await _pump(tester, frames: 15);
+        for (final (name, icon) in [
+          ('player speed', Icons.speed_rounded),
+          ('player sleep timer', Icons.bedtime_rounded),
+          ('player lyrics', Icons.format_quote_rounded),
+          ('player queue', Icons.format_list_bulleted_rounded),
+        ]) {
+          route = name;
+          final button = find.byIcon(icon).hitTestable();
+          if (button.evaluate().isEmpty) continue;
+          await tester.tap(button.first);
+          await _pump(tester);
+          if (name == 'player speed' || name == 'player sleep timer') {
+            // Close the panel.
+            await tester.tapAt(const Offset(4, 4));
+            await _pump(tester, frames: 8);
+          }
+        }
+        route = 'player closed';
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .popUntil((r) => r.isFirst);
+        await _pump(tester, frames: 6);
+        await audioHandler.stop();
         NavigationManager.router.go('/home');
         await _pump(tester, frames: 4);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -164,6 +203,24 @@ void main() {
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
   }
+
+  testWidgets('a new listener, nothing heard yet: no overflow or error', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await Hive.box('cache').delete(HomeFeedCache.key);
+      await listeningStatsService.clearStats();
+    });
+    userRecentlyPlayed.value = [];
+    userLikedSongsList.value = [];
+    userCustomPlaylists.value = [];
+    userLikedPlaylists.value = [];
+    pinnedPlaylistIds.value = [];
+    searchHistoryNotifier.value = [];
+    addTearDown(_seed);
+    final problems = await visit(tester, const Size(360, 740));
+    expect(problems, isEmpty, reason: problems.join('\n'));
+  });
 }
 
 void _seed() {
