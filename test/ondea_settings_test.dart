@@ -96,7 +96,8 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'cache');
     await tester.pumpAndSettle();
-    expect(find.text('Vider le cache'), findsOneWidget);
+    // Ondéa: the cache now lives on the Stockage page, whose row matches.
+    expect(find.text('Stockage'), findsOneWidget);
     expect(find.text('Qualité audio'), findsNothing);
     expect(find.text('APPARENCE'), findsNothing);
     expect(find.text('STOCKAGE'), findsOneWidget);
@@ -106,7 +107,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Langue'), findsOneWidget);
     expect(find.text('Mode de thème'), findsOneWidget);
-    expect(find.text('Vider le cache'), findsNothing);
+    expect(find.text('Stockage'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'zzzz');
     await tester.pumpAndSettle();

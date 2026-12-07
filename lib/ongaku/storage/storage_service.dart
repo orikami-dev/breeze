@@ -92,7 +92,9 @@ class OndeaStorage {
   /// Folders holding downloads: the current one, the app's own and every
   /// folder a downloaded song points at (after a move to a card).
   Set<String> downloadRoots() {
-    final roots = <String>{applicationDirPath, ondeaDownloadsRoot()};
+    final appDir = _applicationDir;
+    if (appDir == null) return const {};
+    final roots = <String>{appDir, ondeaDownloadsRoot()};
     for (final song in userOfflineSongs.value) {
       if (song is! Map) continue;
       final path = song['audioPath']?.toString();
@@ -140,8 +142,8 @@ class OndeaStorage {
             '${temporary.path}/${DefaultCacheManager.key}',
           ],
           StorageCategory.lyrics: [
-            for (final name in lyricsDirectoryNames)
-              '$applicationDirPath/$name',
+            if (_applicationDir case final appDir?)
+              for (final name in lyricsDirectoryNames) '$appDir/$name',
           ],
           StorageCategory.other: [temporary.path],
         },
@@ -151,13 +153,24 @@ class OndeaStorage {
         extraBytes: {StorageCategory.lyrics: _lyricsBytesInCache()},
       ),
     );
-    final space = await volumeSpace(applicationDirPath);
+    final appDir = _applicationDir;
+    final space = appDir == null ? null : await volumeSpace(appDir);
     final result = measured.copyWith(
       freeBytes: space?.free,
       totalBytes: space?.total,
     );
     breakdown.value = result;
     return result;
+  }
+
+  /// The app's documents folder, or null while it is not known yet (early
+  /// start, tests): the page then measures what it can instead of failing.
+  String? get _applicationDir {
+    try {
+      return applicationDirPath;
+    } on Error {
+      return null;
+    }
   }
 
   String? get _playingId {

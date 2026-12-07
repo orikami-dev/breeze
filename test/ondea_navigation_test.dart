@@ -99,7 +99,13 @@ void main() {
       await _pump(tester);
       expect(find.byType(OndeaExplorePage), findsOneWidget);
       expect(find.text('Top France'), findsOneWidget);
-      expect(find.text('Chill'), findsOneWidget); // a fake mood tile
+      // A fake mood tile, below the radio shelf.
+      await tester.scrollUntilVisible(
+        find.text('Chill'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Chill'), findsOneWidget);
 
       // Back to Home, then the settings button of the large title.
       await tester.tap(
@@ -164,7 +170,11 @@ void main() {
       );
 
       // A category opened from Explore...
-      await tester.ensureVisible(find.text('Chill'));
+      await tester.scrollUntilVisible(
+        find.text('Chill'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await _pump(tester, frames: 4);
       await tester.tap(find.text('Chill'));
       await _pump(tester);

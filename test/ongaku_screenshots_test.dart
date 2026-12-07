@@ -453,6 +453,53 @@ void main() {
     );
   }, skip: !_enabled);
 
+  // Ondéa 2.0: the main screens on six screen formats, dark then light.
+  // Run alone with --plain-name 'six formats'.
+  testWidgets('Ondéa 2.0, six formats', (tester) async {
+    const formats = <(String, Size, EdgeInsets)>[
+      ('small-phone', Size(360, 740), EdgeInsets.only(top: 24, bottom: 16)),
+      ('large-phone', Size(412, 915), EdgeInsets.only(top: 32, bottom: 20)),
+      ('fold-closed', Size(344, 882), EdgeInsets.only(top: 32, bottom: 20)),
+      ('fold-open', Size(673, 841), EdgeInsets.only(top: 32, bottom: 20)),
+      ('tablet', Size(1280, 800), EdgeInsets.only(top: 24, bottom: 16)),
+      ('landscape', Size(844, 390), EdgeInsets.only(left: 44, right: 44)),
+    ];
+    for (final (name, size, padding) in formats) {
+      await shots(
+        tester,
+        prefix: 'f-$name-dark',
+        size: size,
+        padding: padding,
+        mode: ThemeMode.dark,
+        routes: [
+          '/home',
+          '/explore',
+          '/library',
+          '/search',
+          '/settings',
+          '/settings/storage',
+          '/settings/audio',
+        ],
+      );
+      await shots(
+        tester,
+        prefix: 'f-$name-light',
+        size: size,
+        padding: padding,
+        mode: ThemeMode.light,
+        routes: [
+          '/home',
+          '/explore',
+          '/library',
+          '/settings/taste',
+          '/settings/transfer',
+          '/recap',
+        ],
+        player: false,
+      );
+    }
+  }, skip: !_enabled);
+
   testWidgets('theme mode picker (real app widget)', (tester) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
