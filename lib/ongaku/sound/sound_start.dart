@@ -10,6 +10,7 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/services/ongaku_logs.dart';
 import 'package:musify/ongaku/sound/crossfade.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
@@ -30,4 +31,6 @@ void ongakuStartSound(MusifyAudioHandler handler) {
   OngakuJournal.watch(handler);
   unawaited(OngakuSoundEngine.start(handler));
   OngakuCrossfade.start(handler);
+  // Ondéa: a song that cannot play never stops the music.
+  OndeaPlaybackRecovery.start(handler);
 }
