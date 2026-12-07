@@ -531,3 +531,24 @@ Everything is computed on the phone; nothing is sent anywhere.
   on a long press of a Home song or of a mix's song.
 - Tests: `test/ondea_reco_test.dart`, `test/ondea_reco_home_test.dart`,
   `test/ondea_taste_page_test.dart`.
+
+## Ondéa 2.0: network audit
+
+- `lib/ongaku/reseau/net_guards.dart`: `ondeaHttpsUri` (https, a host, no
+  credentials), `ondeaSafeCoverUrl` (covers named by a service or a web
+  page: Musify shows `/...` and `file://` pictures from the phone and
+  decodes `data:` pictures), `ondeaSafeSharedPlaylist` (a
+  `musify://playlist/custom/` link: name, https cover, video ids only).
+- Updates (`ongaku_updates.dart`): `ondeaValidUpdateCheck` (check.json),
+  `ondeaDownloadUpdate` (https, 200 MB at most, idle and total time
+  limits, `.part` renamed once complete), one update offer at a time.
+- Playlist import: `timeLimitedImportClient` (20 s per request and per
+  pause in an answer); no song title or artist in the journal.
+- Log export: synced devices' names and the search history are filtered
+  like titles and artists.
+- Local sync (Musify 10.7) was read and left as it is: private addresses
+  only, PIN shown on the receiving device, cooldowns, size limits, ids
+  checked. `test/local_sync/discovery_spoofing_test.dart` ("a flood of
+  answers...") needs UDP broadcast, which a sandbox without network
+  refuses.
+- Tests: `test/ondea_update_safety_test.dart`, `test/ondea_net_guards_test.dart`.
