@@ -202,10 +202,13 @@ class PlaybackRecovery {
 
 /// The toast shown after an error.
 class RecoveryMessage {
-  const RecoveryMessage.skipped(this.title) : kind = RecoveryMessageKind.skipped;
+  const RecoveryMessage.skipped(this.title)
+    : kind = RecoveryMessageKind.skipped;
   const RecoveryMessage.notPlayable(this.title)
     : kind = RecoveryMessageKind.notPlayable;
-  const RecoveryMessage.stopped() : kind = RecoveryMessageKind.stopped, title = '';
+  const RecoveryMessage.stopped()
+    : kind = RecoveryMessageKind.stopped,
+      title = '';
 
   final RecoveryMessageKind kind;
   final String title;
