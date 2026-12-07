@@ -33,6 +33,7 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
+import 'package:musify/ongaku/sound/playback_effects.dart';
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -54,7 +55,13 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       handleAudioSessionActivation: isMobilePlatform,
       audioPipeline: androidEqualizer == null
           ? null
-          : AudioPipeline(androidAudioEffects: [androidEqualizer]),
+          : AudioPipeline(
+              androidAudioEffects: [
+                androidEqualizer,
+                // Ondéa: even volume between songs (loudness enhancer).
+                ...OndeaPlaybackEffects.forMainPlayer(),
+              ],
+            ),
       audioLoadConfiguration: const AudioLoadConfiguration(
         androidLoadControl: AndroidLoadControl(
           maxBufferDuration: Duration(seconds: 60),

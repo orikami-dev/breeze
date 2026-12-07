@@ -120,3 +120,21 @@ final ValueNotifier<CrossfadeMode> crossfadeMode = ValueNotifier<CrossfadeMode>(
 final ValueNotifier<double> crossfadeSeconds = ValueNotifier<double>(
   _read<num>('ongakuCrossfadeSeconds', 6).toDouble(),
 )..addListener(() => _write('ongakuCrossfadeSeconds', crossfadeSeconds.value));
+
+// --- Ondéa 2.0 -------------------------------------------------------------
+
+/// Skip the silences at the start, the end and inside songs (Android).
+final ValueNotifier<bool> skipSilence = ValueNotifier<bool>(
+  _read('ondeaSkipSilence', false),
+)..addListener(() => _write('ondeaSkipSilence', skipSilence.value));
+
+/// Even volume between songs (Android's loudness enhancer, see
+/// `playback_effects.dart`).
+final ValueNotifier<bool> evenVolume = ValueNotifier<bool>(
+  _read('ondeaEvenVolume', false),
+)..addListener(() => _write('ondeaEvenVolume', evenVolume.value));
+
+/// Smooth mode fades on the music, not on the silence around it.
+final ValueNotifier<bool> smartTransitions = ValueNotifier<bool>(
+  _read('ondeaSmartTransitions', true),
+)..addListener(() => _write('ondeaSmartTransitions', smartTransitions.value));

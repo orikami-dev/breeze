@@ -14,10 +14,17 @@ import 'dart:math' as math;
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:musify/constants/clients.dart' show streamPlaybackHeaders;
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/sound/music_bounds.dart';
+import 'package:musify/ongaku/sound/playback_effects.dart';
+import 'package:musify/ongaku/sound/player_bridge.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/services/audio_service.dart';
+import 'package:musify/services/common_services.dart'
+    show fetchSongStreamUrl, getOfflineSongByYtid;
 import 'package:musify/services/settings_manager.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
 
@@ -54,6 +61,13 @@ class OngakuCrossfade {
 
   /// The fade in progress, 0 to 1, for the player's indicator.
   static final progress = ValueNotifier<double?>(null);
+
+  /// Ondéa: where the music of each song really starts and ends, measured
+  /// on the end of the song playing and the start of the next one
+  /// (smart transitions). Keyed by media id.
+  static final _tails = <String, MusicBounds?>{};
+  static final _heads = <String, MusicBounds?>{};
+  static final _measuring = <String>{};
 
   static void start(MusifyAudioHandler handler) {
     if (_handler != null) return;
@@ -118,8 +132,23 @@ class OngakuCrossfade {
     var fade = _fadeLength(current, next, length);
     if (fade <= 0) return;
 
-    final remaining = length - position;
-    final fadeAt = length - Duration(milliseconds: (fade * 1000).round());
+    // Ondéa: fade on the music, not on the silence after it, and start the
+    // next song on its first sound.
+    final smart = smartTransitions.value;
+    if (smart && length - position <= const Duration(seconds: 90)) {
+      _measure(current, next, length);
+    }
+    final plan = planCrossfade(
+      length: length,
+      fadeSeconds: fade,
+      auto: crossfadeMode.value == CrossfadeMode.auto,
+      current: smart ? _tails[current.id] : null,
+      next: smart ? _heads[next.id] : null,
+    );
+    fade = plan.seconds;
+    final musicEnd = plan.fadeEnd;
+    final remaining = musicEnd - position;
+    final fadeAt = plan.fadeAt;
 
     // Auto: a song that is already fading out starts the transition there.
     if (crossfadeMode.value == CrossfadeMode.auto) {
@@ -145,7 +174,14 @@ class OngakuCrossfade {
           final since = _quietSince ??= DateTime.now();
           if (DateTime.now().difference(since) >= const Duration(seconds: 2)) {
             fade = math.min(10, remaining.inMilliseconds / 1000);
-            unawaited(_begin(fade, position));
+            unawaited(
+              _begin(
+                fade,
+                position,
+                fadeEnd: musicEnd,
+                nextStart: plan.nextStart,
+              ),
+            );
             return;
           }
         } else {
@@ -166,8 +202,115 @@ class OngakuCrossfade {
     if (position >= fadeAt - _lead &&
         _ghost != null &&
         _preparedFor == current.id) {
-      unawaited(_begin(fade, position, fadeAt: fadeAt));
+      unawaited(
+        _begin(
+          fade,
+          position,
+          fadeAt: fadeAt,
+          fadeEnd: musicEnd,
+          nextStart: plan.nextStart,
+        ),
+      );
     }
+  }
+
+  /// Measures, once, the end of [current] and the start of [next].
+  static void _measure(MediaItem current, MediaItem next, Duration length) {
+    if (!_tails.containsKey(current.id) && _measuring.add('t${current.id}')) {
+      final source = _main.audioSource;
+      if (source is UriAudioSource) {
+        unawaited(
+          _envelope(
+            source.uri.toString(),
+            source.headers,
+            tail: true,
+          ).then((tail) {
+            _remember(
+              _tails,
+              current.id,
+              tail == null
+                  ? null
+                  : MusicBounds.measure(tail: tail, length: length),
+            );
+            _measuring.remove('t${current.id}');
+          }),
+        );
+      }
+    }
+    if (!_heads.containsKey(next.id) && _measuring.add('h${next.id}')) {
+      unawaited(
+        _sourceOf(next)
+            .then(
+              (found) => found == null
+                  ? null
+                  : _envelope(found.$1, found.$2, tail: false),
+            )
+            .then((head) {
+              _remember(
+                _heads,
+                next.id,
+                head == null
+                    ? null
+                    : MusicBounds.measure(
+                        head: head,
+                        length: next.duration ?? const Duration(minutes: 3),
+                      ),
+              );
+              _measuring.remove('h${next.id}');
+            }),
+      );
+    }
+  }
+
+  static Future<AudioEnvelope?> _envelope(
+    String source,
+    Map<String, String>? headers, {
+    required bool tail,
+  }) async {
+    try {
+      return await OndeaPlayerBridge.envelope(
+        source,
+        headers: headers,
+        tail: tail,
+        span: tail ? const Duration(seconds: 30) : const Duration(seconds: 12),
+      );
+    } catch (e) {
+      logger.log('Ondéa crossfade: measure failed', error: e);
+      return null;
+    }
+  }
+
+  /// Where the next song will play from: its file, or its stream (Musify
+  /// has usually resolved it in advance).
+  static Future<(String, Map<String, String>?)?> _sourceOf(
+    MediaItem item,
+  ) async {
+    final ytid = item.extras?['ytid']?.toString();
+    if (ytid == null || ytid.isEmpty || item.extras?['isLive'] == true) {
+      return null;
+    }
+    final localPath = item.extras?['audioPath']?.toString();
+    if (isLocalSongId(ytid)) {
+      return localPath == null || localPath.isEmpty ? null : (localPath, null);
+    }
+    final offline = getOfflineSongByYtid(ytid)['audioPath']?.toString();
+    if (offline != null && offline.isNotEmpty) return (offline, null);
+    if (offlineMode.value) return null;
+    final url = await fetchSongStreamUrl(
+      ytid,
+      false,
+    ).timeout(const Duration(seconds: 10), onTimeout: () => null);
+    if (url == null || url.isEmpty) return null;
+    return (url, streamPlaybackHeaders(ytid));
+  }
+
+  static void _remember(
+    Map<String, MusicBounds?> cache,
+    String id,
+    MusicBounds? bounds,
+  ) {
+    if (cache.length >= 64) cache.remove(cache.keys.first);
+    cache[id] = bounds;
   }
 
   static Future<void> _prepare(Duration at) async {
@@ -175,9 +318,13 @@ class OngakuCrossfade {
     final source = _main.audioSource;
     if (source is! UriAudioSource) return;
     try {
+      // Ondéa: the same effects as Musify's player (even volume, its
+      // equalizer, skipped silences), so the ending song sounds the same.
+      final effects = OndeaPlaybackEffects.forExtraPlayer();
       final ghost = AudioPlayer(
         handleInterruptions: false,
         handleAudioSessionActivation: false,
+        audioPipeline: effects?.pipeline,
       );
       _ghost = ghost;
       _ghostStart = at;
@@ -185,6 +332,7 @@ class OngakuCrossfade {
         AudioSource.uri(source.uri, headers: source.headers),
         initialPosition: at,
       );
+      await OndeaPlaybackEffects.mirrorOn(ghost, effects);
       // The calibrated sound applies to the ending song too.
       ghost.androidAudioSessionIdStream
           .where((id) => id != null)
@@ -204,6 +352,8 @@ class OngakuCrossfade {
     double fadeSeconds,
     Duration position, {
     Duration? fadeAt,
+    Duration? fadeEnd,
+    Duration nextStart = Duration.zero,
   }) async {
     final ghost = _ghost;
     if (ghost == null || _fading) return;
@@ -227,7 +377,11 @@ class OngakuCrossfade {
       // late. The next song fades in from the moment it really plays,
       // restarted from its top: the two overlap for the whole fade.
       final total = (fadeSeconds * 1000).round();
-      final end = ghost.duration ?? (position + Duration(milliseconds: total));
+      // Ondéa: the ending song is silent from the end of its music.
+      final end =
+          fadeEnd ??
+          ghost.duration ??
+          (position + Duration(milliseconds: total));
       final outFrom = fadeAt ?? position;
       final outLength = math.max(1, (end - outFrom).inMilliseconds);
       final started = DateTime.now();
@@ -235,14 +389,18 @@ class OngakuCrossfade {
       progress.value = 0;
       while (_fading) {
         await Future<void>.delayed(const Duration(milliseconds: 40));
-        final ghostDone = ghost.processingState == ProcessingState.completed;
+        final ghostDone =
+            ghost.processingState == ProcessingState.completed ||
+            ghost.position >= end;
         final atFade = ghost.position >= outFrom;
         if (nextPlaying == null &&
             (atFade || ghostDone) &&
             _main.playing &&
             _main.processingState == ProcessingState.ready) {
-          if (_main.position > const Duration(milliseconds: 300)) {
-            await _main.seek(Duration.zero);
+          // Ondéa: from its first sound when it opens on silence.
+          if ((_main.position - nextStart).abs() >
+              const Duration(milliseconds: 300)) {
+            await _main.seek(nextStart);
           }
           nextPlaying = DateTime.now();
           _switching = false;
