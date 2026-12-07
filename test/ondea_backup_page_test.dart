@@ -62,7 +62,7 @@ void main() {
       await restoreOndeaBackup(backup);
     });
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         home: Scaffold(body: Builder(builder: ondeaBackupSettingsEntry)),
       ),
     );
@@ -85,7 +85,7 @@ void main() {
   testWidgets('settings row before any backup', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: Builder(builder: ondeaBackupSettingsEntry)),
+        home: const Scaffold(body: Builder(builder: ondeaBackupSettingsEntry)),
         // Large text must not break the row.
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)

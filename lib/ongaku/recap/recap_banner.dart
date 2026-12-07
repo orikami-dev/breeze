@@ -110,12 +110,14 @@ class _Banner extends StatelessWidget {
           child: ClipRSuperellipse(
             borderRadius: BorderRadius.circular(20),
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
+                // On the statistics page, the other way round from the
+                // month's Replay card just below.
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: _colors,
-                  stops: [0, 0.6, 1],
+                  colors: stats ? _colors.reversed.toList() : _colors,
+                  stops: const [0, 0.6, 1],
                 ),
               ),
               child: Padding(
