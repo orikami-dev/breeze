@@ -71,9 +71,21 @@ const _cacheCategory = 'cache';
 /// Lyrics found for a downloaded or local song are kept with it. A miss is
 /// only remembered when the network answered, so lyrics still come once
 /// the phone is back online.
-Future<TimedLyrics?> fetchTimedLyrics(MediaItem item) async {
+Future<TimedLyrics?> fetchTimedLyrics(MediaItem item) {
   final key = item.id;
-  if (_memory.containsKey(key)) return _memory[key];
+  if (_memory.containsKey(key)) return Future.value(_memory[key]);
+  // Ondéa: the player, its lyrics preview and the lyrics view ask at the
+  // same time; one lookup answers them all.
+  return _pending[key] ??= _fetchTimedLyrics(item).whenComplete(() {
+    // A block: returning the removed future would make it wait on itself.
+    _pending.remove(key);
+  });
+}
+
+final _pending = <String, Future<TimedLyrics?>>{};
+
+Future<TimedLyrics?> _fetchTimedLyrics(MediaItem item) async {
+  final key = item.id;
 
   final duration = item.duration;
   final ytid = item.extras?['ytid']?.toString();

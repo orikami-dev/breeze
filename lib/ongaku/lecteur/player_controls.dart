@@ -567,7 +567,8 @@ void openOndeaSoundSettingsFromPlayer(BuildContext context) {
   final router = GoRouter.maybeOf(context);
   final navigator = Navigator.of(context, rootNavigator: true);
   if (router == null) return;
-  navigator.maybePop();
+  // The player is the top route once its sheet or menu is closed.
+  if (navigator.canPop()) navigator.pop();
   unawaited(router.push<void>(ondeaSoundPath));
 }
 

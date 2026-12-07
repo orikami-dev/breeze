@@ -24,7 +24,11 @@ void main() {
     await keepLyrics('abc', lyrics);
     final back = (await readKeptLyrics('abc', null))!;
     expect(back.synced, isTrue);
-    expect(back.lines.map((l) => l.text), ['First line', 'Second line', 'Last']);
+    expect(back.lines.map((l) => l.text), [
+      'First line',
+      'Second line',
+      'Last',
+    ]);
     expect(back.lines.map((l) => l.time), [
       const Duration(milliseconds: 1500),
       const Duration(seconds: 4),
@@ -39,10 +43,7 @@ void main() {
   test('plain lyrics are spread again over the real length', () async {
     final plain = spreadPlainLyrics('One\nTwo\nThree', null);
     await keepLyrics('plain1', plain);
-    final back = (await readKeptLyrics(
-      'plain1',
-      const Duration(minutes: 4),
-    ))!;
+    final back = (await readKeptLyrics('plain1', const Duration(minutes: 4)))!;
     expect(back.synced, isFalse);
     expect(back.lines.map((l) => l.text), ['One', 'Two', 'Three']);
     // 6 % of four minutes.
@@ -76,6 +77,22 @@ void main() {
     final found = await fetchTimedLyrics(item);
     expect(found?.lines, hasLength(3));
     expect(timedLyricsInMemory('kept1')?.lyrics?.lines, hasLength(3));
+  });
+
+  test('lookups at the same time share one', () async {
+    offlineMode.value = true;
+    addTearDown(() => offlineMode.value = false);
+    const item = MediaItem(
+      id: 'twice',
+      title: 'Song',
+      extras: {'ytid': 'twice'},
+    );
+    final first = fetchTimedLyrics(item);
+    final second = fetchTimedLyrics(item);
+    expect(identical(first, second), isTrue);
+    expect(await first, isNull);
+    // Done: the next lookup starts again.
+    expect(identical(fetchTimedLyrics(item), first), isFalse);
   });
 
   test("Musify's synced lyrics keep their times", () {
