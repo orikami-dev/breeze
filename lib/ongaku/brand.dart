@@ -1,5 +1,5 @@
 /*
- *     Ongaku — an Apple Music style edition of Musify.
+ *     Ondéa (formerly Ongaku) — an Apple Music style edition of Musify.
  *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
  *
  *     This program is free software: you can redistribute it and/or modify
@@ -14,43 +14,64 @@ import 'package:musify/localization/app_localizations.dart';
 
 /// Everything that names the app lives here, so upstream Musify files only
 /// need a one-line reference instead of a hard-coded name.
-const appName = 'Ongaku';
+const appName = 'Ondéa';
 
-/// Android application id (must match android/app/build.gradle.kts).
+/// The app's name up to 1.3, still shown on the About page ("Anciennement
+/// Ongaku") so users recognise the app after the update.
+const formerAppName = 'Ongaku';
+
+/// ORIKAMI, the studio publishing the app (credited as "Ondéa par ORIKAMI").
+const studioName = 'ORIKAMI';
+
+/// Android application id (must match android/app/build.gradle.kts). Kept
+/// from Ongaku on purpose: Ondéa installs over Ongaku 1.3 with the same key
+/// and keeps the library.
 const androidApplicationId = 'com.orikami.ongaku';
 
-/// GitHub repository that publishes Ongaku releases (used by update checks).
-/// Change these two values once the fork is pushed to GitHub.
+/// GitHub repository that publishes Ondéa releases (used by update checks).
+/// Ongaku 1.3 still reads `ongaku`: rename that repository (GitHub redirects
+/// the old name) or keep its `update` branch pointing at the 2.0 release.
 const releaseRepoOwner = 'orikami-dev';
-const releaseRepoName = 'ongaku';
+const releaseRepoName = 'ondea';
 
 const updateCheckUrl =
     'https://raw.githubusercontent.com/$releaseRepoOwner/$releaseRepoName/update/check.json';
 const latestReleaseApiUrl =
     'https://api.github.com/repos/$releaseRepoOwner/$releaseRepoName/releases/latest';
-const apkDownloadFilename = '$appName.apk';
 
-/// Ongaku's own version, not Musify's, from 1.0 on: 1.0.x for upstream
-/// fixes only, 1.x.0 for a visible feature, x.0 for a redesign. Keep it in
+/// ASCII only: some download managers and file systems mangle accents.
+const apkDownloadFilename = 'Ondea.apk';
+
+/// The app's own version, not Musify's: 1.0.x for upstream fixes only,
+/// 1.x.0 for a visible feature, x.0 for a redesign (2.0: Ondéa). Keep it in
 /// step with `version:` in pubspec.yaml, whose version code only goes up
-/// (1.0.0+1300 follows the test builds v1 to v12, codes 100 to 1200).
-const ongakuVersion = '1.3';
+/// (Ongaku 1.3 was 1330, Ondéa 2.0 is 2000).
+const ongakuVersion = '2.0';
 
-/// The version code of pubspec.yaml, for the logs report.
-const ongakuVersionCode = 1330;
+/// The version code of pubspec.yaml, for the logs report and the in-app
+/// update check (an update must have a higher code).
+const ongakuVersionCode = 2000;
 
-/// Ongaku's author, credited first on the About and sponsor sections.
+/// The app's author, credited first on the About and sponsor sections.
 const ongakuAuthor = 'Orikami';
 
-/// Ongaku's public repository and donation page. Shown dimmed ("bientôt
+/// The app's public repository and donation page. Shown dimmed ("bientôt
 /// disponible") until they exist: set them once they are online.
 const String? ongakuRepoUrl = null;
 const String? ongakuSponsorUrl = null;
 
 /// Upstream project this app is based on (credited in the About page).
 const upstreamName = 'Musify';
+const upstreamAuthor = 'Valeri Gokadze';
 const upstreamUrl = 'https://github.com/gokadzev/Musify';
 const upstreamSponsorUrl = 'https://ko-fi.com/gokadzev';
+
+/// Default accent of the Ondéa theme: the aurora pink of the icon (it
+/// replaced Apple Music's red in 2.0; an accent the user chose is kept).
+const ondeaAccentValue = 0xFFFF2E7E;
+
+/// Small one-colour wave of the app, for the listening recap card.
+const appGlyphAsset = 'assets/icons/ondea_glyph.png';
 
 /// Language used until the user picks one: the phone's, when the app has
 /// it, otherwise English (Musify always starts in English).

@@ -32,6 +32,7 @@ import 'package:flutter_multicast_lock/flutter_multicast_lock.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:http/http.dart' as http;
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/brand.dart'; // Ondéa: app name
 import 'package:musify/services/library_merge_service.dart';
 import 'package:musify/services/local_sync/sync_data.dart';
 import 'package:musify/services/local_sync/sync_pairing.dart';
@@ -64,7 +65,7 @@ class PairedSyncDevice {
 
   factory PairedSyncDevice.fromMap(Map map) => PairedSyncDevice(
     deviceId: map['deviceId']?.toString() ?? '',
-    name: map['name']?.toString() ?? 'Musify',
+    name: map['name']?.toString() ?? appName, // Ondéa: app name
     secret: map['secret']?.toString() ?? '',
   );
 
@@ -312,9 +313,10 @@ class LocalSyncService {
 
   int? get serverPort => _httpServer?.port;
 
+  // Ondéa: this device is shown to the others under the app's name.
   String get deviceName => isAndroidPlatform
-      ? 'Musify (Android $_shortId)'
-      : 'Musify (${Platform.localHostname})';
+      ? '$appName (Android $_shortId)'
+      : '$appName (${Platform.localHostname})';
 
   Future<void> initialise() async {
     if (_initialised || !isSupportedPlatform) return;
@@ -1935,7 +1937,7 @@ class LocalSyncService {
         )
         .take(_maxDiscoveryNameRunes);
     final cleaned = String.fromCharCodes(kept).trim();
-    return cleaned.isEmpty ? 'Musify' : cleaned;
+    return cleaned.isEmpty ? appName : cleaned; // Ondéa: app name
   }
 
   /// The limited broadcast plus each interface's /24 broadcast.
