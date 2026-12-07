@@ -192,6 +192,12 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\n'));
   });
 
+  // The largest text Android allows.
+  testWidgets('phone 360, text at 200 %: no overflow', (tester) async {
+    final problems = await visit(tester, const Size(360, 740), textScale: 2);
+    expect(problems, isEmpty, reason: problems.join('\n'));
+  });
+
   for (final (name, size) in [
     ('small phone 320', const Size(320, 640)),
     ('phone 360', const Size(360, 740)),
