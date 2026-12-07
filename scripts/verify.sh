@@ -82,6 +82,12 @@ check lib/services/router_service.dart "OndeaBranchContainer("
 check lib/services/router_service.dart "ondeaHomeRoutes(_pushPage)"
 check lib/services/router_service.dart "OndeaSettingsHost(child: SettingsPage())"
 check lib/services/router_service.dart "ondeaExploreBranch("
+# Ondéa 2.0, player zone
+check lib/services/audio_service.dart "OndeaPlaybackEffects.forMainPlayer()"
+check lib/services/audio_service.dart "ondeaHandlePlaybackError(_lastError)"
+check lib/services/audio_service.dart "if (!OndeaPlaybackRecovery.running)"
+check lib/services/audio_service.dart "bool get ondeaIsLoading"
+check lib/services/router_service.dart "ondeaLecteurRoutes(_pushPage)"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

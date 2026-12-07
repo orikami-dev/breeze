@@ -79,6 +79,8 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
 | `lib/services/router_service.dart` (settings) | Ondéa: Settings root wrapped in `OndeaSettingsHost` (back chevron); Settings is no longer a tab, `/settings/...` routes unchanged |
 | `lib/services/router_service.dart` (explore) | Ondéa: branch 4 `ondeaExploreBranch` (`/explore`); `basePathFor` keeps pages opened from Explore in Explore |
+| `lib/services/audio_service.dart` (Ondéa, player) | `...OndeaPlaybackEffects.forMainPlayer()` in the player's pipeline (even volume); `ondeaHandlePlaybackError(_lastError)` first in `_handlePlaybackError` (fresh stream once, then the next song with a banner); `_playFromQueue` keeps the failed song's index while `OndeaPlaybackRecovery.running` (Musify went back to it, so "next" retried it); `ondeaIsLoading` getter |
+| `lib/services/router_service.dart` (settings) | `ondeaLecteurRoutes`: `/settings/audio` (Son) and `/settings/audio/equalizer` |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -330,3 +332,43 @@ in `CHANGELOG.md` and in the README's major updates table.
   genres if the request fails), theme playlists. Each answer is validated
   (ids, https images) and cached 6 h. `// Ondéa: étagère radios` in
   `explore_page.dart` is where `OndeaRadioShelf` goes.
+## Ondéa 2.0: player, sound, playback
+
+Code in `lib/ongaku/lecteur/` and `lib/ongaku/sound/`, strings in
+`lib/ongaku/l10n/lecteur_strings.dart`.
+
+- Player: the row under the volume is Paroles, Sortie audio, Minuteur, Vitesse,
+  File d'attente (`player_controls.dart`). Sortie audio opens Android's media
+  output panel (`OndeaPlayerBridge.kt` in `packages/ongaku_sound`, channel
+  `ondea_player`: `MediaRouter2` on Android 14+, the System UI dialog on 12–13,
+  the Settings panel on 11, Bluetooth settings before); the output in use shows
+  under the volume. Speed (0.5×–2×) and pitch (±6 semitones, Android) in a small
+  sheet, not saved across launches. Shuffle, repeat and Mode doux sit above the
+  queue; download, add to a playlist, "Partager en image" and sound settings
+  under ⋯. Two lines of synced lyrics under the artwork (phones 700 dp and
+  taller, tablets). The artwork flies from the mini player (`Hero`,
+  `ondeaArtworkHeroTag`). The background rests while paused, follows reduced
+  motion and repaints about 20 times a second.
+- Queue (`queue_view.dart`): history, "À suivre" with Effacer, a visible
+  "Lecture automatique" switch (Musify's `playNextSongAutomatically`), drag ≡ to
+  move (tested in `test/ondea_queue_view_test.dart`), swipe to remove or like.
+- Son page (`/settings/audio`, `ondea_sound_page.dart`): Son calibré, equalizer
+  (Musify's `AndroidEqualizer`, no longer forced off at start), Volume homogène,
+  Sauter les silences, Transitions intelligentes. `ondeaSoundSettingsEntry(context)`
+  is the row for the settings page.
+- Volume homogène is Android's `LoudnessEnhancer` (+6 dB target, its limiter holds
+  loud songs back): YouTube's loudness value is not exposed by the vendored
+  extractor, downloads and local files carry no ReplayGain, and measuring the
+  music would need the microphone permission. Mode doux's second player mirrors
+  it, the equalizer, speed and pitch.
+- Transitions intelligentes: the native side measures the loudness of the last
+  30 s and first 12 s of the songs (`MediaExtractor` + `MediaCodec`), Mode doux
+  then fades on the music and starts the next song at its first sound
+  (`music_bounds.dart`).
+- Playback errors (`playback_recovery.dart`): a song that fails is retried once
+  with a fresh stream URL, then skipped with a banner; after four songs given
+  up in a row, playback stops with a message. Never a loop.
+- Lyrics found for a downloaded song are kept with it (`userNoBackup`,
+  `ondeaLyrics_<id>`) and read first, offline too (`offline_lyrics.dart`).
+- Share card (`share_card.dart`): 1080×1920 PNG with the artwork, title, artist,
+  the artwork's colours and the app icon, shared with `share_plus`.

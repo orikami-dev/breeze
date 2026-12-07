@@ -110,18 +110,22 @@ class _MiniPlayerBarState extends State<_MiniPlayerBar> {
           padding: const EdgeInsets.only(left: 16, right: 8),
           child: Row(
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: colorScheme.onSurface.withValues(alpha: 0.1),
-                    width: 0.5,
+              // Ondéa: flies into the player's big artwork when it opens.
+              Hero(
+                tag: ondeaArtworkHeroTag,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: colorScheme.onSurface.withValues(alpha: 0.1),
+                      width: 0.5,
+                    ),
                   ),
-                ),
-                child: SongArtworkWidget(
-                  metadata: metadata,
-                  size: 46,
-                  borderRadius: 6,
+                  child: SongArtworkWidget(
+                    metadata: metadata,
+                    size: 46,
+                    borderRadius: 6,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),

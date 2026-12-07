@@ -10,24 +10,28 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
+import 'package:musify/ongaku/lecteur/sleep_clock.dart';
+import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
 import 'package:musify/ongaku/services/ongaku_logs.dart';
 import 'package:musify/ongaku/sound/crossfade.dart';
+import 'package:musify/ongaku/sound/playback_effects.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/services/audio_service.dart';
-import 'package:musify/services/data_manager.dart';
-import 'package:musify/services/settings_manager.dart';
 
 /// Starts the calibrated sound and the smooth transitions (mobile).
 void ongakuStartSound(MusifyAudioHandler handler) {
-  // Musify's own equalizer is hidden in Ongaku: keep it off so it never
-  // stacks with the calibrated sound.
-  // Musify reads this value when it sets its equalizer up.
-  if (equalizerEnabled.value) {
-    equalizerEnabled.value = false;
-    unawaited(addOrUpdateData<bool>('settings', 'equalizerEnabled', false));
-    unawaited(handler.setEqualizerEnabled(false));
-  }
+  // Ondéa 2.0: Musify's equalizer is back (Réglages > Son > Égaliseur), off
+  // until the user turns it on; it was forced off at every start before.
   OngakuJournal.watch(handler);
   unawaited(OngakuSoundEngine.start(handler));
   OngakuCrossfade.start(handler);
+  // Ondéa: even volume and skipped silences.
+  OndeaPlaybackEffects.start(handler);
+  // Ondéa: lyrics kept with downloaded songs.
+  OndeaOfflineLyrics.start();
+  // Ondéa: a song that cannot play never stops the music.
+  OndeaPlaybackRecovery.start(handler);
+  // Ondéa: the minutes left on the sleep timer, for the player.
+  OndeaSleepClock.start();
 }

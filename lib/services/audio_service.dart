@@ -31,8 +31,10 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/radio/radio_stream.dart';
+import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
+import 'package:musify/ongaku/sound/playback_effects.dart';
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -54,7 +56,13 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       handleAudioSessionActivation: isMobilePlatform,
       audioPipeline: androidEqualizer == null
           ? null
-          : AudioPipeline(androidAudioEffects: [androidEqualizer]),
+          : AudioPipeline(
+              androidAudioEffects: [
+                androidEqualizer,
+                // Ondéa: even volume between songs (loudness enhancer).
+                ...OndeaPlaybackEffects.forMainPlayer(),
+              ],
+            ),
       audioLoadConfiguration: const AudioLoadConfiguration(
         androidLoadControl: AndroidLoadControl(
           maxBufferDuration: Duration(seconds: 60),
@@ -197,6 +205,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       _currentLoadingIndex >= 0 ? _queuePlayWhenReady : audioPlayer.playing;
 
   bool get hasPrevious => _currentQueueIndex > 0 || _historyList.isNotEmpty;
+
+  // Ondéa: a song is being loaded (its errors are handled by the loader).
+  bool get ondeaIsLoading => _currentLoadingIndex >= 0;
 
   bool get canSkipToNext =>
       _hasCurrentQueueIndex &&
@@ -843,6 +854,12 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       playNextSongAutomatically.value;
 
   void _handlePlaybackError() {
+    // Ondéa: fresh stream once, then the next song with a toast, never a
+    // loop (lib/ongaku/lecteur/playback_recovery.dart).
+    if (ondeaHandlePlaybackError(_lastError)) {
+      _lastError = null;
+      return;
+    }
     _consecutiveErrors++;
     logger.log(
       'Playback error occurred. Consecutive errors: $_consecutiveErrors',
@@ -1419,9 +1436,13 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
             unawaited(_backgroundAddSongsToQueue());
           }
         } else {
-          _currentQueueIndex = previousQueueIndex;
-          if (previousMediaItem != null) {
-            mediaItem.add(previousMediaItem);
+          // Ondéa: stay on the song that failed, so the next song is the one
+          // after it (going back made "next" try the same song again).
+          if (!OndeaPlaybackRecovery.running) {
+            _currentQueueIndex = previousQueueIndex;
+            if (previousMediaItem != null) {
+              mediaItem.add(previousMediaItem);
+            }
           }
           _updatePlaybackState();
           _handlePlaybackError();

@@ -97,6 +97,9 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var spectrum: EventChannel
     private lateinit var volume: EventChannel
     private var volumeObserver: ContentObserver? = null
+
+    // Ondéa: output switcher and loudness envelopes (own channel).
+    private var ondeaPlayer: OndeaPlayerBridge? = null
     private val main = Handler(Looper.getMainLooper())
 
     private var sessionId = 0
@@ -124,6 +127,7 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         installCrashHandler(context)
         methods = MethodChannel(binding.binaryMessenger, "ongaku_sound")
         methods.setMethodCallHandler(this)
+        ondeaPlayer = OndeaPlayerBridge(context, binding.binaryMessenger) // Ondéa
         routes = EventChannel(binding.binaryMessenger, "ongaku_sound/route")
         routes.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -195,6 +199,8 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methods.setMethodCallHandler(null)
+        ondeaPlayer?.dispose() // Ondéa
+        ondeaPlayer = null
         for (id in effects.keys.toList()) release(id)
         stopVisualizer()
         tone?.release()

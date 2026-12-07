@@ -8,20 +8,28 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/artwork_palette.dart';
 
 /// Slowly moving colour fields taken from the current artwork, like the
 /// Apple Music player and lyrics backgrounds. Only gradients are painted
 /// (no blur), so it stays smooth on any phone.
+///
+/// Ondéa 2.0: the fields move only while the music plays ([playing]) and
+/// never with the system's "remove animations"; they are redrawn about 20
+/// times a second, which is enough for so slow a drift and spares the
+/// blur behind them a full redraw at every frame.
 class ArtworkBackground extends StatefulWidget {
   const ArtworkBackground({
     super.key,
     this.dim = 0,
     this.translucent = false,
+    this.playing,
     this.child,
   });
 
@@ -30,6 +38,10 @@ class ArtworkBackground extends StatefulWidget {
 
   /// Lets the page behind show through, blurred, like Apple Music's panels.
   final bool translucent;
+
+  /// Whether the music plays; the fields rest while it is paused. Null:
+  /// they always move.
+  final Stream<bool>? playing;
   final Widget? child;
 
   @override
@@ -41,7 +53,13 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
   late final _drift = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 28),
-  )..repeat();
+  );
+
+  // About 20 redraws a second: 50 ms of a 28 s loop.
+  late final _slowDrift = _Throttled(_drift, 50 / 28000);
+  StreamSubscription<bool>? _playingSubscription;
+  bool _playing = true;
+  bool _still = false;
 
   late final _fade = AnimationController(
     vsync: this,
@@ -56,6 +74,39 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
   void initState() {
     super.initState();
     currentArtworkPalette.addListener(_onPalette);
+    _listenPlaying();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _updateDrift();
+  }
+
+  @override
+  void didUpdateWidget(ArtworkBackground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.playing != widget.playing) _listenPlaying();
+  }
+
+  void _listenPlaying() {
+    unawaited(_playingSubscription?.cancel());
+    _playing = true;
+    _playingSubscription = widget.playing?.listen((playing) {
+      _playing = playing;
+      _updateDrift();
+    });
+  }
+
+  /// Rests where it is (no jump), and goes on from there.
+  void _updateDrift() {
+    final move = _playing && !_still;
+    if (move && !_drift.isAnimating) {
+      _drift.repeat();
+    } else if (!move && _drift.isAnimating) {
+      _drift.stop();
+    }
   }
 
   void _onPalette() {
@@ -71,6 +122,8 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
   @override
   void dispose() {
     currentArtworkPalette.removeListener(_onPalette);
+    unawaited(_playingSubscription?.cancel());
+    _slowDrift.dispose();
     _drift.dispose();
     _fade.dispose();
     super.dispose();
@@ -81,7 +134,7 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
     final fields = RepaintBoundary(
       child: CustomPaint(
         painter: _FieldsPainter(
-          drift: _drift,
+          drift: _slowDrift,
           fade: _fade,
           palette: () => ArtworkPalette.lerp(
             _from,
@@ -111,7 +164,7 @@ class _FieldsPainter extends CustomPainter {
     required this.translucent,
   }) : super(repaint: Listenable.merge([drift, fade]));
 
-  final Animation<double> drift;
+  final ValueListenable<double> drift;
   final ArtworkPalette Function() palette;
   final double dim;
   final bool translucent;
@@ -180,4 +233,32 @@ class _FieldsPainter extends CustomPainter {
   @override
   bool shouldRepaint(_FieldsPainter oldDelegate) =>
       oldDelegate.dim != dim || oldDelegate.translucent != translucent;
+}
+
+/// Follows an animation in steps of at least `step`, so listeners hear of it
+/// less often than every frame.
+class _Throttled extends ChangeNotifier implements ValueListenable<double> {
+  _Throttled(this._source, this._step) : _value = _source.value {
+    _source.addListener(_onTick);
+  }
+
+  final Animation<double> _source;
+  final double _step;
+  double _value;
+
+  @override
+  double get value => _value;
+
+  void _onTick() {
+    final v = _source.value;
+    if ((v - _value).abs() < _step) return;
+    _value = v;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _source.removeListener(_onTick);
+    super.dispose();
+  }
 }

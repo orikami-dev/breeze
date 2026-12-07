@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_routes.dart';
+import 'package:musify/ongaku/lecteur/lecteur_routes.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart';
@@ -313,6 +314,7 @@ class NavigationManager {
               ...ongakuImportRoutes(_pushPage),
               // Ongaku: calibrated sound and its tests.
               ...ongakuSoundRoutes(_pushPage),
+              ...ondeaLecteurRoutes(_pushPage), // Ondéa: Son, égaliseur
               GoRoute(
                 path: 'local-sync',
                 pageBuilder: (context, state) =>
