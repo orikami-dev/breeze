@@ -679,39 +679,70 @@ Future<String?> showOndeaFolderNameDialog(
   required String title,
   required String action,
 }) async {
-  final strings = BibliothequeStrings.of(context);
-  final controller = TextEditingController(text: initial);
   final name = await showDialog<String>(
     context: context,
-    builder: (dialogContext) {
-      void submit() => Navigator.of(dialogContext).pop(controller.text.trim());
-      return AlertDialog(
-        icon: Icon(
-          Icons.create_new_folder_rounded,
-          color: Theme.of(dialogContext).colorScheme.primary,
-          size: 32,
-        ),
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 60,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: strings.folderName),
-          onSubmitted: (_) => submit(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(onPressed: submit, child: Text(action)),
-        ],
-      );
-    },
+    builder: (_) =>
+        _FolderNameDialog(initial: initial, title: title, action: action),
   );
-  controller.dispose();
   return (name == null || name.isEmpty) ? null : name;
+}
+
+/// The folder name dialog. It owns its text controller: disposing it when
+/// [showDialog] returns was too early, the dialog still builds while it
+/// fades out.
+class _FolderNameDialog extends StatefulWidget {
+  const _FolderNameDialog({
+    required this.initial,
+    required this.title,
+    required this.action,
+  });
+
+  final String initial;
+  final String title;
+  final String action;
+
+  @override
+  State<_FolderNameDialog> createState() => _FolderNameDialogState();
+}
+
+class _FolderNameDialogState extends State<_FolderNameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = BibliothequeStrings.of(context);
+    return AlertDialog(
+      icon: Icon(
+        Icons.create_new_folder_rounded,
+        color: Theme.of(context).colorScheme.primary,
+        size: 32,
+      ),
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 60,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(labelText: strings.folderName),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(strings.cancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(widget.action)),
+      ],
+    );
+  }
 }
 
 /// Creates a folder; returns its id, or null.
