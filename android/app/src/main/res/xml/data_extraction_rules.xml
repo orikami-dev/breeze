@@ -7,9 +7,19 @@
     <cloud-backup>
         <exclude domain="root" path="app_flutter/Musify/usernobackup.hive" />
         <exclude domain="root" path="app_flutter/Musify/usernobackup.lock" />
+        <!-- Ondéa: downloads (their list is in userNoBackup) and copies of
+             local files: songs weigh far more than the 25 MB a cloud backup
+             may hold, and over it Android backs up nothing. -->
+        <exclude domain="root" path="app_flutter/Musify/tracks" />
+        <exclude domain="root" path="app_flutter/Musify/artworks" />
+        <exclude domain="root" path="app_flutter/Musify/ongaku_local_music" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="app_flutter/Musify/usernobackup.hive" />
         <exclude domain="root" path="app_flutter/Musify/usernobackup.lock" />
+        <!-- Ondéa: downloads without their list (in userNoBackup) would be
+             files nobody can see or remove. -->
+        <exclude domain="root" path="app_flutter/Musify/tracks" />
+        <exclude domain="root" path="app_flutter/Musify/artworks" />
     </device-transfer>
 </data-extraction-rules>

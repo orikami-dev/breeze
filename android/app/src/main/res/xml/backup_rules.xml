@@ -6,4 +6,10 @@
 <full-backup-content>
     <exclude domain="root" path="app_flutter/Musify/usernobackup.hive" />
     <exclude domain="root" path="app_flutter/Musify/usernobackup.lock" />
+    <!-- Ondéa: downloads (their list is in userNoBackup) and copies of local
+         files: songs weigh far more than the 25 MB a backup may hold, and
+         over it Android backs up nothing, the library included. -->
+    <exclude domain="root" path="app_flutter/Musify/tracks" />
+    <exclude domain="root" path="app_flutter/Musify/artworks" />
+    <exclude domain="root" path="app_flutter/Musify/ongaku_local_music" />
 </full-backup-content>
