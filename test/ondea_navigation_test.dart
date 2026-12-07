@@ -78,7 +78,7 @@ void main() {
         expect(find.byKey(ValueKey('ondea-tab-$branch')), findsOneWidget);
       }
       expect(
-        find.byKey(ValueKey('ondea-tab-${OndeaBranch.settings}')),
+        find.byKey(const ValueKey('ondea-tab-${OndeaBranch.settings}')),
         findsNothing,
       );
       for (final label in [
@@ -93,7 +93,7 @@ void main() {
 
       // Explore.
       await tester.tap(
-        find.byKey(ValueKey('ondea-tab-${OndeaBranch.explore}')),
+        find.byKey(const ValueKey('ondea-tab-${OndeaBranch.explore}')),
       );
       await _pump(tester);
       expect(find.byType(OndeaExplorePage), findsOneWidget);
@@ -101,7 +101,9 @@ void main() {
       expect(find.text('Chill'), findsOneWidget); // a fake mood tile
 
       // Back to Home, then the settings button of the large title.
-      await tester.tap(find.byKey(ValueKey('ondea-tab-${OndeaBranch.home}')));
+      await tester.tap(
+        find.byKey(const ValueKey('ondea-tab-${OndeaBranch.home}')),
+      );
       await _pump(tester);
       await tester.tap(
         find.byKey(const ValueKey('ondea-settings-button')).first,
@@ -113,7 +115,7 @@ void main() {
       final home = tester.widget<Semantics>(
         find
             .ancestor(
-              of: find.byKey(ValueKey('ondea-tab-${OndeaBranch.home}')),
+              of: find.byKey(const ValueKey('ondea-tab-${OndeaBranch.home}')),
               matching: find.byType(Semantics),
             )
             .first,
@@ -136,11 +138,11 @@ void main() {
       offlineMode.value = true;
       await _pump(tester);
       expect(
-        find.byKey(ValueKey('ondea-tab-${OndeaBranch.search}')),
+        find.byKey(const ValueKey('ondea-tab-${OndeaBranch.search}')),
         findsNothing,
       );
       expect(
-        find.byKey(ValueKey('ondea-tab-${OndeaBranch.explore}')),
+        find.byKey(const ValueKey('ondea-tab-${OndeaBranch.explore}')),
         findsOneWidget,
       );
       offlineMode.value = false;

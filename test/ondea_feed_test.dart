@@ -472,6 +472,6 @@ class _Working implements HomeFeedSource {
   @override
   Future<List<Map>> recommendations(String key, List<Map> seeds) async => [
     for (var i = 0; i < 6; i++)
-      _song('rel${key.hashCode.abs() % 1000}'.padRight(9, 'x') + '0$i', 'X'),
+      _song('${'rel${key.length}'.padRight(9, 'x')}0$i', 'X'),
   ];
 }
