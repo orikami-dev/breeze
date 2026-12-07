@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:musify/ongaku/import/playlist_sources.dart';
 import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/services/playlist_sharing.dart';
 
@@ -111,6 +115,41 @@ void main() {
         await PlaylistSharingService.decodeAndExpandPlaylist(encoded),
         isNull,
       );
+    });
+  });
+
+  group('playlist import requests', () {
+    const short = Duration(milliseconds: 50);
+    final uri = Uri.parse('https://api.deezer.com/playlist/1');
+
+    test('a server that never answers is given up', () async {
+      final never = Completer<http.StreamedResponse>();
+      final client = timeLimitedImportClient(
+        MockClient.streaming((request, _) => never.future),
+        timeout: short,
+      );
+      await expectLater(client.get(uri), throwsA(isA<TimeoutException>()));
+    });
+
+    test('an answer that stops halfway is given up', () async {
+      final body = StreamController<List<int>>()..add(utf8.encode('{"da'));
+      addTearDown(body.close);
+      final client = timeLimitedImportClient(
+        MockClient.streaming(
+          (request, _) async => http.StreamedResponse(body.stream, 200),
+        ),
+        timeout: short,
+      );
+      await expectLater(client.get(uri), throwsA(isA<TimeoutException>()));
+    });
+
+    test('a normal answer goes through unchanged', () async {
+      final client = timeLimitedImportClient(
+        MockClient((request) async => http.Response('{"title":"x"}', 200)),
+        timeout: short,
+      );
+      final response = await client.get(uri);
+      expect((response.statusCode, response.body), (200, '{"title":"x"}'));
     });
   });
 }
