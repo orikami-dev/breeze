@@ -15,7 +15,9 @@ import 'package:musify/ongaku/explore/explore_tiles.dart';
 import 'package:musify/ongaku/explore/explore_widgets.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
+import 'package:musify/ongaku/l10n/reco_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
+import 'package:musify/ongaku/reco/taste_actions.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/widgets/song_bar.dart';
 
@@ -129,6 +131,8 @@ class MixCover extends StatelessWidget {
           song['image'] as String,
     ].take(4).toList();
     final strings = NavigationStrings.of(context);
+    // Ondéa: the weekly discoveries' cover says so, without a number.
+    final discoveries = mix.id == discoveriesListId;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -178,8 +182,11 @@ class MixCover extends StatelessWidget {
           right: 10,
           bottom: 8,
           child: Text(
-            strings.mix.toUpperCase(),
+            (discoveries ? RecoStrings.of(context).discovery : strings.mix)
+                .toUpperCase(),
             maxLines: 1,
+            overflow: TextOverflow.fade,
+            softWrap: false,
             style: const TextStyle(
               fontFamily: 'Inter',
               color: Colors.white,
@@ -192,16 +199,27 @@ class MixCover extends StatelessWidget {
         Positioned(
           right: 10,
           top: 6,
-          child: Text(
-            '${mix.number}',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              color: Colors.white.withValues(alpha: 0.92),
-              fontSize: 30,
-              fontWeight: FontWeight.w900,
-              shadows: const [Shadow(color: Color(0x55000000), blurRadius: 10)],
-            ),
-          ),
+          child: discoveries
+              ? Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 28,
+                  color: Colors.white.withValues(alpha: 0.92),
+                  shadows: const [
+                    Shadow(color: Color(0x55000000), blurRadius: 10),
+                  ],
+                )
+              : Text(
+                  '${mix.number}',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: Colors.white.withValues(alpha: 0.92),
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900,
+                    shadows: const [
+                      Shadow(color: Color(0x55000000), blurRadius: 10),
+                    ],
+                  ),
+                ),
         ),
       ],
     );
@@ -364,12 +382,17 @@ class OndeaSongListPage extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             sliver: SliverList.builder(
               itemCount: songs.length,
-              itemBuilder: (context, index) => SongBar(
-                songs[index],
-                true,
-                onPlay: () => audioHandler.playPlaylistSong(
-                  playlist: playlist,
-                  songIndex: index,
+              // Ondéa: a long press offers "Moins comme ça" and "Ne plus
+              // recommander cet artiste" (lib/ongaku/reco/).
+              itemBuilder: (context, index) => GestureDetector(
+                onLongPress: () => showOndeaTasteActions(context, songs[index]),
+                child: SongBar(
+                  songs[index],
+                  true,
+                  onPlay: () => audioHandler.playPlaylistSong(
+                    playlist: playlist,
+                    songIndex: index,
+                  ),
                 ),
               ),
             ),

@@ -15,6 +15,9 @@ import 'package:musify/ongaku/explore/explore_models.dart'
     show isSafeBrowseId, isSafeImageUrl;
 import 'package:musify/ongaku/home/home_shelves.dart' show topRecentArtists;
 import 'package:musify/ongaku/navigation/ondea_cache.dart';
+import 'package:musify/ongaku/reco/reco_engine.dart';
+import 'package:musify/ongaku/reco/taste_profile.dart';
+import 'package:musify/ongaku/reco/taste_signals.dart' show dayPartOf;
 import 'package:musify/services/artist_service.dart' show getArtistProfile;
 import 'package:musify/services/common_services.dart'
     show getRecommendedSongsForPlaylist;
@@ -173,12 +176,63 @@ class HomeBecause {
   }
 }
 
+/// Id of the discoveries' list page (`/home/mix/discoveries`).
+const discoveriesListId = 'discoveries';
+
+/// "Découvertes de la semaine": songs by artists the user hears little or
+/// not at all, near the favourites, renewed each Monday ([week]).
+class HomeDiscoveries {
+  const HomeDiscoveries({required this.week, required this.songs});
+
+  /// Monday of the week they were made for (`yyyy-mm-dd`).
+  final String week;
+  final List<Map<String, dynamic>> songs;
+
+  Map<String, dynamic> toJson() => {'week': week, 'songs': songs};
+
+  static final _week = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  static HomeDiscoveries? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final week = raw['week'];
+    if (week is! String || !_week.hasMatch(week)) return null;
+    final songs = _cleanSongs(raw['songs']);
+    if (songs.isEmpty) return null;
+    return HomeDiscoveries(week: week, songs: songs);
+  }
+}
+
+/// What the taste profile brings to Home (`lib/ongaku/reco/`): null keeps
+/// Musify's plain recommendations.
+class HomeReco {
+  const HomeReco({
+    required this.profile,
+    this.liked = const [],
+    this.discoveryShare = defaultDiscoveryShare,
+    this.personal = true,
+  });
+
+  final TasteProfile profile;
+
+  /// The favourites, newest first.
+  final List liked;
+  final double discoveryShare;
+
+  /// "Personnaliser mes recommandations" is on.
+  final bool personal;
+
+  /// Mixes are made again when the part of the day changes.
+  String slotAt(DateTime now) => personal ? dayPartOf(now).name : '';
+}
+
 class HomeFeed {
   const HomeFeed({
     this.mixes = const [],
     this.releases = const [],
     this.because,
     this.mixDay = '',
+    this.mixSlot = '',
+    this.discoveries,
   });
 
   final List<HomeMix> mixes;
@@ -188,28 +242,45 @@ class HomeFeed {
   /// The day the mixes were made (`yyyy-mm-dd`): they stay the same all day.
   final String mixDay;
 
-  bool get isEmpty => mixes.isEmpty && releases.isEmpty && because == null;
+  /// The part of the day the mixes were made for, when personal ('' when
+  /// not): they change with it.
+  final String mixSlot;
+
+  final HomeDiscoveries? discoveries;
+
+  bool get isEmpty =>
+      mixes.isEmpty &&
+      releases.isEmpty &&
+      because == null &&
+      discoveries == null;
 
   Map<String, dynamic> toJson() => {
     'v': 1,
     'mixDay': mixDay,
+    if (mixSlot.isNotEmpty) 'mixSlot': mixSlot,
     'mixes': [for (final mix in mixes) mix.toJson()],
     'releases': releases,
     'because': ?because?.toJson(),
+    'discoveries': ?discoveries?.toJson(),
   };
+
+  static final _slot = RegExp(r'^[a-z]{0,12}$');
 
   static HomeFeed? fromJson(Object? raw) {
     if (raw is! Map || raw['v'] != 1) return null;
     final mixes = raw['mixes'];
     final releases = raw['releases'];
     final day = raw['mixDay'];
+    final slot = raw['mixSlot'];
     return HomeFeed(
       mixDay: day is String ? day : '',
+      mixSlot: slot is String && _slot.hasMatch(slot) ? slot : '',
       mixes: mixes is List ? [for (final m in mixes) ?HomeMix.fromJson(m)] : [],
       releases: releases is List
           ? [for (final r in releases) ?cleanRelease(r)]
           : [],
       because: HomeBecause.fromJson(raw['because']),
+      discoveries: HomeDiscoveries.fromJson(raw['discoveries']),
     );
   }
 
@@ -396,14 +467,39 @@ Future<HomeFeedResult> buildHomeFeed({
   required DateTime now,
   HomeFeed? previous,
   bool rebuildMixes = false,
+  HomeReco? reco,
 }) async {
   final day = dayKey(now);
-  final candidates = mixCandidates(topSongs: topSongs, recent: recent);
-  final groups = mixSeedGroups(candidates);
+  final slot = reco?.slotAt(now) ?? '';
+  final plain = mixCandidates(topSongs: topSongs, recent: recent);
+  final personal = reco != null && reco.personal;
+  // Ondéa: with the taste profile, the favourites too, best for the moment
+  // first; songs skipped often, set aside or by a blocked artist left out.
+  final List<Map<String, dynamic>> candidates;
+  if (reco == null) {
+    candidates = plain;
+  } else {
+    final plainIds = {for (final song in plain) song['ytid']};
+    candidates = personalSeeds(
+      candidates: [
+        ...plain,
+        if (personal)
+          for (final song in mixCandidates(
+            topSongs: reco.liked.take(200).toList(),
+            recent: const [],
+          ))
+            if (!plainIds.contains(song['ytid'])) song,
+      ],
+      profile: reco.profile,
+      now: now,
+    );
+  }
+  final groups = mixSeedGroups(candidates, perMix: personal ? 5 : 4);
   final keepMixes =
       !rebuildMixes &&
       previous != null &&
       previous.mixDay == day &&
+      previous.mixSlot == slot &&
       previous.mixes.isNotEmpty;
 
   Future<List<Map<String, dynamic>>> related(String key, List<Map> seeds) =>
@@ -412,16 +508,33 @@ Future<HomeFeedResult> buildHomeFeed({
           .timeout(homeRequestTimeout)
           .then(_cleanSongs, onError: (_) => <Map<String, dynamic>>[]);
 
+  final mixPrefix = slot.isEmpty ? 'mix-$day' : 'mix-$day-$slot';
+
   // Mixes.
   final mixesFuture = keepMixes
       ? Future.value(previous.mixes)
       : Future.wait([
           for (final (index, seeds) in groups.indexed)
-            related('ondea-mix-$day-$index', seeds).then((songs) {
-              final mixSongs = weaveMix(seeds.take(3).toList(), songs);
+            related('ondea-$mixPrefix-$index', seeds).then((songs) {
               if (songs.length < 4) return null;
+              final mixSongs = !personal
+                  ? weaveMix(
+                      seeds.take(3).toList(),
+                      reco == null
+                          ? songs
+                          : withoutExcluded(songs, reco.profile),
+                    )
+                  : buildPersonalMix(
+                      seeds: seeds,
+                      related: songs,
+                      familiarPool: candidates,
+                      profile: reco.profile,
+                      now: now,
+                      discoveryShare: reco.discoveryShare,
+                    );
+              if (mixSongs.length < 4) return null;
               return HomeMix(
-                id: 'mix-$day-${index + 1}',
+                id: '$mixPrefix-${index + 1}',
                 number: index + 1,
                 artists: <String>{
                   for (final song in seeds)
@@ -443,11 +556,14 @@ Future<HomeFeedResult> buildHomeFeed({
   );
   final becauseFuture = seed == null
       ? Future<HomeBecause?>.value()
-      : related('ondea-because-${seed['ytid']}', [seed]).then(
-          (songs) => songs.length < 3
+      : related('ondea-because-${seed['ytid']}', [seed]).then((songs) {
+          final kept = reco == null
+              ? songs
+              : withoutExcluded(songs, reco.profile);
+          return kept.length < 3
               ? null
-              : HomeBecause(seed: seed, songs: songs.take(20).toList()),
-        );
+              : HomeBecause(seed: seed, songs: kept.take(20).toList());
+        });
 
   // New releases of the artists heard most.
   final artists = topRecentArtists(recent, count: 4);
@@ -463,29 +579,102 @@ Future<HomeFeedResult> buildHomeFeed({
             latestReleases(profiles.nonNulls.toList(), year: now.year),
       );
 
+  // Ondéa: weekly discoveries, made again each Monday (not on a refresh).
+  final week = weekKey(now);
+  final keepDiscoveries = !personal || previous?.discoveries?.week == week;
+  final discoveriesFuture = keepDiscoveries
+      ? Future<HomeDiscoveries?>.value()
+      : buildDiscoveries(
+          related: related,
+          pool: candidates,
+          known: {
+            for (final song in [...recent, ...reco.liked])
+              if (song is Map) song['ytid']?.toString() ?? '',
+          },
+          profile: reco.profile,
+          now: now,
+        );
+
   final mixes = await mixesFuture;
   final because = await becauseFuture;
   final releases = await releasesFuture;
+  final discoveries = await discoveriesFuture;
 
   final asked = groups.isNotEmpty || seed != null || artists.isNotEmpty;
   final answered =
       (!keepMixes && mixes.isNotEmpty) ||
       because != null ||
-      releases.isNotEmpty;
+      releases.isNotEmpty ||
+      discoveries != null;
 
   // A part that came back empty keeps its previous copy.
   return (
     feed: HomeFeed(
       mixDay: mixes.isNotEmpty ? (keepMixes ? previous.mixDay : day) : '',
+      mixSlot: mixes.isNotEmpty ? (keepMixes ? previous.mixSlot : slot) : '',
       mixes: mixes.isNotEmpty ? mixes : (previous?.mixes ?? const []),
       because: because ?? previous?.because,
       releases: releases.isNotEmpty
           ? releases
           : (previous?.releases ?? const []),
+      discoveries: discoveries ?? previous?.discoveries,
     ),
     asked: asked,
     answered: answered,
   );
+}
+
+/// The week's discoveries: YouTube Music's suggestions for a few songs of
+/// each favourite artist, then, if that is not enough, for the best of
+/// those suggestions; kept when at least eight songs came back.
+Future<HomeDiscoveries?> buildDiscoveries({
+  required Future<List<Map<String, dynamic>>> Function(
+    String key,
+    List<Map> seeds,
+  )
+  related,
+  required List<Map<String, dynamic>> pool,
+  required Set<String> known,
+  required TasteProfile profile,
+  required DateTime now,
+}) async {
+  final week = weekKey(now);
+  final groups = discoverySeedGroups(pool: pool, profile: profile, now: now);
+  if (groups.isEmpty) return null;
+  final answers = await Future.wait([
+    for (final (index, seeds) in groups.indexed)
+      related('ondea-discover-$week-$index', seeds),
+  ]);
+  // A group of artists heard more counts more (groups are never empty).
+  double weightOf(List<Map<String, dynamic>> seeds) {
+    var total = 0.0;
+    for (final seed in seeds) {
+      total += profile.artistScoreOf(seed);
+    }
+    return (total / seeds.length).clamp(0.5, 3.0);
+  }
+
+  final weights = [for (final seeds in groups) weightOf(seeds)];
+  final knownIds = {...known, for (final song in pool) song['ytid'] as String};
+  var picks = pickDiscoveries(
+    answers: answers,
+    profile: profile,
+    known: knownIds,
+    weights: weights,
+  );
+  if (picks.isNotEmpty && picks.length < discoveriesSize) {
+    final more = await related(
+      'ondea-discover-$week-more',
+      picks.take(5).toList(),
+    );
+    picks = pickDiscoveries(
+      answers: [...answers, more],
+      profile: profile,
+      known: knownIds,
+      weights: [...weights, 0.5],
+    );
+  }
+  return picks.length < 8 ? null : HomeDiscoveries(week: week, songs: picks);
 }
 
 /// Keeps the Home feed: the saved copy at once, then a refresh in the
@@ -496,6 +685,7 @@ class HomeFeedController extends ChangeNotifier {
     required this.recent,
     required this.isOffline,
     this.source,
+    this.reco,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        feed = HomeFeedCache.read();
@@ -506,6 +696,9 @@ class HomeFeedController extends ChangeNotifier {
 
   /// Where the feed comes from; [ondeaHomeFeedSource] when null.
   final HomeFeedSource? source;
+
+  /// The taste profile's part (Ondéa recommendations), if any.
+  final HomeReco? Function()? reco;
   final DateTime Function() _clock;
 
   HomeFeed? feed;
@@ -531,9 +724,20 @@ class HomeFeedController extends ChangeNotifier {
     }
     final now = _clock();
     final current = feed;
+    HomeReco? taste;
+    try {
+      taste = reco?.call();
+    } catch (_) {
+      taste = null;
+    }
+    final discoveries = current?.discoveries;
     if (!force &&
         current != null &&
         current.mixDay == dayKey(now) &&
+        current.mixSlot == (taste?.slotAt(now) ?? '') &&
+        (discoveries == null ||
+            taste == null ||
+            discoveries.week == weekKey(now)) &&
         OndeaCache.isFresh(HomeFeedCache.key, freshFor, now: now)) {
       return;
     }
@@ -547,6 +751,7 @@ class HomeFeedController extends ChangeNotifier {
         now: now,
         previous: current,
         rebuildMixes: force,
+        reco: taste,
       );
       if (_disposed) return;
       unreachable = result.asked && !result.answered;

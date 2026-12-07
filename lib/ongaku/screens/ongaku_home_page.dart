@@ -23,6 +23,8 @@ import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
 import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
+import 'package:musify/ongaku/reco/reco_home.dart';
+import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -63,6 +65,8 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
     recent: () => userRecentlyPlayed.value,
     isOffline: () => offlineMode.value,
     source: widget.source,
+    // Ondéa: mixes and discoveries from the taste profile.
+    reco: ondeaHomeReco,
   );
   final _scrolled = ValueNotifier<bool>(false);
 
@@ -71,6 +75,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
     super.initState();
     _feed.addListener(_onFeed);
     offlineMode.addListener(_onOfflineMode);
+    OndeaReco.changes.addListener(_onFeed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _feed.refresh();
     });
@@ -82,6 +87,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
       ..removeListener(_onFeed)
       ..dispose();
     offlineMode.removeListener(_onOfflineMode);
+    OndeaReco.changes.removeListener(_onFeed);
     _scrolled.dispose();
     super.dispose();
   }
@@ -175,6 +181,12 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                   SliverToBoxAdapter(child: _mixes(context, feed, waiting)),
                   if (!offline) ...[
                     SliverToBoxAdapter(
+                      child: OndeaDiscoveriesShelf(
+                        discoveries: feed?.discoveries,
+                        waiting: waiting,
+                      ),
+                    ),
+                    SliverToBoxAdapter(
                       child: _releases(context, feed, waiting),
                     ),
                     SliverToBoxAdapter(child: _because(context, feed, waiting)),
@@ -235,16 +247,19 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
         localSongs,
       ]),
       builder: (context, _) {
-        final shortcuts = buildResumeShortcuts(
-          liked: userLikedSongsList.value,
-          recent: userRecentlyPlayed.value,
-          topSongs: listeningStatsService.monthTopSongs(
-            listeningStatsMonthKey(DateTime.now()),
-            limit: 12,
+        // Ondéa: in the order that fits the moment of the day.
+        final shortcuts = ondeaRankResume(
+          buildResumeShortcuts(
+            liked: userLikedSongsList.value,
+            recent: userRecentlyPlayed.value,
+            topSongs: listeningStatsService.monthTopSongs(
+              listeningStatsMonthKey(DateTime.now()),
+              limit: 12,
+            ),
+            customPlaylists: userCustomPlaylists.value,
+            likedPlaylists: userLikedPlaylists.value,
+            localCount: localSongs.value.length,
           ),
-          customPlaylists: userCustomPlaylists.value,
-          likedPlaylists: userLikedPlaylists.value,
-          localCount: localSongs.value.length,
         );
         if (shortcuts.isEmpty) return const SizedBox.shrink();
         return Column(
@@ -262,7 +277,9 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
   Widget _mixes(BuildContext context, HomeFeed? feed, bool waiting) {
     final strings = NavigationStrings.of(context);
     final offline = offlineMode.value;
-    final mixes = offline ? const <HomeMix>[] : (feed?.mixes ?? const []);
+    final mixes = offline
+        ? const <HomeMix>[]
+        : ondeaVisibleMixes(feed?.mixes ?? const []);
     final width = _squareWidth(context);
     final loadingCount = waiting && mixes.isEmpty && !offline ? 3 : 0;
     return Column(
@@ -379,16 +396,17 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
     final title = strings.becauseYouListened(
       because.seed['title']?.toString() ?? '',
     );
+    final songs = OndeaReco.visible(because.songs);
     return _songShelf(
       context,
       title: title,
-      songs: because.songs,
+      songs: songs,
       onTitleTap: () => context.push(
         '/home/mix/because',
         extra: {
           'title': title,
           'subtitle': because.seed['artist']?.toString(),
-          'songs': because.songs,
+          'songs': songs,
           'number': 2,
         },
       ),
