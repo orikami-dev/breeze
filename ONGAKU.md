@@ -96,6 +96,10 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/audio_service_android_auto.dart` | optional `options` on `children` and `extras` on `playFromSearch` (`// Ondéa:`) |
 | `pubspec.yaml` | `ongaku_android` local plugin: home screen widgets, Quick Settings tile, car artwork provider, car connection |
 | `android/app/src/main/AndroidManifest.xml`, `res/values/strings.xml` | application label `@string/app_name` ("Ondéa") |
+| `lib/screens/library_page.dart` | Ondéa 2.0: `ongakuPlaylistsOnly` returns `OndeaPlaylistsPage` (folders, grid or list, create, move to a folder) |
+| `lib/screens/playlist_folder_page.dart` | Ondéa 2.0: `ondeaFolderPages` opens `OndeaFolderPage` (cover mosaic, add playlists, rename, delete) |
+| `lib/screens/playlist_page.dart`, `lib/screens/user_songs_page.dart` | Ondéa 2.0: multi-select, `.ondeaSongSelection(...)` on the `Scaffold` and `.ondeaSelectable(song)` on each `SongBar` (long press, action bar) |
+| `lib/services/router_service.dart` | Ondéa 2.0: `ondeaRecapRoute()` ("Ton année en musique", top level) and `ondeaBackupRoute(_pushPage)` (Settings > Sauvegarde) |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API

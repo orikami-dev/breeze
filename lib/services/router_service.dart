@@ -23,6 +23,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_routes.dart';
@@ -75,6 +76,7 @@ class NavigationManager {
           );
         },
       ),
+      ondeaRecapRoute(), // Ondéa: "Ton année en musique", above the tabs.
     ];
 
     router = GoRouter(
@@ -315,6 +317,7 @@ class NavigationManager {
               // Ongaku: calibrated sound and its tests.
               ...ongakuSoundRoutes(_pushPage),
               ...ondeaLecteurRoutes(_pushPage), // Ondéa: Son, égaliseur
+              ondeaBackupRoute(_pushPage), // Ondéa: Settings > Sauvegarde.
               GoRoute(
                 path: 'local-sync',
                 pageBuilder: (context, state) =>

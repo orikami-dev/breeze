@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger, audioHandler;
+import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -104,6 +105,12 @@ class _UserSongsPageState extends State<UserSongsPage> {
           ),
         ),
       ),
+      // Ondéa: long press selects songs (actions bar).
+    ).ondeaSongSelection(
+      songs: () => List<Map>.from(
+        _getDisplayList(ondeaUserSongs(widget.page)).whereType<Map>(),
+      ),
+      removal: ondeaUserSongsRemoval(widget.page),
     );
   }
 
@@ -402,7 +409,8 @@ class _UserSongsPageState extends State<UserSongsPage> {
       borderRadius: borderRadius,
       isRecentSong: isRecentSong,
       isFromLikedSongs: isLikedSongs,
-    );
+      // Ondéa: selectable with a long press.
+    ).ondeaSelectable(song, borderRadius: borderRadius);
   }
 
   String _getSortTypeDisplayText(OfflineSortType type) {

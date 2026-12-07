@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/bibliotheque/playlists_page.dart';
 import 'package:musify/ongaku/widgets/local_files_bar.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
@@ -57,6 +58,8 @@ class LibraryPage extends StatefulWidget {
 class _LibraryPageState extends State<LibraryPage> {
   @override
   Widget build(BuildContext context) {
+    // Ondéa: Library > Playlists is Ondéa's page (folders, grid or list).
+    if (widget.ongakuPlaylistsOnly) return const OndeaPlaylistsPage();
     // Show offline mode message if there is no content
     if (offlineMode.value) {
       final hasUserContent =

@@ -23,6 +23,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/bibliotheque/folder_page.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/app_utils.dart';
@@ -59,6 +60,13 @@ class _PlaylistFolderPageState extends State<PlaylistFolderPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Ondéa: folders open Ondéa's page (covers, grid or list, actions).
+    if (ondeaFolderPages) {
+      return OndeaFolderPage(
+        folderId: widget.folderId,
+        folderName: _folderName,
+      );
+    }
     return ValueListenableBuilder<List>(
       valueListenable: userPlaylistFolders,
       builder: (context, _, __) {

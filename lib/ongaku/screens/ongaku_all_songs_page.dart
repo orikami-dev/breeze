@@ -12,6 +12,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
@@ -101,6 +102,9 @@ class _OngakuAllSongsPageState extends State<OngakuAllSongsPage> {
   final _activeLetter = ValueNotifier<String?>(null);
   final _headerKey = GlobalKey();
 
+  /// The songs on screen (after the search), for the selection.
+  List<Map> _visible = const [];
+
   static const _headerExtent = 36.0;
 
   @override
@@ -126,157 +130,167 @@ class _OngakuAllSongsPageState extends State<OngakuAllSongsPage> {
 
     return Scaffold(
       appBar: AppBar(title: Text(strings.allSongs)),
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          userLikedSongsList,
-          userOfflineSongs,
-          userCustomPlaylists,
-          localSongs,
-        ]),
-        builder: (context, _) {
-          final sorted = librarySongs(
-            liked: userLikedSongsList.value,
-            offline: userOfflineSongs.value,
-            playlists: userCustomPlaylists.value,
-            local: localSongs.value,
-          );
-          if (sorted.isEmpty) return _Empty(text: strings.allSongsEmpty);
+      // Long press selects songs: add to a playlist, queue, download.
+      body: OndeaSongSelectionScope(
+        songs: () => _visible,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([
+            userLikedSongsList,
+            userOfflineSongs,
+            userCustomPlaylists,
+            localSongs,
+          ]),
+          builder: (context, _) {
+            final sorted = librarySongs(
+              liked: userLikedSongsList.value,
+              offline: userOfflineSongs.value,
+              playlists: userCustomPlaylists.value,
+              local: localSongs.value,
+            );
+            if (sorted.isEmpty) return _Empty(text: strings.allSongsEmpty);
 
-          final visible = _query.isEmpty
-              ? sorted
-              : filterSongsByQuery(sorted, _query).cast<Map>().toList();
-          final playlist = <String, dynamic>{
-            'ytid': '',
-            'title': strings.allSongs,
-            'source': 'user-created',
-            'list': sorted,
-          };
+            final visible = _query.isEmpty
+                ? sorted
+                : filterSongsByQuery(sorted, _query).cast<Map>().toList();
+            _visible = visible;
+            final playlist = <String, dynamic>{
+              'ytid': '',
+              'title': strings.allSongs,
+              'source': 'user-created',
+              'list': sorted,
+            };
 
-          // Rows: a letter header before the first song of each letter.
-          final rows = <Object>[];
-          final offsets = <String, double>{};
-          final rowExtent = _rowExtent(context);
-          var offset = 0.0;
-          String? letter;
-          for (final song in visible) {
-            final next = indexLetter(song['title']);
-            if (next != letter) {
-              letter = next;
-              offsets[next] = offset;
-              rows.add(next);
-              offset += _headerExtent;
+            // Rows: a letter header before the first song of each letter.
+            final rows = <Object>[];
+            final offsets = <String, double>{};
+            final rowExtent = _rowExtent(context);
+            var offset = 0.0;
+            String? letter;
+            for (final song in visible) {
+              final next = indexLetter(song['title']);
+              if (next != letter) {
+                letter = next;
+                offsets[next] = offset;
+                rows.add(next);
+                offset += _headerExtent;
+              }
+              rows.add(song);
+              offset += rowExtent;
             }
-            rows.add(song);
-            offset += rowExtent;
-          }
 
-          final header = _Header(
-            key: _headerKey,
-            count: sorted.length,
-            onPlay: () => audioHandler.playPlaylistSong(
-              playlist: playlist,
-              songIndex: 0,
-              shuffle: false,
-            ),
-            onShuffle: () => audioHandler.addPlaylistToQueue(
-              sorted,
-              replace: true,
-              shuffle: true,
-            ),
-            searchController: _searchController,
-            onSearch: (value) => setState(() => _query = value),
-          );
-
-          return Stack(
-            children: [
-              CustomScrollView(
-                controller: _scroll,
-                slivers: [
-                  SliverToBoxAdapter(child: header),
-                  SliverPadding(
-                    padding: const EdgeInsets.only(left: 10, right: 28),
-                    sliver: SliverVariedExtentList.builder(
-                      itemCount: rows.length,
-                      itemExtentBuilder: (index, _) => index < rows.length
-                          ? (rows[index] is String ? _headerExtent : rowExtent)
-                          : null,
-                      itemBuilder: (context, index) {
-                        final row = rows[index];
-                        if (row is String) {
-                          return _LetterHeader(letter: row);
-                        }
-                        final song = row as Map;
-                        return SongBar(
-                          key: ValueKey('${song['ytid']}|${song['title']}'),
-                          song,
-                          true,
-                          backgroundColor: Colors.transparent,
-                          showMusicDuration: true,
-                          onPlay: () => audioHandler.playPlaylistSong(
-                            playlist: playlist,
-                            songIndex: sorted.indexOf(song),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SliverMiniPlayerBottomSpace(),
-                ],
+            final header = _Header(
+              key: _headerKey,
+              count: sorted.length,
+              onPlay: () => audioHandler.playPlaylistSong(
+                playlist: playlist,
+                songIndex: 0,
+                shuffle: false,
               ),
-              if (offsets.length > 1)
-                Positioned(
-                  right: 2,
-                  top: 0,
-                  bottom: 0,
-                  child: SafeArea(
-                    top: false,
-                    child: _LetterIndex(
-                      letters: offsets.keys.toList(),
-                      active: _activeLetter,
-                      color: colorScheme.primary,
-                      onLetter: (value) {
-                        _activeLetter.value = value;
-                        final target = _headerHeight + offsets[value]!;
-                        final max = _scroll.position.maxScrollExtent;
-                        _scroll.jumpTo(target > max ? max : target);
-                      },
-                      onEnd: () => _activeLetter.value = null,
+              onShuffle: () => audioHandler.addPlaylistToQueue(
+                sorted,
+                replace: true,
+                shuffle: true,
+              ),
+              searchController: _searchController,
+              onSearch: (value) => setState(() => _query = value),
+            );
+
+            return Stack(
+              children: [
+                CustomScrollView(
+                  controller: _scroll,
+                  slivers: [
+                    SliverToBoxAdapter(child: header),
+                    SliverPadding(
+                      padding: const EdgeInsets.only(left: 10, right: 28),
+                      sliver: SliverVariedExtentList.builder(
+                        itemCount: rows.length,
+                        itemExtentBuilder: (index, _) => index < rows.length
+                            ? (rows[index] is String
+                                  ? _headerExtent
+                                  : rowExtent)
+                            : null,
+                        itemBuilder: (context, index) {
+                          final row = rows[index];
+                          if (row is String) {
+                            return _LetterHeader(letter: row);
+                          }
+                          final song = row as Map;
+                          return OndeaSelectableSong(
+                            key: ValueKey('${song['ytid']}|${song['title']}'),
+                            song: song,
+                            borderRadius: BorderRadius.circular(12),
+                            child: SongBar(
+                              song,
+                              true,
+                              backgroundColor: Colors.transparent,
+                              showMusicDuration: true,
+                              onPlay: () => audioHandler.playPlaylistSong(
+                                playlist: playlist,
+                                songIndex: sorted.indexOf(song),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SliverMiniPlayerBottomSpace(),
+                  ],
+                ),
+                if (offsets.length > 1)
+                  Positioned(
+                    right: 2,
+                    top: 0,
+                    bottom: 0,
+                    child: SafeArea(
+                      top: false,
+                      child: _LetterIndex(
+                        letters: offsets.keys.toList(),
+                        active: _activeLetter,
+                        color: colorScheme.primary,
+                        onLetter: (value) {
+                          _activeLetter.value = value;
+                          final target = _headerHeight + offsets[value]!;
+                          final max = _scroll.position.maxScrollExtent;
+                          _scroll.jumpTo(target > max ? max : target);
+                        },
+                        onEnd: () => _activeLetter.value = null,
+                      ),
                     ),
                   ),
-                ),
-              ValueListenableBuilder<String?>(
-                valueListenable: _activeLetter,
-                builder: (context, value, _) => IgnorePointer(
-                  child: Center(
-                    child: AnimatedOpacity(
-                      opacity: value == null ? 0 : 1,
-                      duration: OngakuMotion.fast,
-                      child: Container(
-                        width: 84,
-                        height: 84,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHighest.withValues(
-                            alpha: 0.92,
+                ValueListenableBuilder<String?>(
+                  valueListenable: _activeLetter,
+                  builder: (context, value, _) => IgnorePointer(
+                    child: Center(
+                      child: AnimatedOpacity(
+                        opacity: value == null ? 0 : 1,
+                        duration: OngakuMotion.fast,
+                        child: Container(
+                          width: 84,
+                          height: 84,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(24),
                           ),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Text(
-                          value ?? '',
-                          style: TextStyle(
-                            fontSize: 40,
-                            fontWeight: FontWeight.w700,
-                            color: colorScheme.primary,
+                          child: Text(
+                            value ?? '',
+                            style: TextStyle(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.primary,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
