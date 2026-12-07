@@ -171,7 +171,7 @@ void main() {
     for (var i = 1; i < 20; i++) {
       player.failing.add('auto$i');
     }
-    final recovery = build(player, max: 4);
+    final recovery = build(player);
 
     await recovery.onLoadFailed('a fails');
 
