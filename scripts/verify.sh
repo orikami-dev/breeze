@@ -101,6 +101,11 @@ check lib/screens/user_songs_page.dart ".ondeaSongSelection("
 check lib/screens/user_songs_page.dart ".ondeaSelectable(song"
 check lib/services/router_service.dart "ondeaRecapRoute()"
 check lib/services/router_service.dart "ondeaBackupRoute(_pushPage)"
+# Ondéa 2.0, music transfer
+check lib/main.dart "OndeaTransferHost(child: child!)"
+check lib/services/router_service.dart "ondeaTransferRoutes(_pushPage)"
+check android/app/src/main/AndroidManifest.xml "OndeaTransferInit"
+check android/app/src/main/AndroidManifest.xml '<package android:name="com.spotify.music" />'
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

@@ -100,6 +100,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/playlist_folder_page.dart` | Ondéa 2.0: `ondeaFolderPages` opens `OndeaFolderPage` (cover mosaic, add playlists, rename, delete) |
 | `lib/screens/playlist_page.dart`, `lib/screens/user_songs_page.dart` | Ondéa 2.0: multi-select, `.ondeaSongSelection(...)` on the `Scaffold` and `.ondeaSelectable(song)` on each `SongBar` (long press, action bar) |
 | `lib/services/router_service.dart` | Ondéa 2.0: `ondeaRecapRoute()` ("Ton année en musique", top level) and `ondeaBackupRoute(_pushPage)` (Settings > Sauvegarde) |
+| `lib/main.dart` (app builder) | Ondéa 2.0: `OndeaTransferHost` inside `OngakuSystemBars`: the music transfer's progress card above the app; listens to shared playlist links (`lib/ongaku/transfert/`) |
+| `lib/services/router_service.dart` (settings) | Ondéa 2.0: `ondeaTransferRoutes(_pushPage)` (`/settings/transfer`, Transférer ta musique) |
+| `android/app/src/main/AndroidManifest.xml` (transfer) | Ondéa 2.0: `<queries>` naming the eight music app packages, and the `OndeaTransferInit` provider, which adds the transfer channel (`android/app/src/main/kotlin/com/orikami/ongaku/transfer/`) to audio_service's Flutter engine |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -425,3 +428,52 @@ Code in `lib/ongaku/lecteur/` and `lib/ongaku/sound/`, strings in
   `ondeaLyrics_<id>`) and read first, offline too (`offline_lyrics.dart`).
 - Share card (`share_card.dart`): 1080×1920 PNG with the artwork, title, artist,
   the artwork's colours and the app icon, shared with `share_plus`.
+
+## Ondéa 2.0: music transfer
+
+Code in `lib/ongaku/transfert/`, strings in
+`lib/ongaku/l10n/transfert_strings.dart`, Android side in
+`android/app/src/main/kotlin/com/orikami/ongaku/transfer/OndeaTransfer.kt`.
+
+- Android lets no app read another app's data, and Ondéa does not try. The
+  transfer goes through the share sheet: the listener opens a playlist in
+  their music app, then Partager > Ondéa. Nothing else is automated.
+- Assistant "Transférer ta musique" (`/settings/transfer`,
+  `transfer_page.dart`): the music apps found on the phone (Spotify, Deezer,
+  YouTube Music, Apple Music, Amazon Music, TIDAL, SoundCloud, Qobuz), each
+  with its logo and "Transférer depuis X", which opens the app on its home
+  screen (launch intent: no library deep link of these apps is documented
+  well enough to rely on). The other services are listed under it, with a
+  field for a pasted link.
+- Detection: channel `ondea/transfer` (`installed`, `open`), only for the
+  eight packages declared in `<queries>` and allowed in the plugin; no
+  `QUERY_ALL_PACKAGES`. `MusicAppDetector` returns nothing off Android.
+- Links (`transfer_links.dart`): every share form of each service (short
+  links followed over https, app URIs, with or without a country, `si=` and
+  `utm_*` dropped, a sentence around the link) gives one key per playlist.
+  A YouTube song shared from a playlist (`watch?v=…&list=…`) still plays
+  (Musify) and the card asks about the whole playlist.
+- Import (`transfer_queue.dart`): shared playlists go in line and are
+  imported one after the other with the existing readers
+  (`lib/ongaku/import/playlist_sources.dart`) and `matchTracks`; YouTube
+  playlists are copied as they are. The same playlist shared twice is
+  imported once; one imported before offers "Mettre à jour" (adds its new
+  songs, keeps the playlist's name and edits). TIDAL, Amazon Music and
+  Qobuz are read from their public page's schema.org data, when it has
+  some; otherwise the message suggests a CSV export.
+- Card above the app (`OndeaTransferHost`, `transfer_progress.dart`): each
+  import with songs found out of the total, open for 6 s then folded into
+  one line; Ouvrir, copy the missing songs, Réessayer, Mettre à jour.
+  Hidden while the assistant is open.
+- Clipboard: a playlist link copied in another app is offered ("Importer
+  cette playlist ?") only when the assistant opens or comes back to the
+  front (Android 12+ shows a notice at each read), once per link.
+- Hive: `user` / `ondeaTransferImports` (source key → playlist made, kept
+  in backups), `userNoBackup` / `ondeaTransferOffered` (last 50 links
+  offered), `settings` / `ondeaTransferCardHidden`.
+- For the integrator: `ondeaTransferSettingsEntry(context)` (and
+  `ondeaTransferSettingsTerms(context)`) for Réglages > Sources;
+  `OndeaTransferCard()` ("Tu as Spotify : transfère tes playlists en 2
+  taps") for the Library or Home: it takes no space unless an app is found,
+  nothing was transferred and it was not closed.
+- Tests: `test/ondea_transfer_links_test.dart`, `test/ondea_transfer_test.dart`.
