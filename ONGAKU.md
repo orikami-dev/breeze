@@ -103,6 +103,8 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/main.dart` (app builder) | Ondéa 2.0: `OndeaTransferHost` inside `OngakuSystemBars`: the music transfer's progress card above the app; listens to shared playlist links (`lib/ongaku/transfert/`) |
 | `lib/services/router_service.dart` (settings) | Ondéa 2.0: `ondeaTransferRoutes(_pushPage)` (`/settings/transfer`, Transférer ta musique) |
 | `android/app/src/main/AndroidManifest.xml` (transfer) | Ondéa 2.0: `<queries>` naming the eight music app packages, and the `OndeaTransferInit` provider, which adds the transfer channel (`android/app/src/main/kotlin/com/orikami/ongaku/transfer/`) to audio_service's Flutter engine |
+| `lib/services/audio_service.dart` (recommendations) | Ondéa: `ondeaWatchListening(this)` in the handler's constructor: listening signals for the recommendations (`lib/ongaku/reco/`), observed from the handler's streams |
+| `lib/services/common_services.dart` (recommendations) | Ondéa: `getSimilarSong` walks `ondeaRankSimilar(relatedSongs, ...)`: the endless radio's next song ranked by the taste profile, songs set aside, skipped often or by a blocked artist left out |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -477,3 +479,52 @@ Code in `lib/ongaku/transfert/`, strings in
   taps") for the Library or Home: it takes no space unless an app is found,
   nothing was transferred and it was not closed.
 - Tests: `test/ondea_transfer_links_test.dart`, `test/ondea_transfer_test.dart`.
+## Ondéa 2.0: recommendations
+
+Code in `lib/ongaku/reco/`, strings in `lib/ongaku/l10n/reco_strings.dart`.
+Everything is computed on the phone; nothing is sent anywhere.
+
+- Signals (`taste_signals.dart`, `reco_recorder.dart`): for each play, the
+  song, its artists (guests split), its source (YouTube, download, file,
+  never radios), hour and weekday, share heard, natural end or by hand
+  ("skip": by hand before 30 s or 40 %; the last 15 % count as the end, so
+  Mode doux's early switch is not a skip), repeat; likes, unlikes and adds
+  to a playlist (changes of more than three songs at once, imports and
+  restores, are ignored). Observed from the handler's `mediaItem` and
+  player state, `userLikedSongsList` and `userCustomPlaylists`: Musify's
+  statistics keep the counts and minutes, the signals only one small line
+  per play.
+- Storage (`taste_store.dart`): Hive box `ondea_reco`, at most 2,500
+  signals (oldest out), plus "Moins comme ça" songs and artists no longer
+  recommended. Registered for backups (`registerOndeaBackupBox`), reloaded
+  after a restore.
+- Profile (`taste_profile.dart`, pure): scores per song and artist with a
+  30-day half-life (full listen +1, repeat +0.6, like +2, playlist +1.5,
+  skip −1, unlike −2, "Moins comme ça" −3), favourites and the month's top
+  songs as a start, "skipped often", and how each artist is heard by part
+  of the day (morning 5–12, afternoon 12–18, evening 18–23, night) and in
+  the week or at the weekend.
+- Uses (`reco_engine.dart`, pure): "Mixes pour toi" seeded by the profile
+  for the moment, 70 % familiar / 30 % discoveries (setting), never more
+  than two songs of an artist in a row, without songs heard in the last 4 h,
+  skipped often, set aside or by a blocked artist; mixes change with the
+  part of the day. "Découvertes de la semaine" (new shelf under the mixes):
+  made each Monday from Musify's related songs for the favourite artists,
+  30 songs by artists heard little or not at all, two at most per artist.
+  Endless radio (`getSimilarSong` hook). "Reprendre" in the order of the
+  moment. Home code: `home_feed.dart` (`HomeReco`, `HomeDiscoveries`),
+  `ongaku_home_page.dart`, `reco_home.dart`.
+- Control: "Personnaliser mes recommandations" (on by default; off: nothing
+  recorded, nothing ranked by taste). Listening statistics off: nothing
+  recorded either. "Tes goûts" page (`taste_page.dart`): the switch,
+  favourite artists found with when they are heard, the familiar /
+  discovery slider, what was set aside, "Réinitialiser mes goûts".
+  `ondeaTasteSettingsEntry(context)` (row for Réglages > Lecture),
+  `ondeaTasteSettingsTerms(context)`, `ondeaRecoRoutes(pushPage)`
+  (`/settings/taste`).
+- Song actions (`taste_actions.dart`): "Moins comme ça" and "Ne plus
+  recommander <artiste>" with an undo: `ondeaRecoMenuItems` /
+  `ondeaHandleRecoMenuAction` for Musify's song menu, `showOndeaTasteActions`
+  on a long press of a Home song or of a mix's song.
+- Tests: `test/ondea_reco_test.dart`, `test/ondea_reco_home_test.dart`,
+  `test/ondea_taste_page_test.dart`.

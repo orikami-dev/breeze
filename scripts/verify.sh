@@ -106,6 +106,8 @@ check lib/main.dart "OndeaTransferHost(child: child!)"
 check lib/services/router_service.dart "ondeaTransferRoutes(_pushPage)"
 check android/app/src/main/AndroidManifest.xml "OndeaTransferInit"
 check android/app/src/main/AndroidManifest.xml '<package android:name="com.spotify.music" />'
+check lib/services/audio_service.dart "ondeaWatchListening(this)"
+check lib/services/common_services.dart "final ranked = ondeaRankSimilar("
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
