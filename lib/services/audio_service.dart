@@ -32,6 +32,7 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/radio/radio_stream.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
+import 'package:musify/ongaku/reco/reco_recorder.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/sound/playback_effects.dart';
@@ -76,6 +77,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     // Ongaku: the car shows Ongaku's tabs, local files and All Songs.
     _androidAutoBrowser = OngakuAutoBrowser(this);
     _setupEventSubscriptions();
+    ondeaWatchListening(this); // Ondéa: listening signals (lib/ongaku/reco/)
     if (isAndroidPlatform) {
       _androidAutoBrowser.setupMediaBrowserSubscriptions();
     }

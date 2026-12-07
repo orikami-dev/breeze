@@ -30,6 +30,7 @@ import 'package:http/http.dart' as http;
 import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
 import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
@@ -681,7 +682,13 @@ Future<Map<String, dynamic>?> getSimilarSong(
     final song = await ytClient.videos.get(songYtId);
     final relatedSongs = await ytClient.videos.getRelatedVideos(song) ?? [];
 
-    for (final video in relatedSongs) {
+    // Ondéa: ranked by the taste profile, songs set aside, skipped often or
+    // by a blocked artist left out (lib/ongaku/reco/).
+    final ranked = ondeaRankSimilar(
+      relatedSongs,
+      (v) => returnSongLayout(0, v),
+    );
+    for (final video in ranked) {
       if (!_looksLikeSingleSong(video)) continue;
       final candidate = returnSongLayout(0, video);
       if (!excludedYtIds.contains(candidate['ytid']?.toString())) {
