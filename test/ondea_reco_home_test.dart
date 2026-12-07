@@ -229,7 +229,7 @@ void main() {
           'v': 1,
           'mixSlot': 'Evening!',
           'discoveries': {'week': '../x', 'songs': []},
-        })!,
+        }),
         isA<HomeFeed>()
             .having((f) => f.mixSlot, 'slot', '')
             .having((f) => f.discoveries, 'discoveries', isNull),
@@ -249,13 +249,13 @@ void main() {
     });
 
     tearDownAll(() async {
-      OndeaReco.resetForTests();
+      await OndeaReco.resetForTests();
       await Hive.close();
       await directory.delete(recursive: true);
     });
 
-    setUp(() {
-      OndeaReco.resetForTests();
+    setUp(() async {
+      await OndeaReco.resetForTests();
       OndeaReco.statsEnabled = () => true;
       OndeaReco.priors = (_) => TastePriors.empty;
     });

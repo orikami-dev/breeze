@@ -288,9 +288,9 @@ void main() {
     });
 
     test('set aside and blocked, with their own limits', () {
-      final store = TasteStore();
-      store.addLess(_song('aaaaaaaaaa1', 'Nami'), at: _now);
-      store.block('Kazu - Topic');
+      final store = TasteStore()
+        ..addLess(_song('aaaaaaaaaa1', 'Nami'), at: _now)
+        ..block('Kazu - Topic');
       expect(store.lessLiked.keys, ['aaaaaaaaaa1']);
       expect(store.lessLiked['aaaaaaaaaa1']!.artist, 'Nami');
       expect(store.blockedArtists, {'kazu': 'Kazu - Topic'});

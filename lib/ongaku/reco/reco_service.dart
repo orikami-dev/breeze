@@ -228,7 +228,7 @@ abstract final class OndeaReco {
   }
 
   @visibleForTesting
-  static void resetForTests() {
+  static Future<void> resetForTests() async {
     _profile = null;
     _profileKey = null;
     clock = DateTime.now;
@@ -236,7 +236,7 @@ abstract final class OndeaReco {
     priors = _musifyPriors;
     recoPersonalize.value = true;
     recoDiscoveryShare.value = defaultDiscoveryShare;
-    unawaited(store.clear());
+    await store.clear();
   }
 }
 
