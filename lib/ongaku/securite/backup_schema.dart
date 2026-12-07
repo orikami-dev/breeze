@@ -76,6 +76,8 @@ List<String> ondeaDropUnreadableValues(String box, Map contents) {
     for (final MapEntry(:key, :value) in checks.entries)
       if (contents.containsKey(key) && !value(contents[key])) key,
   ];
-  dropped.forEach(contents.remove);
+  for (final key in dropped) {
+    contents.remove(key);
+  }
   return dropped;
 }
