@@ -62,6 +62,27 @@ void main() {
     expect(host.preparedItem?.id, 'song:current_queue:entry-1');
     expect(host.preparedItem?.title, 'Song');
   });
+
+  test('children accept the car paging options', () async {
+    host.queue.add(_song());
+
+    final items = await browser.children('current_queue', {
+      'android.media.browse.extra.PAGE': 0,
+      'android.media.browse.extra.PAGE_SIZE': 20,
+    });
+
+    expect(items.single.id, 'song:current_queue:entry-1');
+  });
+
+  test('an empty voice request with extras resumes the queue', () async {
+    host.queue.add(_song());
+
+    await browser.playFromSearch('', {
+      'android.intent.extra.focus': 'vnd.android.cursor.item/audio',
+    });
+
+    expect(host.resumed, isTrue);
+  });
 }
 
 Map<String, dynamic> _song() => {
@@ -77,6 +98,7 @@ Map<String, dynamic> _song() => {
 class _FakeAndroidAutoHost implements AndroidAutoHost {
   final List<Map> queue = [];
   MediaItem? preparedItem;
+  bool resumed = false;
 
   @override
   List<Map> get browserQueue => queue;
@@ -116,7 +138,7 @@ class _FakeAndroidAutoHost implements AndroidAutoHost {
   }) {}
 
   @override
-  Future<void> resumeAudio() async {}
+  Future<void> resumeAudio() async => resumed = true;
 
   @override
   Future<void> skipToQueueItem(int index) async {}
