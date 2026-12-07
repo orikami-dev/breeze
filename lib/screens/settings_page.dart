@@ -68,9 +68,9 @@ class SettingsPage extends StatefulWidget {
 
 // Ondéa: six sections in this order (Lecture, Son, Stockage, Apparence,
 // Sources, À propos et aide) under "Rechercher dans les réglages", which
-// filters the rows (lib/ongaku/marque/settings_search.dart). Each section
-// has a commented place, "Ondéa: entrée <zone>", for the pages of the other
-// zones: add an OndeaSettingsItem there with the words it is found by.
+// filters the rows (lib/ongaku/marque/settings_search.dart). The pages of
+// the other zones come in as OndeaSettingsItem rows, each with the words it
+// is found by (scripts/verify.sh checks they are all still here).
 class _SettingsPageState extends State<SettingsPage> {
   final _searchController = TextEditingController();
   String _query = '';

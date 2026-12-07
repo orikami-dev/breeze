@@ -111,6 +111,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `android/app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml` | Ondéa: the `userNoBackup` exclusions name `app_flutter/Musify/` (Hive's real folder), so the Local Sync identity and pairing secrets stay out of cloud backups and device transfers; downloads (`tracks`, `artworks`) and local file copies (cloud only) stay out too (over 25 MB Android backs up nothing) |
 | `packages/receive_sharing_intent` (`FileDirectory.kt`, `ReceiveSharingIntentPlugin.kt`) | Ondéa: a shared file's name is reduced to its last segment and copied into `cache/receive_sharing_intent/` (no `../` overwrite of app data); a bad shared file no longer crashes the app |
 | `lib/services/io_service.dart` (`FilePaths`) | Ondéa: `ondeaSafeFileId(songId)` (`lib/ongaku/securite/safe_paths.dart`): a song id stays one file name, a `../` in it cannot reach a file outside `tracks/` or `artworks/` |
+| `packages/audio_service` (copy of 0.18.19, `pubspec.yaml` `dependency_overrides`) | Ondéa: `OndeaCallerCheck.java`: only the app, the system, system apps (Android Auto, Automotive, media controls) and apps signed like Google Play services browse the library; other apps get an empty root and cannot edit the queue. See `packages/audio_service/ONDEA.md` |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API

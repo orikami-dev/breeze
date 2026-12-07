@@ -1,7 +1,7 @@
 // Renders the Ongaku screens to PNG files, without a device or emulator.
 //
 //   flutter test test/ongaku_screenshots_test.dart \
-//     --dart-define=ONGAKU_SHOTS=1 --dart-define=ONGAKU_SHOTS_DIR=/tmp/shots
+//     --dart-define=ONGAKU_SHOTS=true --dart-define=ONGAKU_SHOTS_DIR=/tmp/shots
 //
 // Skipped in a normal `flutter test` run. Seeds a temporary library (local
 // songs with generated artwork and lyrics, playlists, history) so every

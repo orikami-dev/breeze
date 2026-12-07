@@ -70,6 +70,12 @@ dev_dependencies:
 
   # flutter_lints: ^2.0.0
 
+# Ondéa: audio_service with a check of who browses the library
+# (packages/audio_service/ONDEA.md).
+dependency_overrides:
+  audio_service:
+    path: ./packages/audio_service
+
 flutter:
   generate: true
   uses-material-design: true
