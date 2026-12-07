@@ -1,0 +1,19 @@
+name: ondea_storage
+description: Ondéa storage helpers on Android - network type (Wi-Fi or mobile data, metered) and free space of a volume.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.orikami.ondea.storage
+        pluginClass: OndeaStoragePlugin
