@@ -401,7 +401,8 @@ Code in `lib/ongaku/lecteur/` and `lib/ongaku/sound/`, strings in
   `ondea_player`: `MediaRouter2` on Android 14+, the System UI dialog on 12–13,
   the Settings panel on 11, Bluetooth settings before); the output in use shows
   under the volume. Speed (0.5×–2×) and pitch (±6 semitones, Android) in a small
-  sheet, not saved across launches. Shuffle, repeat and Mode doux sit above the
+  sheet, kept across launches (`playback_rate.dart`, Hive `settings` /
+  `ondeaPlaybackSpeed`, `ondeaPlaybackSemitones`). Shuffle, repeat and Mode doux sit above the
   queue; download, add to a playlist, "Partager en image" and sound settings
   under ⋯. Two lines of synced lyrics under the artwork (phones 700 dp and
   taller, tablets). The artwork flies from the mini player (`Hero`,

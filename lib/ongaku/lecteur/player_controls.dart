@@ -20,6 +20,7 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
+import 'package:musify/ongaku/lecteur/playback_rate.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart' show OndeaTextAction;
 import 'package:musify/ongaku/lecteur/share_card.dart';
 import 'package:musify/ongaku/lecteur/sleep_clock.dart';
@@ -454,6 +455,7 @@ class _SpeedPitchPanelState extends State<_SpeedPitchPanel> {
     HapticFeedback.selectionClick();
     setState(() => _speed = speed);
     unawaited(audioHandler.setSpeed(speed));
+    ondeaSavePlaybackRate(speed: speed);
   }
 
   void _setSemitones(int value) {
@@ -461,6 +463,7 @@ class _SpeedPitchPanelState extends State<_SpeedPitchPanel> {
     HapticFeedback.selectionClick();
     setState(() => _semitones = value);
     audioHandler.audioPlayer.setPitch(pitchOf(value)).ignore();
+    ondeaSavePlaybackRate(semitones: value);
   }
 
   @override
