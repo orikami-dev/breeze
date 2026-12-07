@@ -52,7 +52,7 @@ void main() {
   test('a miss is looked up again only after a month', () async {
     await Hive.box('userNoBackup').put('ondeaLyrics_miss', {
       'kind': 'none',
-      'at': DateTime(2026, 11, 1).toIso8601String(),
+      'at': DateTime(2026, 11, 2).toIso8601String(),
     });
     expect(needsLyrics('miss', now: DateTime(2026, 11, 20)), isFalse);
     expect(needsLyrics('miss', now: DateTime(2026, 12, 7)), isTrue);
