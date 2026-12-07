@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:musify/ongaku/transfert/transfer_links.dart';
 import 'package:musify/ongaku/transfert/transfer_readers.dart';
 
@@ -312,6 +314,73 @@ void main() {
   });
 
   group('short link pages', () {
+    test('redirects only lead to internet names', () {
+      expect(isPublicHost('open.spotify.com'), isTrue);
+      expect(isPublicHost('192.168.1.1'), isFalse);
+      expect(isPublicHost('localhost'), isFalse);
+      expect(isPublicHost('printer.local'), isFalse);
+      expect(isPublicHost('[::1]'), isFalse);
+      expect(isPublicHost('intranet'), isFalse);
+    });
+
+    test('short links are followed to the playlist', () async {
+      final asked = <String>[];
+      final client = MockClient((request) async {
+        asked.add(request.url.toString());
+        return switch (request.url.host) {
+          'spotify.link' => http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=1',
+            },
+          ),
+          'link.deezer.com' => http.Response(
+            '',
+            301,
+            headers: {'location': '/redirect/next'},
+          ),
+          'deezer.page.link' => http.Response(
+            '<script>location="https://www.deezer.com/fr/playlist/908622995"</script>',
+            200,
+          ),
+          'on.soundcloud.com' => http.Response(
+            '',
+            302,
+            headers: {'location': 'https://192.168.1.10/sets/x'},
+          ),
+          _ => http.Response('nothing here', 200),
+        };
+      });
+      final spotify = await resolveShortLink(
+        parsePlaylistUrl('https://spotify.link/AbCdEf')!,
+        client: client,
+      );
+      expect(spotify?.key, 'spotify:playlist:37i9dQZF1DXcBWIGoYBM5M');
+      final deezer = await resolveShortLink(
+        parsePlaylistUrl('https://deezer.page.link/AbCdEf')!,
+        client: client,
+      );
+      expect(deezer?.key, 'deezer:playlist:908622995');
+      // A relative redirect stays on the same host, then finds nothing.
+      expect(
+        await resolveShortLink(
+          parsePlaylistUrl('https://link.deezer.com/s/AbCdEf')!,
+          client: client,
+        ),
+        isNull,
+      );
+      // Never to the local network.
+      expect(
+        await resolveShortLink(
+          parsePlaylistUrl('https://on.soundcloud.com/AbCdEf')!,
+          client: client,
+        ),
+        isNull,
+      );
+      expect(asked, isNot(contains(startsWith('https://192.168'))));
+    });
+
     test('a share page that redirects with a script', () {
       const page =
           '<html><head><meta property="og:url" '

@@ -71,7 +71,7 @@ Future<PlaylistLink?> resolveShortLink(
   var current = Uri.parse(link.url);
   for (var hop = 0; hop < 6; hop++) {
     if (current.scheme == 'http') current = current.replace(scheme: 'https');
-    if (current.scheme != 'https') return null;
+    if (current.scheme != 'https' || !isPublicHost(current.host)) return null;
     final request = http.Request('GET', current)
       ..followRedirects = false
       // A desktop browser is sent to the web page, not to the app store.
@@ -104,6 +104,19 @@ Future<PlaylistLink?> resolveShortLink(
     return linkInPage(body, link.service);
   }
   return null;
+}
+
+/// Whether a redirect may lead to [host]: a name on the internet, not an
+/// address of the phone's own network.
+bool isPublicHost(String host) {
+  final h = host.toLowerCase();
+  if (h.isEmpty || !h.contains('.')) return false;
+  if (h == 'localhost' || h.endsWith('.local') || h.endsWith('.localhost')) {
+    return false;
+  }
+  // IP addresses (v4, and v6 between brackets or with colons).
+  if (RegExp(r'^[\d.]+$').hasMatch(h) || h.contains(':')) return false;
+  return true;
 }
 
 /// The first playlist link of [service] in a web page (a share page that
