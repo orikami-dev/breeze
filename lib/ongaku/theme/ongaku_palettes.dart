@@ -215,24 +215,24 @@ const _glassNight = OngakuNeutrals(
 /// settings and in backups, and the launcher alias, since Ongaku 1.3.
 enum OngakuPalette {
   ongaku('Breeze', _glassDay, _glassNight, null, null),
-  washi('Washi', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
-  sumi('Sumi', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
-  ai('Ai', _aiOwnDay, _aiOwnNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
+  washi('Sunset', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
+  sumi('Dusk', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
+  ai('Ocean', _aiOwnDay, _aiOwnNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
   matcha(
-    'Matcha',
+    'Meadow',
     _matchaOwnDay,
     _matchaOwnNight,
     Color(0xFF4E7F2E),
     Color(0xFF8DC26A),
   ),
   sakura(
-    'Sakura',
+    'Blossom',
     _sakuraOwnDay,
     _sakuraOwnNight,
     Color(0xFFC8486F),
     Color(0xFFF28DAB),
   ),
-  kin('Kin', _kinOwnDay, _kinOwnNight, Color(0xFFA87C00), Color(0xFFE8B931));
+  kin('Amber', _kinOwnDay, _kinOwnNight, Color(0xFFA87C00), Color(0xFFE8B931));
 
   const OngakuPalette(
     this.label,
