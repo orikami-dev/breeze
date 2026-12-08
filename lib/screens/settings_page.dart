@@ -53,7 +53,6 @@ import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
-import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -541,17 +540,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-          OndeaSettingsItem(
-            id: 'translate',
-            terms: [l10n.translate, l10n.translateDescription, 'Crowdin'],
-            builder: (context) => CustomBar(
-              l10n.translate,
-              FluentIcons.local_language_24_regular,
-              description: l10n.translateDescription,
-              onTap: () =>
-                  launchURL(Uri.parse('https://crowdin.com/project/musify')),
-            ),
-          ),
+          // Breeze: no "Traduire" row (Musify's Crowdin), Orikami 2026-12-08.
           OndeaSettingsItem(
             id: 'licenses',
             terms: [l10n.licenses, 'licence', 'license', 'GPL'],
