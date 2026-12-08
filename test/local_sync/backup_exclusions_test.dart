@@ -18,7 +18,7 @@ void main() {
       // (applicationDirPath in lib/main.dart), app_flutter on Android.
       final main = await File('lib/main.dart').readAsString();
       final folder = RegExp(
-        r"getApplicationDocumentsDirectory\(\)\)\.path\}/(\w+)'",
+        r"applicationDirPath = '\$(?:\{\(await getApplicationDocumentsDirectory\(\)\)\.path\}|documents)/(\w+)'",
       ).firstMatch(main)?.group(1);
       expect(folder, isNotNull, reason: 'applicationDirPath in lib/main.dart');
       for (final entry in {

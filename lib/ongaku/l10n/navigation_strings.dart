@@ -116,24 +116,20 @@ class NavigationStrings {
       'mixArtists': '{artists} and more',
       'shuffleMix': 'Shuffle mix',
       'shuffleMixSubtitle': 'Favourites and local files',
-      'nothingToMix': 'Like songs or add local files to make a mix.',
+      'nothingToMix': 'Like songs or add local files first.',
       'newFromArtists': 'New from your artists',
       'becauseYouListened': 'Because you listened to {title}',
       'recentlyPlayed': 'Recently played',
-      'stats': 'Listening statistics',
+      'stats': 'Listening stats',
       'refresh': 'Refresh',
-      'refreshed': 'Home refreshed',
+      'refreshed': 'Refreshed',
       'offlineTitle': 'Offline mode',
-      'offlineBody':
-          'Your downloads, local files and playlists are ready. Online '
-          'shelves come back when offline mode is off.',
-      'cachedNotice': 'No connection · showing what was saved',
-      'loadFailed': 'Couldn’t load this. Check your connection.',
+      'offlineBody': 'Downloads, local files and playlists still work.',
+      'cachedNotice': 'No connection · saved content',
+      'loadFailed': 'Couldn’t load. Check your connection.',
       'retry': 'Try again',
-      'welcomeTitle': 'Your home fills up as you listen',
-      'welcomeBody':
-          'Play a few songs and your mixes, new releases and favourites '
-          'will show up here.',
+      'welcomeTitle': 'Welcome',
+      'welcomeBody': 'Play a few songs to fill this page.',
       'play': 'Play',
       'shuffle': 'Shuffle',
       'songCountOne': '{n} song',
@@ -162,10 +158,8 @@ class NavigationStrings {
       'moodsGroup': 'Moods and moments',
       'genresGroup': 'Genres',
       'curated': 'Playlists to discover',
-      'exploreOffline':
-          'Explore needs a connection. Turn offline mode off to browse '
-          'charts, genres and new releases.',
-      'nothingHere': 'Nothing to show here yet.',
+      'exploreOffline': 'Explore needs a connection. Turn off offline mode.',
+      'nothingHere': 'Nothing here yet.',
       'playAll': 'Play',
       'genre_pop': 'Pop',
       'genre_hiphop': 'Hip-hop',
@@ -235,27 +229,21 @@ class NavigationStrings {
       'mixArtists': '{artists} et plus',
       'shuffleMix': 'Mix aléatoire',
       'shuffleMixSubtitle': 'Favoris et fichiers locaux',
-      'nothingToMix':
-          'Ajoutez des morceaux préférés ou des fichiers locaux pour créer '
-          'un mix.',
+      'nothingToMix': 'Aimez des morceaux ou ajoutez des fichiers locaux.',
       'newFromArtists': 'Nouveautés de vos artistes',
       'becauseYouListened': 'Parce que vous avez écouté {title}',
       'recentlyPlayed': 'Écouté récemment',
-      'stats': "Statistiques d'écoute",
+      'stats': 'Statistiques',
       'refresh': 'Actualiser',
-      'refreshed': 'Accueil actualisé',
+      'refreshed': 'Actualisé',
       'offlineTitle': 'Mode hors ligne',
       'offlineBody':
-          'Vos téléchargements, fichiers locaux et playlists sont prêts. '
-          'Les étagères en ligne reviennent quand le mode hors ligne est '
-          'désactivé.',
-      'cachedNotice': 'Pas de connexion · dernier contenu enregistré',
-      'loadFailed': 'Chargement impossible. Vérifiez votre connexion.',
+          'Téléchargements, fichiers locaux et playlists restent disponibles.',
+      'cachedNotice': 'Pas de connexion · contenu enregistré',
+      'loadFailed': 'Chargement impossible. Vérifiez la connexion.',
       'retry': 'Réessayer',
-      'welcomeTitle': 'Votre accueil se remplit au fil des écoutes',
-      'welcomeBody':
-          'Écoutez quelques morceaux : vos mixes, les nouveautés et vos '
-          'favoris apparaîtront ici.',
+      'welcomeTitle': 'Bienvenue',
+      'welcomeBody': 'Écoutez quelques morceaux pour remplir cette page.',
       'play': 'Lecture',
       'shuffle': 'Aléatoire',
       'songCountOne': '{n} morceau',
@@ -284,10 +272,8 @@ class NavigationStrings {
       'moodsGroup': 'Humeurs et moments',
       'genresGroup': 'Genres',
       'curated': 'Playlists à découvrir',
-      'exploreOffline':
-          "Explorer a besoin d'une connexion. Désactivez le mode hors ligne "
-          'pour parcourir les classements, les genres et les nouveautés.',
-      'nothingHere': "Rien à afficher pour l'instant.",
+      'exploreOffline': 'Connexion requise. Désactivez le mode hors ligne.',
+      'nothingHere': "Rien ici pour l'instant.",
       'playAll': 'Lecture',
       'genre_pop': 'Pop',
       'genre_hiphop': 'Hip-hop',

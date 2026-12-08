@@ -242,7 +242,7 @@ void main() {
       expect(find.byKey(const ValueKey('ondea-shuffle-mix')), findsOneWidget);
       // The refresh found no connection: the saved copy stays, with a note.
       expect(find.byKey(const ValueKey('ondea-home-cached')), findsOneWidget);
-      expect(find.textContaining('dernier contenu enregistré'), findsOneWidget);
+      expect(find.textContaining('contenu enregistré'), findsOneWidget);
 
       // Offline mode: what plays without a connection.
       userOfflineSongs.value = [_song('down01', 'Downloaded song')];

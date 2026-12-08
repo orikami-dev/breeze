@@ -130,28 +130,22 @@ class TransfertStrings {
   static const _all = <String, Map<String, String>>{
     'en': {
       'title': 'Transfer Your Music',
-      'intro':
-          'Share a playlist from your music app to {app}: it finds every song '
-          'and adds the playlist to your library.',
+      'intro': 'Share a playlist to {app} and it’s added to your library.',
       'privacy':
-          '{app} never looks inside your other apps (Android does not allow '
-          'it). Only the links you share are read.',
+          '{app} can’t see your other apps. It only reads links you share.',
       'onThisPhone': 'On This Phone',
-      'looking': 'Looking for your music apps…',
-      'noApps': 'No music app found on this phone. Paste a link below.',
+      'looking': 'Finding music apps…',
+      'noApps': 'No music app found. Paste a link below.',
       'transferFrom': 'Transfer from {service}',
       'howTo': 'Open a playlist, then Share > {app}',
-      'howToMore':
-          '{app} is not in the list? Tap “More”, or copy the link and come '
-          'back: {app} will offer to import it.',
+      'howToMore': 'Not listed? Tap “More”, or copy the link and come back.',
       'openFailed': 'Could not open {service}.',
       'otherServices': 'Other Services',
-      'otherServicesHelp': 'Paste the link of a playlist or an album.',
-      'fromFile': 'From an exported file (text or CSV)',
+      'otherServicesHelp': 'Paste a playlist or album link.',
+      'fromFile': 'Import a file (text or CSV)',
       'linkField': 'Playlist link',
       'importLink': 'Import',
-      'linkNotRecognized':
-          'This link is not a playlist or album {app} can read.',
+      'linkNotRecognized': 'Unsupported playlist or album link.',
       'linkAdded': 'Import started',
       'imports': 'Imports',
       'clearFinished': 'Clear',
@@ -179,16 +173,13 @@ class TransfertStrings {
       'copyMissingMany': 'Copy the {n} missing songs',
       'missingCopied': 'Missing songs copied',
       'playlistOf': '{service} Playlist',
-      'errLink': 'This link does not lead to a playlist.',
+      'errLink': 'Not a playlist link.',
       'errNotFound': 'Playlist not found.',
-      'errPrivate':
-          'Private or empty playlist: make it public, then try again.',
-      'errUnreadable':
-          '{service} does not show this playlist from its link. Export it '
-          'as a CSV file and import the file from Settings > Sources.',
-      'errNetwork': 'No connection, or the service is not answering.',
-      'errRateLimited': 'YouTube needs a break: try again in a few minutes.',
-      'errFile': 'This file could not be read.',
+      'errPrivate': 'Private or empty playlist. Make it public.',
+      'errUnreadable': '{service} blocks this link. Import a CSV export in Settings > Sources.',
+      'errNetwork': 'No connection or service unavailable.',
+      'errRateLimited': 'YouTube is busy. Try again in a few minutes.',
+      'errFile': 'Can’t read this file.',
       'cardTitle': 'Music transfer',
       'runningOne': '1 import in progress',
       'runningMany': '{n} imports in progress',
@@ -196,13 +187,13 @@ class TransfertStrings {
       'finishedMany': '{n} playlists imported',
       'seeAll': 'See All',
       'collapse': 'Collapse',
-      'expand': 'Show the imports',
+      'expand': 'Show imports',
       'close': 'Close',
       'offerTitle': 'Import the whole playlist?',
-      'offerBody': 'The shared song is part of a YouTube playlist.',
+      'offerBody': 'This song is from a YouTube playlist.',
       'entryDescription': 'From Spotify, Deezer, YouTube Music…',
       'detected': '{services} on this phone',
-      'promoTitle': 'You have {services}: transfer your playlists in 2 taps',
+      'promoTitle': 'Transfer your {services} playlists',
       'promoBody': 'Share a playlist to {app}, it does the rest.',
       'promoAction': 'Transfer',
       'hide': 'Hide',
@@ -211,29 +202,21 @@ class TransfertStrings {
     'fr': {
       'title': 'Transférer votre musique',
       'intro':
-          'Partagez une playlist depuis votre app de musique vers {app} : il '
-          'retrouve chaque titre et ajoute la playlist à votre bibliothèque.',
-      'privacy':
-          '{app} ne regarde jamais dans vos autres apps (Android ne le '
-          'permet pas). Seuls les liens que vous partagez sont lus.',
+          'Partagez une playlist vers {app}, elle rejoint votre bibliothèque.',
+      'privacy': '{app} ne voit pas vos autres apps. Seuls les liens partagés sont lus.',
       'onThisPhone': 'Sur ce téléphone',
-      'looking': 'Recherche de vos apps de musique…',
-      'noApps':
-          'Aucune app de musique trouvée sur ce téléphone. Collez un lien '
-          'plus bas.',
+      'looking': 'Recherche des apps de musique…',
+      'noApps': 'Aucune app de musique trouvée. Collez un lien plus bas.',
       'transferFrom': 'Transférer depuis {service}',
       'howTo': 'Ouvrez une playlist, puis Partager > {app}',
-      'howToMore':
-          '{app} n’est pas dans la liste ? Touchez « Plus », ou copiez le '
-          'lien et revenez : {app} proposera de l’importer.',
+      'howToMore': 'Absent de la liste ? Touchez « Plus », ou copiez le lien et revenez.',
       'openFailed': 'Impossible d’ouvrir {service}.',
       'otherServices': 'Autres services',
-      'otherServicesHelp': 'Collez le lien d’une playlist ou d’un album.',
-      'fromFile': 'Depuis un fichier exporté (texte ou CSV)',
+      'otherServicesHelp': 'Collez un lien de playlist ou d’album.',
+      'fromFile': 'Importer un fichier (texte ou CSV)',
       'linkField': 'Lien de la playlist',
       'importLink': 'Importer',
-      'linkNotRecognized':
-          'Ce lien n’est pas une playlist ou un album que {app} sait lire.',
+      'linkNotRecognized': 'Lien de playlist ou d’album non pris en charge.',
       'linkAdded': 'Import lancé',
       'imports': 'Imports',
       'clearFinished': 'Effacer',
@@ -261,18 +244,13 @@ class TransfertStrings {
       'copyMissingMany': 'Copier les {n} titres manquants',
       'missingCopied': 'Titres manquants copiés',
       'playlistOf': 'Playlist {service}',
-      'errLink': 'Ce lien ne mène pas à une playlist.',
+      'errLink': 'Ce lien n’est pas une playlist.',
       'errNotFound': 'Playlist introuvable.',
-      'errPrivate':
-          'Playlist privée ou vide : rendez-la publique, puis réessayez.',
-      'errUnreadable':
-          '{service} ne montre pas cette playlist depuis son lien. '
-          'Exportez-la en fichier CSV, puis importez le fichier depuis '
-          'Réglages > Sources.',
-      'errNetwork': 'Pas de connexion, ou le service ne répond pas.',
-      'errRateLimited':
-          'YouTube demande une pause : réessayez dans quelques minutes.',
-      'errFile': 'Ce fichier n’a pas pu être lu.',
+      'errPrivate': 'Playlist privée ou vide. Rendez-la publique.',
+      'errUnreadable': '{service} bloque ce lien. Importez un export CSV dans Réglages > Sources.',
+      'errNetwork': 'Pas de connexion ou service indisponible.',
+      'errRateLimited': 'YouTube est saturé. Réessayez dans quelques minutes.',
+      'errFile': 'Fichier illisible.',
       'cardTitle': 'Transfert de musique',
       'runningOne': '1 import en cours',
       'runningMany': '{n} imports en cours',
@@ -280,14 +258,13 @@ class TransfertStrings {
       'finishedMany': '{n} playlists importées',
       'seeAll': 'Tout voir',
       'collapse': 'Réduire',
-      'expand': 'Afficher les imports',
+      'expand': 'Voir les imports',
       'close': 'Fermer',
       'offerTitle': 'Importer toute la playlist ?',
-      'offerBody': 'Le titre partagé fait partie d’une playlist YouTube.',
+      'offerBody': 'Ce titre vient d’une playlist YouTube.',
       'entryDescription': 'Depuis Spotify, Deezer, YouTube Music…',
       'detected': '{services} sur ce téléphone',
-      'promoTitle':
-          'Vous avez {services} : transférez vos playlists en 2 touches',
+      'promoTitle': 'Transférez vos playlists {services}',
       'promoBody': 'Partagez une playlist vers {app}, il s’occupe du reste.',
       'promoAction': 'Transférer',
       'hide': 'Masquer',

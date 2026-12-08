@@ -224,7 +224,7 @@ void main() {
 
     source.offline.value = true;
     await tester.pumpAndSettle();
-    expect(find.text('Not available in offline mode.'), findsOneWidget);
+    expect(find.text('Unavailable offline.'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();

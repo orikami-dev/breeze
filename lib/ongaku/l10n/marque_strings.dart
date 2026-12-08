@@ -64,8 +64,8 @@ class MarqueStrings {
       'catAboutHelp': 'About and help',
       'searchSettings': 'Search settings',
       'clearSearch': 'Clear',
-      'noSettingFound': 'No setting matches “{query}”',
-      'noSettingFoundHint': 'Try another word, such as theme, cache or sound.',
+      'noSettingFound': 'No results for “{query}”',
+      'noSettingFoundHint': 'Try another word, like theme or cache.',
     },
     'fr': {
       'credit':
@@ -81,9 +81,8 @@ class MarqueStrings {
       'catAboutHelp': 'À propos et aide',
       'searchSettings': 'Rechercher dans les réglages',
       'clearSearch': 'Effacer',
-      'noSettingFound': 'Aucun réglage ne correspond à « {query} »',
-      'noSettingFoundHint':
-          'Essayez un autre mot, par exemple thème, cache ou son.',
+      'noSettingFound': 'Aucun réglage pour « {query} »',
+      'noSettingFoundHint': 'Essayez un autre mot, comme thème ou cache.',
     },
   };
 }

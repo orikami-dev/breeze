@@ -89,7 +89,7 @@ class StockageStrings {
       'title': 'Storage',
       'entryDescription': 'Cache, downloads, quality',
       'usedByApp': 'Used by Breeze',
-      'freeOf': '{free} free of {total} on this phone',
+      'freeOf': '{free} free of {total}',
       'measuring': 'Measuring…',
       'clear': 'Clear',
       'nothingToClear': 'Nothing to clear',
@@ -100,27 +100,19 @@ class StockageStrings {
       'cat_artwork': 'Artwork',
       'cat_lyrics': 'Lyrics',
       'cat_other': 'Other',
-      'ask_listenCache':
-          'Songs kept after listening will be deleted. They will stream '
-          'again.',
-      'ask_downloads':
-          'All downloaded songs ({count}) will be removed from this phone.',
-      'ask_artwork': 'Artwork will be downloaded again when shown.',
-      'ask_lyrics': 'Saved lyrics will be deleted and looked up again.',
-      'ask_other':
-          'Temporary data (stream addresses, searches, playlists) will be '
-          'deleted.',
+      'ask_listenCache': 'Cached songs will be deleted and stream again.',
+      'ask_downloads': 'All downloaded songs ({count}) will be deleted.',
+      'ask_artwork': 'Artwork will reload when shown.',
+      'ask_lyrics': 'Saved lyrics will be deleted.',
+      'ask_other': 'Temporary data will be deleted.',
       'groupCache': 'Listening cache',
-      'cacheMax': 'Maximum cache size',
-      'cacheDescription':
-          'Songs heard on Wi-Fi are kept to play again without network. '
-          'The least played leave first.',
+      'cacheMax': 'Max cache size',
+      'cacheDescription': 'Keeps songs heard on Wi-Fi for offline play.',
       'groupData': 'Data and quality',
       'dataSaver': 'Data saver',
-      'dataSaverDescription':
-          'On mobile data: lower quality, next songs not loaded in advance.',
-      'qualityWifi': 'Quality on Wi-Fi',
-      'qualityMobile': 'Quality on mobile data',
+      'dataSaverDescription': 'Lower quality, no preloading on mobile data.',
+      'qualityWifi': 'Wi-Fi quality',
+      'qualityMobile': 'Mobile data quality',
       'qualityDownload': 'Download quality',
       'sameAsWifi': 'Same as on Wi-Fi',
       'onMobileData': 'On mobile data now',
@@ -129,30 +121,28 @@ class StockageStrings {
       'location': 'Location',
       'internalStorage': 'Internal storage',
       'sdCard': 'SD card',
-      'moveQuestion': 'Move the downloaded songs to {place}?',
+      'moveQuestion': 'Move downloads to {place}?',
       'move': 'Move',
       'moving': 'Moving downloads…',
       'moved': '{count} files moved',
-      'moveBusy': 'Wait until the current downloads finish.',
-      'moveNoSpace': 'Not enough space there.',
-      'moveFailed': 'The downloads could not be moved.',
-      'moveSomeFailed': '{count} files stayed where they were.',
+      'moveBusy': 'Wait for downloads to finish.',
+      'moveNoSpace': 'Not enough space.',
+      'moveFailed': 'Couldn’t move downloads.',
+      'moveSomeFailed': '{count} files not moved',
       'smartDownloads': 'Smart downloads',
       'smartDownloadsDescription':
-          'Liked songs and your 50 most played, on Wi-Fi only, within the '
-          'maximum cache size.',
+          'Liked songs and your top 50, on Wi-Fi, within the cache limit.',
       'waiting': '{count} waiting',
       'groupArtwork': 'Artwork',
-      'clipCovers': 'Album covers for videos',
+      'clipCovers': 'Video covers',
       'clipCoversDescription':
-          'Looks up the real cover on iTunes, then MusicBrainz (sends the '
-          'artist and title).',
+          'Fetched from iTunes and MusicBrainz (sends artist and title).',
     },
     'fr': {
       'title': 'Stockage',
       'entryDescription': 'Cache, téléchargements, qualité',
       'usedByApp': 'Utilisé par Breeze',
-      'freeOf': '{free} libres sur {total} dans le téléphone',
+      'freeOf': '{free} libres sur {total}',
       'measuring': 'Calcul…',
       'clear': 'Vider',
       'nothingToClear': 'Rien à vider',
@@ -164,57 +154,46 @@ class StockageStrings {
       'cat_lyrics': 'Paroles',
       'cat_other': 'Autres',
       'ask_listenCache':
-          'Les titres gardés après écoute seront supprimés. Ils seront de '
-          'nouveau lus en ligne.',
+          'Les titres en cache seront supprimés et relus en ligne.',
       'ask_downloads':
-          'Tous les titres téléchargés ({count}) seront supprimés de ce '
-          'téléphone.',
-      'ask_artwork':
-          'Les pochettes seront téléchargées de nouveau à '
-          'l’affichage.',
-      'ask_lyrics':
-          'Les paroles gardées seront supprimées puis recherchées de nouveau.',
-      'ask_other':
-          'Les données temporaires (adresses de lecture, recherches, '
-          'playlists) seront supprimées.',
+          'Tous les titres téléchargés ({count}) seront supprimés.',
+      'ask_artwork': 'Les pochettes seront rechargées à l’affichage.',
+      'ask_lyrics': 'Les paroles enregistrées seront supprimées.',
+      'ask_other': 'Les données temporaires seront supprimées.',
       'groupCache': 'Cache d’écoute',
-      'cacheMax': 'Taille maximale du cache',
+      'cacheMax': 'Taille max. du cache',
       'cacheDescription':
-          'Les titres écoutés en Wi-Fi sont gardés pour être rejoués sans '
-          'réseau. Les moins écoutés partent en premier.',
+          'Garde les titres écoutés en Wi-Fi pour le hors-ligne.',
       'groupData': 'Données et qualité',
       'dataSaver': 'Économie de données',
       'dataSaverDescription':
-          'Sur données mobiles : qualité réduite, titres suivants non '
-          'préchargés.',
+          'Qualité réduite et sans préchargement sur données mobiles.',
       'qualityWifi': 'Qualité en Wi-Fi',
       'qualityMobile': 'Qualité sur données mobiles',
       'qualityDownload': 'Qualité des téléchargements',
       'sameAsWifi': 'Comme en Wi-Fi',
-      'onMobileData': 'Sur données mobiles en ce moment',
-      'onWifi': 'En Wi-Fi en ce moment',
+      'onMobileData': 'Sur données mobiles',
+      'onWifi': 'En Wi-Fi',
       'groupDownloads': 'Téléchargements',
       'location': 'Emplacement',
       'internalStorage': 'Mémoire interne',
       'sdCard': 'Carte SD',
-      'moveQuestion': 'Déplacer les titres téléchargés vers : {place} ?',
+      'moveQuestion': 'Déplacer les téléchargements vers : {place} ?',
       'move': 'Déplacer',
-      'moving': 'Déplacement des téléchargements…',
+      'moving': 'Déplacement…',
       'moved': '{count} fichiers déplacés',
-      'moveBusy': 'Attendez la fin des téléchargements en cours.',
-      'moveNoSpace': 'Pas assez d’espace à cet endroit.',
-      'moveFailed': 'Les téléchargements n’ont pas pu être déplacés.',
-      'moveSomeFailed': '{count} fichiers sont restés à leur place.',
+      'moveBusy': 'Attendez la fin des téléchargements.',
+      'moveNoSpace': 'Espace insuffisant.',
+      'moveFailed': 'Déplacement impossible.',
+      'moveSomeFailed': '{count} fichiers non déplacés',
       'smartDownloads': 'Téléchargements intelligents',
       'smartDownloadsDescription':
-          'Titres aimés et vos 50 plus écoutés, en Wi-Fi uniquement, dans la '
-          'limite de la taille maximale du cache.',
+          'Titres aimés et top 50, en Wi-Fi, dans la limite du cache.',
       'waiting': '{count} en attente',
       'groupArtwork': 'Pochettes',
-      'clipCovers': 'Pochettes d’album pour les clips',
+      'clipCovers': 'Pochettes des clips',
       'clipCoversDescription':
-          'Cherche la vraie pochette sur iTunes, puis MusicBrainz (envoie '
-          'l’artiste et le titre).',
+          'Via iTunes et MusicBrainz (envoie artiste et titre).',
     },
     'es': {
       'title': 'Almacenamiento',

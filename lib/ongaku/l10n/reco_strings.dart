@@ -91,55 +91,43 @@ class RecoStrings {
   static const _all = <String, Map<String, String>>{
     'en': {
       'discoveries': 'Discover Weekly',
-      'discoveriesSubtitle':
-          'New artists close to your favourites, every Monday',
+      'discoveriesSubtitle': 'New artists for you, every Monday',
       'lessLikeThis': 'Less like this',
-      'lessLikeThisDesc': 'This song stays out of your mixes and radio',
+      'lessLikeThisDesc': 'Hidden from your mixes and radio',
       'noMoreArtist': "Don't recommend {artist}",
-      'noMoreArtistDesc': 'Their songs leave your mixes and discoveries',
-      'lessDone': 'Got it: fewer songs like this one',
+      'noMoreArtistDesc': 'Hidden from your mixes and discoveries',
+      'lessDone': 'Got it',
       'artistBlocked': "{artist} won't be recommended any more",
       'tasteTitle': 'Your taste',
       'entryDescription': 'What Breeze learns from your listening',
-      'personalize': 'Personalise my recommendations',
-      'personalizeDesc':
-          'Breeze learns from what you play, skip and like to build your '
-          'mixes, discoveries and radio.',
-      'statsOff':
-          'Listening statistics are off: nothing you play is recorded. '
-          'Your recommendations use what was learned before.',
-      'privacy':
-          'Everything is worked out on this phone. Nothing is sent anywhere.',
+      'personalize': 'Personalised picks',
+      'personalizeDesc': 'Learns from what you play, skip and like.',
+      'statsOff': 'Listening stats are off: nothing new is learned.',
+      'privacy': 'Everything stays on this phone.',
       'groupPersonal': 'Personalisation',
       'groupFavorites': 'Favourite artists',
-      'noFavorites': 'Play a few songs: your favourite artists will show here.',
-      'personalOff': 'Personalisation is off.',
+      'noFavorites': 'Play a few songs to see them here.',
+      'personalOff': 'Personalisation off',
       'groupBalance': 'In your mixes',
       'familiar': 'Familiar',
       'discovery': 'Discovery',
       'balanceValue': '{n} % discoveries',
-      'balanceDesc': 'Songs you know, or new ones by artists you may like.',
+      'balanceDesc': 'Known songs, or new artists you may like.',
       'groupHidden': 'Set aside',
-      'hiddenArtists': 'Artists not recommended',
+      'hiddenArtists': 'Excluded artists',
       'hiddenSongs': 'Songs set aside',
-      'nothingHidden':
-          'Nothing set aside. Use "Less like this" in a song menu.',
+      'nothingHidden': 'Nothing set aside yet.',
       'restore': 'Restore',
       'groupReset': 'Start over',
       'reset': 'Reset my taste',
-      'resetDesc':
-          'Forget what was learned, the songs set aside and the artists '
-          'not recommended.',
+      'resetDesc': 'Forget everything learned and set aside.',
       'resetQuestion': 'Reset your taste?',
-      'resetBody':
-          'Breeze will forget what it learned from your listening, the songs '
-          'set aside and the artists not recommended. Your favourites, '
-          'playlists and statistics stay as they are.',
-      'resetDone': 'Your taste was reset',
+      'resetBody': 'Breeze forgets what it learned and what you set aside. Favourites, playlists and stats stay.',
+      'resetDone': 'Taste reset',
       'cancel': 'Cancel',
       'undo': 'Undo',
-      'signalsOne': '{n} listening signal on this phone',
-      'signalsMany': '{n} listening signals on this phone',
+      'signalsOne': '{n} signal on this phone',
+      'signalsMany': '{n} signals on this phone',
       'noMore': "Don't recommend",
       'mostly': 'Mostly {when}',
       'part_morning': 'in the morning',
@@ -151,56 +139,39 @@ class RecoStrings {
     },
     'fr': {
       'discoveries': 'Découvertes de la semaine',
-      'discoveriesSubtitle':
-          'De nouveaux artistes proches de vos favoris, chaque lundi',
+      'discoveriesSubtitle': 'De nouveaux artistes pour vous, chaque lundi',
       'lessLikeThis': 'Moins comme ça',
-      'lessLikeThisDesc': 'Ce titre sort de vos mixes et de la radio',
+      'lessLikeThisDesc': 'Écarté de vos mixes et de la radio',
       'noMoreArtist': 'Ne plus recommander {artist}',
-      'noMoreArtistDesc': 'Ses titres sortent de vos mixes et découvertes',
-      'lessDone': 'C’est noté : moins de titres comme celui-ci',
+      'noMoreArtistDesc': 'Écarté de vos mixes et découvertes',
+      'lessDone': 'C’est noté',
       'artistBlocked': '{artist} ne sera plus recommandé',
       'tasteTitle': 'Vos goûts',
       'entryDescription': 'Ce que Breeze apprend de vos écoutes',
-      'personalize': 'Personnaliser mes recommandations',
-      'personalizeDesc':
-          'Breeze apprend de ce que vous écoutez, passez et aimez pour vos '
-          'mixes, vos découvertes et la radio.',
-      'statsOff':
-          'Les statistiques d’écoute sont coupées : vos écoutes ne sont pas '
-          'enregistrées. Vos recommandations gardent ce qui a été appris '
-          'avant.',
-      'privacy':
-          'Tout est calculé sur ce téléphone. Rien n’est envoyé ailleurs.',
+      'personalize': 'Recommandations personnalisées',
+      'personalizeDesc': 'Apprend de ce que vous écoutez, passez et aimez.',
+      'statsOff': 'Statistiques d’écoute coupées : plus rien n’est appris.',
+      'privacy': 'Tout reste sur ce téléphone. Rien n’est envoyé.',
       'groupPersonal': 'Personnalisation',
-      'groupFavorites': 'Artistes favoris détectés',
-      'noFavorites':
-          'Écoutez quelques titres : vos artistes favoris apparaîtront ici.',
-      'personalOff': 'La personnalisation est coupée.',
+      'groupFavorites': 'Artistes favoris',
+      'noFavorites': 'Écoutez quelques titres pour les voir ici.',
+      'personalOff': 'Personnalisation coupée',
       'groupBalance': 'Dans vos mixes',
       'familiar': 'Familier',
       'discovery': 'Découverte',
       'balanceValue': '{n} % de découvertes',
-      'balanceDesc':
-          'Des titres que vous connaissez, ou des nouveautés d’artistes qui '
-          'pourraient vous plaire.',
+      'balanceDesc': 'Titres connus ou nouveaux artistes à découvrir.',
       'groupHidden': 'Écartés',
-      'hiddenArtists': 'Artistes plus recommandés',
+      'hiddenArtists': 'Artistes exclus',
       'hiddenSongs': 'Titres écartés',
-      'nothingHidden':
-          'Rien d’écarté. Utilisez « Moins comme ça » dans le menu d’un '
-          'titre.',
+      'nothingHidden': 'Rien d’écarté pour l’instant.',
       'restore': 'Rétablir',
       'groupReset': 'Repartir de zéro',
       'reset': 'Réinitialiser mes goûts',
-      'resetDesc':
-          'Oublier ce qui a été appris, les titres écartés et les artistes '
-          'plus recommandés.',
+      'resetDesc': 'Oublier tout ce qui a été appris et écarté.',
       'resetQuestion': 'Réinitialiser vos goûts ?',
-      'resetBody':
-          'Breeze oubliera ce qu’il a appris de vos écoutes, les titres '
-          'écartés et les artistes plus recommandés. Vos favoris, vos '
-          'playlists et vos statistiques ne changent pas.',
-      'resetDone': 'Vos goûts ont été réinitialisés',
+      'resetBody': 'Breeze oublie ce qu’il a appris et ce que vous avez écarté. Favoris, playlists et statistiques restent.',
+      'resetDone': 'Goûts réinitialisés',
       'cancel': 'Annuler',
       'undo': 'Annuler',
       'signalsOne': '{n} écoute retenue sur ce téléphone',

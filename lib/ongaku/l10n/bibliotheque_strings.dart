@@ -224,8 +224,8 @@ class BibliothequeStrings {
       'filterDownloaded': 'Downloaded',
       'filterOnDevice': 'On this phone',
       'filterLiked': 'Liked',
-      'layoutGrid': 'Show as grid',
-      'layoutList': 'Show as list',
+      'layoutGrid': 'Grid view',
+      'layoutList': 'List view',
       'newPlaylist': 'New Playlist',
       'newFolder': 'New Folder',
       'folders': 'Folders',
@@ -239,21 +239,20 @@ class BibliothequeStrings {
       'renameFolder': 'Rename Folder',
       'deleteFolder': 'Delete Folder',
       'deleteFolderBody': 'Its playlists go back to your library.',
-      'folderEmpty': 'This folder is empty',
-      'folderEmptyBody':
-          'Add playlists from your library, or move one here from its menu.',
+      'folderEmpty': 'Empty folder',
+      'folderEmptyBody': 'Add playlists here from your library.',
       'addPlaylists': 'Add Playlists',
-      'moveToFolder': 'Move to a Folder',
+      'moveToFolder': 'Move to Folder',
       'removeFromFolder': 'Remove from Folder',
       'movedTo': 'Moved to {name}',
       'create': 'Create',
       'rename': 'Rename',
       'cancel': 'Cancel',
       'delete': 'Delete',
-      'pin': 'Pin to Library',
+      'pin': 'Pin',
       'unpin': 'Unpin',
       'deletePlaylist': 'Delete Playlist',
-      'deletePlaylistBody': 'This playlist will be removed from your library.',
+      'deletePlaylistBody': 'It will be removed from your library.',
       'playlistCountOne': '{n} playlist',
       'playlistCountMany': '{n} playlists',
       'songCountOne': '{n} song',
@@ -261,16 +260,14 @@ class BibliothequeStrings {
       'noPlaylists': 'No playlists yet',
       'noPlaylistsBody': 'Create a playlist, or a folder to sort them.',
       'filterEmptyDownloaded':
-          'Nothing downloaded yet. Download a song or a playlist to listen '
-          'without a connection.',
+          'Nothing downloaded yet. Downloads play offline.',
       'filterEmptyOnDevice':
-          'No music from this phone yet. Add files or a folder in Local '
-          'Files.',
-      'filterEmptyLiked': 'Songs and playlists you like will show here.',
+          'No music from this phone. Add some in Local Files.',
+      'filterEmptyLiked': 'Your liked songs and playlists show here.',
       'openLocalFiles': 'Open Local Files',
       'moreActions': 'More actions',
       'inFolder': 'In this folder',
-      'noOtherFolder': 'No other folder yet.',
+      'noOtherFolder': 'No other folder',
       'selectNone': 'Select songs',
       'selectedOne': '{n} selected',
       'selectedMany': '{n} selected',
@@ -288,25 +285,25 @@ class BibliothequeStrings {
       'actRemoveFromHistory': 'Remove from History',
       'removeFromPlaylistQOne': 'Remove this song from the playlist?',
       'removeFromPlaylistQMany': 'Remove {n} songs from the playlist?',
-      'removeFromLikedQOne': 'Remove this song from your liked songs?',
-      'removeFromLikedQMany': 'Remove {n} songs from your liked songs?',
-      'removeFromHistoryQOne': 'Remove this song from your history?',
-      'removeFromHistoryQMany': 'Remove {n} songs from your history?',
+      'removeFromLikedQOne': 'Unlike this song?',
+      'removeFromLikedQMany': 'Unlike {n} songs?',
+      'removeFromHistoryQOne': 'Remove this song from history?',
+      'removeFromHistoryQMany': 'Remove {n} songs from history?',
       'removeDownloadsQOne':
-          'Delete the download of this song? It stays in your library.',
+          'Delete the download? The song stays in your library.',
       'removeDownloadsQMany':
           'Delete the download of {n} songs? They stay in your library.',
-      'queuedOne': '1 song added to the queue',
-      'queuedMany': '{n} songs added to the queue',
+      'queuedOne': '1 song added to queue',
+      'queuedMany': '{n} songs added to queue',
       'playingNextOne': '1 song will play next',
       'playingNextMany': '{n} songs will play next',
       'downloadingOne': 'Downloading 1 song…',
       'downloadingMany': 'Downloading {n} songs…',
       'downloadedOne': '1 song downloaded',
       'downloadedMany': '{n} songs downloaded',
-      'downloadFailedOne': '1 song could not be downloaded',
-      'downloadFailedMany': '{n} songs could not be downloaded',
-      'nothingToDownload': 'These songs are already on this phone',
+      'downloadFailedOne': '1 song failed to download',
+      'downloadFailedMany': '{n} songs failed to download',
+      'nothingToDownload': 'Already on this phone',
       'removedOne': '1 song removed',
       'removedMany': '{n} songs removed',
       'downloadsRemovedOne': '1 download deleted',
@@ -321,8 +318,8 @@ class BibliothequeStrings {
       'recapMinutesStart': 'A fine start.',
       'recapMinutesHoursOne': "That's an hour of music.",
       'recapMinutesHoursMany': "That's {n} hours of music.",
-      'recapMinutesDaysOne': "That's more than a whole day of music.",
-      'recapMinutesDaysMany': "That's more than {n} days of music.",
+      'recapMinutesDaysOne': "That's over a day of music.",
+      'recapMinutesDaysMany': "That's over {n} days of music.",
       'recapBestMonth': 'Your top month: {month}',
       'recapTopSongTitle': 'Your #1 Song',
       'recapPlayedOne': 'Played once',
@@ -342,16 +339,12 @@ class BibliothequeStrings {
       'recapDistinctArtistsOne': 'by a single artist',
       'recapDistinctArtistsMany': 'by {n} artists',
       'recapGenreTitle': 'Your Genre of the Year',
-      'recapOutroTitle': 'Thanks for this year in music',
-      'recapOutroThin':
-          'Keep listening: your recap fills up as the weeks go by.',
+      'recapOutroTitle': 'Thanks for this year',
+      'recapOutroThin': 'Keep listening: your recap grows over time.',
       'recapNotEnoughTitle': 'Not enough listening yet',
-      'recapNotEnoughBody':
-          'Play a few songs and come back: your {year} recap fills up as '
-          'you listen.',
+      'recapNotEnoughBody': 'Play a few songs and your {year} recap fills up.',
       'recapStatsOff':
-          'Listening statistics are off. Turn them on in Listening '
-          'Statistics to get your recap.',
+          'Listening statistics are off. Turn them on to get your recap.',
       'recapShare': 'Share',
       'recapShareText': 'My {year} in music on {app}',
       'recapClose': 'Close',
@@ -365,59 +358,49 @@ class BibliothequeStrings {
       'recapYouRowBody': 'Your {year} recap, card by card',
       'recapMinutesOne': '{n} min',
       'recapMinutesMany': '{n} min',
-      'recapShareFailed': 'The image could not be shared.',
+      'recapShareFailed': 'Sharing failed',
       'backupTitle': 'Backup',
       'backupEntry': 'Backup and Restore',
       'backupEntryNever': 'Never backed up',
       'backupEntryLast': 'Last backup: {date}',
-      'backupIntro':
-          'Save your whole library in one file: playlists and folders, liked '
-          'songs, history, listening statistics, the list of local files, '
-          'theme, calibrated sound and settings.',
-      'backupNotIncluded':
-          'Downloaded songs and the audio files themselves are not included.',
+      'backupIntro': 'Save your library and settings in one file.',
+      'backupNotIncluded': 'Audio files and downloads are not included.',
       'backupExport': 'Export Library',
       'backupShare': 'Send a Backup…',
       'backupImport': 'Import a Backup…',
       'backupImportBody': 'Replaces the library on this phone.',
       'ongakuSection': 'From Ongaku',
       'ongakuSteps':
-          'In Ongaku, open Settings > "Backup user data" and save both '
-          'files (user.hive and settings.hive). Then come back here and '
-          'choose them together: liked songs, playlists, history and '
-          'settings move to Breeze.',
+          'In Ongaku, open Settings > "Backup user data" and save both files '
+          '(user.hive and settings.hive). Then pick both here.',
       'ongakuOpen': 'Open Ongaku',
-      'ongakuChoose': 'Choose the Ongaku Files…',
+      'ongakuChoose': 'Choose Files…',
       'ongakuChooseBody': 'Both .hive files, or a backup file.',
       'ongakuEntry': 'Import from Ongaku',
       'ongakuEntryBody': 'Bring your Ongaku library to Breeze.',
       'ongakuWelcomeTitle': 'Coming from Ongaku?',
       'ongakuWelcomeBody':
-          'Breeze takes over from Ongaku. Bring your liked songs, playlists, '
-          'history and settings in two steps.',
+          'Breeze replaces Ongaku. Bring your library over in two steps.',
       'ongakuWelcomeImport': 'Import',
       'ongakuWelcomeLater': 'Later',
-      'ongakuNotOpened': 'Ongaku could not be opened.',
+      'ongakuNotOpened': "Can't open Ongaku",
       'backupLast': 'Last backup',
       'backupNever': 'No backup yet',
       'backupOld': 'Your last backup is more than a month old.',
       'backupSaved': 'Library saved',
       'backupCancelled': 'Backup cancelled',
-      'backupFailed': 'The backup could not be made.',
+      'backupFailed': 'Backup failed',
       'restoreConfirmTitle': 'Replace your library?',
       'restoreConfirmBody':
-          'The library on this phone (playlists, liked songs, statistics and '
-          'settings) will be replaced by this backup from {date}. A copy of '
-          'the current library is kept on this phone.',
+          'The backup from {date} will replace your library and settings. A '
+          'copy of the current one is kept.',
       'restoreConfirmBodyUndated':
-          'The library on this phone (playlists, liked songs, statistics and '
-          'settings) will be replaced by this backup. A copy of the current '
-          'library is kept on this phone.',
+          'This backup will replace your library and settings. A copy of the '
+          'current one is kept.',
       'restoreReplace': 'Replace',
       'restoreDone': 'Library restored',
-      'restoreInvalid': 'This file is not a valid backup.',
-      'restoreFailed':
-          'The library could not be restored. Nothing was changed.',
+      'restoreInvalid': 'Not a valid backup file',
+      'restoreFailed': 'Restore failed. Nothing was changed.',
       'restoreUndo': 'Go back to the library before the import',
       'restoreUndoBody': 'Copy kept on {date}',
       'backupContents': 'In this backup',
@@ -431,18 +414,15 @@ class BibliothequeStrings {
       'summaryLocalMany': '{n} local files',
       'summaryStats': 'Listening statistics',
       'summarySettings': 'Settings, theme and calibrated sound',
-      'backupLegacy':
-          'Older backups (user.hive and settings.hive, picked together) are '
-          'accepted too.',
+      'backupLegacy': 'Older backups (both .hive files) work too.',
       'yourLibrary': 'Your Library',
       'restoreSection': 'Restore',
       'working': 'Please wait…',
       'restoreNewer':
-          'This backup was made by a newer version of the app. Update the '
-          'app, then import it again.',
+          'Backup from a newer version. Update the app and try again.',
       'undoConfirmTitle': 'Undo the import?',
       'undoConfirmBody':
-          'Your library will go back to how it was before the last import.',
+          'Your library goes back to how it was before the last import.',
       'undo': 'Undo',
     },
     'fr': {
@@ -450,8 +430,8 @@ class BibliothequeStrings {
       'filterDownloaded': 'Téléchargés',
       'filterOnDevice': 'Sur le téléphone',
       'filterLiked': 'Aimés',
-      'layoutGrid': 'Afficher en grille',
-      'layoutList': 'Afficher en liste',
+      'layoutGrid': 'Vue grille',
+      'layoutList': 'Vue liste',
       'newPlaylist': 'Nouvelle playlist',
       'newFolder': 'Nouveau dossier',
       'folders': 'Dossiers',
@@ -465,10 +445,8 @@ class BibliothequeStrings {
       'renameFolder': 'Renommer le dossier',
       'deleteFolder': 'Supprimer le dossier',
       'deleteFolderBody': 'Ses playlists retournent dans votre bibliothèque.',
-      'folderEmpty': 'Ce dossier est vide',
-      'folderEmptyBody':
-          'Ajoutez des playlists de votre bibliothèque, ou déplacez-en une '
-          'ici depuis son menu.',
+      'folderEmpty': 'Dossier vide',
+      'folderEmptyBody': 'Ajoutez-y des playlists de votre bibliothèque.',
       'addPlaylists': 'Ajouter des playlists',
       'moveToFolder': 'Déplacer dans un dossier',
       'removeFromFolder': 'Retirer du dossier',
@@ -480,26 +458,22 @@ class BibliothequeStrings {
       'pin': 'Épingler',
       'unpin': 'Désépingler',
       'deletePlaylist': 'Supprimer la playlist',
-      'deletePlaylistBody':
-          'Cette playlist sera retirée de votre bibliothèque.',
+      'deletePlaylistBody': 'Elle sera retirée de votre bibliothèque.',
       'playlistCountOne': '{n} playlist',
       'playlistCountMany': '{n} playlists',
       'songCountOne': '{n} titre',
       'songCountMany': '{n} titres',
-      'noPlaylists': 'Aucune playlist pour l\'instant',
+      'noPlaylists': 'Aucune playlist',
       'noPlaylistsBody': 'Créez une playlist, ou un dossier pour les ranger.',
       'filterEmptyDownloaded':
-          'Rien de téléchargé pour l\'instant. Téléchargez un titre ou une '
-          'playlist pour l\'écouter sans connexion.',
+          'Aucun téléchargement. Téléchargez pour écouter hors ligne.',
       'filterEmptyOnDevice':
-          'Aucune musique du téléphone pour l\'instant. Ajoutez des fichiers '
-          'ou un dossier dans Fichiers locaux.',
-      'filterEmptyLiked':
-          'Les titres et playlists que vous aimez apparaîtront ici.',
+          'Aucune musique du téléphone. Ajoutez-en dans Fichiers locaux.',
+      'filterEmptyLiked': 'Vos titres et playlists aimés apparaîtront ici.',
       'openLocalFiles': 'Ouvrir Fichiers locaux',
       'moreActions': 'Plus d\'actions',
       'inFolder': 'Dans ce dossier',
-      'noOtherFolder': 'Aucun autre dossier pour l\'instant.',
+      'noOtherFolder': 'Aucun autre dossier',
       'selectNone': 'Sélectionnez des titres',
       'selectedOne': '{n} sélectionné',
       'selectedMany': '{n} sélectionnés',
@@ -517,15 +491,15 @@ class BibliothequeStrings {
       'actRemoveFromHistory': 'Retirer de l\'historique',
       'removeFromPlaylistQOne': 'Retirer ce titre de la playlist ?',
       'removeFromPlaylistQMany': 'Retirer {n} titres de la playlist ?',
-      'removeFromLikedQOne': 'Retirer ce titre de vos titres aimés ?',
-      'removeFromLikedQMany': 'Retirer {n} titres de vos titres aimés ?',
-      'removeFromHistoryQOne': 'Retirer ce titre de votre historique ?',
-      'removeFromHistoryQMany': 'Retirer {n} titres de votre historique ?',
+      'removeFromLikedQOne': 'Ne plus aimer ce titre ?',
+      'removeFromLikedQMany': 'Ne plus aimer {n} titres ?',
+      'removeFromHistoryQOne': 'Retirer ce titre de l\'historique ?',
+      'removeFromHistoryQMany': 'Retirer {n} titres de l\'historique ?',
       'removeDownloadsQOne':
-          'Supprimer le téléchargement de ce titre ? Il reste dans votre '
+          'Supprimer le téléchargement ? Le titre reste dans votre '
           'bibliothèque.',
       'removeDownloadsQMany':
-          'Supprimer le téléchargement de {n} titres ? Ils restent dans votre '
+          'Supprimer {n} téléchargements ? Les titres restent dans votre '
           'bibliothèque.',
       'queuedOne': '1 titre ajouté à la file',
       'queuedMany': '{n} titres ajoutés à la file',
@@ -535,16 +509,16 @@ class BibliothequeStrings {
       'downloadingMany': 'Téléchargement de {n} titres…',
       'downloadedOne': '1 titre téléchargé',
       'downloadedMany': '{n} titres téléchargés',
-      'downloadFailedOne': '1 titre n\'a pas pu être téléchargé',
-      'downloadFailedMany': '{n} titres n\'ont pas pu être téléchargés',
-      'nothingToDownload': 'Ces titres sont déjà sur le téléphone',
+      'downloadFailedOne': '1 titre non téléchargé',
+      'downloadFailedMany': '{n} titres non téléchargés',
+      'nothingToDownload': 'Déjà sur le téléphone',
       'removedOne': '1 titre retiré',
       'removedMany': '{n} titres retirés',
       'downloadsRemovedOne': '1 téléchargement supprimé',
       'downloadsRemovedMany': '{n} téléchargements supprimés',
       'recapTitle': 'Votre année {year} en musique',
       'recapBannerTitle': 'Votre année {year}',
-      'recapBannerBody': 'Vos minutes, vos titres et vos artistes de l\'année.',
+      'recapBannerBody': 'Vos minutes, titres et artistes de l\'année.',
       'recapBannerCta': 'Découvrir',
       'recapSoFar': 'Depuis le 1er janvier',
       'recapIntroBody': 'Voici ce que vous avez écouté sur {app}.',
@@ -552,9 +526,9 @@ class BibliothequeStrings {
       'recapMinutesStart': 'Un joli début.',
       'recapMinutesHoursOne': 'Soit une heure de musique.',
       'recapMinutesHoursMany': 'Soit {n} heures de musique.',
-      'recapMinutesDaysOne': 'Soit plus d\'une journée entière de musique.',
+      'recapMinutesDaysOne': 'Soit plus d\'une journée de musique.',
       'recapMinutesDaysMany': 'Soit plus de {n} jours de musique.',
-      'recapBestMonth': 'Votre mois le plus musical : {month}',
+      'recapBestMonth': 'Votre meilleur mois : {month}',
       'recapTopSongTitle': 'Votre titre n°1',
       'recapPlayedOne': 'Écouté une fois',
       'recapPlayedMany': 'Écouté {n} fois',
@@ -562,28 +536,25 @@ class BibliothequeStrings {
       'recapTopArtistsTitle': 'Vos artistes préférés',
       'recapMomentTitle': 'Votre moment musique',
       'recapMoment': 'Le {day}, vers {hour}',
-      'recapPart_morning': 'Votre musique, c\'est surtout le matin.',
-      'recapPart_afternoon': 'Votre musique, c\'est surtout l\'après-midi.',
-      'recapPart_evening': 'Votre musique, c\'est surtout le soir.',
-      'recapPart_night': 'Votre musique, c\'est surtout la nuit.',
-      'recapMomentNote': 'Estimé à partir de vos écoutes.',
+      'recapPart_morning': 'Vous écoutez surtout le matin.',
+      'recapPart_afternoon': 'Vous écoutez surtout l\'après-midi.',
+      'recapPart_evening': 'Vous écoutez surtout le soir.',
+      'recapPart_night': 'Vous écoutez surtout la nuit.',
+      'recapMomentNote': 'Estimé d\'après vos écoutes.',
       'recapDiscoveriesTitle': 'Vos découvertes',
       'recapDistinctSongsOne': '{n} titre',
       'recapDistinctSongsMany': '{n} titres différents',
       'recapDistinctArtistsOne': 'd\'un seul artiste',
       'recapDistinctArtistsMany': 'de {n} artistes',
       'recapGenreTitle': 'Votre genre de l\'année',
-      'recapOutroTitle': 'Merci pour cette année en musique',
-      'recapOutroThin':
-          'Continuez d\'écouter : votre récap s\'enrichit au fil des '
-          'semaines.',
+      'recapOutroTitle': 'Merci pour cette année',
+      'recapOutroThin': 'Continuez d\'écouter : votre récap s\'enrichira.',
       'recapNotEnoughTitle': 'Pas encore assez d\'écoutes',
       'recapNotEnoughBody':
-          'Écoutez quelques titres et revenez : votre récap {year} se '
-          'remplit au fil de vos écoutes.',
+          'Écoutez quelques titres pour remplir votre récap {year}.',
       'recapStatsOff':
-          'Les statistiques d\'écoute sont désactivées. Activez-les dans '
-          'Statistiques d\'écoute pour avoir votre récap.',
+          'Statistiques d\'écoute désactivées. Activez-les pour avoir votre '
+          'récap.',
       'recapShare': 'Partager',
       'recapShareText': 'Mon année {year} en musique sur {app}',
       'recapClose': 'Fermer',
@@ -597,19 +568,15 @@ class BibliothequeStrings {
       'recapYouRowBody': 'Votre récap {year}, carte après carte',
       'recapMinutesOne': '{n} min',
       'recapMinutesMany': '{n} min',
-      'recapShareFailed': 'L\'image n\'a pas pu être partagée.',
+      'recapShareFailed': 'Partage impossible',
       'backupTitle': 'Sauvegarde',
       'backupEntry': 'Sauvegarde et restauration',
       'backupEntryNever': 'Jamais sauvegardée',
       'backupEntryLast': 'Dernière sauvegarde : {date}',
       'backupIntro':
-          'Enregistrez toute votre bibliothèque dans un seul fichier : '
-          'playlists et dossiers, titres aimés, historique, statistiques '
-          'd\'écoute, liste des fichiers locaux, thème, son calibré et '
-          'réglages.',
+          'Enregistrez votre bibliothèque et vos réglages dans un fichier.',
       'backupNotIncluded':
-          'Les titres téléchargés et les fichiers audio eux-mêmes ne sont pas '
-          'inclus.',
+          'Les fichiers audio et téléchargements ne sont pas inclus.',
       'backupExport': 'Exporter la bibliothèque',
       'backupShare': 'Envoyer une sauvegarde…',
       'backupImport': 'Importer une sauvegarde…',
@@ -618,44 +585,38 @@ class BibliothequeStrings {
       'ongakuSteps':
           'Dans Ongaku, ouvrez Paramètres > « Sauvegarder les données '
           'utilisateur » et enregistrez les deux fichiers (user.hive et '
-          'settings.hive). Revenez ensuite ici pour les choisir ensemble : '
-          'titres aimés, playlists, historique et réglages passent dans '
-          'Breeze.',
+          'settings.hive). Puis choisissez-les ici.',
       'ongakuOpen': 'Ouvrir Ongaku',
-      'ongakuChoose': 'Choisir les fichiers d\'Ongaku…',
+      'ongakuChoose': 'Choisir les fichiers…',
       'ongakuChooseBody':
           'Les deux fichiers .hive, ou un fichier de sauvegarde.',
       'ongakuEntry': 'Importer depuis Ongaku',
-      'ongakuEntryBody': 'Retrouvez votre bibliothèque d\'Ongaku dans Breeze.',
+      'ongakuEntryBody': 'Récupérez votre bibliothèque Ongaku.',
       'ongakuWelcomeTitle': 'Vous utilisiez Ongaku ?',
       'ongakuWelcomeBody':
-          'Breeze prend la suite d\'Ongaku. Retrouvez vos titres aimés, vos '
-          'playlists, votre historique et vos réglages en deux étapes.',
+          'Breeze succède à Ongaku. Récupérez votre bibliothèque en deux '
+          'étapes.',
       'ongakuWelcomeImport': 'Importer',
       'ongakuWelcomeLater': 'Plus tard',
       'ongakuNotOpened': 'Impossible d\'ouvrir Ongaku.',
       'backupLast': 'Dernière sauvegarde',
-      'backupNever': 'Aucune sauvegarde pour l\'instant',
-      'backupOld': 'Votre dernière sauvegarde date de plus d\'un mois.',
+      'backupNever': 'Aucune sauvegarde',
+      'backupOld': 'Dernière sauvegarde il y a plus d\'un mois.',
       'backupSaved': 'Bibliothèque enregistrée',
       'backupCancelled': 'Sauvegarde annulée',
-      'backupFailed': 'La sauvegarde n\'a pas pu être faite.',
+      'backupFailed': 'Échec de la sauvegarde',
       'restoreConfirmTitle': 'Remplacer votre bibliothèque ?',
       'restoreConfirmBody':
-          'La bibliothèque de ce téléphone (playlists, titres aimés, '
-          'statistiques et réglages) sera remplacée par cette sauvegarde du '
-          '{date}. Une copie de la bibliothèque actuelle est gardée sur ce '
-          'téléphone.',
+          'La sauvegarde du {date} remplacera votre bibliothèque et vos '
+          'réglages. Une copie de l\'actuelle est gardée.',
       'restoreConfirmBodyUndated':
-          'La bibliothèque de ce téléphone (playlists, titres aimés, '
-          'statistiques et réglages) sera remplacée par cette sauvegarde. '
-          'Une copie de la bibliothèque actuelle est gardée sur ce téléphone.',
+          'Cette sauvegarde remplacera votre bibliothèque et vos réglages. '
+          'Une copie de l\'actuelle est gardée.',
       'restoreReplace': 'Remplacer',
       'restoreDone': 'Bibliothèque restaurée',
-      'restoreInvalid': 'Ce fichier n\'est pas une sauvegarde valide.',
-      'restoreFailed':
-          'La bibliothèque n\'a pas pu être restaurée. Rien n\'a été modifié.',
-      'restoreUndo': 'Revenir à la bibliothèque d\'avant l\'import',
+      'restoreInvalid': 'Fichier de sauvegarde invalide',
+      'restoreFailed': 'Échec de la restauration. Rien n\'a changé.',
+      'restoreUndo': 'Restaurer l\'ancienne bibliothèque',
       'restoreUndoBody': 'Copie gardée le {date}',
       'backupContents': 'Dans cette sauvegarde',
       'summaryPlaylistsOne': '{n} playlist',
@@ -669,19 +630,15 @@ class BibliothequeStrings {
       'summaryStats': 'Statistiques d\'écoute',
       'summarySettings': 'Réglages, thème et son calibré',
       'backupLegacy':
-          'Les anciennes sauvegardes (user.hive et settings.hive, choisis '
-          'ensemble) sont aussi acceptées.',
+          'Anciennes sauvegardes (les deux fichiers .hive) acceptées.',
       'yourLibrary': 'Votre bibliothèque',
       'restoreSection': 'Restaurer',
       'working': 'Patientez…',
       'restoreNewer':
-          'Cette sauvegarde vient d\'une version plus récente de '
-          'l\'application. Mettez l\'application à jour, puis importez-la '
-          'à nouveau.',
+          'Sauvegarde trop récente. Mettez l\'app à jour, puis réessayez.',
       'undoConfirmTitle': 'Annuler l\'import ?',
       'undoConfirmBody':
-          'Votre bibliothèque reviendra à son état d\'avant le dernier '
-          'import.',
+          'Votre bibliothèque reviendra à son état d\'avant l\'import.',
       'undo': 'Annuler l\'import',
     },
   };

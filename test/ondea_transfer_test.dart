@@ -636,10 +636,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'not a link');
       await tester.tap(find.widgetWithText(FilledButton, 'Import'));
       await _settle(tester);
-      expect(
-        find.text('This link is not a playlist or album Breeze can read.'),
-        findsOneWidget,
-      );
+      expect(find.text('Unsupported playlist or album link.'), findsOneWidget);
 
       reader.add(_spotifyA, 'Mix', _tracks('a', 2));
       final release = reader.hold(_spotifyA);
@@ -717,14 +714,12 @@ void main() {
       );
       await _settle(tester);
       expect(
-        find.text(
-          'You have Spotify and Deezer: transfer your playlists in 2 taps',
-        ),
+        find.text('Transfer your Spotify and Deezer playlists'),
         findsOneWidget,
       );
       await tester.tap(find.byTooltip('Hide'));
       await _settle(tester);
-      expect(find.textContaining('You have'), findsNothing);
+      expect(find.textContaining('Transfer your'), findsNothing);
       expect(store.cardHidden, isTrue);
     });
 
@@ -747,7 +742,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.textContaining('You have'), findsNothing);
+      expect(find.textContaining('Transfer your'), findsNothing);
     });
   });
 

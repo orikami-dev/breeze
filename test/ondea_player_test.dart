@@ -184,7 +184,7 @@ void main() {
       await show(tester, onOpen: () => opened++);
       await tester.tap(find.text('First line'));
       expect(opened, 1);
-      expect(find.bySemanticsLabel('Open the lyrics'), findsOneWidget);
+      expect(find.bySemanticsLabel('Open lyrics'), findsOneWidget);
     });
 
     testWidgets('lyrics without times show nothing', (tester) async {

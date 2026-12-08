@@ -44,45 +44,37 @@ class ClipStrings {
     'en': {
       'groupClips': 'Music videos',
       'clipVideos': 'Music videos',
-      'clipVideosDesc':
-          'Tap the artwork of a song that comes from a music video to watch '
-          'it, without ads. It follows the music in the mini player, the '
-          'player and full screen.',
-      'skipSegments': 'Skip sponsors and non-music parts',
+      'clipVideosDesc': "Tap a song's artwork to watch its video, ad-free.",
+      'skipSegments': 'Skip non-music parts',
       'skipSegmentsDesc':
-          'Sponsored parts, reminders and talk in music videos are skipped. '
-          'Segments from SponsorBlock.',
-      'showVideo': 'Watch the music video',
-      'showArtwork': 'Show the artwork',
+          'Skips sponsors, reminders and talk (via SponsorBlock).',
+      'showVideo': 'Watch video',
+      'showArtwork': 'Show artwork',
       'clipChip': 'Video',
       'exitFullScreen': 'Exit full screen',
       'fullScreen': 'Full screen',
       'close': 'Close',
-      'videoUnavailable': 'Video unavailable for this song',
+      'videoUnavailable': 'No video for this song',
       'liveVideo': 'Live video',
-      'liveVideoSearching': 'Looking for the live video…',
+      'liveVideoSearching': 'Finding live video…',
       'live': 'LIVE',
     },
     'fr': {
       'groupClips': 'Clips',
       'clipVideos': 'Clips vidéo',
-      'clipVideosDesc':
-          'Touchez la pochette d’un son tiré d’un clip pour le regarder, sans '
-          'pubs. Il suit la musique dans le mini lecteur, le lecteur et en '
-          'plein écran.',
-      'skipSegments': 'Passer les sponsors et passages hors musique',
+      'clipVideosDesc': 'Touchez la pochette pour voir le clip, sans pubs.',
+      'skipSegments': 'Sauter les passages hors musique',
       'skipSegmentsDesc':
-          'Passages sponsorisés, rappels d’abonnement et blabla des clips '
-          'sont sautés. Segments fournis par SponsorBlock.',
-      'showVideo': 'Regarder le clip',
-      'showArtwork': 'Afficher la pochette',
+          'Saute sponsors, rappels et blabla (via SponsorBlock).',
+      'showVideo': 'Voir le clip',
+      'showArtwork': 'Voir la pochette',
       'clipChip': 'Clip',
       'exitFullScreen': 'Quitter le plein écran',
       'fullScreen': 'Plein écran',
       'close': 'Fermer',
-      'videoUnavailable': 'Vidéo indisponible pour ce son',
+      'videoUnavailable': 'Pas de vidéo pour ce titre',
       'liveVideo': 'Vidéo en direct',
-      'liveVideoSearching': 'Recherche de la vidéo en direct…',
+      'liveVideoSearching': 'Recherche de la vidéo…',
       'live': 'DIRECT',
     },
     'es': {

@@ -107,9 +107,8 @@ class AndroidStrings {
       'repeatAll': 'Repeat all',
       'repeatOne': 'Repeat one',
       'carSection': 'Android Auto',
-      'resumeOnCar': 'Resume playback when connected',
-      'resumeOnCarHelp':
-          'When Android Auto connects, the music picks up where it stopped.',
+      'resumeOnCar': 'Resume on connect',
+      'resumeOnCarHelp': 'Music resumes when Android Auto connects.',
     },
     'fr': {
       'home': 'Accueil',
@@ -146,8 +145,8 @@ class AndroidStrings {
       'repeatAll': 'Tout répéter',
       'repeatOne': 'Répéter le titre',
       'carSection': 'Android Auto',
-      'resumeOnCar': 'Reprendre la lecture au branchement',
-      'resumeOnCarHelp': "Quand Android Auto se connecte, la musique reprend là où elle s'était arrêtée.",
+      'resumeOnCar': 'Reprise automatique',
+      'resumeOnCarHelp': 'La musique reprend à la connexion d’Android Auto.',
     },
   };
 }
