@@ -37,28 +37,6 @@ class OngakuNeutrals {
   final Color separator;
 }
 
-/// Washi paper by day, tinted ink by night (shared with Kamishibai).
-const _washiDay = OngakuNeutrals(
-  background: Color(0xFFFAF7F2),
-  grouped: Color(0xFFEFEAE2),
-  elevated: Color(0xFFFFFFFF),
-  fill: Color(0xFFE4DED4),
-  fillStrong: Color(0xFFDDD6CB),
-  label: Color(0xFF1B1A19),
-  secondaryLabel: Color(0xFF6E6A64),
-  separator: Color(0xFFDDD6CB),
-);
-const _washiNight = OngakuNeutrals(
-  background: Color(0xFF0F0F13),
-  grouped: Color(0xFF18181E),
-  elevated: Color(0xFF18181E),
-  fill: Color(0xFF24242C),
-  fillStrong: Color(0xFF34343E),
-  label: Color(0xFFF4F1EA),
-  secondaryLabel: Color(0xFFA9A6A0),
-  separator: Color(0xFF34343E),
-);
-
 /// Neutral grays, by day and by night (no tint). Its night was true black
 /// until Orikami asked for it to match the others (2026-12-08): black is
 /// now the "Mode sombre OLED" switch, for every theme.
@@ -81,6 +59,111 @@ const _sumiNight = OngakuNeutrals(
   label: Color(0xFFF4F1EA),
   secondaryLabel: Color(0xFFA9A6A0),
   separator: Color(0xFF333338),
+);
+
+/// Breeze: every variant has its own white and its own night, faintly
+/// tinted by its colour (Sumi keeps its plain greys), with white cards by
+/// day like Sumi (Orikami, 2026-12-08). Pure black stays the "Mode sombre
+/// OLED" switch.
+const _washiDay = OngakuNeutrals(
+  background: Color(0xFFF3ECEC),
+  grouped: Color(0xFFFFFFFF),
+  elevated: Color(0xFFFFFFFF),
+  fill: Color(0xFFE9DFE0),
+  fillStrong: Color(0xFFDCD1D3),
+  label: Color(0xFF191314),
+  secondaryLabel: Color(0xFF726265),
+  separator: Color(0xFFD5C9CB),
+);
+const _washiNight = OngakuNeutrals(
+  background: Color(0xFF181314),
+  grouped: Color(0xFF231C1E),
+  elevated: Color(0xFF231C1E),
+  fill: Color(0xFF302729),
+  fillStrong: Color(0xFF403639),
+  label: Color(0xFFF4EEEF),
+  secondaryLabel: Color(0xFFAF9EA2),
+  separator: Color(0xFF403639),
+);
+const _aiOwnDay = OngakuNeutrals(
+  background: Color(0xFFEBEDF1),
+  grouped: Color(0xFFFFFFFF),
+  elevated: Color(0xFFFFFFFF),
+  fill: Color(0xFFDEE0E8),
+  fillStrong: Color(0xFFD0D3DC),
+  label: Color(0xFF121419),
+  secondaryLabel: Color(0xFF606472),
+  separator: Color(0xFFC8CBD4),
+);
+const _aiOwnNight = OngakuNeutrals(
+  background: Color(0xFF141519),
+  grouped: Color(0xFF1D1F25),
+  elevated: Color(0xFF1D1F25),
+  fill: Color(0xFF292B33),
+  fillStrong: Color(0xFF383A43),
+  label: Color(0xFFEFF1F5),
+  secondaryLabel: Color(0xFFA2A5B3),
+  separator: Color(0xFF383A43),
+);
+const _matchaOwnDay = OngakuNeutrals(
+  background: Color(0xFFEDEFEC),
+  grouped: Color(0xFFFFFFFF),
+  elevated: Color(0xFFFFFFFF),
+  fill: Color(0xFFE0E3E1),
+  fillStrong: Color(0xFFD2D5D4),
+  label: Color(0xFF131514),
+  secondaryLabel: Color(0xFF646866),
+  separator: Color(0xFFCBCECC),
+);
+const _matchaOwnNight = OngakuNeutrals(
+  background: Color(0xFF141615),
+  grouped: Color(0xFF1E2120),
+  elevated: Color(0xFF1E2120),
+  fill: Color(0xFF2A2D2C),
+  fillStrong: Color(0xFF393C3B),
+  label: Color(0xFFF0F2F0),
+  secondaryLabel: Color(0xFFA4A9A6),
+  separator: Color(0xFF393C3B),
+);
+const _sakuraOwnDay = OngakuNeutrals(
+  background: Color(0xFFF2ECEF),
+  grouped: Color(0xFFFFFFFF),
+  elevated: Color(0xFFFFFFFF),
+  fill: Color(0xFFE7DFE4),
+  fillStrong: Color(0xFFDBD2D8),
+  label: Color(0xFF181317),
+  secondaryLabel: Color(0xFF70636C),
+  separator: Color(0xFFD3CAD1),
+);
+const _sakuraOwnNight = OngakuNeutrals(
+  background: Color(0xFF181417),
+  grouped: Color(0xFF231E22),
+  elevated: Color(0xFF231E22),
+  fill: Color(0xFF2F2A2F),
+  fillStrong: Color(0xFF3F393F),
+  label: Color(0xFFF4F0F3),
+  secondaryLabel: Color(0xFFAEA4AD),
+  separator: Color(0xFF3F393F),
+);
+const _kinOwnDay = OngakuNeutrals(
+  background: Color(0xFFF1EFEA),
+  grouped: Color(0xFFFFFFFF),
+  elevated: Color(0xFFFFFFFF),
+  fill: Color(0xFFE5E2DE),
+  fillStrong: Color(0xFFD8D5D0),
+  label: Color(0xFF171512),
+  secondaryLabel: Color(0xFF6D6861),
+  separator: Color(0xFFD1CEC9),
+);
+const _kinOwnNight = OngakuNeutrals(
+  background: Color(0xFF181613),
+  grouped: Color(0xFF22201D),
+  elevated: Color(0xFF22201D),
+  fill: Color(0xFF2F2C28),
+  fillStrong: Color(0xFF3F3C38),
+  label: Color(0xFFF4F2EE),
+  secondaryLabel: Color(0xFFADA8A1),
+  separator: Color(0xFF3F3C38),
 );
 
 /// The night of any theme with the "Mode sombre OLED" switch on: the greys
@@ -134,22 +217,22 @@ enum OngakuPalette {
   ongaku('Lumora', _glassDay, _glassNight, null, null),
   washi('Washi', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
   sumi('Sumi', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
-  ai('Ai', _washiDay, _washiNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
+  ai('Ai', _aiOwnDay, _aiOwnNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
   matcha(
     'Matcha',
-    _washiDay,
-    _washiNight,
+    _matchaOwnDay,
+    _matchaOwnNight,
     Color(0xFF4E7F2E),
     Color(0xFF8DC26A),
   ),
   sakura(
     'Sakura',
-    _washiDay,
-    _washiNight,
+    _sakuraOwnDay,
+    _sakuraOwnNight,
     Color(0xFFC8486F),
     Color(0xFFF28DAB),
   ),
-  kin('Kin', _washiDay, _washiNight, Color(0xFFA87C00), Color(0xFFE8B931));
+  kin('Kin', _kinOwnDay, _kinOwnNight, Color(0xFFA87C00), Color(0xFFE8B931));
 
   const OngakuPalette(
     this.label,
