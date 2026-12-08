@@ -93,7 +93,7 @@ final _audiusTracksAnswer = {
     // Bad fields: plain-http artwork dropped, id with a slash refused.
     audiusTrack(
       'Xy9_2',
-      title: 'Second‮ Song',
+      title: 'Second\u202E Song',
       extra: {
         'artwork': {'150x150': 'http://insecure.example/a.jpg'},
       },
@@ -282,7 +282,7 @@ void main() {
     });
 
     test('requests carry app_name, https only, optional api key', () {
-      final uri = audiusUri('tracks/trending', {'time': 'week'}, '');
+      final uri = audiusUri('tracks/trending', {'time': 'week'});
       expect(uri.scheme, 'https');
       expect(uri.host, 'api.audius.co');
       expect(uri.path, '/v1/tracks/trending');
@@ -294,7 +294,7 @@ void main() {
         'k1',
       );
       expect(
-        audiusStreamUrl('D7KyD', apiKey: ''),
+        audiusStreamUrl('D7KyD'),
         'https://api.audius.co/v1/tracks/D7KyD/stream?app_name=Breeze',
       );
     });
@@ -306,7 +306,6 @@ void main() {
         var online = true;
         var now = DateTime(2026, 12, 8, 12);
         final client = AudiusClient(
-          apiKey: '',
           clock: () => now,
           cache: MemoryCatalogueCache(),
           client: MockClient((request) async {
@@ -355,21 +354,19 @@ void main() {
 
     test('refuses too large and non-JSON answers', () async {
       final client = AudiusClient(
-        apiKey: '',
         client: MockClient(
           (request) async => http.Response('x' * (4 * 1024 * 1024), 200),
         ),
       );
       await expectLater(client.trending(), throwsA(isA<CatalogueException>()));
       final html = AudiusClient(
-        apiKey: '',
         client: MockClient((request) async => http.Response('<html>', 200)),
       );
       await expectLater(html.trending(), throwsA(isA<CatalogueException>()));
     });
 
     test('a saved Audius song streams from its id alone', () async {
-      const source = AudiusSource(apiKey: '');
+      const source = AudiusSource();
       expect(
         await source.streamUrl('D7KyD'),
         'https://api.audius.co/v1/tracks/D7KyD/stream?app_name=Breeze',
@@ -503,7 +500,6 @@ void main() {
     test('without a client id: no request at all', () async {
       var requests = 0;
       final client = JamendoClient(
-        clientId: '',
         client: MockClient((request) async {
           requests++;
           return _json({});
@@ -573,7 +569,6 @@ void main() {
       final asked = <String>[];
       final music = FreeMusic(
         audiusClient: AudiusClient(
-          apiKey: '',
           client: MockClient((request) async {
             asked.add(request.url.host);
             return request.url.path == '/v1/tracks/search'

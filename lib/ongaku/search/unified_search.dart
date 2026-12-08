@@ -10,6 +10,10 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/catalogues/catalogue_models.dart';
+import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
+import 'package:musify/ongaku/catalogues/free_music.dart';
+import 'package:musify/ongaku/l10n/catalogue_strings.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart' show localSongs;
 import 'package:musify/ongaku/radio/radio_library.dart' show searchStations;
@@ -21,10 +25,20 @@ import 'package:musify/services/playlists_manager.dart'
     show getPlaylists, searchArtists;
 
 /// The search filter chips under the search field.
-enum SearchFilter { all, songs, artists, albums, playlists, radios, phone }
+enum SearchFilter {
+  all,
+  songs,
+  artists,
+  albums,
+  playlists,
+  radios,
+  phone,
+  // Breeze 2.1: Musique libre (Audius, Jamendo).
+  free,
+}
 
 /// One kind of result, in the order of the chips.
-enum SearchKind { songs, artists, albums, playlists, radios, phone }
+enum SearchKind { songs, artists, albums, playlists, radios, phone, free }
 
 extension SearchFilterKind on SearchFilter {
   SearchKind? get kind => switch (this) {
@@ -35,17 +49,22 @@ extension SearchFilterKind on SearchFilter {
     SearchFilter.playlists => SearchKind.playlists,
     SearchFilter.radios => SearchKind.radios,
     SearchFilter.phone => SearchKind.phone,
+    SearchFilter.free => SearchKind.free,
   };
 
-  String label(SourcesStrings strings) => switch (this) {
-    SearchFilter.all => strings.filterAll,
-    SearchFilter.songs => strings.filterSongs,
-    SearchFilter.artists => strings.filterArtists,
-    SearchFilter.albums => strings.filterAlbums,
-    SearchFilter.playlists => strings.filterPlaylists,
-    SearchFilter.radios => strings.filterRadios,
-    SearchFilter.phone => strings.filterPhone,
-  };
+  /// [catalogue] names the « Musique libre » chip (English without it).
+  String label(SourcesStrings strings, [CatalogueStrings? catalogue]) =>
+      switch (this) {
+        SearchFilter.all => strings.filterAll,
+        SearchFilter.songs => strings.filterSongs,
+        SearchFilter.artists => strings.filterArtists,
+        SearchFilter.albums => strings.filterAlbums,
+        SearchFilter.playlists => strings.filterPlaylists,
+        SearchFilter.radios => strings.filterRadios,
+        SearchFilter.phone => strings.filterPhone,
+        SearchFilter.free =>
+          (catalogue ?? CatalogueStrings.forLanguage('en')).freeMusic,
+      };
 }
 
 /// Where each kind of result comes from. [OndeaSearchSources.live] asks
@@ -60,6 +79,7 @@ class OndeaSearchSources {
     required this.radios,
     required this.phone,
     required this.suggestions,
+    this.free,
   });
 
   final Future<List<Map>> Function(String query) songs;
@@ -74,6 +94,12 @@ class OndeaSearchSources {
   final List<Map> Function(String query) phone;
   final Future<List<String>> Function(String query) suggestions;
 
+  /// Breeze 2.1: the free catalogues switched on (none: no chip).
+  final Future<CatalogueSearchResult> Function(String query)? free;
+
+  /// Whether the « Musique libre » chip and results show.
+  bool get hasFree => free != null && FreeMusicSettings.enabled.isNotEmpty;
+
   static final live = OndeaSearchSources(
     songs: _liveSongs,
     artists: (q) async => (await searchArtists(q)).cast<Map>(),
@@ -86,6 +112,7 @@ class OndeaSearchSources {
     radios: searchStations,
     phone: (q) => searchPhoneSongs(q, localSongs.value),
     suggestions: getSearchSuggestions,
+    free: (q) => FreeMusic.instance.search(q),
   );
 }
 

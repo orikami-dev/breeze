@@ -265,6 +265,8 @@ class OndeaSongListPage extends StatelessWidget {
     required this.colors,
     this.subtitle,
     this.cover,
+    this.footer,
+    this.onSongLongPress,
   });
 
   final String title;
@@ -272,6 +274,12 @@ class OndeaSongListPage extends StatelessWidget {
   final List<Map<String, dynamic>> songs;
   final List<Color> colors;
   final Widget? cover;
+
+  /// Under the songs (Breeze 2.1: loading, credits of a catalogue).
+  final Widget? footer;
+
+  /// A long press on a song; the taste actions by default.
+  final void Function(BuildContext context, Map song)? onSongLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -385,7 +393,10 @@ class OndeaSongListPage extends StatelessWidget {
               // Ondéa: a long press offers "Moins comme ça" and "Ne plus
               // recommander cet artiste" (lib/ongaku/reco/).
               itemBuilder: (context, index) => GestureDetector(
-                onLongPress: () => showOndeaTasteActions(context, songs[index]),
+                onLongPress: () => (onSongLongPress ?? showOndeaTasteActions)(
+                  context,
+                  songs[index],
+                ),
                 child: SongBar(
                   songs[index],
                   true,
@@ -397,6 +408,7 @@ class OndeaSongListPage extends StatelessWidget {
               ),
             ),
           ),
+          if (footer != null) SliverToBoxAdapter(child: footer),
           const SliverToBoxAdapter(child: SizedBox(height: 32)),
           const OndeaBottomInset(),
         ],

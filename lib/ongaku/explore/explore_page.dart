@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/database/playlists.db.dart';
+import 'package:musify/ongaku/catalogues/catalogue_widgets.dart';
 import 'package:musify/ongaku/explore/explore_browse_page.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_loader.dart';
@@ -111,6 +112,8 @@ class _OndeaExplorePageState extends State<OndeaExplorePage> {
             const SliverToBoxAdapter(
               child: OndeaRadioShelf(seeAllPath: '$ondeaExplorePath/radio'),
             ),
+            // Breeze 2.1: Musique libre (Audius, Jamendo).
+            const SliverToBoxAdapter(child: FreeMusicShelf()),
             SliverToBoxAdapter(
               child: OngakuSectionTitle(title: strings.genresAndMoods),
             ),

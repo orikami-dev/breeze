@@ -28,6 +28,7 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/android/android_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
@@ -426,6 +427,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 );
               },
             ),
+          ),
+          // Breeze 2.1: Musique libre (Audius, Jamendo switches).
+          OndeaSettingsItem(
+            id: 'freeMusic',
+            terms: freeMusicSettingsTerms(context),
+            builder: freeMusicSettingsEntry,
           ),
           // Ondéa: the Spotify, Deezer, Apple Music and SoundCloud import
           // rows are gone: "Transférer votre musique" covers them (links,

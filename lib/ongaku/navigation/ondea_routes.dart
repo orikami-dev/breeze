@@ -10,6 +10,7 @@
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/catalogues/catalogue_routes.dart';
 import 'package:musify/ongaku/explore/explore_browse_page.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_page.dart';
@@ -149,6 +150,8 @@ StatefulShellBranch ondeaExploreBranch({
         ...shared,
         // Ondéa: world radios under Explore (zone sources).
         ...ondeaRadioRoutes(pushPage),
+        // Breeze 2.1: Musique libre (Audius, Jamendo) under Explore.
+        ...freeMusicRoutes(pushPage),
       ],
     ),
   ],
