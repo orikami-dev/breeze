@@ -233,6 +233,12 @@ void setOngakuPalette(OngakuPalette palette) {
 
 AppLifecycleListener? _iconListener;
 
+/// The launcher alias of [palette]: with the theme mode on Système, the
+/// one whose icon follows the phone's light or dark mode (white tile by
+/// day, night tile by night; Orikami, 2026-12-08).
+String ondeaLauncherAlias(OngakuPalette palette, ThemeMode mode) =>
+    mode == ThemeMode.system ? '${palette.iconName}_auto' : palette.iconName;
+
 /// Keeps the launcher icon on the theme's, and the opening screen on the
 /// app's day or night mode (Android).
 void ongakuWatchPaletteIcon() {
@@ -241,7 +247,7 @@ void ongakuWatchPaletteIcon() {
     onHide: () {
       _channel
           .invokeMethod('setLauncherIcon', {
-            'palette': ongakuPalette.value.iconName,
+            'palette': ondeaLauncherAlias(ongakuPalette.value, themeMode),
           })
           .catchError((Object _) => null);
       // The next opening screen takes the app's day or night mode.

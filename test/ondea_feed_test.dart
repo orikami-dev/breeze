@@ -295,6 +295,32 @@ void main() {
       expect(shortcuts.map((s) => s.id).toSet().length, shortcuts.length);
     });
 
+    test('Reprendre shows a playlist once (saved and imported)', () {
+      final song = _song('aaaaaaaaaa1', 'Nami');
+      final shortcuts = buildResumeShortcuts(
+        liked: [],
+        recent: [song],
+        topSongs: [],
+        customPlaylists: [
+          {
+            'ytid': 'customId-1',
+            'title': 'Été',
+            'list': [song],
+          },
+          {'ytid': 'customId-2', 'title': 'été ', 'list': []},
+        ],
+        likedPlaylists: [
+          {
+            'ytid': 'PLsame',
+            'title': 'Summer',
+            'list': [song],
+          },
+        ],
+        localCount: 0,
+      );
+      expect(shortcuts.length, 1);
+    });
+
     test('Reprendre is empty for a new user', () {
       expect(
         buildResumeShortcuts(

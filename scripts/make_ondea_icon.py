@@ -191,16 +191,32 @@ def _shift(a, dx, dy):
     return out
 
 
+# Day versions (the "_auto" icons, which follow the phone's light or dark
+# mode when the app's theme mode is Système): a white frosted tile.
+DAY = False
+
+
+def day_colours(theme):
+    """Top and bottom of the day tile: white, faintly tinted by the theme."""
+    mid = rgb(THEMES[theme][0][1])
+    top = tuple(round(255 * 0.97 + c * 0.03) for c in mid)
+    bottom = tuple(round(232 * 0.9 + c * 0.1) for c in mid)
+    return '#%02X%02X%02X' % top, '#%02X%02X%02X' % bottom
+
+
 def glass_backdrop(size, theme, scale=1.0):
     """The night with the aurora glowing behind the glass wave, a little
-    below it (RGB array)."""
+    below it (RGB array); by DAY, a white tile with a softer glow."""
     stops, top, bottom = THEMES[theme]
+    if DAY:
+        top, bottom = day_colours(theme)
     k = scale * size / S
     night = _arr(vgradient(size, top, bottom))
     grad = _arr(hgradient(size, stops, scale))
     below = (30 * k, 95 * k)
-    band = _blur(_arr(stroke_mask(size, 170, scale, below)), 70 * k) * 0.95
-    core = _blur(_arr(stroke_mask(size, 60, scale, below)), 24 * k) * 0.8
+    glow = 0.7 if DAY else 1.0
+    band = _blur(_arr(stroke_mask(size, 170, scale, below)), 70 * k) * 0.95 * glow
+    core = _blur(_arr(stroke_mask(size, 60, scale, below)), 24 * k) * 0.8 * glow
     a = np.clip(band + core, 0, 1)[..., None]
     return night * (1 - a) + grad * a
 
@@ -243,7 +259,7 @@ def glass_wave(size, theme, backdrop, scale=1.0):
     high = np.clip(np.maximum(np.maximum(rim, streak * 0.92), glint), 0, 1)
 
     # The shadow of the glass on the night.
-    shadow = _blur(_shift(m, 0, int(22 * k)), 24 * k) * 0.55 * (1 - m)
+    shadow = _blur(_shift(m, 0, int(22 * k)), 24 * k) * (0.28 if DAY else 0.55) * (1 - m)
 
     # Layers composited (premultiplied): shadow, body, highlights.
     out_a = shadow
@@ -452,6 +468,18 @@ def preview(out_dir):
         for theme in THEMES:
             board.alpha_composite(tile(px, theme), (x, y))
             x += px + (40 if theme == 'ongaku' else 16)
+    # The "_auto" pair (day, then night) on a light and a dark wallpaper.
+    global DAY
+    pairs = Image.new('RGBA', (1300, 400), (236, 236, 240, 255))
+    pairs.alpha_composite(Image.new('RGBA', (1300, 200), (18, 18, 22, 255)), (0, 200))
+    for row, day in enumerate((True, False)):
+        DAY = day
+        x = pad
+        for theme in THEMES:
+            pairs.alpha_composite(tile(144, theme), (x, 28 + row * 200))
+            x += 144 + (40 if theme == 'ongaku' else 16)
+    DAY = False
+    pairs.convert('RGB').save(os.path.join(out_dir, 'ondea-auto-icons.png'))
     path = os.path.join(out_dir, 'ondea-glass-icon-board.png')
     board.convert('RGB').save(path)
     print(f'Preview written to {path}')
@@ -504,6 +532,29 @@ def main():
                 x.write(adaptive_xml(background, fore))
         big_tile.resize((192, 192), Image.LANCZOS).save(
             f'assets/icons/palettes/{theme}.png', optimize=True)
+
+    # The "_auto" icons (theme mode Système): day tile in mipmap-<dpi>,
+    # night tile in mipmap-night-<dpi>; the launcher picks with the phone.
+    global DAY
+    for theme in THEMES:
+        name = 'ic_launcher_auto' if theme == 'ongaku' else f'ic_launcher_{theme}_auto'
+        for day in (True, False):
+            DAY = day
+            big_tile = tile(1024, theme)
+            big_round = tile(1024, theme, 'circle')
+            big_fore = glass_foreground(1024, theme)
+            big_back = glass_background(1024, theme)
+            for dens, f in DENSITIES.items():
+                dd = f'{res}/mipmap-{dens}' if day else f'{res}/mipmap-night-{dens}'
+                os.makedirs(dd, exist_ok=True)
+                big_tile.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}.png', optimize=True)
+                big_round.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}_round.png', optimize=True)
+                big_fore.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}_fore.png', optimize=True)
+                big_back.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}_back.png', optimize=True)
+        DAY = False
+        for suffix in ('', '_round'):
+            with open(f'{res}/mipmap-anydpi-v26/{name}{suffix}.xml', 'w') as x:
+                x.write(adaptive_xml(f'mipmap/{name}_back', f'{name}_fore'))
 
     mono = monochrome(1024)
     for dens, f in DENSITIES.items():

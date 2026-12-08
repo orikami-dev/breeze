@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/painting.dart' show Color;
 import 'package:hive_ce/hive_ce.dart';
+import 'package:material_ui/material_ui.dart' show Color, ThemeMode;
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 
 /// Ondéa Glass is the default theme (saved as `ongaku`) and the others are
@@ -24,6 +24,19 @@ void main() {
       expect(variant.accent(false), isNotNull, reason: variant.name);
     }
     expect(OngakuPalette.values.map((p) => p.name), isNot(contains('glass')));
+  });
+
+  test('Système gives the icon that follows the phone', () {
+    expect(
+      ondeaLauncherAlias(OngakuPalette.matcha, ThemeMode.system),
+      'matcha_auto',
+    );
+    expect(ondeaLauncherAlias(OngakuPalette.base, ThemeMode.dark), 'ongaku');
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    for (final palette in OngakuPalette.values) {
+      expect(manifest, contains('palette.${palette.iconName}_auto"'));
+    }
   });
 
   test('the OLED switch turns any night black, texts kept', () {

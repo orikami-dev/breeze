@@ -59,6 +59,11 @@ const _userAgent =
     'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
 
+/// The Apple Music website's full scripts come with a desktop browser.
+const _desktopUserAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/126.0 Safari/537.36';
+
 /// Time limit of each request of an import, and of each pause while its
 /// answer arrives: a server that stops answering fails the import instead
 /// of leaving it (and the import page's spinner) waiting for ever.
@@ -497,28 +502,59 @@ Future<({Map<String, dynamic>? json, Object? status})> _appleJsonWithRetry(
 }
 
 /// The public tokens of the Apple Music website, best first: the page's
-/// config, the page itself, then its scripts (the main one first).
+/// config, the page itself, then its scripts (the main one first), then
+/// the scripts those load, then the same from the website's home page
+/// (Ondéa: on the phone the playlist page's 3 scripts held none).
 Future<List<String>> _appleTokens(http.Client c, String page) async {
   final tokens = <String>[];
   final inPage = appleTokenInPage(page);
   if (inPage != null) tokens.add(inPage);
-  for (final src in appleScriptUrls(page)) {
-    try {
-      final response = await c.get(src, headers: {'User-Agent': _userAgent});
-      if (response.statusCode != 200) continue;
-      for (final m in _jwt.allMatches(response.body)) {
-        final token = m.group(0)!;
-        if (!tokens.contains(token)) tokens.add(token);
+  final seen = <Uri>{};
+  var fetched = 0;
+
+  Future<void> crawl(List<Uri> start) async {
+    final queue = [...start];
+    while (queue.isNotEmpty && tokens.isEmpty && fetched < 30) {
+      final src = queue.removeAt(0);
+      if (!seen.add(src)) continue;
+      fetched++;
+      try {
+        final response = await c.get(
+          src,
+          headers: {'User-Agent': _desktopUserAgent},
+        );
+        if (response.statusCode != 200) continue;
+        final body = response.body;
+        for (final m in _jwt.allMatches(body)) {
+          final token = m.group(0)!;
+          if (!tokens.contains(token)) tokens.add(token);
+        }
+        // The chunks the script loads (the token can sit in one of them).
+        queue.addAll(appleScriptUrls(body, base: src));
+      } on Object catch (_) {
+        continue;
       }
-      if (tokens.length >= 4) break;
-    } on Object catch (_) {
-      continue;
     }
+  }
+
+  await crawl(appleScriptUrls(page));
+  if (tokens.isEmpty) {
+    try {
+      final home = await c.get(
+        Uri.parse('https://music.apple.com/us/browse'),
+        headers: {'User-Agent': _desktopUserAgent},
+      );
+      if (home.statusCode == 200) {
+        final inHome = appleTokenInPage(home.body);
+        if (inHome != null) tokens.add(inHome);
+        await crawl(appleScriptUrls(home.body));
+      }
+    } on Object catch (_) {}
   }
   logger.log(
     'Apple Music import: ${tokens.length} website tokens '
     '(${inPage != null ? 'one in the page' : 'none in the page'}, '
-    '${appleScriptUrls(page).length} scripts)',
+    '$fetched scripts read)',
   );
   return tokens.take(4).toList();
 }
@@ -539,18 +575,30 @@ String? appleTokenInPage(String page) {
   return _jwt.firstMatch(page)?.group(0);
 }
 
-/// The scripts of an Apple Music page, from music.apple.com or Apple's
-/// script servers only, the main bundle (`index...`) first; at most ten.
+/// The scripts of an Apple Music page or script, from music.apple.com or
+/// Apple's script servers only, the main bundle (`index-legacy`, then
+/// `index`) first; at most twelve. Script tags and also bare `/assets/...js`
+/// paths (module loaders, imports); relative imports against [base].
 @visibleForTesting
-List<Uri> appleScriptUrls(String page) {
+List<Uri> appleScriptUrls(String page, {Uri? base}) {
   final urls = <Uri>[];
-  for (final m in RegExp(r'src="([^"]+\.js)"').allMatches(page)) {
-    final raw = m.group(1)!;
-    final uri = Uri.tryParse(
-      raw.startsWith('/') && !raw.startsWith('//')
-          ? 'https://music.apple.com$raw'
-          : (raw.startsWith('//') ? 'https:$raw' : raw),
-    );
+  final found = [
+    for (final m in _scriptTag.allMatches(page)) m.group(1)!,
+    for (final m in _assetPath.allMatches(page)) m.group(1)!,
+    if (base != null)
+      for (final m in _relativeImport.allMatches(page)) m.group(1)!,
+  ];
+  for (final raw in found) {
+    final Uri? uri;
+    if (raw.startsWith('./') && base != null) {
+      uri = base.resolve(raw);
+    } else {
+      uri = Uri.tryParse(
+        raw.startsWith('/') && !raw.startsWith('//')
+            ? 'https://music.apple.com$raw'
+            : (raw.startsWith('//') ? 'https:$raw' : raw),
+      );
+    }
     if (uri == null || uri.scheme != 'https') continue;
     final host = uri.host;
     if (host != 'music.apple.com' && !host.endsWith('.music.apple.com')) {
@@ -558,10 +606,19 @@ List<Uri> appleScriptUrls(String page) {
     }
     if (!urls.contains(uri)) urls.add(uri);
   }
-  int rank(Uri u) => u.pathSegments.last.startsWith('index') ? 0 : 1;
+  int rank(Uri u) {
+    final name = u.pathSegments.last;
+    if (name.startsWith('index-legacy')) return 0;
+    return name.startsWith('index') ? 1 : 2;
+  }
+
   urls.sort((a, b) => rank(a).compareTo(rank(b)));
-  return urls.take(10).toList();
+  return urls.take(12).toList();
 }
+
+final _scriptTag = RegExp(r'(?:src|href)="([^"]+\.js)"');
+final _assetPath = RegExp(r"""["'(](/assets/[^"'()\s]+\.js)""");
+final _relativeImport = RegExp(r"""["'](\./[^"'()\s/]+\.js)["']""");
 
 final _jwt = RegExp(r'eyJh[\w-]+\.[\w-]+\.[\w-]+');
 

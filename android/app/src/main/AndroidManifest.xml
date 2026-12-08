@@ -240,6 +240,119 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity-alias>
+        <!-- Ondéa: the same themes with an icon that follows the phone's light or dark mode (theme mode Système). -->
+        <activity-alias
+            android:name="com.orikami.ongaku.palette.ongaku_auto"
+            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_auto"
+            android:roundIcon="@mipmap/ic_launcher_auto_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="com.orikami.ongaku.palette.washi_auto"
+            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_washi_auto"
+            android:roundIcon="@mipmap/ic_launcher_washi_auto_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="com.orikami.ongaku.palette.sumi_auto"
+            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_sumi_auto"
+            android:roundIcon="@mipmap/ic_launcher_sumi_auto_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="com.orikami.ongaku.palette.ai_auto"
+            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_ai_auto"
+            android:roundIcon="@mipmap/ic_launcher_ai_auto_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="com.orikami.ongaku.palette.matcha_auto"
+            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_matcha_auto"
+            android:roundIcon="@mipmap/ic_launcher_matcha_auto_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="com.orikami.ongaku.palette.sakura_auto"
+            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_sakura_auto"
+            android:roundIcon="@mipmap/ic_launcher_sakura_auto_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name="com.orikami.ongaku.palette.kin_auto"
+            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_kin_auto"
+            android:roundIcon="@mipmap/ic_launcher_kin_auto_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <!-- Ondéa: registers the voice search channel with the app's Flutter
              engine (android/app/src/main/kotlin/com/orikami/ongaku/voice). -->

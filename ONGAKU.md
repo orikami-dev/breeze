@@ -601,6 +601,16 @@ Everything is computed on the phone; nothing is sent anywhere.
   Translate's public endpoint, the translation shows under each line and
   is kept with the song.
 
+Round 4 (2026-12-08): "Reprendre" shows a playlist once (same name or
+same songs under another id); the mini player shows the artist under the
+title; with the theme mode on Système the launcher alias is
+`<theme>_auto`, whose icon is a white tile by day and the night tile by
+night (`mipmap-<dpi>` / `mipmap-night-<dpi>`, made by
+`scripts/make_ondea_icon.py`); the Apple Music token search also reads
+the chunks the scripts load and the website's home page; the second
+player of the transitions retries without the equalizer when its native
+effect is missing.
+
 ## Ondéa 2.0: music videos and radio live video
 
 Asked by Orikami: tapping the artwork of a song that comes from a YouTube

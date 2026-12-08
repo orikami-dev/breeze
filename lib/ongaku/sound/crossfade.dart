@@ -327,14 +327,16 @@ class OngakuCrossfade {
     cache[id] = bounds;
   }
 
-  static Future<void> _prepare(Duration at) async {
+  static Future<void> _prepare(Duration at, {bool withEqualizer = true}) async {
     await _disposeGhost();
     final source = _main.audioSource;
     if (source is! UriAudioSource) return;
     try {
       // Ondéa: the same effects as Musify's player (even volume, its
       // equalizer, skipped silences), so the ending song sounds the same.
-      final effects = OndeaPlaybackEffects.forExtraPlayer();
+      final effects = OndeaPlaybackEffects.forExtraPlayer(
+        withEqualizer: withEqualizer,
+      );
       final ghost = AudioPlayer(
         handleInterruptions: false,
         handleAudioSessionActivation: false,
@@ -353,6 +355,12 @@ class OngakuCrossfade {
           .then((id) => OngakuSound.attachExtra(id!))
           .ignore();
     } catch (e) {
+      if (withEqualizer) {
+        // Once more without the equalizer, whose native part can be
+        // missing (the transition matters more than the equalizer).
+        await _disposeGhost();
+        return _prepare(at, withEqualizer: false);
+      }
       logger.log('Ongaku crossfade: prepare failed', error: e);
       await _disposeGhost();
     }

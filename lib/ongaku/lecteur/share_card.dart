@@ -360,6 +360,17 @@ Future<ui.Image?> _loadArtwork(MediaItem metadata) async {
   try {
     return await _resolve(ResizeImage(provider, width: 1200));
   } catch (e) {
+    // YouTube has no maxresdefault for every video: the hq one then.
+    final text = uri.toString();
+    if (text.contains('/maxresdefault.')) {
+      try {
+        return await _resolve(
+          CachedNetworkImageProvider(
+            text.replaceFirst('/maxresdefault.', '/hqdefault.'),
+          ),
+        );
+      } catch (_) {}
+    }
     logger.log('Ondéa player: share image without artwork', error: e);
     return null;
   }

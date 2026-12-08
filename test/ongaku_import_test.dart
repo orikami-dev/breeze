@@ -407,6 +407,17 @@ void main() {
         'https://music.apple.com/assets/vendor~1.js',
         'https://js-cdn.music.apple.com/musickit/v3/musickit.js',
       ]);
+      // Module loaders and the chunks a script imports.
+      expect(
+        appleScriptUrls(
+          'System.import("/assets/index~9.js");import("./chunk~4.js")',
+          base: Uri.parse('https://music.apple.com/assets/index~9.js'),
+        ).map((u) => u.toString()),
+        [
+          'https://music.apple.com/assets/index~9.js',
+          'https://music.apple.com/assets/chunk~4.js',
+        ],
+      );
     });
 
     test('Apple Music keeps the API songs read before a failure', () async {

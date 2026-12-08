@@ -63,6 +63,24 @@ List<ResumeShortcut> buildResumeShortcuts({
     final id = raw['ytid']?.toString() ?? '';
     if (id.isEmpty || !seenPlaylists.add(id)) continue;
     final list = raw['list'];
+    // Ondéa: one tile per playlist, even when it was saved and imported
+    // (same name, or same songs under another id).
+    final name = (raw['title']?.toString() ?? '').trim().toLowerCase();
+    final songs = list is List
+        ? [
+            for (final song in list.take(30))
+              if (song is Map) song['ytid']?.toString() ?? '',
+          ].join(',')
+        : '';
+    final byName = 'title:$name';
+    final bySongs = 'songs:$songs';
+    final duplicate =
+        (name.isNotEmpty && seenPlaylists.contains(byName)) ||
+        (songs.isNotEmpty && seenPlaylists.contains(bySongs));
+    // A copy's name and songs count as seen too (a third copy matches it).
+    if (name.isNotEmpty) seenPlaylists.add(byName);
+    if (songs.isNotEmpty) seenPlaylists.add(bySongs);
+    if (duplicate) continue;
     var score = 0.0;
     if (list is List) {
       for (final song in list) {

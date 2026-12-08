@@ -76,12 +76,18 @@ class OndeaPlaybackEffects {
 
   /// A pipeline for another player that mirrors Musify's sound: even
   /// volume and Musify's equalizer. Null off Android.
-  static ExtraPlayerEffects? forExtraPlayer() {
+  ///
+  /// The equalizer only when it is on (Ondéa: on some phones its native
+  /// effect is not ready when the player loads, and the load failed with
+  /// a null Equalizer; [withEqualizer] false is the second try).
+  static ExtraPlayerEffects? forExtraPlayer({bool withEqualizer = true}) {
     if (!_android) return null;
     final loudness = AndroidLoudnessEnhancer();
-    final equalizer = AndroidEqualizer();
+    final equalizer = withEqualizer && equalizerEnabled.value
+        ? AndroidEqualizer()
+        : null;
     return ExtraPlayerEffects._(
-      AudioPipeline(androidAudioEffects: [equalizer, loudness]),
+      AudioPipeline(androidAudioEffects: [?equalizer, loudness]),
       loudness,
       equalizer,
     );
@@ -102,8 +108,9 @@ class OndeaPlaybackEffects {
       }
       if (effects == null) return;
       await _applyLoudness(effects.loudness);
-      if (!equalizerEnabled.value) return;
-      final params = await effects.equalizer.parameters.timeout(
+      final equalizer = effects.equalizer;
+      if (equalizer == null || !equalizerEnabled.value) return;
+      final params = await equalizer.parameters.timeout(
         const Duration(seconds: 2),
       );
       final gains = equalizerBandGains.value;
@@ -112,7 +119,7 @@ class OndeaPlaybackEffects {
           gains[i].clamp(params.minDecibels, params.maxDecibels),
         );
       }
-      await effects.equalizer.setEnabled(true);
+      await equalizer.setEnabled(true);
     } catch (e) {
       logger.log('Ondéa sound: second player effects failed', error: e);
     }
@@ -125,5 +132,5 @@ class ExtraPlayerEffects {
 
   final AudioPipeline pipeline;
   final AndroidLoudnessEnhancer loudness;
-  final AndroidEqualizer equalizer;
+  final AndroidEqualizer? equalizer;
 }

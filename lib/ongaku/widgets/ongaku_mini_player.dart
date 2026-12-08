@@ -154,21 +154,47 @@ class _MiniPlayerBarState extends State<_MiniPlayerBar> {
                       child: child,
                     ),
                   ),
-                  child: MarqueeWidget(
+                  // Ondéa: the artist under the title (Orikami); the two
+                  // lines keep within the pill with large text settings.
+                  child: MediaQuery.withClampedTextScaling(
                     key: ValueKey(metadata.id),
-                    manualScrollEnabled: false,
-                    animationDuration: const Duration(seconds: 8),
-                    backDuration: const Duration(seconds: 2),
-                    pauseDuration: const Duration(seconds: 2),
-                    child: Text(
-                      metadata.title,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
-                      ),
+                    maxScaleFactor: 1.25,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        MarqueeWidget(
+                          manualScrollEnabled: false,
+                          animationDuration: const Duration(seconds: 8),
+                          backDuration: const Duration(seconds: 2),
+                          pauseDuration: const Duration(seconds: 2),
+                          child: Text(
+                            metadata.title,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
+                              fontSize: 15,
+                              height: 1.2,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ),
+                        if ((metadata.artist ?? '').trim().isNotEmpty)
+                          Text(
+                            metadata.artist!.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colorScheme.onSurface.withValues(
+                                alpha: 0.6,
+                              ),
+                              fontSize: 13,
+                              height: 1.2,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
