@@ -120,6 +120,10 @@ check lib/services/update_manager.dart "timeout(ondeaUpdateRequestTimeout)"
 check lib/services/playlist_sharing.dart "ondeaSafeSharedPlaylist("
 check lib/services/common_services.dart "a stalled check fetches a fresh URL"
 check lib/screens/settings_page.dart "Mode sombre OLED"
+# Breeze 2.1, scrobbling
+check lib/screens/settings_page.dart "ondeaScrobbleSettingsEntry"
+check lib/services/router_service.dart "ondeaScrobbleRoutes(_pushPage)"
+check lib/ongaku/reco/reco_recorder.dart "ondeaWatchScrobbling(handler)"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

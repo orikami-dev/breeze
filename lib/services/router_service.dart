@@ -33,6 +33,7 @@ import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
+import 'package:musify/ongaku/scrobble/scrobble_page.dart';
 import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/screens/about_page.dart';
@@ -324,6 +325,7 @@ class NavigationManager {
               ...ondeaTransferRoutes(_pushPage), // Ondéa: Transférer ta musique
               ...ondeaStorageRoutes(_pushPage), // Ondéa: Stockage
               ...ondeaRecoRoutes(_pushPage), // Ondéa: Tes goûts
+              ...ondeaScrobbleRoutes(_pushPage), // Breeze 2.1: Scrobbling
               GoRoute(
                 path: 'local-sync',
                 pageBuilder: (context, state) =>
