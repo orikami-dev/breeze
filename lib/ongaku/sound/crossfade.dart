@@ -100,6 +100,10 @@ class OngakuCrossfade {
     Duration length,
   ) {
     final seconds = length.inMilliseconds / 1000;
+    // Ondéa: Enchaînement off still joins the songs without a hole: the
+    // end of the song plays on to its last moment while the next one is
+    // already loaded, with a quarter of a second between them.
+    if (_seamless) return _joint;
     if (crossfadeMode.value == CrossfadeMode.manual) {
       return math.min(crossfadeSeconds.value, seconds / 4);
     }
@@ -108,9 +112,19 @@ class OngakuCrossfade {
     return 8;
   }
 
+  /// Enchaînement off: only the short joint between songs.
+  static bool get _seamless => crossfadeMode.value == CrossfadeMode.off;
+
+  /// Seconds the songs overlap when Enchaînement is off.
+  static const _joint = 0.25;
+
+  /// How early the next song is loaded: Musify's player shows it from
+  /// then, so the joint keeps it short.
+  static Duration get _leadTime =>
+      _seamless ? const Duration(milliseconds: 2500) : _lead;
+
   static bool _eligible() {
     final handler = _handler!;
-    if (crossfadeMode.value == CrossfadeMode.off) return false;
     if (handler.sleepTimerEndOfSong) return false;
     if (repeatNotifier.value == AudioServiceRepeatMode.one) return false;
     final item = handler.mediaItem.valueOrNull;
@@ -133,7 +147,7 @@ class OngakuCrossfade {
 
     // Ondéa: fade on the music, not on the silence after it, and start the
     // next song on its first sound.
-    final smart = smartTransitions.value;
+    final smart = smartTransitions.value && !_seamless;
     if (smart && length - position <= const Duration(seconds: 90)) {
       _measure(current, next, length);
     }
@@ -192,13 +206,16 @@ class OngakuCrossfade {
     // Load the ending song in the second player a bit before.
     final prepareFrom = crossfadeMode.value == CrossfadeMode.auto
         ? const Duration(seconds: 32)
-        : Duration(milliseconds: (fade * 1000).round()) + _lead + _lead;
+        : Duration(milliseconds: (fade * 1000).round()) +
+              _leadTime +
+              _leadTime +
+              const Duration(seconds: 2);
     if (remaining <= prepareFrom && _preparedFor != current.id) {
       _preparedFor = current.id;
-      unawaited(_prepare(fadeAt - _lead));
+      unawaited(_prepare(fadeAt - _leadTime));
     }
     // The next song starts loading a few seconds before the fade.
-    if (position >= fadeAt - _lead &&
+    if (position >= fadeAt - _leadTime &&
         _ghost != null &&
         _preparedFor == current.id) {
       unawaited(
@@ -380,7 +397,8 @@ class OngakuCrossfade {
       final outLength = math.max(1, (end - outFrom).inMilliseconds);
       final started = DateTime.now();
       DateTime? nextPlaying;
-      progress.value = 0;
+      final shown = !_seamless;
+      if (shown) progress.value = 0;
       while (_fading) {
         await Future<void>.delayed(const Duration(milliseconds: 40));
         final ghostDone =
@@ -409,12 +427,12 @@ class OngakuCrossfade {
             ? 0
             : DateTime.now().difference(nextPlaying).inMilliseconds;
         final into = (elapsed / total).clamp(0.0, 1.0);
-        progress.value = into;
+        if (shown) progress.value = into;
         await ghost.setVolume(base * ongakuFadeOut(out));
         await _main.setVolume(base * ongakuFadeIn(into));
         final waited = DateTime.now().difference(started).inMilliseconds;
         if ((into >= 1 && (out >= 1 || ghostDone)) ||
-            waited > total + _lead.inMilliseconds + 20000) {
+            waited > total + _leadTime.inMilliseconds + 20000) {
           break;
         }
       }
