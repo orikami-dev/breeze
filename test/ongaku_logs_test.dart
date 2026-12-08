@@ -34,11 +34,11 @@ void main() {
 
   test('synced devices and searches are removed too', () {
     final scrubber = OngakuScrubber(
-      deviceNames: ['Ondéa (JEAN-DESKTOP)'],
+      deviceNames: ['Lumora (JEAN-DESKTOP)'],
       searches: ['chansons pour Léa'],
     );
     final out = scrubber.scrub(
-      'Local sync with Ondéa (JEAN-DESKTOP) failed\n'
+      'Local sync with Lumora (JEAN-DESKTOP) failed\n'
       'Error while searching YouTube Music artists for "chansons pour léa"',
     );
     expect(out, contains('Local sync with <appareil> failed'));

@@ -35,7 +35,7 @@ object OndeaShareShortcut {
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?: return
             val french = Locale.getDefault().language == "fr"
-            val label = if (french) "Importer dans Ondéa" else "Import to Ondéa"
+            val label = if (french) "Importer dans Lumora" else "Import to Lumora"
             val iconId = context.resources.getIdentifier(
                 "ic_launcher", "mipmap", context.packageName,
             )

@@ -11,8 +11,8 @@ import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 
 void main() {
   group('brand', () {
-    test('Ondéa 2.0, installed over Ongaku with the same app id', () {
-      expect(appName, 'Ondéa');
+    test('Lumora 2.0, installed over Ongaku with the same app id', () {
+      expect(appName, 'Lumora');
       expect(formerAppName, 'Ongaku');
       expect(ongakuVersion, '2.0');
       expect(ongakuVersionCode, 2000);
@@ -20,7 +20,7 @@ void main() {
       expect(releaseRepoName, 'ondea');
       expect(updateCheckUrl, contains('/ondea/update/check.json'));
       // The downloaded file keeps to ASCII.
-      expect(apkDownloadFilename, 'Ondea.apk');
+      expect(apkDownloadFilename, 'Lumora.apk');
       expect(apkDownloadFilename.codeUnits.every((c) => c < 128), isTrue);
     });
 

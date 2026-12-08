@@ -330,7 +330,7 @@ Future<void> shareNowPlayingCard(BuildContext context) async {
   } catch (e, stackTrace) {
     slow.cancel();
     logger.log(
-      'Ondéa player: share image failed',
+      'Lumora player: share image failed',
       error: e,
       stackTrace: stackTrace,
     );
@@ -371,7 +371,7 @@ Future<ui.Image?> _loadArtwork(MediaItem metadata) async {
         );
       } catch (_) {}
     }
-    logger.log('Ondéa player: share image without artwork', error: e);
+    logger.log('Lumora player: share image without artwork', error: e);
     return null;
   }
 }

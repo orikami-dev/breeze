@@ -14,7 +14,7 @@ import 'package:musify/localization/app_localizations.dart';
 
 /// Everything that names the app lives here, so upstream Musify files only
 /// need a one-line reference instead of a hard-coded name.
-const appName = 'Ondéa';
+const appName = 'Lumora';
 
 /// The app's name up to 1.3, still shown on the About page ("Anciennement
 /// Ongaku") so users recognise the app after the update.
@@ -40,7 +40,7 @@ const latestReleaseApiUrl =
     'https://api.github.com/repos/$releaseRepoOwner/$releaseRepoName/releases/latest';
 
 /// ASCII only: some download managers and file systems mangle accents.
-const apkDownloadFilename = 'Ondea.apk';
+const apkDownloadFilename = 'Lumora.apk';
 
 /// The app's own version, not Musify's: 1.0.x for upstream fixes only,
 /// 1.x.0 for a visible feature, x.0 for a redesign (2.0: Ondéa). Keep it in

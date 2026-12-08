@@ -90,7 +90,7 @@ class _OndeaEqualizerPageState extends State<OndeaEqualizerPage> {
         _loading = false;
       });
     } catch (e) {
-      logger.log('Ondéa equalizer: load failed', error: e);
+      logger.log('Lumora equalizer: load failed', error: e);
       if (mounted) setState(() => _loading = false);
     }
   }

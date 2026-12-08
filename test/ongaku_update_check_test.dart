@@ -17,7 +17,7 @@ void main() {
     'sha256': sha,
   };
 
-  test('a newer Ondéa with the same key can be installed', () {
+  test('a newer Lumora with the same key can be installed', () {
     expect(ongakuUpdateProblem(apk(), currentCode: 2000), isNull);
     expect(
       ongakuUpdateProblem(apk(), currentCode: 2000, expectedSha256: 'ABC'),
@@ -25,7 +25,7 @@ void main() {
     );
   });
 
-  test('Ongaku 1.3 accepts Ondéa 2.0: same app id, higher code', () {
+  test('Ongaku 1.3 accepts Lumora 2.0: same app id, higher code', () {
     expect(androidApplicationId, 'com.orikami.ongaku');
     expect(
       ongakuUpdateProblem(apk(code: ongakuVersionCode), currentCode: 1330),

@@ -59,7 +59,7 @@ class OndeaPlaybackEffects {
           _android && skipSilence.value,
         );
       } catch (e) {
-        logger.log('Ondéa sound: playback effects failed', error: e);
+        logger.log('Lumora sound: playback effects failed', error: e);
       }
     }
 
@@ -121,7 +121,7 @@ class OndeaPlaybackEffects {
       }
       await equalizer.setEnabled(true);
     } catch (e) {
-      logger.log('Ondéa sound: second player effects failed', error: e);
+      logger.log('Lumora sound: second player effects failed', error: e);
     }
   }
 }

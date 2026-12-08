@@ -315,16 +315,16 @@ class OngakuStrings {
       'importApple': 'Import playlist from Apple Music',
       'importDeezerHelp':
           'Paste the link of a public Deezer playlist or album '
-          '(Share > Copy link). Ondéa then looks for each song on YouTube.',
+          '(Share > Copy link). Lumora then looks for each song on YouTube.',
       'importAppleHelp':
           'Paste the link of a public Apple Music playlist or album '
           '(Share > Copy link), or choose a file exported from the Music app '
           'on Mac or iTunes on Windows (File > Library > Export Playlist, '
-          'Text format). Ondéa then looks for each song on YouTube.',
+          'Text format). Lumora then looks for each song on YouTube.',
       'importSpotifyHelp':
           'Paste the link of a public Spotify playlist or album '
           '(Share > Copy link). If some songs are missing, also choose a CSV '
-          'export of the playlist (for example from exportify.app). Ondéa '
+          'export of the playlist (for example from exportify.app). Lumora '
           'then looks for each song on YouTube.',
       'importLink': 'Playlist link',
       'importRead': 'Read playlist',
@@ -334,10 +334,10 @@ class OngakuStrings {
       'importErrNotFound': 'Playlist not found',
       'importErrPrivate': 'No songs could be read. Is the playlist public?',
       'importErrNetwork': 'The service did not answer, try again later',
-      'aboutOngakuRole': 'Ondéa creator',
+      'aboutOngakuRole': 'Lumora creator',
       'aboutOriginalRole': 'Musify · original creator',
       'aboutFork':
-          'Ondéa is a fork of Musify, the free music app by Valeri '
+          'Lumora is a fork of Musify, the free music app by Valeri '
           'Gokadze, released under the GPL-3.0 licence.',
       'comingSoon': 'coming soon',
       'minutesListened': 'minutes listened',
@@ -382,7 +382,7 @@ class OngakuStrings {
       'layer_jazz': 'Jazz',
       'layer_vocal': 'Vocals',
       'autoHeard': 'Auto hears: {layer}',
-      'autoNeedsPermission': 'To hear the music it plays, Android asks Ondéa for microphone access. Nothing around you is recorded.',
+      'autoNeedsPermission': 'To hear the music it plays, Android asks Lumora for microphone access. Nothing around you is recorded.',
       'allow': 'Allow',
       'widening': 'Stereo widening',
       'wideningDesc': 'Headphones only: a wider stage',
@@ -423,7 +423,7 @@ class OngakuStrings {
       'compareTitle': 'Hear the difference',
       'compareBefore': 'Before',
       'compareAfter': 'After',
-      'compareDemo': 'Ondéa sample',
+      'compareDemo': 'Lumora sample',
       'compareSong': 'Current song',
       'refreshRecommendations': 'Refresh recommendations',
       'shuffleMix': 'Shuffle mix',
@@ -440,9 +440,9 @@ class OngakuStrings {
       'checkUpdate': 'Check for an update',
       'updateChecking': 'Looking for an update…',
       'updateFailed': 'Couldn\'t check for updates. Try again later.',
-      'upToDate': 'Ondéa is up to date (version {version}).',
+      'upToDate': 'Lumora is up to date (version {version}).',
       'importSoundCloud': 'Import playlist from SoundCloud',
-      'importSoundCloudHelp': 'Paste the link of a public SoundCloud playlist or album (Share > Copy link). Ondéa then looks for each song on YouTube.',
+      'importSoundCloudHelp': 'Paste the link of a public SoundCloud playlist or album (Share > Copy link). Lumora then looks for each song on YouTube.',
       'importTitle': 'Import a playlist',
       'allSongs': 'All Songs',
       'allSongsEmpty': 'Songs you like, download, add to a playlist or import from the device show up here.',
@@ -469,7 +469,7 @@ class OngakuStrings {
       'logsCancel': 'Cancel',
       'logsCopy': 'Copy',
       'logsSend': 'Send by e-mail',
-      'logsMailBody': 'Ondéa logs attached.',
+      'logsMailBody': 'Lumora logs attached.',
       'logsNoMailApp': 'No mail app found. Use Copy instead.',
       'logsCopied': 'Logs copied',
       'logsAfterCrash': 'The app closed unexpectedly. Export the logs?',
@@ -483,9 +483,9 @@ class OngakuStrings {
       'historyPlay': 'Play',
       'updateRefused':
           'The update was not installed: it could not be verified.',
-      'updateAllow': 'Allow Ondéa to install updates, then tap Install again.',
-      'updateReady': 'Ondéa {version} is ready',
-      'updateChecked': 'Downloaded and checked: same signature as your Ondéa. Android will ask you to confirm.',
+      'updateAllow': 'Allow Lumora to install updates, then tap Install again.',
+      'updateReady': 'Lumora {version} is ready',
+      'updateChecked': 'Downloaded and checked: same signature as your Lumora. Android will ask you to confirm.',
       'updateLater': 'Later',
       'updateInstall': 'Install',
       'updateInstallFailed': 'The installer could not open.',
@@ -572,19 +572,19 @@ class OngakuStrings {
       'importApple': 'Importer une playlist depuis Apple Music',
       'importDeezerHelp':
           "Collez le lien d'une playlist ou d'un album Deezer public "
-          '(Partager > Copier le lien). Ondéa cherche ensuite chaque titre '
+          '(Partager > Copier le lien). Lumora cherche ensuite chaque titre '
           'sur YouTube.',
       'importAppleHelp':
           "Collez le lien d'une playlist ou d'un album Apple Music public "
           '(Partager > Copier le lien), ou choisissez un fichier exporté '
           "depuis l'app Musique sur Mac ou iTunes sur Windows (Fichier > "
-          'Bibliothèque > Exporter la playlist, format Texte). Ondéa '
+          'Bibliothèque > Exporter la playlist, format Texte). Lumora '
           'cherche ensuite chaque titre sur YouTube.',
       'importSpotifyHelp':
           "Collez le lien d'une playlist ou d'un album Spotify public "
           '(Partager > Copier le lien). S\'il manque des titres, choisissez '
           'aussi un export CSV de la playlist (par exemple sur '
-          'exportify.app). Ondéa cherche ensuite chaque titre sur YouTube.',
+          'exportify.app). Lumora cherche ensuite chaque titre sur YouTube.',
       'importLink': 'Lien de la playlist',
       'importRead': 'Lire la playlist',
       'importFile': 'Choisir un fichier exporté',
@@ -594,10 +594,10 @@ class OngakuStrings {
       'importErrPrivate':
           "Aucun titre n'a pu être lu. La playlist est-elle publique ?",
       'importErrNetwork': "Le service n'a pas répondu, réessayez plus tard",
-      'aboutOngakuRole': 'Créateur d’Ondéa',
+      'aboutOngakuRole': 'Créateur de Lumora',
       'aboutOriginalRole': 'Musify · créateur original',
       'aboutFork':
-          'Ondéa est un fork de Musify, l’application musicale libre de '
+          'Lumora est un fork de Musify, l’application musicale libre de '
           'Valeri Gokadze, distribuée sous licence GPL-3.0.',
       'comingSoon': 'bientôt disponible',
       'minutesListened': 'minutes écoutées',
@@ -643,7 +643,7 @@ class OngakuStrings {
       'layer_jazz': 'Jazz',
       'layer_vocal': 'Voix',
       'autoHeard': 'Auto entend : {layer}',
-      'autoNeedsPermission': 'Pour écouter la musique qu’elle joue, Android demande à Ondéa l’accès au micro. Rien autour de vous n’est enregistré.',
+      'autoNeedsPermission': 'Pour écouter la musique qu’elle joue, Android demande à Lumora l’accès au micro. Rien autour de vous n’est enregistré.',
       'allow': 'Autoriser',
       'widening': 'Élargissement stéréo',
       'wideningDesc': 'Écouteurs et casques : une scène plus large',
@@ -683,7 +683,7 @@ class OngakuStrings {
       'compareTitle': 'Écouter la différence',
       'compareBefore': 'Avant',
       'compareAfter': 'Après',
-      'compareDemo': 'Extrait Ondéa',
+      'compareDemo': 'Extrait Lumora',
       'compareSong': 'Titre en cours',
       'refreshRecommendations': 'Rafraîchir les recommandations',
       'shuffleMix': 'Mix aléatoire',
@@ -702,9 +702,9 @@ class OngakuStrings {
       'updateChecking': 'Recherche d\'une mise à jour…',
       'updateFailed':
           'Impossible de vérifier les mises à jour. Réessayez plus tard.',
-      'upToDate': 'Ondéa est à jour (version {version}).',
+      'upToDate': 'Lumora est à jour (version {version}).',
       'importSoundCloud': 'Importer une playlist depuis SoundCloud',
-      'importSoundCloudHelp': 'Collez le lien d\'une playlist ou d\'un album SoundCloud public (Partager > Copier le lien). Ondéa cherche ensuite chaque titre sur YouTube.',
+      'importSoundCloudHelp': 'Collez le lien d\'une playlist ou d\'un album SoundCloud public (Partager > Copier le lien). Lumora cherche ensuite chaque titre sur YouTube.',
       'importTitle': 'Importer une playlist',
       'allSongs': 'Tous les titres',
       'allSongsEmpty': 'Les titres que vous aimez, téléchargez, ajoutez à une playlist ou importez depuis l\'appareil apparaissent ici.',
@@ -729,7 +729,7 @@ class OngakuStrings {
       'logsCancel': 'Annuler',
       'logsCopy': 'Copier',
       'logsSend': 'Envoyer par e-mail',
-      'logsMailBody': 'Journaux d\'Ondéa en pièce jointe.',
+      'logsMailBody': 'Journaux de Lumora en pièce jointe.',
       'logsNoMailApp': 'Aucune app de messagerie trouvée. Utilisez Copier.',
       'logsCopied': 'Journaux copiés',
       'logsAfterCrash': 'L\'app s\'est fermée. Exporter les journaux ?',
@@ -742,9 +742,9 @@ class OngakuStrings {
       'historyEmpty': 'Les titres que vous écoutez apparaîtront ici.',
       'historyPlay': 'Lire',
       'updateRefused': 'La mise à jour n\'a pas été installée : elle n\'a pas pu être vérifiée.',
-      'updateAllow': 'Autorisez Ondéa à installer des mises à jour, puis appuyez de nouveau sur Installer.',
-      'updateReady': 'Ondéa {version} est prête',
-      'updateChecked': 'Téléchargée et vérifiée : même signature que votre Ondéa. Android vous demandera de confirmer.',
+      'updateAllow': 'Autorisez Lumora à installer des mises à jour, puis appuyez de nouveau sur Installer.',
+      'updateReady': 'Lumora {version} est prête',
+      'updateChecked': 'Téléchargée et vérifiée : même signature que votre Lumora. Android vous demandera de confirmer.',
       'updateLater': 'Plus tard',
       'updateInstall': 'Installer',
       'updateInstallFailed': 'L\'installateur n\'a pas pu s\'ouvrir.',

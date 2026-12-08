@@ -630,7 +630,7 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
         icon: ok ? Icons.download_done_rounded : Icons.error_outline_rounded,
       );
     } catch (e) {
-      logger.log('Ondéa player: download failed', error: e);
+      logger.log('Lumora player: download failed', error: e);
     }
   }
 

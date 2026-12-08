@@ -100,10 +100,10 @@ class RecoStrings {
       'lessDone': 'Got it: fewer songs like this one',
       'artistBlocked': "{artist} won't be recommended any more",
       'tasteTitle': 'Your taste',
-      'entryDescription': 'What Ondéa learns from your listening',
+      'entryDescription': 'What Lumora learns from your listening',
       'personalize': 'Personalise my recommendations',
       'personalizeDesc':
-          'Ondéa learns from what you play, skip and like to build your '
+          'Lumora learns from what you play, skip and like to build your '
           'mixes, discoveries and radio.',
       'statsOff':
           'Listening statistics are off: nothing you play is recorded. '
@@ -132,7 +132,7 @@ class RecoStrings {
           'not recommended.',
       'resetQuestion': 'Reset your taste?',
       'resetBody':
-          'Ondéa will forget what it learned from your listening, the songs '
+          'Lumora will forget what it learned from your listening, the songs '
           'set aside and the artists not recommended. Your favourites, '
           'playlists and statistics stay as they are.',
       'resetDone': 'Your taste was reset',
@@ -160,10 +160,10 @@ class RecoStrings {
       'lessDone': 'C’est noté : moins de titres comme celui-ci',
       'artistBlocked': '{artist} ne sera plus recommandé',
       'tasteTitle': 'Vos goûts',
-      'entryDescription': 'Ce qu’Ondéa apprend de vos écoutes',
+      'entryDescription': 'Ce que Lumora apprend de vos écoutes',
       'personalize': 'Personnaliser mes recommandations',
       'personalizeDesc':
-          'Ondéa apprend de ce que vous écoutez, passez et aimez pour vos '
+          'Lumora apprend de ce que vous écoutez, passez et aimez pour vos '
           'mixes, vos découvertes et la radio.',
       'statsOff':
           'Les statistiques d’écoute sont coupées : vos écoutes ne sont pas '
@@ -197,7 +197,7 @@ class RecoStrings {
           'plus recommandés.',
       'resetQuestion': 'Réinitialiser vos goûts ?',
       'resetBody':
-          'Ondéa oubliera ce qu’il a appris de vos écoutes, les titres '
+          'Lumora oubliera ce qu’il a appris de vos écoutes, les titres '
           'écartés et les artistes plus recommandés. Vos favoris, vos '
           'playlists et vos statistiques ne changent pas.',
       'resetDone': 'Vos goûts ont été réinitialisés',
@@ -225,10 +225,10 @@ class RecoStrings {
       'lessDone': 'Entendido: menos canciones como esta',
       'artistBlocked': '{artist} ya no se recomendará',
       'tasteTitle': 'Tus gustos',
-      'entryDescription': 'Lo que Ondéa aprende de lo que escuchas',
+      'entryDescription': 'Lo que Lumora aprende de lo que escuchas',
       'personalize': 'Personalizar mis recomendaciones',
       'personalizeDesc':
-          'Ondéa aprende de lo que escuchas, saltas y te gusta para tus '
+          'Lumora aprende de lo que escuchas, saltas y te gusta para tus '
           'mixes, descubrimientos y radio.',
       'statsOff':
           'Las estadísticas de escucha están desactivadas: no se registra '
@@ -258,7 +258,7 @@ class RecoStrings {
           'no recomendados.',
       'resetQuestion': '¿Restablecer tus gustos?',
       'resetBody':
-          'Ondéa olvidará lo que aprendió de tus escuchas, las canciones '
+          'Lumora olvidará lo que aprendió de tus escuchas, las canciones '
           'descartadas y los artistas no recomendados. Tus favoritos, '
           'listas y estadísticas no cambian.',
       'resetDone': 'Tus gustos se han restablecido',

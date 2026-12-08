@@ -68,7 +68,7 @@ void main() {
   );
 
   test(
-    'Ondéa opened first: the old library wins, its own boxes are kept aside',
+    'Lumora opened first: the old library wins, its own boxes are kept aside',
     () async {
       final old = documents.path;
       await writeBoxes(old, {

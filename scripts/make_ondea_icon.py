@@ -479,7 +479,7 @@ def gradient_xml(top, bottom):
 
 
 def banner(path, font_path, icon):
-    """About page banner, 3:1: the icon and "Ondéa" on the night."""
+    """About page banner, 3:1: the icon and "Lumora" on the night."""
     W, H = 1800, 600
     top, bottom = THEMES['ongaku'][1], THEMES['ongaku'][2]
     a, b = rgb(top), rgb(bottom)
@@ -493,7 +493,7 @@ def banner(path, font_path, icon):
     bg = bg.convert('RGBA')
 
     font = ImageFont.truetype(font_path, 236)
-    text = 'Ondéa'
+    text = 'Lumora'
     left, tb, right, bb = font.getbbox(text)
     tw = right - left
     size = 300

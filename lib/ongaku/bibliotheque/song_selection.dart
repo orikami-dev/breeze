@@ -182,7 +182,7 @@ Future<({int done, int failed})> ondeaDownloadSongs(
         (await actions.download(song)) ? done++ : failed++;
       } catch (e) {
         failed++;
-        logger.log('Ondéa: download failed', error: e);
+        logger.log('Lumora: download failed', error: e);
       }
     }
   }
@@ -450,7 +450,7 @@ class _OndeaSongSelectionScopeState extends State<OndeaSongSelectionScope> {
           if (mounted) actions.toast(context, strings.removed(n));
       }
     } catch (e, stackTrace) {
-      logger.log('Ondéa: selection action', error: e, stackTrace: stackTrace);
+      logger.log('Lumora: selection action', error: e, stackTrace: stackTrace);
     }
   }
 }

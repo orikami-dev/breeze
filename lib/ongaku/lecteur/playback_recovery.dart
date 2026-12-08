@@ -110,7 +110,7 @@ class PlaybackRecovery {
     if (key == null || _busy) return RecoveryOutcome.ignored;
     if (_isDuplicate(key)) return RecoveryOutcome.ignored;
     _remember(key);
-    log?.call('Ondéa recovery: playback error on $key', error);
+    log?.call('Lumora recovery: playback error on $key', error);
 
     if (player.canRefreshStream && _retriedKey != key) {
       _retriedKey = key;
@@ -119,14 +119,14 @@ class PlaybackRecovery {
       try {
         ok = await player.reloadWithFreshStream(player.position);
       } catch (e) {
-        log?.call('Ondéa recovery: fresh stream failed on $key', e);
+        log?.call('Lumora recovery: fresh stream failed on $key', e);
       } finally {
         _busy = false;
         // Errors of the reload itself arrive around now: same song.
         _remember(key);
       }
       if (ok) {
-        log?.call('Ondéa recovery: $key plays again from a fresh stream');
+        log?.call('Lumora recovery: $key plays again from a fresh stream');
         return RecoveryOutcome.retried;
       }
     }
@@ -140,7 +140,7 @@ class PlaybackRecovery {
     if (key == null || _busy) return RecoveryOutcome.ignored;
     if (_isDuplicate(key)) return RecoveryOutcome.ignored;
     _remember(key);
-    log?.call('Ondéa recovery: $key could not start', error);
+    log?.call('Lumora recovery: $key could not start', error);
     return _giveUp(key);
   }
 
@@ -162,7 +162,7 @@ class PlaybackRecovery {
     _failuresInARow++;
     if (_failuresInARow > maxFailuresInARow) {
       log?.call(
-        'Ondéa recovery: $_failuresInARow songs failed in a row, stopping',
+        'Lumora recovery: $_failuresInARow songs failed in a row, stopping',
       );
       _failuresInARow = 0;
       await player.stop();
@@ -170,7 +170,7 @@ class PlaybackRecovery {
       return RecoveryOutcome.stopped;
     }
     if (!player.canSkip) {
-      log?.call('Ondéa recovery: nothing after $key, stopping');
+      log?.call('Lumora recovery: nothing after $key, stopping');
       await player.stop();
       notify(RecoveryMessage.notPlayable(title));
       return RecoveryOutcome.stopped;
@@ -180,7 +180,7 @@ class PlaybackRecovery {
     // Repeat all on a single song, or a queue that did not move: stop
     // rather than fail on the same song again and again.
     if (player.currentKey == key) {
-      log?.call('Ondéa recovery: still on $key after skipping, stopping');
+      log?.call('Lumora recovery: still on $key after skipping, stopping');
       await player.stop();
       return RecoveryOutcome.stopped;
     }

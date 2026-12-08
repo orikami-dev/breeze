@@ -622,7 +622,7 @@ void main() {
       expect(find.text('Transfer from Spotify'), findsOneWidget);
       expect(find.text('Transfer from Deezer'), findsOneWidget);
       expect(
-        find.text('Open a playlist, then Share > Ondéa'),
+        find.text('Open a playlist, then Share > Lumora'),
         findsNWidgets(2),
       );
       expect(find.text('Apple Music'), findsOneWidget);
@@ -637,7 +637,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Import'));
       await _settle(tester);
       expect(
-        find.text('This link is not a playlist or album Ondéa can read.'),
+        find.text('This link is not a playlist or album Lumora can read.'),
         findsOneWidget,
       );
 

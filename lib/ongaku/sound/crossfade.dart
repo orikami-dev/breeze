@@ -289,7 +289,7 @@ class OngakuCrossfade {
         span: tail ? const Duration(seconds: 30) : const Duration(seconds: 12),
       );
     } catch (e) {
-      logger.log('Ondéa crossfade: measure failed', error: e);
+      logger.log('Lumora crossfade: measure failed', error: e);
       return null;
     }
   }

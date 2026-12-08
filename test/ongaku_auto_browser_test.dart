@@ -288,9 +288,9 @@ void main() {
   });
 
   group('voice', () {
-    test('"mes titres aimés sur Ondéa" plays the liked songs', () async {
+    test('"mes titres aimés sur Lumora" plays the liked songs', () async {
       userLikedSongsList.value = [_song('a', 'Aoi Sora'), _song('b', 'Bao')];
-      await browser.playFromSearch('mes titres aimés sur Ondéa');
+      await browser.playFromSearch('mes titres aimés sur Lumora');
       expect(host.played?.map((s) => s['ytid']), ['a', 'b']);
       expect(host.playedIndex, 0);
     });

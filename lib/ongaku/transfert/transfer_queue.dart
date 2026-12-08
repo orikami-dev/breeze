@@ -393,7 +393,7 @@ class TransferQueue extends ChangeNotifier {
       job.error = e.error;
       _set(job, TransferStage.failed);
     } catch (e) {
-      debugPrint('Ondéa transfer: ${e.runtimeType}');
+      debugPrint('Lumora transfer: ${e.runtimeType}');
       job.error = ImportError.network;
       _set(job, TransferStage.failed);
     }
