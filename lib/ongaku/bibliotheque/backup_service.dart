@@ -389,6 +389,9 @@ Future<void> restoreOndeaBackup(
   OndeaBackup backup, {
   bool keepUndo = true,
 }) async {
+  // Breeze: a fresh install (Ongaku's library imported into a new app) has
+  // an empty library, which no backup can hold: nothing to undo then.
+  if (keepUndo && (await _open('user')).isEmpty) keepUndo = false;
   if (keepUndo) {
     final before = await createOndeaBackup();
     final file = await _undoFile();

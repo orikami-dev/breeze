@@ -70,6 +70,18 @@ void main() {
     await root.delete(recursive: true);
   });
 
+  test('a backup imports into a fresh, empty app (Breeze)', () async {
+    final bytes = await createOndeaBackup();
+    final backup = await readOndeaBackup(bytes);
+    await Hive.box('user').clear();
+    await Hive.box('settings').clear();
+
+    await restoreOndeaBackup(backup);
+
+    expect(Hive.box('user').get('likedSongs'), hasLength(1));
+    expect(await ondeaUndoAvailableSince(), isNull);
+  });
+
   test('a backup holds every Ongaku box and key', () async {
     final backup = await readOndeaBackup(await createOndeaBackup());
     final user = backup.contents['user']!;
