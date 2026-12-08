@@ -62,9 +62,12 @@ class SongArtworkWidget extends StatelessWidget {
             size: size,
             borderRadius: borderRadius,
             song: ondeaArtworkSong(metadata),
-            placeholder: NullArtworkWidget(
-              iconSize: errorWidgetIconSize,
-              size: size,
+            // Fitted: the player may give the artwork less room than size.
+            placeholder: FittedBox(
+              child: NullArtworkWidget(
+                iconSize: errorWidgetIconSize,
+                size: size,
+              ),
             ),
           )
         : CachedNetworkImage(

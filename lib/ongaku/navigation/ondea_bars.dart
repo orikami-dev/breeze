@@ -10,6 +10,8 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/physics.dart' show SpringDescription, SpringSimulation;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
@@ -77,7 +79,7 @@ class OndeaMiniPlayerPill extends StatelessWidget {
 /// The four tabs in a floating glass pill (Orikami): at the bottom in
 /// portrait, at the top in landscape. A lens of glass slides under the
 /// chosen tab.
-class OndeaPillDock extends StatelessWidget {
+class OndeaPillDock extends StatefulWidget {
   const OndeaPillDock({
     super.key,
     required this.tabs,
@@ -92,109 +94,269 @@ class OndeaPillDock extends StatelessWidget {
   static const double height = 62;
 
   @override
+  State<OndeaPillDock> createState() => _OndeaPillDockState();
+}
+
+/// The lens is a drop of glass (Orikami): it springs from tab to tab and
+/// stretches with its speed; held down, it lifts and follows the finger
+/// from one icon to the next, and the tab under it opens on release.
+class _OndeaPillDockState extends State<OndeaPillDock>
+    with TickerProviderStateMixin {
+  /// The lens position, in tabs (0 = first tab).
+  late final AnimationController _x = AnimationController.unbounded(
+    vsync: this,
+    value: _selectedIndex.toDouble(),
+  );
+
+  /// Extra stretch while a finger drags the lens, easing back to 0.
+  late final AnimationController _stretch = AnimationController(vsync: this);
+
+  /// 0 at rest, 1 when the lens is held up under a finger.
+  late final AnimationController _lift = AnimationController(
+    vsync: this,
+    duration: OngakuMotion.fast,
+  );
+
+  bool _held = false;
+  int? _hover;
+  double _slot = 1;
+  double _lastX = 0;
+  Duration _lastAt = Duration.zero;
+
+  int get _selectedIndex => math.max(
+    0,
+    widget.tabs.indexWhere((tab) => tab.branch == widget.selected),
+  );
+
+  @override
+  void didUpdateWidget(OndeaPillDock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_held && oldWidget.selected != widget.selected) {
+      _springTo(_selectedIndex.toDouble());
+    } else if (oldWidget.tabs.length != widget.tabs.length && !_held) {
+      _x.value = _selectedIndex.toDouble();
+    }
+  }
+
+  @override
+  void dispose() {
+    _x.dispose();
+    _stretch.dispose();
+    _lift.dispose();
+    super.dispose();
+  }
+
+  void _springTo(double target, {double velocity = 0}) {
+    _x.animateWith(
+      SpringSimulation(ondeaLensSpring, _x.value, target, velocity),
+    );
+  }
+
+  double _slotAt(double dx) =>
+      (dx / _slot - 0.5).clamp(0.0, widget.tabs.length - 1.0);
+
+  void _grab(Offset local, Duration at) {
+    _held = true;
+    _lastX = _slotAt(local.dx);
+    _lastAt = at;
+    _lift.forward();
+    _springTo(_lastX);
+    _setHover(_lastX.round());
+  }
+
+  void _move(Offset local, Duration at) {
+    if (!_held) return;
+    final x = _slotAt(local.dx);
+    final dt = (at - _lastAt).inMicroseconds / 1e6;
+    if (dt > 0) {
+      // Tabs per second: the faster the finger, the longer the drop.
+      final speed = ((x - _lastX) / dt).abs();
+      _stretch
+        ..value = ondeaLensStretch(speed)
+        ..animateTo(
+          0,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+        );
+    }
+    _lastX = x;
+    _lastAt = at;
+    _x
+      ..stop()
+      ..value = x;
+    _setHover(x.round());
+  }
+
+  void _release({double velocity = 0}) {
+    if (!_held) return;
+    _held = false;
+    _lift.reverse();
+    final target = _x.value.round().clamp(0, widget.tabs.length - 1);
+    setState(() => _hover = null);
+    _springTo(target.toDouble(), velocity: velocity / _slot);
+    final branch = widget.tabs[target].branch;
+    if (branch != widget.selected) widget.onSelected(branch);
+  }
+
+  void _setHover(int index) {
+    if (_hover == index) return;
+    if (_hover != null) HapticFeedback.selectionClick();
+    setState(() => _hover = index);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final tabs = widget.tabs;
+    final shown = _hover ?? _selectedIndex;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 480),
       child: GlassSurface(
-        height: height,
+        height: OndeaPillDock.height,
         borderRadius: 31,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           // The labels follow the system text size, within the pill.
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.2,
-            child: Stack(
-              children: [
-                if (tabs.length > 1)
-                  _GlassLens(
-                    index: math.max(
-                      0,
-                      tabs.indexWhere((tab) => tab.branch == selected),
-                    ),
-                    count: tabs.length,
-                  ),
-                Row(
-                  children: [
-                    for (final tab in tabs)
-                      Expanded(
-                        child: OndeaTabButton(
-                          tab: tab,
-                          selected: tab.branch == selected,
-                          onTap: () => onSelected(tab.branch),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _slot = constraints.maxWidth / math.max(1, tabs.length);
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onLongPressStart: (d) => _grab(d.localPosition, _clock()),
+                  onLongPressMoveUpdate: (d) =>
+                      _move(d.localPosition, _clock()),
+                  onLongPressEnd: (d) =>
+                      _release(velocity: d.velocity.pixelsPerSecond.dx),
+                  onLongPressCancel: _release,
+                  onHorizontalDragStart: (d) =>
+                      _grab(d.localPosition, _clock()),
+                  onHorizontalDragUpdate: (d) =>
+                      _move(d.localPosition, _clock()),
+                  onHorizontalDragEnd: (d) =>
+                      _release(velocity: d.velocity.pixelsPerSecond.dx),
+                  onHorizontalDragCancel: _release,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (tabs.length > 1)
+                        AnimatedBuilder(
+                          animation: Listenable.merge([_x, _stretch, _lift]),
+                          builder: (context, _) => _GlassLens(
+                            position: _x.value,
+                            slot: _slot,
+                            height: constraints.maxHeight,
+                            stretch: math.max(
+                              _stretch.value,
+                              ondeaLensStretch(_x.velocity.abs()),
+                            ),
+                            lift: Curves.easeOutBack.transform(_lift.value),
+                          ),
                         ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < tabs.length; i++)
+                            Expanded(
+                              child: OndeaTabButton(
+                                tab: tabs[i],
+                                selected: i == shown,
+                                onTap: () => widget.onSelected(tabs[i].branch),
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ),
       ),
     );
   }
+
+  static Duration _clock() =>
+      Duration(microseconds: DateTime.now().microsecondsSinceEpoch);
 }
 
-/// The capsule of glass under the selected tab, which slides from tab to
-/// tab with a little overshoot, like a drop.
-class _GlassLens extends StatelessWidget {
-  const _GlassLens({required this.index, required this.count});
+/// The spring of the dock's lens: quick, with a small overshoot.
+const ondeaLensSpring = SpringDescription(mass: 1, stiffness: 420, damping: 26);
 
-  final int index;
-  final int count;
+/// How much longer than a tab the lens gets at [speed] tabs per second:
+/// none at rest, up to 45 % when flung.
+double ondeaLensStretch(double speed) => (speed * 0.045).clamp(0.0, 0.45);
+
+/// The drop of glass under the chosen tab. It stretches along its path
+/// and thins as it does; held up, it swells a little past the bar.
+class _GlassLens extends StatelessWidget {
+  const _GlassLens({
+    required this.position,
+    required this.slot,
+    required this.height,
+    required this.stretch,
+    required this.lift,
+  });
+
+  final double position;
+  final double slot;
+  final double height;
+  final double stretch;
+  final double lift;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final dark = colorScheme.brightness == Brightness.dark;
     // Thicker than the bar's glass, so the accent of the chosen tab stays
-    // readable whatever shows through.
+    // readable whatever shows through; lighter when lifted, like a lens.
     final fill = dark
         ? [
             Color.alphaBlend(
-              Colors.white.withValues(alpha: 0.12),
+              Colors.white.withValues(alpha: 0.12 + 0.06 * lift),
               colorScheme.surfaceContainerHighest,
-            ).withValues(alpha: 0.82),
-            colorScheme.surfaceContainerHighest.withValues(alpha: 0.78),
+            ).withValues(alpha: 0.82 - 0.2 * lift),
+            colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.78 - 0.2 * lift,
+            ),
           ]
         : [
-            Colors.white.withValues(alpha: 0.96),
-            Colors.white.withValues(alpha: 0.82),
+            Colors.white.withValues(alpha: 0.96 - 0.16 * lift),
+            Colors.white.withValues(alpha: 0.82 - 0.16 * lift),
           ];
-    return Positioned.fill(
-      child: AnimatedAlign(
-        alignment: Alignment(-1 + 2 * index / (count - 1), 0),
-        duration: OngakuMotion.medium,
-        curve: Curves.easeOutBack,
-        child: FractionallySizedBox(
-          widthFactor: 1 / count,
-          heightFactor: 1,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 1),
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: dark
-                        ? Colors.white.withValues(alpha: 0.2)
-                        : Colors.black.withValues(alpha: 0.06),
-                    width: 0.8,
-                  ),
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: fill,
-                ),
-                shadows: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: dark ? 0.25 : 0.08),
-                    blurRadius: 6,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
+    final baseHeight = height - 10;
+    final width = (slot - 2) * (1 + stretch) * (1 + 0.1 * lift);
+    final lensHeight = baseHeight * (1 - stretch * 0.22) * (1 + 0.16 * lift);
+    final centerX = slot * (position + 0.5);
+    return Positioned(
+      left: centerX - width / 2,
+      top: (height - lensHeight) / 2,
+      width: width,
+      height: lensHeight,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: dark
+                  ? Colors.white.withValues(alpha: 0.2 + 0.2 * lift)
+                  : Colors.black.withValues(alpha: 0.06 + 0.04 * lift),
+              width: 0.8 + 0.4 * lift,
             ),
           ),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: fill,
+          ),
+          shadows: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: (dark ? 0.25 : 0.08) + 0.12 * lift,
+              ),
+              blurRadius: 6 + 10 * lift,
+              offset: Offset(0, 1 + 3 * lift),
+            ),
+          ],
         ),
       ),
     );
