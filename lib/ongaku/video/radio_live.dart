@@ -83,7 +83,7 @@ Future<String?> findStationLive(String station) async {
       }
     }
   } catch (e) {
-    logger.log('Lumora radio: live video lookup failed', error: e);
+    logger.log('Breeze radio: live video lookup failed', error: e);
     return null; // A failure is not a miss: try again next time.
   }
   _missedAt[key] = DateTime.now();

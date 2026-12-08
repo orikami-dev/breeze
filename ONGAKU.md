@@ -8,7 +8,7 @@ Layouts adapt to phones, foldables, tablets and desktops.
 Ongaku. The code keeps the old name where users never see it: the
 `lib/ongaku/` folder, `Ongaku*` classes and `ongaku*` functions, Hive keys,
 the theme value `ongaku` (the Ondéa theme) and its launcher alias, and the
-application id `com.orikami.ongaku`, so 2.0 installs over 1.3 with the same
+application id `com.orikami.breeze`, so 2.0 installs over 1.3 with the same
 key and keeps the library. Everything the user sees comes from
 `lib/ongaku/brand.dart` (`appName`), `android/.../values/strings.xml`
 (`app_name`) and `scripts/brand_strings.py` (texts).
@@ -50,7 +50,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/utilities/flutter_bottom_sheet.dart` | `isCustomBottomSheetOpen`; `showDragHandle: false` (one handle); modal sheet on the root navigator (`useRootNavigator: true`), above the floating dock |
 | `lib/widgets/confirmation_dialog.dart`, `rename_song_dialog.dart` | readable text on the coloured confirm button |
 | `lib/screens/{home,about}_page.dart`, `listening_recap_card.dart`, `linux_media_controls.dart` | app name |
-| `android/`, `linux/`, `windows/` | app id `com.orikami.ongaku` (kept), labels and window titles "Ondéa" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |
+| `android/`, `linux/`, `windows/` | app id `com.orikami.breeze` (kept), labels and window titles "Ondéa" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |
 | `lib/localization/app_*.arb` | "Ondéa" instead of "Musify" or "Ongaku" in texts (local sync's "Musify devices" included, Crowdin texts excepted), rewritten by `scripts/brand_strings.py` after each merge |
 | `pubspec.yaml` | 4 dependencies (`# Ongaku`, including the local `packages/ongaku_sound` plugin), Inter font, About page artwork |
 | `lib/main.dart` (start) | `ongakuStartSound(audioHandler)`: calibrated sound and Mode doux; `ongakuWatchPaletteIcon()`: app icon of the theme |

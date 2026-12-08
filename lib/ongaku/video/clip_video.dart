@@ -158,7 +158,7 @@ class OndeaClipVideo with WidgetsBindingObserver {
       _lastFix = DateTime.now();
       _tick();
     } catch (e) {
-      logger.log('Lumora clip: video not loaded', error: e);
+      logger.log('Breeze clip: video not loaded', error: e);
       if (generation == _generation) failed.value = id;
     } finally {
       if (generation == _generation) loading.value = null;

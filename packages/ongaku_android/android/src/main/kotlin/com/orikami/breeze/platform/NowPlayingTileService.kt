@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.ongaku.platform
+package com.orikami.breeze.platform
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent

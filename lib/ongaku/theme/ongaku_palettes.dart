@@ -214,7 +214,7 @@ const _glassNight = OngakuNeutrals(
 /// The value `ongaku` is kept for Ondéa: it is the name saved in the
 /// settings and in backups, and the launcher alias, since Ongaku 1.3.
 enum OngakuPalette {
-  ongaku('Lumora', _glassDay, _glassNight, null, null),
+  ongaku('Breeze', _glassDay, _glassNight, null, null),
   washi('Washi', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
   sumi('Sumi', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
   ai('Ai', _aiOwnDay, _aiOwnNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),

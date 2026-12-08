@@ -193,7 +193,7 @@ class OndeaOfflineLyrics {
         await _keepMiss(ytid);
       }
     } catch (e) {
-      logger.log('Lumora lyrics: download lyrics failed for $ytid', error: e);
+      logger.log('Breeze lyrics: download lyrics failed for $ytid', error: e);
     }
   }
 }

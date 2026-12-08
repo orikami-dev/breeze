@@ -11,16 +11,16 @@ import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 
 void main() {
   group('brand', () {
-    test('Lumora 2.0, installed over Ongaku with the same app id', () {
-      expect(appName, 'Lumora');
+    test('Breeze 2.0, a new app id, Ongaku imported from its backup', () {
+      expect(appName, 'Breeze');
       expect(formerAppName, 'Ongaku');
       expect(ongakuVersion, '2.0');
       expect(ongakuVersionCode, 2000);
-      expect(androidApplicationId, 'com.orikami.ongaku');
-      expect(releaseRepoName, 'ondea');
-      expect(updateCheckUrl, contains('/ondea/update/check.json'));
+      expect(androidApplicationId, 'com.orikami.breeze');
+      expect(releaseRepoName, 'breeze');
+      expect(updateCheckUrl, contains('/breeze/update/check.json'));
       // The downloaded file keeps to ASCII.
-      expect(apkDownloadFilename, 'Lumora.apk');
+      expect(apkDownloadFilename, 'Breeze.apk');
       expect(apkDownloadFilename.codeUnits.every((c) => c < 128), isTrue);
     });
 

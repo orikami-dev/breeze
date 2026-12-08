@@ -145,7 +145,7 @@ class CoverLookup {
        _now = now ?? DateTime.now;
 
   /// Asked by MusicBrainz: an application name, version and contact.
-  static const userAgent = 'Ondea/2.0 (github.com/orikami-dev/ondea)';
+  static const userAgent = 'Breeze/2.0 (github.com/orikami-dev/breeze)';
 
   final http.Client _client;
   final CoverLookupStore store;

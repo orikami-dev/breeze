@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.ongaku.sound
+package com.orikami.breeze.sound
 
 import android.content.Context
 import android.content.Intent

@@ -14,7 +14,7 @@ import 'package:musify/localization/app_localizations.dart';
 
 /// Everything that names the app lives here, so upstream Musify files only
 /// need a one-line reference instead of a hard-coded name.
-const appName = 'Lumora';
+const appName = 'Breeze';
 
 /// The app's name up to 1.3, still shown on the About page ("Anciennement
 /// Ongaku") so users recognise the app after the update.
@@ -23,16 +23,18 @@ const formerAppName = 'Ongaku';
 /// ORIKAMI, the studio publishing the app (credited as "Ondéa par ORIKAMI").
 const studioName = 'ORIKAMI';
 
-/// Android application id (must match android/app/build.gradle.kts). Kept
-/// from Ongaku on purpose: Ondéa installs over Ongaku 1.3 with the same key
-/// and keeps the library.
-const androidApplicationId = 'com.orikami.ongaku';
+/// Android application id (must match android/app/build.gradle.kts). Breeze
+/// is a new app for Android (Orikami, 2026-12-08): it installs next to
+/// Ongaku, whose library comes over with "Importer depuis Ongaku".
+const androidApplicationId = 'com.orikami.breeze';
 
-/// GitHub repository that publishes Ondéa releases (used by update checks).
-/// Ongaku 1.3 still reads `ongaku`: rename that repository (GitHub redirects
-/// the old name) or keep its `update` branch pointing at the 2.0 release.
+/// Ongaku's application id, to open it from "Importer depuis Ongaku".
+const formerAndroidApplicationId = 'com.orikami.ongaku';
+
+/// GitHub repository that publishes Breeze releases (used by update checks).
+/// Ongaku 1.3 still reads `ongaku`: its `update` branch announces Breeze.
 const releaseRepoOwner = 'orikami-dev';
-const releaseRepoName = 'ondea';
+const releaseRepoName = 'breeze';
 
 const updateCheckUrl =
     'https://raw.githubusercontent.com/$releaseRepoOwner/$releaseRepoName/update/check.json';
@@ -40,7 +42,7 @@ const latestReleaseApiUrl =
     'https://api.github.com/repos/$releaseRepoOwner/$releaseRepoName/releases/latest';
 
 /// ASCII only: some download managers and file systems mangle accents.
-const apkDownloadFilename = 'Lumora.apk';
+const apkDownloadFilename = 'Breeze.apk';
 
 /// The app's own version, not Musify's: 1.0.x for upstream fixes only,
 /// 1.x.0 for a visible feature, x.0 for a redesign (2.0: Ondéa). Keep it in

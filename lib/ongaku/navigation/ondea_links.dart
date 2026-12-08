@@ -119,7 +119,7 @@ Future<Map?> ondeaFindAlbum(
       if (holds) return album;
     }
   } catch (e) {
-    logger.log('Lumora: album of the song not found', error: e);
+    logger.log('Breeze: album of the song not found', error: e);
   }
   return null;
 }

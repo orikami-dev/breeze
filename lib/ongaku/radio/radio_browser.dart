@@ -18,7 +18,7 @@ import 'package:musify/ongaku/radio/radio_cache.dart';
 import 'package:musify/ongaku/radio/radio_station.dart';
 
 /// "A speaking http agent string", as the directory asks.
-const ondeaRadioUserAgent = 'Ondea/2.0';
+const ondeaRadioUserAgent = 'Breeze/2.0';
 
 /// Resolves to every server of the directory (DNS round robin).
 const radioBrowserRoundRobinHost = 'all.api.radio-browser.info';

@@ -126,10 +126,10 @@
 
         <!-- Ongaku: app icon of each theme (scripts/make_ondea_icon.py);
              the app enables the one of the chosen theme. Ondéa: the alias
-             names stay com.orikami.ongaku.palette.* (the launcher keeps the
+             names stay com.orikami.breeze.palette.* (the launcher keeps the
              icon of Ongaku 1.3 users); "ongaku" is the Ondéa theme. -->
         <activity-alias
-            android:name="com.orikami.ongaku.palette.ongaku"
+            android:name="com.orikami.breeze.palette.ongaku"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher"
@@ -145,7 +145,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.washi"
+            android:name="com.orikami.breeze.palette.washi"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_washi"
@@ -161,7 +161,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.sumi"
+            android:name="com.orikami.breeze.palette.sumi"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_sumi"
@@ -177,7 +177,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.ai"
+            android:name="com.orikami.breeze.palette.ai"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_ai"
@@ -193,7 +193,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.matcha"
+            android:name="com.orikami.breeze.palette.matcha"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_matcha"
@@ -209,7 +209,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.sakura"
+            android:name="com.orikami.breeze.palette.sakura"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_sakura"
@@ -225,7 +225,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.kin"
+            android:name="com.orikami.breeze.palette.kin"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_kin"
@@ -242,7 +242,7 @@
         </activity-alias>
         <!-- Ondéa: the same themes with an icon that follows the phone's light or dark mode (theme mode Système). -->
         <activity-alias
-            android:name="com.orikami.ongaku.palette.ongaku_auto"
+            android:name="com.orikami.breeze.palette.ongaku_auto"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_auto"
@@ -258,7 +258,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.washi_auto"
+            android:name="com.orikami.breeze.palette.washi_auto"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_washi_auto"
@@ -274,7 +274,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.sumi_auto"
+            android:name="com.orikami.breeze.palette.sumi_auto"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_sumi_auto"
@@ -290,7 +290,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.ai_auto"
+            android:name="com.orikami.breeze.palette.ai_auto"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_ai_auto"
@@ -306,7 +306,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.matcha_auto"
+            android:name="com.orikami.breeze.palette.matcha_auto"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_matcha_auto"
@@ -322,7 +322,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.sakura_auto"
+            android:name="com.orikami.breeze.palette.sakura_auto"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_sakura_auto"
@@ -338,7 +338,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
-            android:name="com.orikami.ongaku.palette.kin_auto"
+            android:name="com.orikami.breeze.palette.kin_auto"
             android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher_kin_auto"
@@ -357,14 +357,14 @@
         <!-- Ondéa: registers the voice search channel with the app's Flutter
              engine (android/app/src/main/kotlin/com/orikami/ongaku/voice). -->
         <provider
-            android:name="com.orikami.ongaku.voice.OndeaVoiceSearchInit"
+            android:name="com.orikami.breeze.voice.OndeaVoiceSearchInit"
             android:authorities="${applicationId}.ondea-voice-search"
             android:exported="false" />
 
         <!-- Ondéa: registers the music transfer channel with the app's
              Flutter engine (android/app/src/main/kotlin/com/orikami/ongaku/transfer). -->
         <provider
-            android:name="com.orikami.ongaku.transfer.OndeaTransferInit"
+            android:name="com.orikami.breeze.transfer.OndeaTransferInit"
             android:authorities="${applicationId}.ondea-transfer"
             android:exported="false" />
 

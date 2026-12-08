@@ -442,7 +442,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
       for (final volume in _volumes)
         volume.root: await volumeSpace(
           volume.removable
-              ? volume.root.replaceFirst(RegExp(r'/Ondea$'), '')
+              ? volume.root.replaceFirst(RegExp(r'/Breeze$'), '')
               : volume.root,
         ),
     };

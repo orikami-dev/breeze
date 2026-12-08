@@ -15,5 +15,5 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.orikami.ongaku.sound
+        package: com.orikami.breeze.sound
         pluginClass: OngakuSoundPlugin

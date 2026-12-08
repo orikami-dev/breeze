@@ -42,7 +42,7 @@ Future<List<DownloadVolume>> downloadVolumes() async {
     for (final dir in dirs) {
       // The first is the shared internal storage ("emulated"), not a card.
       if (dir.path.startsWith('/storage/emulated/')) continue;
-      volumes.add(DownloadVolume('${dir.path}/Ondea', removable: true));
+      volumes.add(DownloadVolume('${dir.path}/Breeze', removable: true));
     }
   } catch (e) {
     logger.log('Could not list storage volumes', error: e);

@@ -10,10 +10,10 @@ import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Lumora comes first, then its variants', () {
+  test('Breeze comes first, then its variants', () {
     expect(OngakuPalette.values.first, OngakuPalette.base);
     expect(OngakuPalette.base.name, 'ongaku');
-    expect(OngakuPalette.base.label, 'Lumora');
+    expect(OngakuPalette.base.label, 'Breeze');
     expect(OngakuPalette.base.isVariant, isFalse);
     expect(OngakuPalette.variants, OngakuPalette.values.skip(1).toList());
     expect(OngakuPalette.variants.every((p) => p.isVariant), isTrue);
@@ -53,7 +53,7 @@ void main() {
     expect(OngakuPalette.sumi.night.background, isNot(const Color(0xFF000000)));
   });
 
-  test('stored names: glass and unknown values give Lumora Glass', () {
+  test('stored names: glass and unknown values give Breeze Glass', () {
     expect(OngakuPalette.fromName('ongaku'), OngakuPalette.base);
     expect(OngakuPalette.fromName('glass'), OngakuPalette.base);
     expect(OngakuPalette.fromName('from a newer version'), OngakuPalette.base);
@@ -92,7 +92,7 @@ void main() {
       expect(settings.get('ongakuPalette'), 'sakura');
     });
 
-    test('nothing saved: Lumora Glass, and nothing written', () {
+    test('nothing saved: Breeze Glass, and nothing written', () {
       final settings = Hive.box('settings');
       ongakuReloadPalette();
       expect(ongakuPalette.value, OngakuPalette.base);
@@ -107,7 +107,7 @@ void main() {
     for (final palette in OngakuPalette.values) {
       expect(
         manifest,
-        contains('"com.orikami.ongaku.palette.${palette.iconName}"'),
+        contains('"com.orikami.breeze.palette.${palette.iconName}"'),
         reason: palette.name,
       );
       expect(File(palette.iconAsset).existsSync(), isTrue);

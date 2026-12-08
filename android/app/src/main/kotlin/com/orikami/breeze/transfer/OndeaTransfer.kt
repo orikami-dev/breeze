@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.ongaku.transfer
+package com.orikami.breeze.transfer
 
 import android.app.Activity
 import android.app.Application

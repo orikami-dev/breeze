@@ -76,13 +76,13 @@ void main() {
       expect(normalizeVoice("L'Été, c'est COOL !"), 'l ete c est cool');
       expect(stripAppName('daft punk sur ondea'), 'daft punk');
       expect(stripAppName('daft punk on ongaku'), 'daft punk');
-      expect(VoiceQuery.parse('Daft Punk sur Lumora').text, 'daft punk');
+      expect(VoiceQuery.parse('Daft Punk sur Breeze').text, 'daft punk');
     });
 
     test('liked songs in French and English', () {
       for (final query in [
         'mes titres aimés',
-        'Mes favoris sur Lumora',
+        'Mes favoris sur Breeze',
         'my liked songs',
         'joue mes coups de cœur',
       ]) {
@@ -176,7 +176,7 @@ void main() {
 
     test('an empty request resumes', () {
       expect(plan(''), isNull);
-      expect(plan('sur Lumora'), isNull);
+      expect(plan('sur Breeze'), isNull);
     });
   });
 

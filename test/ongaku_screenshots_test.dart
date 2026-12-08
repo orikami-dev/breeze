@@ -525,7 +525,7 @@ void main() {
   // Ondéa 2.0: the main screens on five screen formats, dark then light
   // (phones stay in portrait: OngakuShell locks them under 600 dp).
   // Run alone with --plain-name 'six formats'.
-  testWidgets('Lumora 2.0, six formats', (tester) async {
+  testWidgets('Breeze 2.0, six formats', (tester) async {
     const formats = <(String, Size, EdgeInsets)>[
       ('small-phone', Size(360, 740), EdgeInsets.only(top: 24, bottom: 16)),
       ('large-phone', Size(412, 915), EdgeInsets.only(top: 32, bottom: 20)),

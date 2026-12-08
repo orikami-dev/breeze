@@ -168,7 +168,7 @@ const _accents = {
 };
 
 /// The app's names, old and new, as the assistant may leave them in.
-const _appNames = ['lumora', 'ondea', 'ongaku'];
+const _appNames = ['breeze', 'ondea', 'ongaku'];
 const _appLinks = ['sur', 'on', 'dans', 'avec', 'with', 'in', 'from', 'via'];
 
 /// "daft punk sur ondea" -> "daft punk".

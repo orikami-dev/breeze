@@ -105,7 +105,7 @@ void main() {
               title: 'A song title long enough to need a second line',
               artist: 'An artist',
               colors: ArtworkPalette.fallback.colors,
-              footer: 'Listening on Lumora',
+              footer: 'Listening on Breeze',
               artwork: art,
             ),
           );
@@ -125,7 +125,7 @@ void main() {
             title: 'T',
             artist: '',
             colors: [Colors.black],
-            footer: 'Lumora',
+            footer: 'Breeze',
           ),
         );
         expect(_pngSize(png), (1080, 1920));

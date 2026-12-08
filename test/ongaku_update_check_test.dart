@@ -4,20 +4,20 @@ import 'package:musify/ongaku/services/ongaku_updates.dart';
 
 void main() {
   Map<String, Object?> apk({
-    String package = 'com.orikami.ongaku',
+    String package = 'com.orikami.breeze',
     List<String> signers = const ['aa'],
     int code = 2010,
     String sha = 'abc',
   }) => {
     'package': package,
-    'installedPackage': 'com.orikami.ongaku',
+    'installedPackage': 'com.orikami.breeze',
     'signers': signers,
     'installedSigners': ['aa'],
     'versionCode': code,
     'sha256': sha,
   };
 
-  test('a newer Lumora with the same key can be installed', () {
+  test('a newer Breeze with the same key can be installed', () {
     expect(ongakuUpdateProblem(apk(), currentCode: 2000), isNull);
     expect(
       ongakuUpdateProblem(apk(), currentCode: 2000, expectedSha256: 'ABC'),
@@ -25,8 +25,8 @@ void main() {
     );
   });
 
-  test('Ongaku 1.3 accepts Lumora 2.0: same app id, higher code', () {
-    expect(androidApplicationId, 'com.orikami.ongaku');
+  test('Ongaku 1.3 accepts Breeze 2.0: same app id, higher code', () {
+    expect(androidApplicationId, 'com.orikami.breeze');
     expect(
       ongakuUpdateProblem(apk(code: ongakuVersionCode), currentCode: 1330),
       isNull,

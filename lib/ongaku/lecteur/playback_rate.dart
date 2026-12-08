@@ -45,7 +45,7 @@ void ondeaSavePlaybackRate({double? speed, int? semitones}) {
     if (speed != null) box.put(ondeaSpeedKey, speed);
     if (semitones != null) box.put(ondeaPitchKey, semitones);
   } catch (e) {
-    logger.log('Lumora player: speed not saved', error: e);
+    logger.log('Breeze player: speed not saved', error: e);
   }
 }
 
@@ -62,6 +62,6 @@ Future<void> ondeaRestorePlaybackRate(MusifyAudioHandler handler) async {
       );
     }
   } catch (e) {
-    logger.log('Lumora player: saved speed not applied', error: e);
+    logger.log('Breeze player: saved speed not applied', error: e);
   }
 }

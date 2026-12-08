@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.ongaku.sound
+package com.orikami.breeze.sound
 
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
@@ -88,7 +88,7 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         const val RATE = 48000
 
         /** Launcher aliases in the app manifest, one per theme. */
-        const val PALETTE_ALIAS = "com.orikami.ongaku.palette."
+        const val PALETTE_ALIAS = "com.orikami.breeze.palette."
     }
 
     private lateinit var context: Context

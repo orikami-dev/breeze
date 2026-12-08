@@ -88,7 +88,7 @@ class StockageStrings {
     'en': {
       'title': 'Storage',
       'entryDescription': 'Cache, downloads, quality',
-      'usedByApp': 'Used by Lumora',
+      'usedByApp': 'Used by Breeze',
       'freeOf': '{free} free of {total} on this phone',
       'measuring': 'Measuring…',
       'clear': 'Clear',
@@ -151,7 +151,7 @@ class StockageStrings {
     'fr': {
       'title': 'Stockage',
       'entryDescription': 'Cache, téléchargements, qualité',
-      'usedByApp': 'Utilisé par Lumora',
+      'usedByApp': 'Utilisé par Breeze',
       'freeOf': '{free} libres sur {total} dans le téléphone',
       'measuring': 'Calcul…',
       'clear': 'Vider',
@@ -219,7 +219,7 @@ class StockageStrings {
     'es': {
       'title': 'Almacenamiento',
       'entryDescription': 'Caché, descargas, calidad',
-      'usedByApp': 'Usado por Lumora',
+      'usedByApp': 'Usado por Breeze',
       'freeOf': '{free} libres de {total} en este teléfono',
       'measuring': 'Calculando…',
       'clear': 'Vaciar',

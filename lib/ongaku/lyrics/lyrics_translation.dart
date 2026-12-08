@@ -313,7 +313,7 @@ Future<LyricsTranslation?> translateLyrics(
       }
     }
   } on Object catch (e) {
-    logger.log('Lumora lyrics: translation failed (${e.runtimeType})');
+    logger.log('Breeze lyrics: translation failed (${e.runtimeType})');
     return null;
   }
   final translation = LyricsTranslation(out, source);
@@ -368,7 +368,7 @@ Future<({List<String> lines, String source})?> _translate(
       )
       .timeout(const Duration(seconds: 12));
   if (response.statusCode != 200) {
-    logger.log('Lumora lyrics: translation answered ${response.statusCode}');
+    logger.log('Breeze lyrics: translation answered ${response.statusCode}');
     return null;
   }
   return parseTranslation(utf8.decode(response.bodyBytes), lines.length);

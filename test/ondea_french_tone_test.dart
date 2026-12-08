@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('French Lumora texts say « vous », never « tu »', () {
+  test('French Breeze texts say « vous », never « tu »', () {
     // Tu, toi, ton, ta, tes, te and t' as whole words (not in « Arrête »,
     // « demi-ton » or « Fête »).
     final informal = RegExp(

@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.ongaku.transfer
+package com.orikami.breeze.transfer
 
 import android.content.Context
 import android.content.Intent
@@ -26,7 +26,7 @@ import java.util.Locale
  */
 object OndeaShareShortcut {
     private const val ID = "ondea_import"
-    private const val CATEGORY = "com.orikami.ongaku.category.IMPORT_PLAYLIST"
+    private const val CATEGORY = "com.orikami.breeze.category.IMPORT_PLAYLIST"
 
     fun publish(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
@@ -35,7 +35,7 @@ object OndeaShareShortcut {
             val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 ?: return
             val french = Locale.getDefault().language == "fr"
-            val label = if (french) "Importer dans Lumora" else "Import to Lumora"
+            val label = if (french) "Importer dans Breeze" else "Import to Breeze"
             val iconId = context.resources.getIdentifier(
                 "ic_launcher", "mipmap", context.packageName,
             )

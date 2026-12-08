@@ -68,7 +68,7 @@ void main() {
   );
 
   test(
-    'Lumora opened first: the old library wins, its own boxes are kept aside',
+    'Breeze opened first: the old library wins, its own boxes are kept aside',
     () async {
       final old = documents.path;
       await writeBoxes(old, {

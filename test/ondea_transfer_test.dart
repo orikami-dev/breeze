@@ -209,7 +209,7 @@ void main() {
       reader.sources[spotify.key] = TransferSource(
         link: spotify,
         name: 'Local',
-        image: 'file:///data/data/com.orikami.ongaku/files/secret.png',
+        image: 'file:///data/data/com.orikami.breeze/files/secret.png',
         tracks: _tracks('a', 2),
       );
       reader.sources[deezer.key] = TransferSource(
@@ -622,7 +622,7 @@ void main() {
       expect(find.text('Transfer from Spotify'), findsOneWidget);
       expect(find.text('Transfer from Deezer'), findsOneWidget);
       expect(
-        find.text('Open a playlist, then Share > Lumora'),
+        find.text('Open a playlist, then Share > Breeze'),
         findsNWidgets(2),
       );
       expect(find.text('Apple Music'), findsOneWidget);
@@ -637,7 +637,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Import'));
       await _settle(tester);
       expect(
-        find.text('This link is not a playlist or album Lumora can read.'),
+        find.text('This link is not a playlist or album Breeze can read.'),
         findsOneWidget,
       );
 
