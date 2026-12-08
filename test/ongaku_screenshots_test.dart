@@ -219,6 +219,21 @@ void main() {
 
         await crossfadeSheet(context);
 
+        // The player's small menus: sleep timer, speed and pitch, ⋯.
+        for (final (icon, name) in const [
+          (Icons.bedtime_rounded, 'sleep'),
+          (Icons.speed_rounded, 'speed'),
+          (Icons.more_horiz_rounded, 'more'),
+        ]) {
+          final button = find.byIcon(icon);
+          if (button.evaluate().isEmpty) continue;
+          await tester.tap(button.first);
+          await _settle(tester, frames: 15);
+          await _capture(tester, '$prefix-player-$name');
+          Navigator.of(context, rootNavigator: true).pop();
+          await _settle(tester);
+        }
+
         await tester.tap(find.byIcon(Icons.format_quote_rounded).first);
         await _settle(tester, frames: 25);
         await _capture(tester, '$prefix-player-lyrics');

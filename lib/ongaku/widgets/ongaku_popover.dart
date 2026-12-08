@@ -100,24 +100,43 @@ class _PopoverRoute<T> extends PopupRoute<T> {
         : theme;
     final scheme = data.colorScheme;
 
+    // Dark panels are frosted glass over the player: the artwork colours
+    // show through, brighter, instead of a flat grey card.
+    final glass = dark
+        ? ImageFilter.compose(
+            outer: ImageFilter.blur(sigmaX: 36, sigmaY: 36),
+            inner: const ColorFilter.matrix(_saturate),
+          )
+        : ImageFilter.blur(sigmaX: 30, sigmaY: 30);
     final panel = ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: math.max(160, (below ? spaceBelow : spaceAbove) - 20),
       ),
       child: ClipRSuperellipse(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-          child: ColoredBox(
-            color: (dark ? const Color(0xFF26262A) : scheme.surface).withValues(
-              alpha: 0.88,
+          filter: glass,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: dark
+                  ? Colors.black.withValues(alpha: 0.34)
+                  : scheme.surface.withValues(alpha: 0.88),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: Colors.white.withValues(alpha: dark ? 0.14 : 0),
+                  width: 0.6,
+                ),
+              ),
             ),
             child: Material(
               type: MaterialType.transparency,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 child: DefaultTextStyle.merge(
-                  style: TextStyle(color: scheme.onSurface),
+                  style: TextStyle(
+                    color: dark ? Colors.white : scheme.onSurface,
+                  ),
                   child: Builder(builder: builder),
                 ),
               ),
@@ -158,3 +177,11 @@ class _PopoverRoute<T> extends PopupRoute<T> {
     );
   }
 }
+
+/// Saturation ×1.6, so the colours behind the glass stay lively.
+const List<double> _saturate = [
+  1.47244, -0.42912, -0.04332, 0, 0, //
+  -0.12756, 1.17088, -0.04332, 0, 0, //
+  -0.12756, -0.42912, 1.55668, 0, 0, //
+  0, 0, 0, 1, 0, //
+];

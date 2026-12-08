@@ -298,6 +298,7 @@ void showOndeaSleepSheet(BuildContext anchor) {
   unawaited(
     showOngakuPopover<void>(
       anchor,
+      width: 280,
       builder: (sheet) => ValueListenableBuilder<SleepState>(
         valueListenable: OndeaSleepClock.state,
         builder: (context, state, _) => Column(
@@ -324,18 +325,16 @@ void showOndeaSleepSheet(BuildContext anchor) {
             ),
             if (state is! SleepOff)
               Padding(
-                padding: const EdgeInsets.only(top: 2),
+                padding: const EdgeInsets.only(top: 1),
                 child: Text(switch (state) {
                   SleepAt() => strings.sleepRemaining(
                     math.max(1, state.minutesLeft(DateTime.now())),
                   ),
                   _ => strings.sleepAtEnd,
-                }, style: TextStyle(color: _whiteA(0.65), fontSize: 14)),
+                }, style: TextStyle(color: _whiteA(0.6), fontSize: 13)),
               ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            const SizedBox(height: 10),
+            _ChipGrid(
               children: [
                 for (final m in minutes)
                   _Pill(
@@ -347,7 +346,8 @@ void showOndeaSleepSheet(BuildContext anchor) {
                     },
                   ),
                 _Pill(
-                  label: strings.sleepEndOfSong,
+                  label: strings.sleepEndShort,
+                  semanticLabel: strings.sleepEndOfSong,
                   selected: state is SleepAtEndOfSong,
                   onTap: () {
                     audioHandler.setSleepTimerEndOfSong();
@@ -423,7 +423,7 @@ void showOndeaSpeedSheet(BuildContext anchor) {
   unawaited(
     showOngakuPopover<void>(
       anchor,
-      width: 340,
+      width: 300,
       builder: (sheet) => _SpeedPitchPanel(
         onSoundSettings: () {
           Navigator.pop(sheet);
@@ -477,7 +477,9 @@ class _SpeedPitchPanelState extends State<_SpeedPitchPanel> {
       overlayColor: _whiteA(0.12),
       activeTickMarkColor: Colors.transparent,
       inactiveTickMarkColor: Colors.transparent,
-      trackHeight: 4,
+      trackHeight: 3,
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
       valueIndicatorColor: _white,
     );
 
@@ -503,57 +505,66 @@ class _SpeedPitchPanelState extends State<_SpeedPitchPanel> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         _ValueRow(label: strings.speed, value: strings.speedValue(_speed)),
-        SliderTheme(
-          data: slider,
-          child: Slider(
-            value: _speed,
-            min: 0.5,
-            max: 2,
-            divisions: 30,
-            semanticFormatterCallback: strings.speedValue,
-            onChanged: _setSpeed,
+        SizedBox(
+          height: 34,
+          child: SliderTheme(
+            data: slider,
+            child: Slider(
+              value: _speed,
+              min: 0.5,
+              max: 2,
+              divisions: 30,
+              semanticFormatterCallback: strings.speedValue,
+              onChanged: _setSpeed,
+            ),
           ),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        _ChipGrid(
+          columns: 5,
           children: [
             for (final preset in _presets)
               _Pill(
                 label: strings.speedValue(preset),
                 selected: _speed == preset,
-                compact: true,
                 onTap: () => _setSpeed(preset),
               ),
           ],
         ),
-        const SizedBox(height: 18),
-        _ValueRow(
-          label: strings.pitch,
-          value: _semitones == 0
-              ? strings.normal
-              : strings.semitones(_semitones),
-        ),
-        SliderTheme(
-          data: slider,
-          child: Slider(
-            value: _semitones.toDouble(),
-            min: -6,
-            max: 6,
-            divisions: 12,
-            semanticFormatterCallback: (v) =>
-                v.round() == 0 ? strings.normal : strings.semitones(v.round()),
-            onChanged: _pitchSupported ? (v) => _setSemitones(v.round()) : null,
-          ),
-        ),
-        Text(
-          _pitchSupported ? strings.pitchHelp : strings.androidOnly,
-          style: TextStyle(color: _whiteA(0.6), fontSize: 12.5, height: 1.3),
-        ),
         const SizedBox(height: 12),
-        Divider(height: 1, thickness: 0.5, color: _whiteA(0.2)),
+        Row(
+          children: [
+            Expanded(
+              child: _ValueRow(
+                label: strings.pitch,
+                value: _pitchSupported
+                    ? (_semitones == 0
+                          ? strings.normal
+                          : strings.semitones(_semitones))
+                    : strings.androidOnly,
+              ),
+            ),
+            const SizedBox(width: 10),
+            _StepButton(
+              icon: Icons.remove_rounded,
+              tooltip: strings.pitch,
+              onTap: _pitchSupported && _semitones > -6
+                  ? () => _setSemitones(_semitones - 1)
+                  : null,
+            ),
+            const SizedBox(width: 6),
+            _StepButton(
+              icon: Icons.add_rounded,
+              tooltip: strings.pitch,
+              onTap: _pitchSupported && _semitones < 6
+                  ? () => _setSemitones(_semitones + 1)
+                  : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Divider(height: 1, thickness: 0.5, color: _whiteA(0.16)),
         _MenuRow(
           icon: Icons.tune_rounded,
           label: strings.soundSettings,
@@ -624,15 +635,14 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
   unawaited(
     showOngakuPopover<void>(
       anchor,
-      width: 290,
+      width: 250,
       builder: (menu) {
         void run(VoidCallback action) {
           Navigator.pop(menu);
           action();
         }
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
+        return _MenuList(
           children: [
             _MenuRow(
               icon: saved
@@ -684,10 +694,12 @@ class _SheetTitle extends StatelessWidget {
     header: true,
     child: Text(
       text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: const TextStyle(
         color: _white,
-        fontSize: 18,
-        fontWeight: FontWeight.w800,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
       ),
     ),
   );
@@ -700,31 +712,51 @@ class _ValueRow extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: _white,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        Text(
-          value,
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          label,
           style: TextStyle(
-            color: _whiteA(0.75),
-            fontSize: 15,
+            color: _whiteA(0.7),
+            fontSize: 13.5,
             fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-      ],
-    ),
+      ),
+      Text(
+        value,
+        style: const TextStyle(
+          color: _white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Equal chips, [columns] to a row.
+class _ChipGrid extends StatelessWidget {
+  const _ChipGrid({required this.children, this.columns = 4});
+
+  final List<Widget> children;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = 6.0;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
   );
 }
 
@@ -733,46 +765,103 @@ class _Pill extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
-    this.compact = false,
+    this.semanticLabel,
   });
 
   final String label;
   final VoidCallback onTap;
   final bool selected;
-  final bool compact;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       selected: selected,
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
         },
         child: AnimatedContainer(
           duration: OngakuMotion.quick,
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 14 : 18,
-            vertical: compact ? 8 : 11,
-          ),
+          height: 34,
+          alignment: Alignment.center,
           decoration: ShapeDecoration(
             shape: const StadiumBorder(),
-            color: selected ? _whiteA(0.85) : _whiteA(0.14),
+            color: selected ? _whiteA(0.9) : _whiteA(0.12),
           ),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.fade,
+            softWrap: false,
             style: TextStyle(
-              color: selected ? Colors.black.withValues(alpha: 0.8) : _white,
-              fontSize: compact ? 14 : 15,
+              color: selected ? Colors.black.withValues(alpha: 0.85) : _white,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Small round − / + of the pitch.
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.icon, required this.tooltip, this.onTap});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: tooltip,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            },
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: ShapeDecoration(
+          shape: const CircleBorder(),
+          color: _whiteA(onTap == null ? 0.06 : 0.12),
+        ),
+        child: Icon(icon, size: 18, color: _whiteA(onTap == null ? 0.35 : 1)),
+      ),
+    ),
+  );
+}
+
+/// Rows of a menu, with hairlines between them.
+class _MenuList extends StatelessWidget {
+  const _MenuList({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) Divider(height: 1, thickness: 0.5, color: _whiteA(0.12)),
+        children[i],
+      ],
+    ],
+  );
 }
 
 class _MenuRow extends StatelessWidget {
@@ -796,25 +885,27 @@ class _MenuRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: 44),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: color),
-              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
-              if (trailing != null)
-                Icon(trailing, size: 22, color: _whiteA(0.5)),
+              const SizedBox(width: 12),
+              Icon(
+                trailing ?? icon,
+                size: 20,
+                color: _whiteA(enabled ? 0.85 : 0.35),
+              ),
             ],
           ),
         ),
