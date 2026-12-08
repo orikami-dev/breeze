@@ -15,6 +15,7 @@ import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_page.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
+import 'package:musify/ongaku/home/home_layout_page.dart';
 import 'package:musify/ongaku/home/home_widgets.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
@@ -29,6 +30,11 @@ final ondeaExploreNavigatorKey = GlobalKey<NavigatorState>();
 /// Home > mood chip, daily mix, downloads (offline).
 List<GoRoute> ondeaHomeRoutes(PushPageBuilder pushPage) => [
   _moodRoute(pushPage),
+  GoRoute(
+    path: 'customize',
+    pageBuilder: (context, state) =>
+        pushPage(child: const OndeaHomeLayoutPage(), state: state),
+  ),
   GoRoute(
     path: 'mix/:mixId',
     pageBuilder: (context, state) => pushPage(

@@ -283,15 +283,15 @@ void main() {
         ],
         localCount: 2,
       );
-      expect(shortcuts.length, 8);
+      // Albums and playlists only, six at most (Orikami).
+      expect(shortcuts.length, 4);
       expect(shortcuts.first.kind, ResumeKind.liked);
       expect(shortcuts[1].id, 'customId-heard');
-      expect(shortcuts[2].kind, ResumeKind.song);
-      // The month's top song first, with the full copy from the history.
-      expect(shortcuts[2].id, 'aaaaaaaaaa3');
-      expect(shortcuts[2].data?['artist'], 'Nami');
+      expect(
+        shortcuts.skip(1).every((s) => s.kind == ResumeKind.playlist),
+        isTrue,
+      );
       expect(shortcuts.where((s) => s.id == 'UCartist'), isEmpty);
-      expect(shortcuts.where((s) => s.kind == ResumeKind.localFiles).length, 1);
       expect(shortcuts.map((s) => s.id).toSet().length, shortcuts.length);
     });
 

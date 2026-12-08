@@ -31,12 +31,12 @@ class ResumeShortcut {
   final Map? data;
 }
 
-/// The eight "Reprendre" shortcuts: favourite songs, then the playlists and
-/// albums heard most lately alternating with the songs heard most (this
-/// month's top first, then the last played), and local files.
+/// The six "Reprendre" shortcuts, albums and playlists only (Orikami):
+/// favourite songs, then the playlists and albums heard most lately.
 ///
 /// A playlist ranks by how many of the last songs played are in it, then by
-/// how recently it was added.
+/// how recently it was added. [topSongs] and [localCount] are kept for the
+/// callers; single songs and local files no longer show here.
 List<ResumeShortcut> buildResumeShortcuts({
   required List liked,
   required List recent,
@@ -44,7 +44,7 @@ List<ResumeShortcut> buildResumeShortcuts({
   required List customPlaylists,
   required List likedPlaylists,
   required int localCount,
-  int limit = 8,
+  int limit = 6,
 }) {
   final recentIds = <String>[
     for (final song in recent.take(40))
@@ -75,62 +75,16 @@ List<ResumeShortcut> buildResumeShortcuts({
   }
   playlists.sort((a, b) => b.$1.compareTo(a.$1));
 
-  // Statistics keep a short copy of a song: the full one from the history
-  // is used when there is one (local artwork, audio path).
-  final full = <String, Map>{
-    for (final song in recent.reversed)
-      if (song is Map) song['ytid']?.toString() ?? '': song,
-  };
-  final songs = <Map>[];
-  final seenSongs = <String>{};
-  for (final raw in [...topSongs, ...recent]) {
-    if (raw is! Map) continue;
-    final id = raw['ytid']?.toString() ?? '';
-    if (id.isEmpty || !seenSongs.add(id)) continue;
-    songs.add(full[id] ?? raw);
-  }
-
-  final result = <ResumeShortcut>[];
-  void add(ResumeShortcut shortcut) {
-    if (result.length < limit) result.add(shortcut);
-  }
-
-  if (liked.isNotEmpty)
-    add(const ResumeShortcut(ResumeKind.liked, 'liked', ''));
-  var p = 0;
-  var s = 0;
-  var localAdded = localCount == 0;
-  while (result.length < limit && (p < playlists.length || s < songs.length)) {
-    if (p < playlists.length) {
-      final playlist = playlists[p++].$2;
-      add(
-        ResumeShortcut(
-          ResumeKind.playlist,
-          playlist['ytid'].toString(),
-          playlist['title']?.toString() ?? '',
-          data: playlist,
-        ),
-      );
-    }
-    if (s < songs.length) {
-      final song = songs[s++];
-      add(
-        ResumeShortcut(
-          ResumeKind.song,
-          song['ytid'].toString(),
-          song['title']?.toString() ?? '',
-          data: song,
-        ),
-      );
-    }
-    if (!localAdded && result.length >= 3) {
-      add(const ResumeShortcut(ResumeKind.localFiles, 'local', ''));
-      localAdded = true;
-    }
-  }
-  if (!localAdded)
-    add(const ResumeShortcut(ResumeKind.localFiles, 'local', ''));
-  return result;
+  return [
+    if (liked.isNotEmpty) const ResumeShortcut(ResumeKind.liked, 'liked', ''),
+    for (final (_, playlist) in playlists)
+      ResumeShortcut(
+        ResumeKind.playlist,
+        playlist['ytid'].toString(),
+        playlist['title']?.toString() ?? '',
+        data: playlist,
+      ),
+  ].take(limit).toList();
 }
 
 /// The shortcuts in a grid: two columns on phones, three or four on wide
@@ -147,8 +101,9 @@ class ResumeGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth - margin * 2;
-        final columns = width < 520 ? 2 : (width < 760 ? 3 : 4);
-        // Full rows only: 8 on two or four columns, 6 on three.
+        // Six at most: three rows of two, or two rows of three.
+        final columns = width < 520 ? 2 : 3;
+        // Full rows only.
         final count = shortcuts.length >= columns
             ? shortcuts.length - shortcuts.length % columns
             : shortcuts.length;

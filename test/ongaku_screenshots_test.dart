@@ -498,6 +498,7 @@ void main() {
           '/settings',
           '/settings/storage',
           '/settings/audio',
+          '/home/customize',
         ],
       );
       await shots(

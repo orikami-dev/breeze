@@ -17,6 +17,9 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
+import 'package:musify/ongaku/home/home_layout.dart';
+import 'package:musify/ongaku/home/home_layout_page.dart'
+    show ondeaHomeLayoutPath;
 import 'package:musify/ongaku/home/home_resume.dart';
 import 'package:musify/ongaku/home/home_widgets.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
@@ -25,6 +28,7 @@ import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
 import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
+import 'package:musify/ongaku/radio/radio_widgets.dart' show OndeaRadioShelf;
 import 'package:musify/ongaku/reco/reco_home.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
@@ -42,7 +46,7 @@ import 'package:musify/widgets/announcement_box.dart';
 import 'package:musify/widgets/song_artwork.dart';
 
 /// Ondéa's Accueil: a large greeting of the hour with the statistics and
-/// settings buttons, mood chips, eight "Reprendre" shortcuts, then "Mixes
+/// settings buttons, mood chips, six "Reprendre" shortcuts, then "Mixes
 /// pour toi" (with the shuffle mix), "Nouveautés de tes artistes", "Parce
 /// que tu as écouté", "Écouté récemment" and Replay.
 ///
@@ -77,6 +81,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
     _feed.addListener(_onFeed);
     offlineMode.addListener(_onOfflineMode);
     OndeaReco.changes.addListener(_onFeed);
+    OndeaHomeLayout.layout.addListener(_onFeed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _feed.refresh();
     });
@@ -89,6 +94,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
       ..dispose();
     offlineMode.removeListener(_onOfflineMode);
     OndeaReco.changes.removeListener(_onFeed);
+    OndeaHomeLayout.layout.removeListener(_onFeed);
     _scrolled.dispose();
     super.dispose();
   }
@@ -142,9 +148,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                   parent: AlwaysScrollableScrollPhysics(),
                 ),
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: topInset + 12),
-                  ),
+                  SliverToBoxAdapter(child: SizedBox(height: topInset + 12)),
                   SliverToBoxAdapter(
                     child: _GreetingTitle(
                       title: greetingFor(DateTime.now(), strings),
@@ -170,33 +174,17 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                         onAction: () => _feed.refresh(force: true),
                       ),
                     ),
-                  if (!offline)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.only(top: 16),
-                        child: MoodChipsRow(),
-                      ),
-                    ),
-                  // Ondéa: "Ton année en musique" (December-January).
-                  const SliverToBoxAdapter(child: OndeaRecapBanner()),
-                  SliverToBoxAdapter(child: _resume(context)),
-                  if (offline) SliverToBoxAdapter(child: _downloaded(context)),
-                  SliverToBoxAdapter(child: _mixes(context, feed, waiting)),
-                  if (!offline) ...[
+                  // Ondéa: the sections in the order the user chose
+                  // (Personnaliser l'accueil).
+                  for (final section in _sections(offline))
                     SliverToBoxAdapter(
-                      child: OndeaDiscoveriesShelf(
-                        discoveries: feed?.discoveries,
-                        waiting: waiting,
-                      ),
+                      key: ValueKey('ondea-home-${section.name}'),
+                      child: _section(context, section, feed, waiting),
                     ),
-                    SliverToBoxAdapter(
-                      child: _releases(context, feed, waiting),
-                    ),
-                    SliverToBoxAdapter(child: _because(context, feed, waiting)),
-                  ],
-                  SliverToBoxAdapter(child: _recentlyPlayed(context, offline)),
+                  if (offline && !_layout.visible.contains(HomeSection.resume))
+                    SliverToBoxAdapter(child: _downloaded(context)),
                   SliverToBoxAdapter(child: _welcome(context, feed)),
-                  SliverToBoxAdapter(child: _replay(context)),
+                  const SliverToBoxAdapter(child: _CustomizeButton()),
                   const SliverToBoxAdapter(child: SizedBox(height: 32)),
                 ],
               ),
@@ -213,6 +201,53 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
 
   double _shelfHeight(BuildContext context, double width) =>
       width + 48 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+
+  HomeLayout get _layout => OndeaHomeLayout.layout.value;
+
+  /// The visible sections; offline, those that need the network step aside.
+  List<HomeSection> _sections(bool offline) => [
+    for (final section in _layout.visible)
+      if (!offline ||
+          !const {
+            HomeSection.moods,
+            HomeSection.discoveries,
+            HomeSection.releases,
+            HomeSection.because,
+            HomeSection.radios,
+          }.contains(section))
+        section,
+  ];
+
+  Widget _section(
+    BuildContext context,
+    HomeSection section,
+    HomeFeed? feed,
+    bool waiting,
+  ) => switch (section) {
+    HomeSection.moods => const Padding(
+      padding: EdgeInsets.only(top: 16),
+      child: MoodChipsRow(),
+    ),
+    // "Ton année en musique" (December-January).
+    HomeSection.recap => const OndeaRecapBanner(),
+    HomeSection.resume => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_resume(context), if (offlineMode.value) _downloaded(context)],
+    ),
+    HomeSection.mixes => _mixes(context, feed, waiting),
+    HomeSection.discoveries => OndeaDiscoveriesShelf(
+      discoveries: feed?.discoveries,
+      waiting: waiting,
+    ),
+    HomeSection.releases => _releases(context, feed, waiting),
+    HomeSection.because => _because(context, feed, waiting),
+    HomeSection.recent => _recentlyPlayed(context, offlineMode.value),
+    HomeSection.replay => _replay(context),
+    HomeSection.radios => const Padding(
+      padding: EdgeInsets.only(top: 8),
+      child: OndeaRadioShelf(),
+    ),
+  };
 
   Widget _announcement(BuildContext context) {
     return ValueListenableBuilder<String?>(
@@ -239,7 +274,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
     );
   }
 
-  /// "Reprendre": eight shortcuts to what was heard most or last.
+  /// "Reprendre": six albums and playlists heard most or last.
   Widget _resume(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -640,6 +675,36 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
 /// The large greeting, laid out like the other tabs' large titles, with
 /// the listening statistics and settings buttons on its right. A long
 /// greeting ("Bon après-midi") shrinks a little instead of being cut.
+/// "Personnaliser l'accueil", at the end of the page.
+class _CustomizeButton extends StatelessWidget {
+  const _CustomizeButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 28),
+      child: Center(
+        child: TextButton.icon(
+          key: const ValueKey('ondea-home-customize'),
+          onPressed: () => context.push(ondeaHomeLayoutPath),
+          style: TextButton.styleFrom(
+            foregroundColor: colorScheme.onSurface,
+            backgroundColor: colorScheme.onSurface.withValues(alpha: 0.07),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          ),
+          icon: const Icon(Icons.tune_rounded, size: 18),
+          label: Text(
+            HomeLayoutStrings.of(context).customize,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _GreetingTitle extends StatelessWidget {
   const _GreetingTitle({required this.title});
 

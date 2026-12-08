@@ -20,6 +20,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart';
+import 'package:musify/ongaku/home/home_layout.dart' show OndeaHomeLayout;
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart'
@@ -547,6 +548,7 @@ Future<void> ondeaReloadAfterRestore(BuildContext context) async {
   attempt('palette', _reloadPalette);
   attempt('sound', _reloadSound);
   attempt('library layout', ongakuReloadLibraryLayout);
+  attempt('home layout', OndeaHomeLayout.reload);
   notifyOndeaRestoreListeners();
 
   try {
