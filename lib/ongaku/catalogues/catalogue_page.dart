@@ -204,7 +204,9 @@ class _FreeCataloguePageState extends State<FreeCataloguePage> {
     final songs = [for (final t in tracks) t.toSong()];
     return Padding(
       padding: EdgeInsets.fromLTRB(margin, 0, margin, 12),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
           OndeaPill(
             label: strings.play,
@@ -212,7 +214,6 @@ class _FreeCataloguePageState extends State<FreeCataloguePage> {
             selected: true,
             onTap: () => ondeaPlaySongs(context, songs),
           ),
-          const SizedBox(width: 8),
           OndeaPill(
             label: strings.shuffle,
             icon: Icons.shuffle_rounded,

@@ -335,4 +335,27 @@ void main() {
     expect(find.text('Rainy Streets'), findsOneWidget);
     expect(find.text(FreeCatalogue.audius.label), findsWidgets);
   });
+
+  testWidgets('cover screen and inner screen: no overflow', (tester) async {
+    for (final size in const [Size(320, 760), Size(840, 1000)]) {
+      tester.view.physicalSize = size * 2.5;
+      tester.view.devicePixelRatio = 2.5;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: const TextScaler.linear(1.3),
+          ),
+          child: app(FreeMusicShelf(key: ValueKey(size))),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('ondea-free-jamendo')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Morning Light'), findsOneWidget);
+    }
+  });
 }
