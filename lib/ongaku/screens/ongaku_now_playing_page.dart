@@ -1440,15 +1440,38 @@ class _VolumeBarState extends State<_VolumeBar> {
       ? OngakuSound.mediaVolume()
       : audioHandler.volumeStream;
 
-  /// While the finger is on the bar, it follows the finger, not the
-  /// volume steps.
-  double? _dragging;
+  /// While the finger is on the bar, and a moment after, the bar shows
+  /// the finger's place, not the phone's volume steps (Ondéa: it jumped
+  /// from step to step, which looked jerky).
+  double? _held;
+  Timer? _release;
+
+  /// The last step asked of the phone, so a drag sends only real changes.
+  double? _sent;
 
   void _set(double value) {
-    setState(() => _dragging = value);
+    _release?.cancel();
+    setState(() => _held = value);
+    if (_sent != null && (value - _sent!).abs() < 0.01) return;
+    _sent = value;
     _android
         ? OngakuSound.setMediaVolume(value)
         : audioHandler.setVolume(value);
+  }
+
+  void _end() {
+    _sent = null;
+    _release?.cancel();
+    // The phone's volume has settled by then; the bar glides to it.
+    _release = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) setState(() => _held = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _release?.cancel();
+    super.dispose();
   }
 
   @override
@@ -1457,41 +1480,53 @@ class _VolumeBarState extends State<_VolumeBar> {
       stream: _volume,
       initialData: _android ? null : audioHandler.volume,
       builder: (context, snapshot) {
-        final volume = (_dragging ?? snapshot.data ?? 0).clamp(0.0, 1.0);
+        final held = _held;
+        final target = (held ?? snapshot.data ?? 0).clamp(0.0, 1.0);
         return Row(
           children: [
             Icon(Icons.volume_mute_rounded, size: 20, color: _whiteA(0.55)),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) {
-                  double at(double dx) => (dx / c.maxWidth).clamp(0.0, 1.0);
-                  void end() => setState(() => _dragging = null);
+                  // The bar's track is 10 px in from each side.
+                  double at(double dx) =>
+                      ((dx - 10) / (c.maxWidth - 20)).clamp(0.0, 1.0);
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
+                    onHorizontalDragStart: (d) => _set(at(d.localPosition.dx)),
                     onHorizontalDragUpdate: (d) => _set(at(d.localPosition.dx)),
-                    onHorizontalDragEnd: (_) => end(),
-                    onHorizontalDragCancel: end,
+                    onHorizontalDragEnd: (_) => _end(),
+                    onHorizontalDragCancel: _end,
                     onTapUp: (d) {
                       _set(at(d.localPosition.dx));
-                      end();
+                      _end();
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 12,
                       ),
-                      child: Container(
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: _whiteA(0.22),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        alignment: Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          widthFactor: volume,
-                          heightFactor: 1,
-                          child: ColoredBox(color: _whiteA(0.85)),
+                      // Under the finger it follows at once; otherwise
+                      // (volume keys, the end of a drag) it glides.
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: target),
+                        duration: held != null
+                            ? const Duration(milliseconds: 60)
+                            : const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, volume, _) => Container(
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: _whiteA(0.22),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: volume,
+                            heightFactor: 1,
+                            child: ColoredBox(color: _whiteA(0.85)),
+                          ),
                         ),
                       ),
                     ),

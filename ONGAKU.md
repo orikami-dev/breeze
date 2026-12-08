@@ -47,7 +47,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/widgets/playlist_page/like_button.dart` | liked star takes `onPrimary` (the theme's accent hid it) |
 | `lib/screens/settings_page.dart` (updates, imports) | "Rechercher une mise à jour" row (`ongakuCheckUpdatesNow`); brand logos on import rows; SoundCloud import |
 | `lib/services/router_service.dart` (home) | `ongakuLikedRoute` |
-| `lib/utilities/flutter_bottom_sheet.dart` | `isCustomBottomSheetOpen`; `showDragHandle: false` (one handle) |
+| `lib/utilities/flutter_bottom_sheet.dart` | `isCustomBottomSheetOpen`; `showDragHandle: false` (one handle); modal sheet on the root navigator (`useRootNavigator: true`), above the floating dock |
 | `lib/widgets/confirmation_dialog.dart`, `rename_song_dialog.dart` | readable text on the coloured confirm button |
 | `lib/screens/{home,about}_page.dart`, `listening_recap_card.dart`, `linux_media_controls.dart` | app name |
 | `android/`, `linux/`, `windows/` | app id `com.orikami.ongaku` (kept), labels and window titles "Ondéa" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |

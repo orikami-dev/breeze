@@ -21,7 +21,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
-PersistentBottomSheetController? _currentBottomSheetController;
+// Ondéa: the sheet is modal, on the root navigator, so the floating dock
+// and mini player never cover it (it was a persistent sheet of the page's
+// scaffold, under the shell's bars).
+BuildContext? _currentSheetContext;
 
 PersistentBottomSheetController? showCustomBottomSheet(
   BuildContext context,
@@ -29,69 +32,76 @@ PersistentBottomSheetController? showCustomBottomSheet(
 ) {
   final size = MediaQuery.sizeOf(context);
   final colorScheme = Theme.of(context).colorScheme;
+  closeCurrentBottomSheet();
 
-  final controller = showBottomSheet(
-    enableDrag: true,
+  BuildContext? mine;
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
     // Ongaku: the sheet draws its own handle, not the theme's too.
     showDragHandle: false,
-    context: context,
-    builder: (context) => Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (sheet) {
+      _currentSheetContext = mine = sheet;
+      return Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(24),
+          ),
         ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 8),
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
+        padding: EdgeInsets.only(
+          left: 12,
+          right: 12,
+          bottom: MediaQuery.paddingOf(sheet).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
+              child: GestureDetector(
+                onTap: () => Navigator.pop(sheet),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
             ),
-          ),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: size.width * 0.92,
-              maxHeight: size.height * 0.65,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: size.width * 0.92,
+                maxHeight: size.height * 0.65,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: content,
+              ),
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: content,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  _currentBottomSheetController = controller;
-  controller.closed.whenComplete(() {
-    if (_currentBottomSheetController == controller) {
-      _currentBottomSheetController = null;
-    }
+          ],
+        ),
+      );
+    },
+  ).whenComplete(() {
+    if (_currentSheetContext == mine) _currentSheetContext = null;
   });
-
-  return controller;
+  return null;
 }
 
 /// Ongaku: whether a sheet opened by [showCustomBottomSheet] is showing.
-bool get isCustomBottomSheetOpen => _currentBottomSheetController != null;
+bool get isCustomBottomSheetOpen => _currentSheetContext != null;
 
 void closeCurrentBottomSheet() {
+  final sheet = _currentSheetContext;
+  _currentSheetContext = null;
   try {
-    _currentBottomSheetController?.close();
+    if (sheet != null && sheet.mounted) Navigator.pop(sheet);
   } catch (_) {}
-  _currentBottomSheetController = null;
 }
