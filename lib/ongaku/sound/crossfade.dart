@@ -45,7 +45,6 @@ class OngakuCrossfade {
 
   static MusifyAudioHandler? _handler;
   static AudioPlayer? _ghost;
-  static Duration? _ghostStart;
   static String? _preparedFor;
   static bool _fading = false;
 
@@ -325,7 +324,6 @@ class OngakuCrossfade {
         audioPipeline: effects?.pipeline,
       );
       _ghost = ghost;
-      _ghostStart = at;
       await ghost.setAudioSource(
         AudioSource.uri(source.uri, headers: source.headers),
         initialPosition: at,
@@ -360,14 +358,12 @@ class OngakuCrossfade {
     final base = _main.volume;
     _base = base;
     try {
-      // Keep the ending song exactly where Musify's player is.
-      final drift = position - (_ghostStart ?? position);
-      if (drift.abs() > const Duration(milliseconds: 250)) {
-        await ghost.seek(position);
-      }
-      await ghost.setVolume(base);
-      unawaited(ghost.play());
-      await _main.setVolume(0);
+      // Ondéa: hand the ending song over without a hole. The second player
+      // starts silent, is lined up on Musify's player once it really plays,
+      // then the two (same song, same place) cross in a fraction of a
+      // second. Muting Musify's player at once left the time the second
+      // one takes to start as a short cut.
+      await _handOver(ghost, base);
       await _handler!.skipToNext();
 
       // The ending song fades out on its own clock, from the fade point to
@@ -432,6 +428,45 @@ class OngakuCrossfade {
       progress.value = null;
       await _disposeGhost();
     }
+  }
+
+  static Future<void> _handOver(AudioPlayer ghost, double base) async {
+    await ghost.setVolume(0);
+    if ((ghost.position - _main.position).abs() >
+        const Duration(milliseconds: 40)) {
+      await ghost.seek(_main.position + const Duration(milliseconds: 80));
+    }
+    unawaited(ghost.play());
+    // Until it really plays (its clock moves), at most a second and a half.
+    Future<void> untilRunning() async {
+      final from = ghost.position;
+      for (var i = 0; i < 75; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        if (ghost.playing &&
+            ghost.processingState == ProcessingState.ready &&
+            ghost.position - from > const Duration(milliseconds: 30)) {
+          return;
+        }
+      }
+    }
+
+    await untilRunning();
+    // Started late or early: line it up once more, still silent.
+    final gap = _main.position - ghost.position;
+    if (gap.abs() > const Duration(milliseconds: 40)) {
+      await ghost.seek(_main.position + const Duration(milliseconds: 60));
+      await untilRunning();
+    }
+    // A short equal power cross between the two copies.
+    const steps = 10;
+    for (var i = 1; i <= steps; i++) {
+      final t = i / steps;
+      await ghost.setVolume(base * math.sin(t * math.pi / 2));
+      await _main.setVolume(base * math.cos(t * math.pi / 2));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    await _main.setVolume(0);
+    await ghost.setVolume(base);
   }
 
   /// Paused or skipped during a fade: stop the ending song, full volume.
