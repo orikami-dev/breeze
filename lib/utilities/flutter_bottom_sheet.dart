@@ -20,6 +20,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 
 // Ondéa: the sheet is modal, on the root navigator, so the floating dock
 // and mini player never cover it (it was a persistent sheet of the page's
@@ -38,6 +39,7 @@ PersistentBottomSheetController? showCustomBottomSheet(
   showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
+    sheetAnimationStyle: ondeaSheetAnimation,
     isScrollControlled: true,
     // Ongaku: the sheet draws its own handle, not the theme's too.
     showDragHandle: false,

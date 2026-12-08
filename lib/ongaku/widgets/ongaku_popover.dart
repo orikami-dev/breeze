@@ -148,7 +148,8 @@ class _PopoverRoute<T> extends PopupRoute<T> {
 
     final curved = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutBack,
+      // Ondéa Glass: grows out of its button like a drop and settles.
+      curve: OngakuMotion.glass,
       reverseCurve: OngakuMotion.curveIn,
     );
     return Theme(
@@ -166,7 +167,7 @@ class _PopoverRoute<T> extends PopupRoute<T> {
                 curve: const Interval(0, 0.6),
               ),
               child: ScaleTransition(
-                scale: Tween<double>(begin: 0.4, end: 1).animate(curved),
+                scale: Tween<double>(begin: 0.55, end: 1).animate(curved),
                 alignment: Alignment(originX, below ? -1 : 1),
                 child: panel,
               ),

@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
@@ -131,7 +132,7 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
       final settings =
           widget.currentIndex == OndeaBranch.settings ||
           _previous == OndeaBranch.settings;
-      _controller.duration = settings ? OngakuMotion.slow : OngakuMotion.quick;
+      _controller.duration = settings ? OngakuMotion.slow : OngakuMotion.medium;
       _controller.forward(from: 0).whenCompleteOrCancel(() {
         if (mounted) setState(() => _previous = null);
       });
@@ -182,15 +183,13 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
           ),
         );
       } else if (isCurrent && !closing) {
-        content = FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, 0.012),
-              end: Offset.zero,
-            ).animate(curved),
-            child: content,
+        // Ondéa Glass: the tab comes into focus out of a light blur.
+        content = OndeaGlassReveal(
+          animation: CurvedAnimation(
+            parent: _controller,
+            curve: OngakuMotion.glass,
           ),
+          child: content,
         );
       } else if (isPrevious) {
         content = IgnorePointer(child: content);

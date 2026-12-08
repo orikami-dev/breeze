@@ -603,6 +603,12 @@ the mini player, the open player and full screen, from song to song.
   min). `OndeaLiveVideoButton` on the station page and in the player opens
   it with its own sound; the radio pauses meanwhile and plays again after.
 
+Motion (Ondéa Glass): `OngakuMotion.glass` (a soft settle past the mark),
+`ondeaSheetAnimation` for every bottom sheet (`flutter_bottom_sheet.dart`
+hook), `OndeaGlassReveal` (tabs come into focus out of a light blur),
+popovers grow from their button with the glass curve, the dock's lens is a
+spring that stretches with speed and follows a held finger.
+
 ## Ondéa 2.0: network audit
 
 - `lib/ongaku/reseau/net_guards.dart`: `ondeaHttpsUri` (https, a host, no

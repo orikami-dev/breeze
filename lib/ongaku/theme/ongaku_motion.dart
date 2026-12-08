@@ -26,13 +26,28 @@ abstract final class OngakuMotion {
 
   static const curve = Curves.easeOutCubic;
   static const curveIn = Curves.easeInCubic;
+
+  /// Ondéa Glass: things settle like a drop, a touch past their place and
+  /// back, softer than easeOutBack.
+  static const glass = Cubic(0.2, 0.9, 0.3, 1.08);
+
+  /// Glass panels: long enough to see them come into focus.
+  static const glassPanel = Duration(milliseconds: 380);
 }
+
+/// Sheets rise like a pane of glass and settle (Ondéa Glass).
+const ondeaSheetAnimation = AnimationStyle(
+  duration: OngakuMotion.glassPanel,
+  reverseDuration: Duration(milliseconds: 220),
+  curve: OngakuMotion.glass,
+  reverseCurve: OngakuMotion.curveIn,
+);
 
 /// Toasts slide in and out quickly (Musify's took about a quarter second
 /// each way and queued up).
 const ongakuToastAnimation = AnimationStyle(
   duration: OngakuMotion.quick,
   reverseDuration: Duration(milliseconds: 140),
-  curve: OngakuMotion.curve,
+  curve: OngakuMotion.glass,
   reverseCurve: OngakuMotion.curveIn,
 );
