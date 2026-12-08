@@ -396,6 +396,14 @@ void main() {
         token,
       );
       expect(appleTokenInPage('<html></html>'), isNull);
+      // Tokens whose header no longer starts with "alg" (eyJ0, eyJr...).
+      final payload = base64Url
+          .encode(utf8.encode('{"iss":"AMPWebPlay","exp":1}'))
+          .replaceAll('=', '');
+      final newer = 'eyJ0eXAiOiJKV1QifQ.$payload.c2lnbmF0dXJl';
+      expect(appleTokenInPage('const t="$newer";'), newer);
+      expect(appleTokenIsWebPlayers(newer), isTrue);
+      expect(appleTokenIsWebPlayers(token), isFalse);
       final urls = appleScriptUrls(
         '<script src="/assets/vendor~1.js"></script>'
         '<script src="/assets/index-legacy~2.js"></script>'
@@ -645,8 +653,8 @@ void main() {
   );
 
   test('Apple Music: a refused token gives way to the next one', () async {
-    const oldToken = 'eyJhbGciOiJ.old1.sig1';
-    const apiToken = 'eyJhbGciOiJ.api2.sig2';
+    const oldToken = 'eyJhbGciOiJ.eyJvbGQx.sig1';
+    const apiToken = 'eyJhbGciOiJ.eyJhcGky.sig2';
     const link = 'https://music.apple.com/fr/playlist/mix/pl.u-abc';
     final client = MockClient((request) async {
       final url = request.url;

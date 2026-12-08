@@ -514,7 +514,9 @@ Future<List<String>> _appleTokens(http.Client c, String page) async {
 
   Future<void> crawl(List<Uri> start) async {
     final queue = [...start];
-    while (queue.isNotEmpty && tokens.isEmpty && fetched < 30) {
+    while (queue.isNotEmpty &&
+        !tokens.any(appleTokenIsWebPlayers) &&
+        fetched < 40) {
       final src = queue.removeAt(0);
       if (!seen.add(src)) continue;
       fetched++;
@@ -538,7 +540,7 @@ Future<List<String>> _appleTokens(http.Client c, String page) async {
   }
 
   await crawl(appleScriptUrls(page));
-  if (tokens.isEmpty) {
+  if (!tokens.any(appleTokenIsWebPlayers)) {
     try {
       final home = await c.get(
         Uri.parse('https://music.apple.com/us/browse'),
@@ -551,10 +553,18 @@ Future<List<String>> _appleTokens(http.Client c, String page) async {
       }
     } on Object catch (_) {}
   }
+  // The web player's own tokens first, the others (other JWTs found in
+  // the scripts) after.
+  tokens.sort(
+    (a, b) =>
+        (appleTokenIsWebPlayers(a) ? 0 : 1) -
+        (appleTokenIsWebPlayers(b) ? 0 : 1),
+  );
   logger.log(
     'Apple Music import: ${tokens.length} website tokens '
     '(${inPage != null ? 'one in the page' : 'none in the page'}, '
-    '$fetched scripts read)',
+    '$fetched scripts read, '
+    '${tokens.where(appleTokenIsWebPlayers).length} of the web player)',
   );
   return tokens.take(4).toList();
 }
@@ -620,7 +630,26 @@ final _scriptTag = RegExp(r'(?:src|href)="([^"]+\.js)"');
 final _assetPath = RegExp(r"""["'(](/assets/[^"'()\s]+\.js)""");
 final _relativeImport = RegExp(r"""["'](\./[^"'()\s/]+\.js)["']""");
 
-final _jwt = RegExp(r'eyJh[\w-]+\.[\w-]+\.[\w-]+');
+// Any JWT: Apple changed the order of the token's header fields, so it no
+// longer always starts with `eyJh` (Ondéa, 2026-12-08: 21 scripts read on
+// the phone, none matched the old pattern).
+final _jwt = RegExp(r'eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+');
+
+/// Whether [token] is the Apple Music website's own (its payload names the
+/// web player or music.apple.com); such tokens are tried first.
+@visibleForTesting
+bool appleTokenIsWebPlayers(String token) {
+  try {
+    final payload = token.split('.')[1];
+    final text = utf8.decode(
+      base64Url.decode(base64Url.normalize(payload)),
+      allowMalformed: true,
+    );
+    return text.contains('AMPWebPlay') || text.contains('music.apple.com');
+  } on Object catch (_) {
+    return false;
+  }
+}
 
 String? _appleName(Document document) {
   final og = document
