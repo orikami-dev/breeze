@@ -13,7 +13,6 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
-import 'package:musify/ongaku/layout/adaptive.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
@@ -120,10 +119,12 @@ class _OngakuShellState extends State<OngakuShell> {
             builder: (context, snapshot) {
               final hasMiniPlayer = snapshot.data ?? false;
               final tabs = ondeaTabs(context, offline: isOfflineMode);
-              final size = windowSizeOf(context);
-              return size == WindowSize.compact
-                  ? _phone(tabs, hasMiniPlayer)
-                  : _wide(tabs, hasMiniPlayer, size);
+              // Ondéa: the tab pill sits at the bottom in portrait and at
+              // the top in landscape (tablets, open foldables).
+              final screen = MediaQuery.sizeOf(context);
+              return screen.width > screen.height
+                  ? _landscape(tabs, hasMiniPlayer)
+                  : _phone(tabs, hasMiniPlayer);
             },
           );
         },
@@ -143,65 +144,65 @@ class _OngakuShellState extends State<OngakuShell> {
     );
   }
 
-  Widget _wide(List<OndeaTab> tabs, bool hasMiniPlayer, WindowSize size) {
+  Widget _landscape(List<OndeaTab> tabs, bool hasMiniPlayer) {
     final padding = MediaQuery.paddingOf(context);
     return Scaffold(
-      body: Row(
+      body: Column(
         children: [
-          OndeaSideRail(
-            tabs: tabs,
-            selected: _selectedTab,
-            onSelected: _goToBranch,
-            windowSize: size,
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              20 + padding.left,
+              padding.top + 8,
+              20 + padding.right,
+              4,
+            ),
+            child: Center(
+              child: OndeaPillDock(
+                tabs: tabs,
+                selected: _selectedTab,
+                onSelected: _goToBranch,
+              ),
+            ),
           ),
           Expanded(
-            child: Column(
-              children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Pages measure the space they really have: the rail
-                      // takes the left inset and part of the width, the
-                      // pill the bottom inset.
-                      final media = MediaQuery.of(context);
-                      EdgeInsets trim(EdgeInsets insets) => insets.copyWith(
-                        left: 0,
-                        bottom: hasMiniPlayer ? 0 : insets.bottom,
-                      );
-                      return MediaQuery(
-                        data: media.copyWith(
-                          size: Size(constraints.maxWidth, media.size.height),
-                          padding: trim(media.padding),
-                          viewPadding: trim(media.viewPadding),
-                        ),
-                        child: widget.child,
-                      );
-                    },
+            // The pill takes the top inset; the mini player the bottom one.
+            child: Builder(
+              builder: (context) {
+                final media = MediaQuery.of(context);
+                EdgeInsets trim(EdgeInsets insets) => insets.copyWith(
+                  top: 0,
+                  bottom: hasMiniPlayer ? 0 : insets.bottom,
+                );
+                return MediaQuery(
+                  data: media.copyWith(
+                    padding: trim(media.padding),
+                    viewPadding: trim(media.viewPadding),
                   ),
-                ),
-                AnimatedSize(
-                  duration: OngakuMotion.medium,
-                  curve: OngakuMotion.curve,
-                  alignment: Alignment.bottomCenter,
-                  child: hasMiniPlayer
-                      ? Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            20,
-                            6,
-                            20 + padding.right,
-                            10 + padding.bottom,
-                          ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 640),
-                              child: const OndeaMiniPlayerPill(),
-                            ),
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-              ],
+                  child: widget.child,
+                );
+              },
             ),
+          ),
+          AnimatedSize(
+            duration: OngakuMotion.medium,
+            curve: OngakuMotion.curve,
+            alignment: Alignment.bottomCenter,
+            child: hasMiniPlayer
+                ? Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      20 + padding.left,
+                      6,
+                      20 + padding.right,
+                      10 + padding.bottom,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: const OndeaMiniPlayerPill(),
+                      ),
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
           ),
         ],
       ),

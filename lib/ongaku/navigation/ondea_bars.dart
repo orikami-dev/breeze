@@ -10,7 +10,6 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
-import 'package:musify/ongaku/layout/adaptive.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
@@ -79,7 +78,53 @@ class OndeaMiniPlayerPill extends StatelessWidget {
   }
 }
 
-/// Phone: the mini player pill floats above a four-tab bar.
+/// The four tabs in a floating glass pill (Orikami): at the bottom in
+/// portrait, at the top in landscape.
+class OndeaPillDock extends StatelessWidget {
+  const OndeaPillDock({
+    super.key,
+    required this.tabs,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<OndeaTab> tabs;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: GlassSurface(
+        height: 62,
+        borderRadius: 31,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          // The labels follow the system text size, within the pill.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.2,
+            child: Row(
+              children: [
+                for (final tab in tabs)
+                  Expanded(
+                    child: OndeaTabButton(
+                      tab: tab,
+                      selected: tab.branch == selected,
+                      onTap: () => onSelected(tab.branch),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Portrait: the mini player pill floats above the tab pill, both above
+/// the bottom of the screen.
 class OndeaPhoneBar extends StatelessWidget {
   const OndeaPhoneBar({
     super.key,
@@ -96,226 +141,40 @@ class OndeaPhoneBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final padding = MediaQuery.paddingOf(context);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AnimatedSize(
-          duration: OngakuMotion.medium,
-          curve: OngakuMotion.curve,
-          alignment: Alignment.bottomCenter,
-          child: hasMiniPlayer
-              ? Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    10 + padding.left,
-                    4,
-                    10 + padding.right,
-                    8,
-                  ),
-                  child: const OndeaMiniPlayerPill(),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: ondeaBarColor(colorScheme),
-            border: Border(
-              top: BorderSide(
-                color: colorScheme.onSurface.withValues(alpha: 0.1),
-                width: 0.5,
-              ),
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: padding.left,
-              right: padding.right,
-              bottom: padding.bottom,
-            ),
-            child: SizedBox(
-              height: 58,
-              // The labels follow the system text size, within the bar.
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.3,
-                child: Row(
-                  children: [
-                    for (final tab in tabs)
-                      Expanded(
-                        child: OndeaTabButton(
-                          tab: tab,
-                          selected: tab.branch == selected,
-                          onTap: () => onSelected(tab.branch),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Open foldable, tablet and desktop: the tabs in a rail on the left. Labels
-/// sit under the icons on medium screens and beside them on large ones.
-class OndeaSideRail extends StatelessWidget {
-  const OndeaSideRail({
-    super.key,
-    required this.tabs,
-    required this.selected,
-    required this.onSelected,
-    required this.windowSize,
-  });
-
-  final List<OndeaTab> tabs;
-  final int selected;
-  final ValueChanged<int> onSelected;
-  final WindowSize windowSize;
-
-  bool get _extended =>
-      windowSize == WindowSize.expanded || windowSize == WindowSize.large;
-
-  static double widthFor(WindowSize size) =>
-      size == WindowSize.expanded || size == WindowSize.large ? 228 : 88;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final padding = MediaQuery.paddingOf(context);
-    final width = widthFor(windowSize);
-
-    return AnimatedContainer(
-      duration: OngakuMotion.medium,
-      curve: OngakuMotion.curve,
-      width: width + padding.left,
-      decoration: BoxDecoration(
-        color: ondeaBarColor(colorScheme),
-        border: Border(
-          right: BorderSide(
-            color: colorScheme.onSurface.withValues(alpha: 0.1),
-            width: 0.5,
-          ),
-        ),
-      ),
-      padding: EdgeInsets.only(
-        left: padding.left,
-        top: padding.top + 12,
-        bottom: padding.bottom + 12,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        14 + padding.left,
+        0,
+        14 + padding.right,
+        10 + padding.bottom,
       ),
       child: Column(
-        crossAxisAlignment: _extended
-            ? CrossAxisAlignment.stretch
-            : CrossAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Ondéa: no logo nor name inside the app (Orikami).
-          const SizedBox(height: 8),
-          for (final tab in tabs)
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: _extended ? 12 : 6,
-                vertical: 3,
-              ),
-              child: _extended
-                  ? _RailRowButton(
-                      tab: tab,
-                      selected: tab.branch == selected,
-                      onTap: () => onSelected(tab.branch),
-                    )
-                  : SizedBox(
-                      height: 64,
-                      child: OndeaTabButton(
-                        tab: tab,
-                        selected: tab.branch == selected,
-                        onTap: () => onSelected(tab.branch),
-                        indicator: true,
-                      ),
+          AnimatedSize(
+            duration: OngakuMotion.medium,
+            curve: OngakuMotion.curve,
+            alignment: Alignment.bottomCenter,
+            child: hasMiniPlayer
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 8),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: const OndeaMiniPlayerPill(),
                     ),
-            ),
-          const Spacer(),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: _extended ? 16 : 0),
-            child: Align(
-              alignment: _extended
-                  ? AlignmentDirectional.centerStart
-                  : Alignment.center,
-              child: const OndeaSettingsButton(size: 40),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          Center(
+            child: OndeaPillDock(
+              tabs: tabs,
+              selected: selected,
+              onSelected: onSelected,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Large screens: icon and label side by side in a rounded highlight.
-class _RailRowButton extends StatelessWidget {
-  const _RailRowButton({
-    required this.tab,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final OndeaTab tab;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final color = selected
-        ? colorScheme.primary
-        : colorScheme.onSurface.withValues(alpha: 0.72);
-    return Semantics(
-      selected: selected,
-      button: true,
-      label: tab.label,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: OngakuMotion.quick,
-            curve: OngakuMotion.curve,
-            constraints: const BoxConstraints(minHeight: 46),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: selected
-                  ? colorScheme.primary.withValues(alpha: 0.13)
-                  : Colors.transparent,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? tab.selectedIcon : tab.icon,
-                  color: color,
-                  size: 24,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    tab.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: color,
-                      fontSize: 15,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
