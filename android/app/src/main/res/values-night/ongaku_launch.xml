@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ongaku_launch">#FF0B0C13</color> <!-- Ondéa: the default theme's night -->
+    <color name="ongaku_launch">#FF08090D</color> <!-- Ondéa: Ondéa Glass's night (the default theme) -->
 </resources>

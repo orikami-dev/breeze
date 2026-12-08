@@ -151,7 +151,6 @@ class OndeaFolderPage extends StatelessWidget {
               ],
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
               const SliverMiniPlayerBottomSpace(),
-              const OndeaBottomInset(),
             ],
           );
         },

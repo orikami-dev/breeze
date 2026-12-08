@@ -10,7 +10,6 @@
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/screens/ongaku_shell.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_ui_scale.dart';
 
@@ -19,7 +18,8 @@ import 'package:musify/ongaku/widgets/ongaku_ui_scale.dart';
 ///
 /// The Android window takes its background from the system day/night theme,
 /// so a dark Ongaku on a phone in day mode showed a white navigation bar.
-/// The bar gets the colour of the tab bar, and its icons the app's contrast.
+/// The bar is clear (the pages and the glass bars run under it) and its
+/// icons take the app's contrast.
 class OngakuSystemBars extends StatelessWidget {
   const OngakuSystemBars({super.key, required this.child});
 
@@ -35,7 +35,7 @@ class OngakuSystemBars extends StatelessWidget {
         statusBarColor: Colors.transparent,
         statusBarBrightness: dark ? Brightness.dark : Brightness.light,
         statusBarIconBrightness: icons,
-        systemNavigationBarColor: OngakuShell.barColor(colorScheme),
+        systemNavigationBarColor: Colors.transparent,
         systemNavigationBarDividerColor: Colors.transparent,
         systemNavigationBarContrastEnforced: false,
         systemNavigationBarIconBrightness: icons,

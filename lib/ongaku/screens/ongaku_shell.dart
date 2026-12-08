@@ -17,7 +17,8 @@ import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
+    show OngakuMiniPlayer;
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
@@ -28,10 +29,11 @@ import 'package:musify/utilities/flutter_bottom_sheet.dart'
 ///   Settings is no longer a tab: the round button on the Home title opens
 ///   it over the current tab (its branch and `/settings/...` links stay).
 /// * Phone / folded cover screen: the mini player floats as a glass pill
-///   above the tab bar. The app stays in portrait there.
-/// * Open foldable, tablet, desktop: the tabs move to a rail on the left and
-///   the pill floats at the bottom of the page; the player opens as the
-///   existing side panel.
+///   above the tab pill, both over the page, which runs under them. The app
+///   stays in portrait there.
+/// * Landscape (tablet, open foldable turned, desktop): the tab pill floats
+///   at the top and the mini player at the bottom, over the page; the
+///   player opens as the existing side panel.
 /// * Tapping the current tab again goes back to its first page, then to the
 ///   top of that page.
 ///
@@ -41,9 +43,6 @@ class OngakuShell extends StatefulWidget {
   const OngakuShell({required this.child, super.key});
 
   final StatefulNavigationShell child;
-
-  /// Bar colour shared with the player panel edges and the system bars.
-  static Color barColor(ColorScheme colorScheme) => ondeaBarColor(colorScheme);
 
   @override
   State<OngakuShell> createState() => _OngakuShellState();
@@ -134,22 +133,11 @@ class _OngakuShellState extends State<OngakuShell> {
   }
 
   Widget _phone(List<OndeaTab> tabs, bool hasMiniPlayer) {
-    return ValueListenableBuilder<OngakuPalette>(
-      valueListenable: ongakuPalette,
-      builder: (context, palette, _) =>
-          _phoneScaffold(tabs, hasMiniPlayer, palette),
-    );
-  }
-
-  Widget _phoneScaffold(
-    List<OndeaTab> tabs,
-    bool hasMiniPlayer,
-    OngakuPalette palette,
-  ) {
     return Scaffold(
-      // Liquid Glass: the pages run under the floating glass pills (each
-      // page keeps room for them at its end, OndeaBottomInset).
-      extendBody: palette.isGlass,
+      // The pages run under the floating glass pills, in every theme. The
+      // bars' height is their bottom inset: each page keeps that much room
+      // at its end (OndeaBottomInset, or Musify's MiniPlayerBottomSpace).
+      extendBody: true,
       body: widget.child,
       bottomNavigationBar: OndeaPhoneBar(
         tabs: tabs,
@@ -160,18 +148,40 @@ class _OngakuShellState extends State<OngakuShell> {
     );
   }
 
+  /// Landscape: the tab pill floats at the top and the mini player at the
+  /// bottom, over the page, which runs under both (its insets are theirs).
   Widget _landscape(List<OndeaTab> tabs, bool hasMiniPlayer) {
-    final padding = MediaQuery.paddingOf(context);
+    final media = MediaQuery.of(context);
+    final padding = media.padding;
+    final top = padding.top + 8 + OndeaPillDock.height + 4;
+    final bottom = hasMiniPlayer
+        ? 6 + OngakuMiniPlayer.height + 10 + padding.bottom
+        : padding.bottom;
+    EdgeInsets inset(EdgeInsets insets) =>
+        insets.copyWith(top: top, bottom: bottom);
     return Scaffold(
-      body: Column(
+      body: Stack(
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              20 + padding.left,
-              padding.top + 8,
-              20 + padding.right,
-              4,
+          Positioned.fill(
+            child: MediaQuery(
+              data: media.copyWith(
+                padding: inset(media.padding),
+                viewPadding: inset(media.viewPadding),
+              ),
+              child: widget.child,
             ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: top + 20,
+            child: const OndeaGlassScrim(atTop: true),
+          ),
+          Positioned(
+            left: 20 + padding.left,
+            right: 20 + padding.right,
+            top: padding.top + 8,
             child: Center(
               child: OndeaPillDock(
                 tabs: tabs,
@@ -180,45 +190,42 @@ class _OngakuShellState extends State<OngakuShell> {
               ),
             ),
           ),
-          Expanded(
-            // The pill takes the top inset; the mini player the bottom one.
-            child: Builder(
-              builder: (context) {
-                final media = MediaQuery.of(context);
-                EdgeInsets trim(EdgeInsets insets) => insets.copyWith(
-                  top: 0,
-                  bottom: hasMiniPlayer ? 0 : insets.bottom,
-                );
-                return MediaQuery(
-                  data: media.copyWith(
-                    padding: trim(media.padding),
-                    viewPadding: trim(media.viewPadding),
-                  ),
-                  child: widget.child,
-                );
-              },
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AnimatedSize(
+              duration: OngakuMotion.medium,
+              curve: OngakuMotion.curve,
+              alignment: Alignment.bottomCenter,
+              child: hasMiniPlayer
+                  ? Stack(
+                      children: [
+                        const Positioned(
+                          left: 0,
+                          right: 0,
+                          top: -20,
+                          bottom: 0,
+                          child: OndeaGlassScrim(),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            20 + padding.left,
+                            6,
+                            20 + padding.right,
+                            10 + padding.bottom,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 640),
+                              child: const OndeaMiniPlayerPill(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
-          ),
-          AnimatedSize(
-            duration: OngakuMotion.medium,
-            curve: OngakuMotion.curve,
-            alignment: Alignment.bottomCenter,
-            child: hasMiniPlayer
-                ? Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20 + padding.left,
-                      6,
-                      20 + padding.right,
-                      10 + padding.bottom,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 640),
-                        child: const OndeaMiniPlayerPill(),
-                      ),
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
           ),
         ],
       ),

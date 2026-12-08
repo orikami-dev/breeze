@@ -154,8 +154,6 @@ class _LibraryPageState extends State<LibraryPage> {
                 if (!offlineMode.value) ..._buildLikedPlaylistsSlivers(),
                 if (!widget.ongakuPlaylistsOnly) ..._buildLikedArtistsSlivers(),
                 const SliverMiniPlayerBottomSpace(),
-                // Ondéa: room for the Liquid Glass bars.
-                const OndeaBottomInset(),
               ],
             ),
           );

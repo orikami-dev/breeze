@@ -13,134 +13,80 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 
-/// Translucent blurred material ("glass"), used by the tab bar, the sidebar
-/// and the mini player.
+/// Ondéa Glass, the material of the tab bar, the mini player and the
+/// floating cards in every theme: a blurred, livelier copy of what is
+/// behind under a tint of the page's own colour, a bright rim where the
+/// light hits the edge, a soft sheen inside and a shadow under it.
+///
+/// It stays readable over anything (a white page, a red cover, a photo):
+/// the tint is strong enough that text keeps its contrast, a hairline and
+/// the shadow outline it on a page of its own colour, and its texts and
+/// icons get a faint halo ([halo]). The variants tint the glass with their
+/// accent; Ondéa Glass itself is clear.
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
     required this.child,
     this.height,
     this.borderRadius = 0,
-    this.showBorder = true,
     this.showShadow = true,
-    this.opacity,
   });
 
   final Widget child;
   final double? height;
   final double borderRadius;
-  final bool showBorder;
   final bool showShadow;
-  final double? opacity;
 
-  static Color tintOf(BuildContext context, {double? opacity}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark
-        ? const Color(0xFF1C1C1E).withValues(alpha: opacity ?? 0.82)
-        : const Color(0xFFF9F9F9).withValues(alpha: opacity ?? 0.86);
-  }
+  /// How much of the tint covers what is behind: enough for labels to stay
+  /// readable over a saturated cover, little enough to see it through.
+  static const double _dayTint = 0.74;
+  static const double _nightTint = 0.66;
 
-  @override
-  Widget build(BuildContext context) {
-    if (ondeaLiquidGlass) {
-      return LiquidGlass(
-        height: height,
-        borderRadius: borderRadius,
-        showShadow: showShadow,
-        child: child,
-      );
-    }
+  /// Blur of what is behind the glass.
+  static const double blurSigma = 28;
+
+  /// Colour of the glass: the page's card colour (white by day, the night's
+  /// card by night), tinted by the variant's accent.
+  static Color tintOf(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(borderRadius);
-
-    final content = BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: tintOf(context, opacity: opacity),
-          borderRadius: radius,
-          border: showBorder && borderRadius > 0
-              ? Border.all(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                  width: 0.5,
-                )
-              : null,
-        ),
-        child: child,
-      ),
-    );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: showShadow && borderRadius > 0
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.16),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : null,
-      ),
-      child: borderRadius > 0
-          ? ClipRSuperellipse(borderRadius: radius, child: content)
-          : ClipRect(child: content),
-    );
+    final dark = colorScheme.brightness == Brightness.dark;
+    final base = dark ? colorScheme.surfaceContainerLow : Colors.white;
+    final accent = ongakuPalette.value.accent(dark);
+    final tinted = accent == null
+        ? base
+        : Color.alphaBlend(accent.withValues(alpha: dark ? 0.1 : 0.06), base);
+    return tinted.withValues(alpha: dark ? _nightTint : _dayTint);
   }
-}
 
-/// Saturation ×1.8, so the colours seen through the glass stay vivid.
-const List<double> liquidGlassSaturation = [
-  1.6299, -0.5722, -0.0578, 0, 0, //
-  -0.1701, 1.2278, -0.0578, 0, 0, //
-  -0.1701, -0.5722, 1.7422, 0, 0, //
-  0, 0, 0, 1, 0, //
-];
-
-/// The Liquid Glass theme's material: a thin, clear tint over a blurred and
-/// livelier copy of what is behind, a bright rim where the light hits the
-/// top edge, a soft sheen inside and a light shadow under it.
-class LiquidGlass extends StatelessWidget {
-  const LiquidGlass({
-    super.key,
-    required this.child,
-    this.height,
-    this.borderRadius = 0,
-    this.showShadow = true,
-    this.tint,
-  });
-
-  final Widget child;
-  final double? height;
-  final double borderRadius;
-  final bool showShadow;
-
-  /// Colour of the glass (the page's own by default).
-  final Color? tint;
+  /// A soft halo behind texts and icons on glass, in the glass's own
+  /// colour, so they stand out from whatever shows through.
+  static List<Shadow> halo(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return [
+      Shadow(
+        color: dark
+            ? Colors.black.withValues(alpha: 0.55)
+            : Colors.white.withValues(alpha: 0.9),
+        blurRadius: 8,
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(borderRadius);
-    final base =
-        tint ??
-        (dark
-            ? const Color(0xFF15171F).withValues(alpha: 0.42)
-            : Colors.white.withValues(alpha: 0.5));
-    final rim = Colors.white.withValues(alpha: dark ? 0.32 : 0.85);
-    final rimLow = Colors.white.withValues(alpha: dark ? 0.06 : 0.25);
+    final tint = tintOf(context);
+    final halo = GlassSurface.halo(context);
 
     final glass = BackdropFilter(
       filter: ImageFilter.compose(
-        outer: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        inner: const ColorFilter.matrix(liquidGlassSaturation),
+        outer: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+        inner: ColorFilter.matrix(glassSaturation(1.5)),
       ),
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          color: base,
           borderRadius: radius,
           // The sheen: light on the upper part, as on a drop of water.
           gradient: LinearGradient(
@@ -148,19 +94,25 @@ class LiquidGlass extends StatelessWidget {
             end: Alignment.bottomCenter,
             colors: [
               Color.alphaBlend(
-                Colors.white.withValues(alpha: dark ? 0.08 : 0.22),
-                base,
+                Colors.white.withValues(alpha: dark ? 0.07 : 0.2),
+                tint,
               ),
-              base,
-              base,
+              tint,
+              tint,
             ],
             stops: const [0, 0.45, 1],
           ),
         ),
         foregroundDecoration: borderRadius > 0
-            ? _RimDecoration(radius: radius, light: rim, low: rimLow)
+            ? _RimDecoration(radius: radius, dark: dark)
             : null,
-        child: child,
+        child: DefaultTextStyle.merge(
+          style: TextStyle(shadows: halo),
+          child: IconTheme.merge(
+            data: IconThemeData(shadows: halo),
+            child: child,
+          ),
+        ),
       ),
     );
 
@@ -170,9 +122,16 @@ class LiquidGlass extends StatelessWidget {
         boxShadow: showShadow && borderRadius > 0
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.35 : 0.12),
-                  blurRadius: 30,
+                  color: Colors.black.withValues(alpha: dark ? 0.4 : 0.14),
+                  blurRadius: 28,
                   offset: const Offset(0, 10),
+                ),
+                // A close, light shadow: the edge of a white glass on a
+                // white page.
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.2 : 0.06),
+                  blurRadius: 3,
+                  offset: const Offset(0, 1),
                 ),
               ]
             : null,
@@ -184,17 +143,27 @@ class LiquidGlass extends StatelessWidget {
   }
 }
 
-/// The bright edge of the glass: strong at the top left, faint below.
+/// Colour matrix that multiplies the saturation by [s] (Rec. 709 luma), so
+/// the colours seen through the glass stay vivid under its tint.
+List<double> glassSaturation(double s) {
+  const r = 0.2126, g = 0.7152, b = 0.0722;
+  final k = 1 - s;
+  return [
+    k * r + s, k * g, k * b, 0, 0, //
+    k * r, k * g + s, k * b, 0, 0, //
+    k * r, k * g, k * b + s, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ];
+}
+
+/// The edge of the glass: a dark hairline outside, which outlines it on a
+/// page of its own colour, and a bright rim inside, strong at the top left
+/// where the light hits, faint below.
 class _RimDecoration extends Decoration {
-  const _RimDecoration({
-    required this.radius,
-    required this.light,
-    required this.low,
-  });
+  const _RimDecoration({required this.radius, required this.dark});
 
   final BorderRadius radius;
-  final Color light;
-  final Color low;
+  final bool dark;
 
   @override
   BoxPainter createBoxPainter([VoidCallback? onChanged]) => _RimPainter(this);
@@ -209,16 +178,29 @@ class _RimPainter extends BoxPainter {
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
     final size = configuration.size;
     if (size == null) return;
-    final rect = (offset & size).deflate(0.5);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [decoration.light, decoration.low, decoration.light],
-        stops: const [0, 0.55, 1],
-      ).createShader(rect);
-    canvas.drawRRect(decoration.radius.toRRect(rect), paint);
+    final dark = decoration.dark;
+    final outer = (offset & size).deflate(0.5);
+    canvas.drawRRect(
+      decoration.radius.toRRect(outer),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
+    );
+    final inner = outer.deflate(1);
+    final light = Colors.white.withValues(alpha: dark ? 0.3 : 0.95);
+    final low = Colors.white.withValues(alpha: dark ? 0.06 : 0.35);
+    canvas.drawRRect(
+      decoration.radius.toRRect(inner),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [light, low, light],
+          stops: const [0, 0.55, 1],
+        ).createShader(inner),
+    );
   }
 }

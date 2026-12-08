@@ -136,7 +136,6 @@ class OndeaTastePage extends StatelessWidget {
                   ],
                 ),
               ),
-              const OndeaBottomInset(),
             ],
           );
         },

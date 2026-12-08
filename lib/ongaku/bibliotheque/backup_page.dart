@@ -454,7 +454,6 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
             ),
           ),
           const SliverMiniPlayerBottomSpace(),
-          const OndeaBottomInset(),
         ],
       ),
     );
@@ -546,7 +545,8 @@ Future<void> ondeaReloadAfterRestore(BuildContext context) async {
   attempt('search history', reloadSearchHistoryFromStorage);
   attempt('statistics', listeningStatsService.reload);
   attempt('local files', _reloadLocalLibrary);
-  attempt('palette', _reloadPalette);
+  // A backup from before Ondéa Glass may hold `glass`: Ondéa Glass.
+  attempt('palette', ongakuReloadPalette);
   attempt('sound', _reloadSound);
   attempt('library layout', ongakuReloadLibraryLayout);
   attempt('home layout', OndeaHomeLayout.reload);
@@ -586,14 +586,6 @@ void _reloadLocalLibrary() {
   localMusicFolders.value = folders is List
       ? folders.map((e) => e.toString()).toList()
       : <String>[];
-}
-
-void _reloadPalette() {
-  final name = Hive.box('settings').get('ongakuPalette');
-  ongakuPalette.value = OngakuPalette.values.firstWhere(
-    (p) => p.name == name,
-    orElse: () => OngakuPalette.ongaku,
-  );
 }
 
 void _reloadSound() {

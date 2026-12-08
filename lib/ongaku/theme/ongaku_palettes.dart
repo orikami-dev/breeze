@@ -37,29 +37,6 @@ class OngakuNeutrals {
   final Color separator;
 }
 
-/// Ondéa's own look: off-white by day, a slightly blue night by night (the
-/// night of the app icon). Replaced Ongaku's iOS grays in 2.0.
-const _ondeaDay = OngakuNeutrals(
-  background: Color(0xFFFAF9F6),
-  grouped: Color(0xFFF0EFF3),
-  elevated: Color(0xFFFFFFFF),
-  fill: Color(0xFFE6E5EB),
-  fillStrong: Color(0xFFD6D5DD),
-  label: Color(0xFF14141A),
-  secondaryLabel: Color(0xFF6B6A75),
-  separator: Color(0xFFD9D8DF),
-);
-const _ondeaNight = OngakuNeutrals(
-  background: Color(0xFF0B0C13),
-  grouped: Color(0xFF161823),
-  elevated: Color(0xFF161823),
-  fill: Color(0xFF222432),
-  fillStrong: Color(0xFF2E3142),
-  label: Color(0xFFF4F3F8),
-  secondaryLabel: Color(0xFF9D9CAE),
-  separator: Color(0xFF2B2D3C),
-);
-
 /// Washi paper by day, tinted ink by night (shared with Kamishibai).
 const _washiDay = OngakuNeutrals(
   background: Color(0xFFFAF7F2),
@@ -104,9 +81,10 @@ const _sumiNight = OngakuNeutrals(
   separator: Color(0xFF262626),
 );
 
-/// Liquid Glass: an airy, cool white by day and a deep night, so the
-/// glass bars and panels floating over the pages catch the colours under
-/// them.
+/// Ondéa Glass: an airy, cool white by day and a deep, slightly blue night
+/// (the night of the app icon), so the glass bars and panels floating over
+/// the pages catch the colours under them. Replaced Ondéa's off-white
+/// (#FAF9F6) and night (#0B0C13) of the first 2.0 builds.
 const _glassDay = OngakuNeutrals(
   background: Color(0xFFF5F6FA),
   grouped: Color(0xFFFFFFFF),
@@ -128,15 +106,16 @@ const _glassNight = OngakuNeutrals(
   separator: Color(0xFF262A35),
 );
 
-/// The app's themes: Ondéa (the default: off-white or blue night, accent of
-/// your choice, aurora pink unless changed) and the ORIKAMI palettes shared
-/// with Kamishibai, each with a day and a night version and its own app
-/// icon. The value `ongaku` is kept for the Ondéa theme: it is the name
-/// saved in the settings and the launcher alias of Ongaku 1.3.
+/// The app's themes: Ondéa Glass, the default (clear glass bars and panels
+/// over the pages, accent of your choice, aurora pink unless changed), and
+/// its variants, the ORIKAMI palettes shared with Kamishibai: the same
+/// glass, tinted by their own accent, on their own day and night, each
+/// with its own app icon.
+///
+/// The value `ongaku` is kept for Ondéa Glass: it is the name saved in the
+/// settings and in backups, and the launcher alias, since Ongaku 1.3.
 enum OngakuPalette {
-  ongaku('Ondéa', _ondeaDay, _ondeaNight, null, null),
-  // Ondéa 2.0 (Orikami): translucent glass bars and panels over the pages.
-  glass('Liquid Glass', _glassDay, _glassNight, null, null),
+  ongaku('Ondéa Glass', _glassDay, _glassNight, null, null),
   washi('Washi', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
   sumi('Sumi', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
   ai('Ai', _washiDay, _washiNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
@@ -168,38 +147,59 @@ enum OngakuPalette {
   final OngakuNeutrals day;
   final OngakuNeutrals night;
 
-  /// Null for Ondéa: the accent picked in Couleur (or the system's).
+  /// Null for Ondéa Glass: the accent picked in Couleur (or the system's).
   final Color? dayAccent;
   final Color? nightAccent;
 
   OngakuNeutrals neutrals(bool dark) => dark ? night : day;
   Color? accent(bool dark) => dark ? nightAccent : dayAccent;
 
-  /// The launcher icon of the theme: Liquid Glass keeps Ondéa's.
-  String get iconName => this == glass ? ongaku.name : name;
+  /// The default theme; the others are its variants.
+  static const OngakuPalette base = ongaku;
+
+  /// Ondéa Glass's variants, in the picker's order.
+  static List<OngakuPalette> get variants =>
+      values.where((p) => p != base).toList();
+
+  bool get isVariant => this != base;
+
+  /// The theme saved under [name]. `glass` (the Liquid Glass theme of the
+  /// first 2.0 builds, which became Ondéa Glass) and any unknown value give
+  /// Ondéa Glass.
+  static OngakuPalette fromName(Object? name) =>
+      values.firstWhere((p) => p.name == name, orElse: () => base);
+
+  /// Launcher icon of the theme (alias `PALETTE_ALIAS + name`, mipmaps).
+  String get iconName => name;
 
   /// Launcher icon preview (made by scripts/make_ondea_icon.py).
   String get iconAsset => 'assets/icons/palettes/$iconName.png';
-
-  /// Bars, panels and menus in translucent glass.
-  bool get isGlass => this == glass;
 }
 
 /// The theme in use.
 final ValueNotifier<OngakuPalette> ongakuPalette = ValueNotifier(
-  OngakuPalette.values.firstWhere(
-    (p) => p.name == _readPalette(),
-    orElse: () => OngakuPalette.ongaku,
-  ),
+  _loadPalette(),
 );
 
-String? _readPalette() {
+/// The saved theme. A value that is no longer a theme (`glass`, or one
+/// from a newer version) is saved again as Ondéa Glass, so the settings,
+/// the next backup and the launcher icon agree.
+OngakuPalette _loadPalette() {
   try {
-    return Hive.box('settings').get('ongakuPalette') as String?;
+    final settings = Hive.box('settings');
+    final stored = settings.get('ongakuPalette');
+    final palette = OngakuPalette.fromName(stored);
+    if (stored != null && stored != palette.name) {
+      settings.put('ongakuPalette', palette.name);
+    }
+    return palette;
   } catch (_) {
-    return null;
+    return OngakuPalette.base;
   }
 }
+
+/// Reads the saved theme again (after a backup is restored).
+void ongakuReloadPalette() => ongakuPalette.value = _loadPalette();
 
 const _channel = MethodChannel('ongaku_sound');
 
@@ -232,6 +232,3 @@ void ongakuWatchPaletteIcon() {
     },
   );
 }
-
-/// Whether the Liquid Glass theme is on.
-bool get ondeaLiquidGlass => ongakuPalette.value.isGlass;
