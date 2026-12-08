@@ -27,6 +27,9 @@ import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
 import 'package:musify/ongaku/navigation/ondea_links.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/video/clip_video.dart';
+import 'package:musify/ongaku/video/clip_video_view.dart';
+import 'package:musify/ongaku/video/radio_live_button.dart';
 import 'package:musify/ongaku/widgets/artwork_background.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
     show MiniPlayPauseButton;
@@ -728,11 +731,16 @@ class _BigArtwork extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: SongArtworkWidget(
+                  // Ondéa: the clip plays here once video mode is on.
+                  child: OndeaClipFrame(
                     metadata: metadata,
                     size: size,
-                    borderRadius: 12,
-                    errorWidgetIconSize: size * 0.3,
+                    artwork: SongArtworkWidget(
+                      metadata: metadata,
+                      size: size,
+                      borderRadius: 12,
+                      errorWidgetIconSize: size * 0.3,
+                    ),
                   ),
                 ),
               ),
@@ -743,7 +751,17 @@ class _BigArtwork extends StatelessWidget {
         return OngakuSwipeToSkip(
           onNext: audioHandler.skipToNext,
           onPrevious: audioHandler.skipToPrevious,
-          child: hero ? Hero(tag: ondeaArtworkHeroTag, child: art) : art,
+          // Tapping the artwork of a clip shows its video (Orikami).
+          child: GestureDetector(
+            onTap: () {
+              final clip = OndeaClipVideo.instance;
+              if (clip.on.value || OndeaClipVideo.available(metadata)) {
+                HapticFeedback.selectionClick();
+                clip.toggle();
+              }
+            },
+            child: hero ? Hero(tag: ondeaArtworkHeroTag, child: art) : art,
+          ),
         );
       },
     );
@@ -783,6 +801,9 @@ class _PhoneArtworkView extends StatelessWidget {
               _MoreButton(metadata: metadata),
             ],
           ),
+          // A radio that films its studio: its live video.
+          if (metadata.extras?['isLive'] == true)
+            OndeaLiveVideoButton(station: metadata.title, onDark: true),
           const SizedBox(height: 14),
         ],
       ),

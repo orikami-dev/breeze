@@ -14,6 +14,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/widgets/marquee.dart';
 import 'package:musify/widgets/song_artwork.dart';
 
@@ -121,10 +122,17 @@ class _MiniPlayerBarState extends State<_MiniPlayerBar> {
                       width: 0.5,
                     ),
                   ),
-                  child: SongArtworkWidget(
+                  // Ondéa: the clip, cropped, once video mode is on.
+                  child: OndeaClipFrame(
                     metadata: metadata,
                     size: 46,
                     borderRadius: 6,
+                    compact: true,
+                    artwork: SongArtworkWidget(
+                      metadata: metadata,
+                      size: 46,
+                      borderRadius: 6,
+                    ),
                   ),
                 ),
               ),

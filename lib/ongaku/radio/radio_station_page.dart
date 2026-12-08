@@ -17,6 +17,7 @@ import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/radio/radio_station.dart';
 import 'package:musify/ongaku/radio/radio_widgets.dart';
+import 'package:musify/ongaku/video/radio_live_button.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations;
@@ -133,6 +134,8 @@ class OndeaRadioStationPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 22),
                       _Actions(station: station),
+                      // Ondéa: the studio's live video, when it has one.
+                      OndeaLiveVideoButton(station: station.name),
                       const SizedBox(height: 26),
                       if (details.isNotEmpty)
                         _InfoCard(title: strings.stationInfo, rows: details),

@@ -11,15 +11,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/l10n/clip_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
     show CrossfadeControls;
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
-import 'package:musify/services/settings_manager.dart' show equalizerEnabled;
+import 'package:musify/services/data_manager.dart' show addOrUpdateData;
+import 'package:musify/services/settings_manager.dart'
+    show equalizerEnabled, sponsorBlockSupport;
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
 /// Path of the Son page, under the settings tab.
@@ -64,9 +68,12 @@ class OndeaSoundPage extends StatelessWidget {
           skipSilence,
           smartTransitions,
           crossfadeMode,
+          ondeaClipVideos,
+          sponsorBlockSupport,
         ]),
         builder: (context, _) {
           final fading = crossfadeMode.value != CrossfadeMode.off;
+          final clips = ClipStrings.of(context);
           return CustomScrollView(
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
@@ -168,6 +175,41 @@ class OndeaSoundPage extends StatelessWidget {
                             onChanged: _android
                                 ? (v) => skipSilence.value = v
                                 : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    // Ondéa: music videos and SponsorBlock (Orikami).
+                    OngakuSettingsGroup(
+                      title: clips.groupClips,
+                      tint: const Color(0xFF30B0C7),
+                      children: [
+                        OngakuSettingsRow(
+                          title: clips.clipVideos,
+                          icon: Icons.smart_display_rounded,
+                          description: clips.clipVideosDesc,
+                          trailing: Switch(
+                            value: ondeaClipVideos.value,
+                            onChanged: (v) {
+                              ondeaClipVideos.value = v;
+                              if (!v) OndeaClipVideo.instance.stop();
+                            },
+                          ),
+                        ),
+                        OngakuSettingsRow(
+                          title: clips.skipSegments,
+                          icon: Icons.content_cut_rounded,
+                          description: clips.skipSegmentsDesc,
+                          trailing: Switch(
+                            value: sponsorBlockSupport.value,
+                            onChanged: (v) {
+                              sponsorBlockSupport.value = v;
+                              addOrUpdateData<bool>(
+                                'settings',
+                                'sponsorBlockSupport',
+                                v,
+                              );
+                            },
                           ),
                         ),
                       ],

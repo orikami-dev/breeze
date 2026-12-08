@@ -578,6 +578,31 @@ Everything is computed on the phone; nothing is sent anywhere.
   `mipmap/ic_launcher_adaptive_back`, foreground with the refraction baked
   in). `--preview DIR` draws a board of it next to the variants' icons.
 
+## Ondéa 2.0: music videos and radio live video
+
+Asked by Orikami: tapping the artwork of a song that comes from a YouTube
+clip shows its video, without ads; once on, the video follows the music in
+the mini player, the open player and full screen, from song to song.
+
+- `lib/ongaku/video/clip_video.dart`: `OndeaClipVideo` (video mode, off at
+  start). Muted video-only stream (`video_player`, `mixWithOthers`), the
+  music stays the master: it follows play/pause, speed and seeks, corrects
+  drifts over 250 ms (at most every 2 s), pauses when no surface shows it
+  or the app is in background. Setting `ondeaClipVideos` (on by default).
+- `clip_streams.dart`: pure choice of the stream (H.264 first, 720p Wi-Fi,
+  480p mobile data, 360p data saver) and of the drift correction.
+- `clip_video_view.dart`: `OndeaClipFrame` (artwork or video; cropped in the
+  mini player, framed 16:9 with "artwork" and "full screen" glass buttons in
+  the player), the full screen page (turns with the phone, restores the
+  portrait rule on close) and the live video page.
+- SponsorBlock is Musify's own (`sponsorBlockSupport`, segments cut from the
+  audio source); Ondéa shows it in Son > Clips. The video reads the song's
+  own timeline (clip start + position).
+- `radio_live.dart`: a station's live on its own YouTube channel (search
+  with the live filter, strict name match, session cache, a miss kept 30
+  min). `OndeaLiveVideoButton` on the station page and in the player opens
+  it with its own sound; the radio pauses meanwhile and plays again after.
+
 ## Ondéa 2.0: network audit
 
 - `lib/ongaku/reseau/net_guards.dart`: `ondeaHttpsUri` (https, a host, no

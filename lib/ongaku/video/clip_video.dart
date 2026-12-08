@@ -1,0 +1,246 @@
+/*
+ *     Ondéa — an Apple Music style edition of Musify.
+ *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
+ */
+
+import 'dart:async';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:musify/constants/clients.dart';
+import 'package:musify/main.dart';
+import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/video/clip_streams.dart';
+import 'package:musify/services/proxy_manager.dart' show ytClient;
+import 'package:musify/services/settings_manager.dart' show offlineMode;
+import 'package:video_player/video_player.dart';
+
+/// Whether tapping the artwork of a clip shows its video (Orikami: an
+/// option, on by default).
+final ondeaClipVideos = StoredSetting<bool>('ondeaClipVideos', true);
+
+/// The music video of the song playing (Orikami): muted, video only, kept
+/// on the music's clock. The music stays the master: pausing, seeking,
+/// the queue and the crossfade all go through the audio player, and the
+/// picture follows. Once on, it stays on from song to song; songs without
+/// a video show their artwork.
+class OndeaClipVideo with WidgetsBindingObserver {
+  OndeaClipVideo._();
+
+  static final instance = OndeaClipVideo._();
+
+  /// Video mode, off at start.
+  final on = ValueNotifier<bool>(false);
+
+  /// The video ready to show, for the song [shownId].
+  final controller = ValueNotifier<VideoPlayerController?>(null);
+
+  /// The clip being loaded, null when none is.
+  final loading = ValueNotifier<String?>(null);
+
+  /// A clip that could not be loaded this session.
+  final failed = ValueNotifier<String?>(null);
+
+  String? shownId;
+  int _generation = 0;
+  int _surfaces = 0;
+  bool _resumed = true;
+  bool _bound = false;
+  StreamSubscription<MediaItem?>? _items;
+  Timer? _sync;
+  DateTime _lastFix = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Stream addresses already found, per clip, for this session.
+  static final _urls = <String, Uri>{};
+
+  /// Whether the song [item] has a video to show.
+  static bool available(MediaItem? item) =>
+      ondeaClipVideos.value &&
+      !offlineMode.value &&
+      clipVideoIdOf(item) != null;
+
+  void toggle() => on.value ? stop() : start();
+
+  void start() {
+    if (on.value) return;
+    on.value = true;
+    _bind();
+    unawaited(_follow(audioHandler.mediaItem.valueOrNull));
+  }
+
+  void stop() {
+    on.value = false;
+    _generation++;
+    loading.value = null;
+    _unbind();
+    unawaited(_drop());
+  }
+
+  /// A place showing the video appeared or went away: the picture only
+  /// plays while one is on screen.
+  void attach() {
+    _surfaces++;
+    _tick();
+  }
+
+  void detach() {
+    _surfaces = (_surfaces - 1).clamp(0, 1 << 20);
+    _tick();
+  }
+
+  void _bind() {
+    if (_bound) return;
+    _bound = true;
+    WidgetsBinding.instance.addObserver(this);
+    _items = audioHandler.mediaItem.listen((item) => unawaited(_follow(item)));
+    _sync = Timer.periodic(const Duration(milliseconds: 400), (_) => _tick());
+  }
+
+  void _unbind() {
+    if (!_bound) return;
+    _bound = false;
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_items?.cancel());
+    _items = null;
+    _sync?.cancel();
+    _sync = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    _tick();
+  }
+
+  Future<void> _drop() async {
+    final old = controller.value;
+    controller.value = null;
+    shownId = null;
+    await old?.dispose();
+  }
+
+  Future<void> _follow(MediaItem? item) async {
+    if (!on.value) return;
+    final id = available(item) ? clipVideoIdOf(item) : null;
+    if (id == shownId && controller.value != null) return;
+    if (id != null && id == loading.value) return;
+    final generation = ++_generation;
+    await _drop();
+    if (id == null || failed.value == id) {
+      loading.value = null;
+      return;
+    }
+    loading.value = id;
+    try {
+      final url = await _streamUrl(id);
+      if (generation != _generation) return;
+      final next = VideoPlayerController.networkUrl(
+        url,
+        httpHeaders: streamPlaybackHeaders(id),
+        // The music keeps the audio focus: the picture is silent.
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
+      await next.initialize();
+      await next.setVolume(0);
+      if (generation != _generation) {
+        await next.dispose();
+        return;
+      }
+      await next.seekTo(_heard() + const Duration(milliseconds: 150));
+      shownId = id;
+      controller.value = next;
+      _lastFix = DateTime.now();
+      _tick();
+    } catch (e) {
+      logger.log('Ondéa clip: video not loaded', error: e);
+      if (generation == _generation) failed.value = id;
+    } finally {
+      if (generation == _generation) loading.value = null;
+    }
+  }
+
+  static Future<Uri> _streamUrl(String id) async {
+    final known = _urls[id];
+    if (known != null) return known;
+    final manifest = await getManifestWithFallback(
+      ytClient,
+      id,
+      timeout: const Duration(seconds: 12),
+    );
+    final streams = manifest.videoOnly.toList();
+    final index = pickClipStream(
+      [
+        for (final s in streams)
+          ClipStreamOption(
+            height: s.videoResolution.height,
+            codec: s.videoCodec,
+            mp4: s.container.name == 'mp4',
+            bitrate: s.bitrate.bitsPerSecond,
+          ),
+      ],
+      clipMaxHeight(
+        metered: ondeaOnMeteredNetwork,
+        dataSaver: ondeaDataSaver.value,
+      ),
+    );
+    if (index == null) throw StateError('no video stream');
+    final url = streams[index].url;
+    if (_urls.length > 40) _urls.remove(_urls.keys.first);
+    return _urls[id] = url;
+  }
+
+  /// Where the music is in the song's own timeline (a song with skipped
+  /// SponsorBlock parts plays as pieces: the piece's start is added).
+  static Duration _heard() {
+    final player = audioHandler.audioPlayer;
+    final source = player.sequenceState.currentSource;
+    final start = source is ClippingAudioSource
+        ? source.start ?? Duration.zero
+        : Duration.zero;
+    return start + player.position;
+  }
+
+  /// Keeps the picture with the music: plays when the music plays and the
+  /// video is on screen, follows the speed, corrects a drift.
+  void _tick() {
+    final video = controller.value;
+    if (video == null || !video.value.isInitialized) return;
+    final player = audioHandler.audioPlayer;
+    final shouldPlay = player.playing && _surfaces > 0 && _resumed;
+    final heard = _heard();
+    if (!shouldPlay) {
+      if (video.value.isPlaying) unawaited(video.pause());
+      if ((video.value.position - heard).abs() >
+              const Duration(milliseconds: 400) &&
+          _surfaces > 0) {
+        unawaited(video.seekTo(heard));
+      }
+      return;
+    }
+    if (!video.value.isPlaying) {
+      unawaited(video.seekTo(heard + const Duration(milliseconds: 120)));
+      unawaited(video.play());
+      _lastFix = DateTime.now();
+      return;
+    }
+    if ((video.value.playbackSpeed - player.speed).abs() > 0.01) {
+      unawaited(video.setPlaybackSpeed(player.speed));
+    }
+    final decision = decideClipSync(
+      audio: heard,
+      video: video.value.position,
+      buffering: video.value.isBuffering,
+      sinceLastFix: DateTime.now().difference(_lastFix),
+    );
+    if (decision == ClipSync.seek) {
+      _lastFix = DateTime.now();
+      unawaited(video.seekTo(heard + const Duration(milliseconds: 120)));
+    }
+  }
+}
