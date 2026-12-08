@@ -33,6 +33,7 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/radio/radio_stream.dart';
 import 'package:musify/ongaku/reco/reco_recorder.dart';
+import 'package:musify/ongaku/reprise/resume_binding.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/sound/playback_effects.dart';
@@ -79,6 +80,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     _androidAutoBrowser = OngakuAutoBrowser(this);
     _setupEventSubscriptions();
     ondeaWatchListening(this); // Ondéa: listening signals (lib/ongaku/reco/)
+    // Breeze 2.1: the last session comes back, paused (lib/ongaku/reprise/).
+    OndeaResume.attach(this);
     if (isAndroidPlatform) {
       _androidAutoBrowser.setupMediaBrowserSubscriptions();
     }
@@ -212,6 +215,61 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   // Ondéa: a song is being loaded (its errors are handled by the loader).
   bool get ondeaIsLoading => _currentLoadingIndex >= 0;
+
+  // Breeze 2.1: « Reprendre la lecture » (lib/ongaku/reprise/): the order
+  // before shuffle (saved with the queue), the saved queue put back without
+  // playing, and its song loaded paused where it stopped, quietly (no error
+  // banner, not added to the recently played again).
+  List<Map> get ondeaOriginalQueue => _originalQueueList;
+  int? _ondeaQuietTransition;
+
+  void ondeaRestoreQueue(List<Map> songs, List<Map> original, int index) {
+    _queueList
+      ..clear()
+      ..addAll(songs);
+    _originalQueueList
+      ..clear()
+      ..addAll(original);
+    _currentQueueIndex = index;
+    _hydrateQueueEntryIds();
+    _rebuildOriginalQueueEntryIndex();
+    _updateQueueMediaItems();
+    _updatePlaybackState(force: true);
+  }
+
+  Future<bool> ondeaLoadPaused(Duration position) async {
+    if (!_hasCurrentQueueIndex || _currentLoadingIndex >= 0) return false;
+    final transitionId = ++_songTransitionCounter;
+    _currentLoadingIndex = _currentQueueIndex;
+    _currentLoadingTransitionId = transitionId;
+    _ondeaQuietTransition = transitionId;
+    _queuePlayWhenReady = false;
+    try {
+      final song = _queueList[_currentQueueIndex];
+      final loaded = await playSong(
+        song,
+        mediaId: _queueEntryIds.ensureId(song),
+        transitionId: transitionId,
+        playWhenReady: false,
+      );
+      if (_isStaleTransition(transitionId)) return false;
+      if (!loaded) {
+        _updatePlaybackState(force: true);
+        return false;
+      }
+      if (position > Duration.zero) await audioPlayer.seek(position);
+      return true;
+    } catch (e, stackTrace) {
+      logger.log('Resume: loading failed', error: e, stackTrace: stackTrace);
+      return false;
+    } finally {
+      if (_ondeaQuietTransition == transitionId) _ondeaQuietTransition = null;
+      if (transitionId == _currentLoadingTransitionId) {
+        _currentLoadingIndex = -1;
+        _currentLoadingTransitionId = -1;
+      }
+    }
+  }
 
   bool get canSkipToNext =>
       _hasCurrentQueueIndex &&
@@ -1618,6 +1676,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> playResumableSong(Map song) async {
+    // Breeze 2.1: the session put back continues, with its queue.
+    if (await OndeaResume.playIfRestored(this, song)) return;
     final normalisedSong = normaliseResumableSong(song);
     if (normalisedSong == null) return;
 
@@ -1737,6 +1797,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     if (isDesktopPlatform && _currentLoadingIndex >= 0)
       _queuePlayWhenReady = true;
     try {
+      // Breeze 2.1: the session put back goes on where it stopped.
+      if (await OndeaResume.beforePlay()) return;
       if (audioPlayer.audioSource == null) {
         final recentSong = latestResumableSong();
         if (recentSong != null) {
@@ -2158,7 +2220,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
             _lastError = e.toString();
           }),
         );
-      unawaited(updateRecentlyPlayed(song['ytid'], songFallback: song));
+      // Breeze 2.1: a session put back after a restart is not a new play.
+      if (transitionId == null || transitionId != _ondeaQuietTransition)
+        unawaited(updateRecentlyPlayed(song['ytid'], songFallback: song));
 
       if (!isOffline) {
         // Ondéa: the quality used now (per network).

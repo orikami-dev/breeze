@@ -78,6 +78,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/local_sync_service.dart`, `lib/screens/local_sync_page.dart` | Ondéa: this device's name and the fallback names use `appName` |
 | `lib/widgets/listening_recap_card.dart` | Ondéa: `appGlyphAsset` (the wave) instead of Musify's logo |
 | `lib/services/common_services.dart`, `audio_service.dart`, `lib/main.dart` (2.1 sources) | Breeze 2.1: songs of another source have `ytid` `src:<source>:<id>` (`lib/ongaku/sources/`): `fetchSongStreamUrl` asks the source (`ondeaSourceStreamUrl`), YouTube lookups and downloads skip them (`isNotYoutubeSongId`), plain-HTTP server streams go through the 127.0.0.1 proxy (`ondeaSourceStreamHeaders`), no SponsorBlock; `ondeaRegisterSources()` before `AudioService.init` |
+| `lib/services/audio_service.dart` (2.1 resume) | Breeze 2.1: `OndeaResume.attach(this)` in the constructor (`lib/ongaku/reprise/`); `ondeaOriginalQueue`, `ondeaRestoreQueue` (the saved queue back without playing) and `ondeaLoadPaused` (its song loaded paused at its position, quietly: errors left to the caller, no `updateRecentlyPlayed`); `OndeaResume.beforePlay()` first in `play()`; `OndeaResume.playIfRestored` first in `playResumableSong` (the system's and the car's "recent" item) |
+| `lib/services/listening_stats_service.dart` | Breeze 2.1: `ondeaMarkSessionCounted(ytid)`: a song resumed after a restart past its counting point is not counted a second time |
+| `lib/screens/settings_page.dart` (2.1 resume) | Breeze 2.1: « Reprendre la lecture » row in Lecture (`ondeaResumeSettingsEntry`, phones) |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes fade, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -663,3 +666,25 @@ spring that stretches with speed and follows a held finger.
   answers...") needs UDP broadcast, which a sandbox without network
   refuses.
 - Tests: `test/ondea_update_safety_test.dart`, `test/ondea_net_guards_test.dart`.
+
+## Breeze 2.1: Reprendre la lecture
+
+- `lib/ongaku/reprise/`: the queue (300 songs at most, a window around
+  the current one), the order before shuffle, the current entry and its
+  position are kept in the Hive box `ondea_resume` (not in the app's
+  Sauvegarde file, which takes `user` and `settings`). The queue is written when it changes, the small position
+  record on a song change, on pause or stop, every 10 s of playback and
+  when the app leaves the screen. Shuffle and repeat are Musify's own
+  settings (`shuffleEnabled`, `repeatMode`).
+- At the next start the queue comes back paused; with the app on screen
+  the song loads paused at its position (nothing fetched when Android
+  starts the app in the background). Play (app, notification, headphones,
+  car, tile, the system's "recent" card) goes on from there. A song that
+  cannot load (offline, file deleted) plays the usual way when the user
+  presses play. Radios are not kept.
+- No play counted for the restore: no `updateRecentlyPlayed`, no taste
+  signal (nothing heard), and a song resumed past its counting point is
+  not counted again by the listening statistics.
+- Setting: Réglages > Lecture > « Reprendre la lecture » (on by default,
+  Hive `ondeaResumeSession`).
+- Tests: `test/breeze_resume_test.dart`, `test/breeze_resume_handler_test.dart`.

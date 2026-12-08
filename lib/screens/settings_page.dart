@@ -32,6 +32,7 @@ import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reco/taste_page.dart';
+import 'package:musify/ongaku/reprise/resume_settings.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
@@ -157,6 +158,13 @@ class _SettingsPageState extends State<SettingsPage> {
               id: 'androidAuto',
               terms: ['Android Auto', 'voiture', 'car', 'auto'],
               builder: androidAutoSettingsEntry,
+            ),
+          // Breeze 2.1: Reprendre la lecture (lib/ongaku/reprise/).
+          if (isMobilePlatform)
+            OndeaSettingsItem(
+              id: 'resumeSession',
+              terms: ondeaResumeSettingsTerms(context),
+              builder: ondeaResumeSettingsEntry,
             ),
           if (online)
             OndeaSettingsItem(

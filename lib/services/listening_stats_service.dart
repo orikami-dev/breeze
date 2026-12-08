@@ -190,6 +190,12 @@ class ListeningStatsService {
     _sessionLastAudioPlayerPlaying = isPlaying;
   }
 
+  // Breeze 2.1: a song resumed after a restart past the point where it
+  // counts was counted before the restart (lib/ongaku/reprise/).
+  void ondeaMarkSessionCounted(String ytid) {
+    if (_sessionSongId == ytid) _sessionQualified = true;
+  }
+
   void resumeListeningSession({Map? currentSong}) {
     if (!wrappedEnabled.value) return;
 
