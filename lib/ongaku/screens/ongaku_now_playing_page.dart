@@ -21,7 +21,6 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart' show foldSplitFrom;
-import 'package:musify/ongaku/lecteur/lyrics_preview.dart';
 import 'package:musify/ongaku/lecteur/player_controls.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
@@ -528,10 +527,6 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                               ),
                             ),
                             const SizedBox(height: 14),
-                            OndeaLyricsPreview(
-                              item: metadata,
-                              onOpen: () => _toggleLyrics(true),
-                            ),
                             Row(
                               children: [
                                 Expanded(
@@ -781,9 +776,6 @@ class _PhoneArtworkView extends StatelessWidget {
               child: Center(child: _BigArtwork(metadata: metadata, hero: true)),
             ),
           ),
-          // Not on small screens, where the artwork needs the room.
-          if (MediaQuery.sizeOf(context).height >= 700)
-            OndeaLyricsPreview(item: metadata, onOpen: onLyrics),
           Row(
             children: [
               Expanded(child: _TitleArtist(metadata: metadata, large: true)),
