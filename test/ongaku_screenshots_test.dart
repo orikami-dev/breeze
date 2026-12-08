@@ -366,6 +366,22 @@ void main() {
     setOngakuPalette(OngakuPalette.ongaku);
   }, skip: !_enabled);
 
+  testWidgets('liquid glass', (tester) async {
+    setOngakuPalette(OngakuPalette.glass);
+    for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+      await shots(
+        tester,
+        prefix: 'glass-${mode.name}',
+        size: const Size(390, 844),
+        padding: const EdgeInsets.only(top: 44, bottom: 24),
+        mode: mode,
+        routes: ['/home', '/library', '/explore'],
+        player: mode == ThemeMode.dark,
+      );
+    }
+    setOngakuPalette(OngakuPalette.ongaku);
+  }, skip: !_enabled);
+
   testWidgets('phone, light', (tester) async {
     await shots(
       tester,

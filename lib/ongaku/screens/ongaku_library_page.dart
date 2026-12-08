@@ -266,6 +266,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
               else
                 ..._overview(context),
               const SliverMiniPlayerBottomSpace(),
+              const OndeaBottomInset(),
             ],
           ),
         ),
@@ -832,6 +833,7 @@ class OngakuCollectionPage extends StatelessWidget {
                 ),
               ],
               const SliverMiniPlayerBottomSpace(),
+              const OndeaBottomInset(),
             ],
           );
         },

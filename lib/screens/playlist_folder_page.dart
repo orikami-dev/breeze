@@ -24,6 +24,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/folder_page.dart';
+import 'package:musify/ongaku/widgets/ongaku_page_parts.dart'
+    show OndeaBottomInset;
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/app_utils.dart';
@@ -176,6 +178,8 @@ class _PlaylistFolderPageState extends State<PlaylistFolderPage> {
                   ),
                 ),
               const SliverMiniPlayerBottomSpace(),
+              // Ondéa: room for the Liquid Glass bars.
+              const OndeaBottomInset(),
             ],
           ),
         );

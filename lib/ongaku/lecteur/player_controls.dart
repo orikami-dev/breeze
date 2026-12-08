@@ -29,6 +29,7 @@ import 'package:musify/ongaku/screens/ongaku_sound_page.dart' show outputLabel;
 import 'package:musify/ongaku/sound/ondea_sound_page.dart' show ondeaSoundPath;
 import 'package:musify/ongaku/sound/player_bridge.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
+import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_popover.dart';
 import 'package:musify/services/common_services.dart';
@@ -695,6 +696,138 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
       },
     ),
   );
+}
+
+// ------------------------------------------------------------ enchaînement
+
+/// Enchaînement: off, Auto or a fixed length, in the same compact panel as
+/// the speed and the timer.
+void showOndeaCrossfadeSheet(BuildContext anchor) {
+  unawaited(
+    showOngakuPopover<void>(
+      anchor,
+      width: 290,
+      builder: (_) => const _CrossfadePanel(),
+    ),
+  );
+}
+
+class _CrossfadePanel extends StatelessWidget {
+  const _CrossfadePanel();
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = OngakuStrings.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([crossfadeMode, crossfadeSeconds]),
+      builder: (context, _) {
+        final mode = crossfadeMode.value;
+        final seconds = crossfadeSeconds.value.clamp(1, 12).round();
+        void choose(CrossfadeMode value) {
+          HapticFeedback.selectionClick();
+          crossfadeMode.value = value;
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: _SheetTitle(strings.crossfade)),
+                Text(
+                  switch (mode) {
+                    CrossfadeMode.off => strings.crossfadeOff,
+                    CrossfadeMode.auto => strings.crossfadeAuto,
+                    CrossfadeMode.manual => strings.seconds(seconds),
+                  },
+                  style: TextStyle(
+                    color: _whiteA(0.6),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _ChipGrid(
+              columns: 3,
+              children: [
+                for (final (value, label) in [
+                  (CrossfadeMode.off, strings.crossfadeOff),
+                  (CrossfadeMode.auto, strings.crossfadeAuto),
+                  (CrossfadeMode.manual, strings.crossfadeManual),
+                ])
+                  _Pill(
+                    label: label,
+                    selected: mode == value,
+                    onTap: () => choose(value),
+                  ),
+              ],
+            ),
+            AnimatedSize(
+              duration: OngakuMotion.quick,
+              curve: OngakuMotion.curve,
+              alignment: Alignment.topCenter,
+              child: mode == CrossfadeMode.manual
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: SizedBox(
+                        height: 34,
+                        child: SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            activeTrackColor: _white,
+                            inactiveTrackColor: _whiteA(0.2),
+                            thumbColor: _white,
+                            overlayColor: _whiteA(0.12),
+                            activeTickMarkColor: Colors.transparent,
+                            inactiveTickMarkColor: Colors.transparent,
+                            trackHeight: 3,
+                            thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 7,
+                            ),
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 16,
+                            ),
+                          ),
+                          child: Slider(
+                            value: seconds.toDouble(),
+                            min: 1,
+                            max: 12,
+                            divisions: 11,
+                            semanticFormatterCallback: (v) =>
+                                strings.seconds(v.round()),
+                            onChanged: (v) {
+                              if (v.round() != seconds) {
+                                HapticFeedback.selectionClick();
+                              }
+                              crossfadeSeconds.value = v;
+                            },
+                          ),
+                        ),
+                      ),
+                    )
+                  : mode == CrossfadeMode.auto
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        strings.crossfadeAutoHelp,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _whiteA(0.55),
+                          fontSize: 12.5,
+                          height: 1.3,
+                        ),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 // ------------------------------------------------------------ links

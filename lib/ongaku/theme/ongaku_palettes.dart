@@ -104,6 +104,30 @@ const _sumiNight = OngakuNeutrals(
   separator: Color(0xFF262626),
 );
 
+/// Liquid Glass: an airy, cool white by day and a deep night, so the
+/// glass bars and panels floating over the pages catch the colours under
+/// them.
+const _glassDay = OngakuNeutrals(
+  background: Color(0xFFF5F6FA),
+  grouped: Color(0xFFFFFFFF),
+  elevated: Color(0xFFFFFFFF),
+  fill: Color(0xFFE8EAF0),
+  fillStrong: Color(0xFFDADDE5),
+  label: Color(0xFF0E0F14),
+  secondaryLabel: Color(0xFF646776),
+  separator: Color(0xFFD9DCE4),
+);
+const _glassNight = OngakuNeutrals(
+  background: Color(0xFF08090D),
+  grouped: Color(0xFF14161D),
+  elevated: Color(0xFF14161D),
+  fill: Color(0xFF1F222B),
+  fillStrong: Color(0xFF2A2E39),
+  label: Color(0xFFF5F6FA),
+  secondaryLabel: Color(0xFF9A9DAB),
+  separator: Color(0xFF262A35),
+);
+
 /// The app's themes: Ondéa (the default: off-white or blue night, accent of
 /// your choice, aurora pink unless changed) and the ORIKAMI palettes shared
 /// with Kamishibai, each with a day and a night version and its own app
@@ -111,6 +135,8 @@ const _sumiNight = OngakuNeutrals(
 /// saved in the settings and the launcher alias of Ongaku 1.3.
 enum OngakuPalette {
   ongaku('Ondéa', _ondeaDay, _ondeaNight, null, null),
+  // Ondéa 2.0 (Orikami): translucent glass bars and panels over the pages.
+  glass('Liquid Glass', _glassDay, _glassNight, null, null),
   washi('Washi', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
   sumi('Sumi', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
   ai('Ai', _washiDay, _washiNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
@@ -149,8 +175,14 @@ enum OngakuPalette {
   OngakuNeutrals neutrals(bool dark) => dark ? night : day;
   Color? accent(bool dark) => dark ? nightAccent : dayAccent;
 
+  /// The launcher icon of the theme: Liquid Glass keeps Ondéa's.
+  String get iconName => this == glass ? ongaku.name : name;
+
   /// Launcher icon preview (made by scripts/make_ondea_icon.py).
-  String get iconAsset => 'assets/icons/palettes/$name.png';
+  String get iconAsset => 'assets/icons/palettes/$iconName.png';
+
+  /// Bars, panels and menus in translucent glass.
+  bool get isGlass => this == glass;
 }
 
 /// The theme in use.
@@ -190,7 +222,7 @@ void ongakuWatchPaletteIcon() {
     onHide: () {
       _channel
           .invokeMethod('setLauncherIcon', {
-            'palette': ongakuPalette.value.name,
+            'palette': ongakuPalette.value.iconName,
           })
           .catchError((Object _) => null);
       // The next opening screen takes the app's day or night mode.
@@ -200,3 +232,6 @@ void ongakuWatchPaletteIcon() {
     },
   );
 }
+
+/// Whether the Liquid Glass theme is on.
+bool get ondeaLiquidGlass => ongakuPalette.value.isGlass;

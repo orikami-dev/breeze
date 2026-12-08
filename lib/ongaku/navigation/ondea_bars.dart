@@ -8,10 +8,13 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart';
 
@@ -104,17 +107,81 @@ class OndeaPillDock extends StatelessWidget {
           // The labels follow the system text size, within the pill.
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.2,
-            child: Row(
+            child: Stack(
               children: [
-                for (final tab in tabs)
-                  Expanded(
-                    child: OndeaTabButton(
-                      tab: tab,
-                      selected: tab.branch == selected,
-                      onTap: () => onSelected(tab.branch),
+                // Liquid Glass: a lens of glass slides under the chosen tab.
+                if (ondeaLiquidGlass && tabs.length > 1)
+                  _GlassLens(
+                    index: math.max(
+                      0,
+                      tabs.indexWhere((tab) => tab.branch == selected),
                     ),
+                    count: tabs.length,
                   ),
+                Row(
+                  children: [
+                    for (final tab in tabs)
+                      Expanded(
+                        child: OndeaTabButton(
+                          tab: tab,
+                          selected: tab.branch == selected,
+                          onTap: () => onSelected(tab.branch),
+                        ),
+                      ),
+                  ],
+                ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The capsule of glass under the selected tab, which slides from tab to
+/// tab with a little overshoot, like a drop.
+class _GlassLens extends StatelessWidget {
+  const _GlassLens({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Positioned.fill(
+      child: AnimatedAlign(
+        alignment: Alignment(-1 + 2 * index / (count - 1), 0),
+        duration: OngakuMotion.medium,
+        curve: Curves.easeOutBack,
+        child: FractionallySizedBox(
+          widthFactor: 1 / count,
+          heightFactor: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 1),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: dark ? 0.18 : 0.9),
+                    width: 0.8,
+                  ),
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: dark
+                      ? [
+                          Colors.white.withValues(alpha: 0.2),
+                          Colors.white.withValues(alpha: 0.08),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.85),
+                          Colors.white.withValues(alpha: 0.5),
+                        ],
+                ),
+              ),
             ),
           ),
         ),

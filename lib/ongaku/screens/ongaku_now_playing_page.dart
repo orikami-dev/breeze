@@ -25,14 +25,11 @@ import 'package:musify/ongaku/lecteur/player_controls.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
 import 'package:musify/ongaku/navigation/ondea_links.dart';
-import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
-    show CrossfadeControls;
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/artwork_background.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
     show MiniPlayPauseButton;
-import 'package:musify/ongaku/widgets/ongaku_popover.dart';
 import 'package:musify/ongaku/widgets/swipe_to_skip.dart';
 import 'package:musify/ongaku/widgets/synced_lyrics_view.dart';
 import 'package:musify/services/common_services.dart';
@@ -1557,26 +1554,7 @@ class _BottomButtons extends StatelessWidget {
   }
 }
 
-/// Mode doux: off, Auto or a chosen length, in a panel out of its button.
-void _showCrossfadeSheet(BuildContext context) {
-  final strings = OngakuStrings.of(context);
-  showOngakuPopover<void>(
-    context,
-    builder: (popover) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          strings.crossfade,
-          style: const TextStyle(
-            color: _white,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const CrossfadeControls(dark: true),
-      ],
-    ),
-  );
-}
+/// Enchaînement: off, Auto or a chosen length, in a panel out of its
+/// button.
+void _showCrossfadeSheet(BuildContext context) =>
+    showOndeaCrossfadeSheet(context);

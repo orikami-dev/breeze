@@ -162,6 +162,7 @@ class OndeaRadioStationPage extends StatelessWidget {
           ),
           const SliverMiniPlayerBottomSpace(),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          const OndeaBottomInset(),
         ],
       ),
     );
@@ -393,6 +394,7 @@ class _StationLoaderState extends State<_StationLoader> {
                       : const CircularProgressIndicator(),
                 ),
               ),
+              const OndeaBottomInset(),
             ],
           ),
         );

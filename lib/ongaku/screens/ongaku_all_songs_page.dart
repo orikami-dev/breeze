@@ -16,6 +16,8 @@ import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/ongaku_page_parts.dart'
+    show OndeaBottomInset;
 import 'package:musify/services/common_services.dart'
     show userLikedSongsList, userOfflineSongs;
 import 'package:musify/services/playlists_manager.dart'
@@ -235,6 +237,7 @@ class _OngakuAllSongsPageState extends State<OngakuAllSongsPage> {
                       ),
                     ),
                     const SliverMiniPlayerBottomSpace(),
+                    const OndeaBottomInset(),
                   ],
                 ),
                 if (offsets.length > 1)

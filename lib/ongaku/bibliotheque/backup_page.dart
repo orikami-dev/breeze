@@ -454,6 +454,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
             ),
           ),
           const SliverMiniPlayerBottomSpace(),
+          const OndeaBottomInset(),
         ],
       ),
     );

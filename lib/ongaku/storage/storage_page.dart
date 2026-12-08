@@ -213,6 +213,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
             const SliverMiniPlayerBottomSpace(),
+            const OndeaBottomInset(),
           ],
         ),
       ),

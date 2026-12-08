@@ -200,6 +200,7 @@ class ExploreBrowsePage extends StatelessWidget {
         ),
         ...slivers,
         const SliverToBoxAdapter(child: SizedBox(height: 40)),
+        const OndeaBottomInset(),
       ],
     );
   }

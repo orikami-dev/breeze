@@ -128,6 +128,7 @@ class _OndeaExplorePageState extends State<OndeaExplorePage> {
             ])
               SliverToBoxAdapter(child: _themeShelf(context, theme)),
             const SliverToBoxAdapter(child: SizedBox(height: 40)),
+            const OndeaBottomInset(),
           ],
         ),
       ),

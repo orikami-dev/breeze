@@ -398,6 +398,7 @@ class OndeaSongListPage extends StatelessWidget {
             ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          const OndeaBottomInset(),
         ],
       ),
     );

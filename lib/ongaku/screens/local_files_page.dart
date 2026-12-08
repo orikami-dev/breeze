@@ -16,6 +16,8 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/widgets/ongaku_page_parts.dart'
+    show OndeaBottomInset;
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/song_filtering.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -260,6 +262,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
                 ),
               ),
               const SliverMiniPlayerBottomSpace(),
+              const OndeaBottomInset(),
             ],
           );
         },

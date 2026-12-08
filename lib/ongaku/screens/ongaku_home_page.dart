@@ -186,6 +186,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                   SliverToBoxAdapter(child: _welcome(context, feed)),
                   const SliverToBoxAdapter(child: _CustomizeButton()),
                   const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                  const OndeaBottomInset(),
                 ],
               ),
             ),

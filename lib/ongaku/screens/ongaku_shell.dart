@@ -17,6 +17,7 @@ import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
@@ -133,7 +134,22 @@ class _OngakuShellState extends State<OngakuShell> {
   }
 
   Widget _phone(List<OndeaTab> tabs, bool hasMiniPlayer) {
+    return ValueListenableBuilder<OngakuPalette>(
+      valueListenable: ongakuPalette,
+      builder: (context, palette, _) =>
+          _phoneScaffold(tabs, hasMiniPlayer, palette),
+    );
+  }
+
+  Widget _phoneScaffold(
+    List<OndeaTab> tabs,
+    bool hasMiniPlayer,
+    OngakuPalette palette,
+  ) {
     return Scaffold(
+      // Liquid Glass: the pages run under the floating glass pills (each
+      // page keeps room for them at its end, OndeaBottomInset).
+      extendBody: palette.isGlass,
       body: widget.child,
       bottomNavigationBar: OndeaPhoneBar(
         tabs: tabs,
