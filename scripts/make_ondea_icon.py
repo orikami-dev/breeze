@@ -360,11 +360,98 @@ def glass_lines(size, theme, backdrop, scale=1.0):
     return np.concatenate([np.clip(straight, 0, 1), out_a[..., None]], -1)
 
 
+# ---------------------------------------------------------------- the b
+# Since 2026-12-08 13:52 (Breeze) the icon is "L'arceau large", Orikami's
+# pick: a lowercase b that is also one side of a headphone. The stem rises
+# into a wide headband, the bowl is the ear cup with its speaker. Flat: the
+# theme's gradient across the glyph, on a plain tile (night or day).
+B_W = 0.092  # stroke width, in tile units (1 = the reference tile)
+B_SX = 0.365  # stem centre
+B_C = (0.535, 0.615)  # cup centre
+B_R = 0.17  # cup radius (centre line)
+B_TOP = 0.42  # where the headband starts to bend
+B_BAND = 0.24  # headband radius
+B_END = 1.55  # where the headband stops (in pi)
+B_DOT = 0.052  # speaker radius
+B_CENTRE = (0.535, 0.4825)  # middle of the glyph's bounding box
+B_SCALE = 0.86  # the glyph on the tile (it spans 70 % of it at 1)
+B_BOX = (B_SX - B_W / 2, B_TOP - B_BAND - B_W / 2, B_C[0] + B_R + B_W / 2, B_C[1] + B_R + B_W / 2)
+
+
+def _b_path():
+    pts = []
+    y0, y1 = B_C[1] + B_R, B_TOP
+    pts += [(B_SX, y0 + (y1 - y0) * i / 400) for i in range(401)]
+    a0, a1 = math.pi, B_END * math.pi
+    pts += [(B_SX + B_BAND + B_BAND * math.cos(a0 + (a1 - a0) * i / 600),
+             B_TOP + B_BAND * math.sin(a0 + (a1 - a0) * i / 600)) for i in range(601)]
+    pts += [(B_C[0] + B_R * math.cos(2 * math.pi * i / 1400),
+             B_C[1] + B_R * math.sin(2 * math.pi * i / 1400)) for i in range(1400)]
+    return pts
+
+
+B_PATH = _b_path()
+
+
+def _b_xy(size, scale, x, y):
+    k = B_SCALE * scale * size
+    return size / 2 + (x - B_CENTRE[0]) * k, size / 2 + (y - B_CENTRE[1]) * k
+
+
+def b_mask(size, scale=1.0, thicken=1.0):
+    """The b as an L mask, centred, at scale (1: the reference tile)."""
+    m = Image.new('L', (size, size), 0)
+    d = ImageDraw.Draw(m)
+    r = B_W * thicken * B_SCALE * scale * size / 2
+    for x, y in B_PATH:
+        X, Y = _b_xy(size, scale, x, y)
+        d.ellipse((X - r, Y - r, X + r, Y + r), fill=255)
+    X, Y = _b_xy(size, scale, *B_C)
+    rd = B_DOT * B_SCALE * scale * size
+    d.ellipse((X - rd, Y - rd, X + rd, Y + rd), fill=255)
+    return m
+
+
+def b_gradient(size, stops, scale=1.0):
+    """The theme's gradient across the glyph (bottom left to top right),
+    so every colour of it shows (RGB array)."""
+    x0, y0 = _b_xy(size, scale, B_BOX[0], B_BOX[1])
+    x1, y1 = _b_xy(size, scale, B_BOX[2], B_BOX[3])
+    cols = [np.array(rgb(c), np.float32) / 255 for c in stops]
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    t = np.clip(0.6 * (xx - x0) / (x1 - x0) + 0.4 * (y1 - yy) / (y1 - y0), 0, 1)
+    seg = np.minimum((t * (len(cols) - 1)).astype(int), len(cols) - 2)
+    f = (t * (len(cols) - 1) - seg)[..., None]
+    out = np.zeros((size, size, 3), np.float32)
+    for i in range(len(cols) - 1):
+        m = (seg == i)[..., None]
+        out = np.where(m, cols[i] + (cols[i + 1] - cols[i]) * f, out)
+    return out
+
+
+def b_tile_colour(theme):
+    """The plain tile: the theme's night, or its white by DAY."""
+    if DAY:
+        return rgb(day_colours(theme)[0])
+    _, top, bottom = THEMES[theme]
+    return tuple((a + b) // 2 for a, b in zip(rgb(top), rgb(bottom)))
+
+
+def b_backdrop(size, theme, scale=1.0):
+    return np.ones((size, size, 3), np.float32) * (np.array(b_tile_colour(theme), np.float32) / 255)
+
+
+def b_glyph(size, theme, scale=1.0):
+    """The b in the theme's gradient, as an RGBA array (straight alpha)."""
+    a = _arr(b_mask(size, scale))
+    return np.concatenate([b_gradient(size, THEMES[theme][0], scale), a[..., None]], -1)
+
+
 def glass_tile_art(size, theme, scale=1.0):
     """Square glass art (backdrop and wave), supersampled, as RGB Image."""
     big = size * SS
-    back = glass_backdrop(big, theme, scale)
-    wave = glass_lines(big, theme, back, scale)
+    back = b_backdrop(big, theme, scale)
+    wave = b_glyph(big, theme, scale)
     a = wave[..., 3:]
     img = back * (1 - a) + wave[..., :3] * a
     return _img(img).resize((size, size), Image.LANCZOS)
@@ -374,8 +461,7 @@ def glass_foreground(size, theme):
     """Adaptive foreground: the glass wave alone, refraction baked from the
     adaptive background (same scale, so they line up)."""
     big = size * SS
-    back = glass_backdrop(big, theme, ADAPTIVE_SCALE)
-    wave = glass_lines(big, theme, back, ADAPTIVE_SCALE)
+    wave = b_glyph(big, theme, ADAPTIVE_SCALE)
     return Image.fromarray((np.clip(wave, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').resize(
         (size, size), Image.LANCZOS)
 
@@ -383,7 +469,7 @@ def glass_foreground(size, theme):
 def glass_background(size, theme):
     """Adaptive background: the aurora night, full bleed."""
     big = size * SS
-    return _img(glass_backdrop(big, theme, ADAPTIVE_SCALE)).resize((size, size), Image.LANCZOS)
+    return _img(b_backdrop(big, theme, ADAPTIVE_SCALE)).resize((size, size), Image.LANCZOS)
 
 
 def shape_mask(size, shape):
@@ -424,36 +510,29 @@ def foreground(size, theme):
 def monochrome(size):
     """Android 13 themed icons: only the alpha counts, the wave alone."""
     big = size * SS
-    m = lines_mask(big, ADAPTIVE_SCALE, gap=14).resize((size, size), Image.LANCZOS)
+    m = b_mask(big, ADAPTIVE_SCALE).resize((size, size), Image.LANCZOS)
     img = Image.new('RGBA', (size, size), (255, 255, 255, 0))
     img.putalpha(m)
     return img
 
 
-def silhouette(size, width_ratio=0.84, stroke=54):
-    """The three strokes in white, filling width_ratio of the canvas
-    (notification, glyph); thicker than the icon's, to stay readable at
-    24 dp (stroke: the middle one's width, reference units)."""
-    thicken = stroke / LINES[1][1]
-    half = max(w for _, w, _ in LINES) * thicken / 2
-    span = ((WAVE_X1 - WAVE_X0) * LINE_SCALE + 2 * half) / S
+def silhouette(size, height_ratio=0.84, thicken=1.15):
+    """The b in white, its height height_ratio of the canvas (notification,
+    glyph); a little bolder than the icon's, to stay readable at 24 dp."""
     big = size * SS
-    m = lines_mask(big, width_ratio / span, thicken=thicken, gap=16).resize((size, size), Image.LANCZOS)
+    span = (B_BOX[3] - B_BOX[1]) + B_W * (thicken - 1)
+    m = b_mask(big, height_ratio / span / B_SCALE, thicken).resize((size, size), Image.LANCZOS)
     img = Image.new('RGBA', (size, size), (255, 255, 255, 0))
     img.putalpha(m)
     return img
 
 
 def max_radius_dp():
-    """How far the adaptive strokes reach from the centre, in dp."""
-    k = ADAPTIVE_SCALE * 108 / S
-    far = 0.0
-    for dy, w, _ in LINES:
-        for x, y in CURVE[::10]:
-            px = (x - 512) * LINE_SCALE
-            py = (y - 512) * LINE_SCALE + dy
-            far = max(far, math.hypot(px, py) + w / 2)
-    return far * k
+    """How far the adaptive b reaches from the centre, in dp."""
+    m = np.asarray(b_mask(S, ADAPTIVE_SCALE)) > 0
+    yy, xx = np.nonzero(m)
+    far = float(np.sqrt((xx + 0.5 - S / 2) ** 2 + (yy + 0.5 - S / 2) ** 2).max())
+    return far * 108 / S
 
 
 def adaptive_xml(background, foreground_name):
