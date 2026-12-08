@@ -11,11 +11,20 @@
 Each theme of the app gets the same wave in its own colours, on a night
 tinted by it (one launcher alias per theme, see AndroidManifest.xml).
 
+Ondéa Glass, the default theme (alias "ongaku"), the app's main icon: the
+wave in frosted glass, a translucent tube that refracts the aurora glowing
+behind it on the night, with a bright rim, a specular streak along its top,
+warm light gathered at its lower edge and a soft shadow. Its adaptive icon
+has the aurora night as a bitmap background (ic_launcher_adaptive_back) and
+the glass wave, refraction baked in, as its foreground. The variants keep
+the glowing wave of the first 2.0 builds.
+
 Writes, from the repository root:
   android/app/src/main/res/mipmap-*/       legacy and round icons, adaptive
                                            foregrounds, monochrome layer
   android/app/src/main/res/mipmap-anydpi-v26/  adaptive icons (+ round)
   android/app/src/main/res/drawable/ondea_icon_bg_*.xml  night gradients
+                                           (variants; Ondéa Glass: bitmap)
   android/app/src/main/res/drawable-*/ic_launcher_foreground.png
                                            notification icon (white wave)
   assets/icons/palettes/*.png              theme previews (Settings, Home)
@@ -26,14 +35,17 @@ Writes, from the repository root:
   windows/runner/resources/app_icon.{png,ico}
   docs/images/ondea-icon.png               README
 
-Usage: python3 scripts/make_ondea_icon.py   (Pillow; Inter Display Bold for
-the banner, from the system fonts or --font PATH)
+Usage: python3 scripts/make_ondea_icon.py   (Pillow and NumPy; Inter Display
+Bold for the banner, from the system fonts or --font PATH)
+       python3 scripts/make_ondea_icon.py --preview DIR   only a board of the
+       icons (Ondéa Glass next to its variants) in DIR, nothing else written
 """
 import argparse
 import math
 import os
 import sys
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 S = 1024  # reference canvas
@@ -47,7 +59,8 @@ WAVE_X0, WAVE_X1 = 150, 874  # bounding box of the curve (gradient span)
 
 # name: (wave gradient left to right, night top, night bottom)
 THEMES = {
-    # Ondéa, the default theme (alias "ongaku", kept from Ongaku 1.3).
+    # Ondéa Glass, the default theme (alias "ongaku", kept from Ongaku 1.3),
+    # drawn in glass (GLASS below).
     'ongaku': (['#FF7A3D', '#FF2E7E', '#7A3CFF'], '#1A1C2E', '#07080D'),
     'washi': (['#FFB35C', '#FF5A40', '#D0243F'], '#2A1B1C', '#0D0909'),
     'sumi': (['#DCCFFF', '#A993F5', '#6A4BC4'], '#1A1726', '#000000'),
@@ -56,6 +69,8 @@ THEMES = {
     'sakura': (['#FFD3E0', '#F28DAB', '#C8486F'], '#271920', '#0C0709'),
     'kin': (['#FFF1B0', '#E8B931', '#C07A12'], '#241E12', '#0B0905'),
 }
+GLASS = {'ongaku'}  # themes whose wave is made of glass
+GLASS_STROKE = 104  # the glass tube, a little thicker than the wave
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
 
@@ -150,6 +165,122 @@ def wave_layer(size, stops, scale=1.0, halo=True, highlight=True):
     return layer.resize((size, size), Image.LANCZOS)
 
 
+# ---------------------------------------------------------------- glass
+
+def _arr(img):
+    return np.asarray(img, dtype=np.float32) / 255.0
+
+
+def _img(a):
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
+
+
+def _blur(a, r):
+    if a.ndim == 3:
+        return np.stack([_blur(a[..., i], r) for i in range(a.shape[2])], -1)
+    return _arr(_img(a).filter(ImageFilter.GaussianBlur(r)))
+
+
+def _shift(a, dx, dy):
+    """a moved by (dx, dy) pixels, empty where nothing comes in."""
+    out = np.zeros_like(a)
+    h, w = a.shape[:2]
+    out[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = \
+        a[max(0, -dy):h + min(0, -dy), max(0, -dx):w + min(0, -dx)]
+    return out
+
+
+def glass_backdrop(size, theme, scale=1.0):
+    """The night with the aurora glowing behind the glass wave, a little
+    below it (RGB array)."""
+    stops, top, bottom = THEMES[theme]
+    k = scale * size / S
+    night = _arr(vgradient(size, top, bottom))
+    grad = _arr(hgradient(size, stops, scale))
+    below = (30 * k, 95 * k)
+    band = _blur(_arr(stroke_mask(size, 170, scale, below)), 70 * k) * 0.95
+    core = _blur(_arr(stroke_mask(size, 60, scale, below)), 24 * k) * 0.8
+    a = np.clip(band + core, 0, 1)[..., None]
+    return night * (1 - a) + grad * a
+
+
+def glass_wave(size, theme, backdrop, scale=1.0):
+    """The glass wave over backdrop, as an RGBA array (straight alpha):
+    shadow, translucent body that refracts the backdrop, highlights."""
+    stops = THEMES[theme][0]
+    k = scale * size / S
+    m = _arr(stroke_mask(size, GLASS_STROKE, scale))
+
+    # The body: what is behind, blurred (frosted), seen through the tube as
+    # through a lens (the aurora below rises into it), livelier, lighter.
+    body = _blur(backdrop, 16 * k)
+    body = np.stack([_shift(body[..., i], 0, -int(70 * k)) for i in range(3)], -1)
+    gray = body.mean(-1, keepdims=True)
+    body = np.clip(gray + (body - gray) * 1.35, 0, 1) * 0.8 + 0.2
+    # Clear in the middle of the tube, denser at its edges (Fresnel).
+    edge = np.clip((1 - _blur(m, 22 * k)) * 2.2, 0, 1)
+    alpha = m * (0.55 + 0.4 * edge)
+    # Volume: light on the upper side, shade on the lower one.
+    d = int(26 * k)
+    up = _blur(np.clip(m - _shift(m, 0, d), 0, 1), 10 * k) * m
+    low = _blur(np.clip(m - _shift(m, 0, -d), 0, 1), 10 * k) * m
+    rgb = body * (1 - 0.35 * low[..., None]) + 0.3 * up[..., None]
+    # Warm light gathered at the lower inner edge (caustic).
+    grad = _arr(hgradient(size, stops, scale))
+    caustic = _blur(np.clip(m - _shift(m, 0, -int(12 * k)), 0, 1), 4 * k) * m
+    rgb = rgb * (1 - 0.6 * caustic[..., None]) + np.clip(grad * 1.3, 0, 1) * 0.6 * caustic[..., None]
+    alpha = np.maximum(alpha, 0.85 * caustic)
+
+    # Highlights: a thin rim, brighter on top, the streak along the top of
+    # the tube and a glint on the first crest.
+    eroded = _arr(_img(m).filter(ImageFilter.MinFilter(max(3, int(5 * k) | 1))))
+    rim = _blur(np.clip(m - eroded, 0, 1), 0.8 * k) * (0.35 + 0.45 * up / max(float(up.max()), 1e-3))
+    streak = _blur(_arr(stroke_mask(size, 13, scale, (0, -25 * k))), 2.2 * k) * m
+    yy, xx = np.mgrid[0:size, 0:size]
+    cx, cy = size / 2 + (370 - 512) * k, size / 2 + (300 - 512) * k
+    glint = np.exp(-(((xx - cx) / (26 * k)) ** 2 + ((yy - cy) / (12 * k)) ** 2)) * m
+    high = np.clip(np.maximum(np.maximum(rim, streak * 0.92), glint), 0, 1)
+
+    # The shadow of the glass on the night.
+    shadow = _blur(_shift(m, 0, int(22 * k)), 24 * k) * 0.55 * (1 - m)
+
+    # Layers composited (premultiplied): shadow, body, highlights.
+    out_a = shadow
+    out_c = np.zeros_like(rgb)
+    out_c = rgb * alpha[..., None] + out_c * (1 - alpha[..., None])
+    out_a = alpha + out_a * (1 - alpha)
+    out_c = high[..., None] + out_c * (1 - high[..., None])
+    out_a = high + out_a * (1 - high)
+    straight = np.where(out_a[..., None] > 1e-4, out_c / np.maximum(out_a[..., None], 1e-4), 0)
+    return np.concatenate([straight, out_a[..., None]], -1)
+
+
+def glass_tile_art(size, theme, scale=1.0):
+    """Square glass art (backdrop and wave), supersampled, as RGB Image."""
+    big = size * SS
+    back = glass_backdrop(big, theme, scale)
+    wave = glass_wave(big, theme, back, scale)
+    a = wave[..., 3:]
+    img = back * (1 - a) + wave[..., :3] * a
+    return _img(img).resize((size, size), Image.LANCZOS)
+
+
+def glass_foreground(size, theme):
+    """Adaptive foreground: the glass wave alone, refraction baked from the
+    adaptive background (same scale, so they line up)."""
+    big = size * SS
+    back = glass_backdrop(big, theme, ADAPTIVE_SCALE)
+    wave = glass_wave(big, theme, back, ADAPTIVE_SCALE)
+    return Image.fromarray((np.clip(wave, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').resize(
+        (size, size), Image.LANCZOS)
+
+
+def glass_background(size, theme):
+    """Adaptive background: the aurora night, full bleed."""
+    big = size * SS
+    return _img(glass_backdrop(big, theme, ADAPTIVE_SCALE)).resize((size, size), Image.LANCZOS)
+
+
 def shape_mask(size, shape):
     big = size * SS
     m = Image.new('L', (big, big), 0)
@@ -164,8 +295,12 @@ def shape_mask(size, shape):
 def tile(size, theme, shape='square'):
     """Full icon: night tile (rounded square or circle) with the wave."""
     stops, top, bottom = THEMES[theme]
-    img = vgradient(size, top, bottom).convert('RGBA')
-    img.alpha_composite(wave_layer(size, stops, 0.94 if shape == 'circle' else 1.0))
+    scale = 0.94 if shape == 'circle' else 1.0
+    if theme in GLASS:
+        img = glass_tile_art(size, theme, scale).convert('RGBA')
+    else:
+        img = vgradient(size, top, bottom).convert('RGBA')
+        img.alpha_composite(wave_layer(size, stops, scale))
     img.putalpha(shape_mask(size, shape))
     return img
 
@@ -201,17 +336,19 @@ def silhouette(size, width_ratio=0.84, stroke=124):
 
 
 def max_radius_dp():
-    """How far the adaptive wave's stroke reaches from the centre, in dp."""
+    """How far the adaptive wave's stroke reaches from the centre, in dp
+    (the glass tube, the thickest)."""
     k = ADAPTIVE_SCALE * 108 / S
-    return max(math.hypot(x - 512, y - 512) for x, y in CURVE) * k + 48 * k
+    return max(math.hypot(x - 512, y - 512) for x, y in CURVE) * k + GLASS_STROKE / 2 * k
 
 
 def adaptive_xml(background, foreground_name):
+    """background: a drawable or mipmap reference, without the @."""
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<!-- Ondéa: made by scripts/make_ondea_icon.py -->\n'
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        f'  <background android:drawable="@drawable/{background}"/>\n'
+        f'  <background android:drawable="@{background}"/>\n'
         f'  <foreground android:drawable="@mipmap/{foreground_name}"/>\n'
         '  <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n'
         '</adaptive-icon>\n'
@@ -286,10 +423,47 @@ def find_font(arg):
     sys.exit('Inter Display Bold not found: pass --font PATH')
 
 
+def preview(out_dir):
+    """A board, at scale 1: Ondéa Glass large, as an adaptive icon (masked
+    as a circle and a squircle) and at launcher sizes, then the variants."""
+    os.makedirs(out_dir, exist_ok=True)
+    pad = 40
+    board = Image.new('RGBA', (1300, 1150), (236, 236, 240, 255))
+    board.alpha_composite(Image.new('RGBA', (1300, 360), (18, 18, 22, 255)), (0, 790))
+    glass = tile(512, 'ongaku')
+    board.alpha_composite(glass, (pad, pad))
+    # The adaptive layers as a launcher shows them: the middle 72 of 108 dp.
+    fore = glass_foreground(432, 'ongaku')
+    back = glass_background(432, 'ongaku').convert('RGBA')
+    back.alpha_composite(fore)
+    shown = back.crop((72, 72, 360, 360)).resize((240, 240), Image.LANCZOS)
+    for i, shape in enumerate(['circle', 'square']):
+        icon = shown.copy()
+        icon.putalpha(shape_mask(240, shape))
+        board.alpha_composite(icon, (600 + i * 270, pad))
+    x = 600
+    for px in (192, 144, 96, 48):
+        board.alpha_composite(glass.resize((px, px), Image.LANCZOS), (x, 330))
+        x += px + 24
+    # Ondéa Glass first, then its variants, on light and on dark.
+    for y, px in [(600, 144), (820, 144), (1000, 96)]:
+        x = pad
+        for theme in THEMES:
+            board.alpha_composite(tile(px, theme), (x, y))
+            x += px + (40 if theme == 'ongaku' else 16)
+    path = os.path.join(out_dir, 'ondea-glass-icon-board.png')
+    board.convert('RGB').save(path)
+    print(f'Preview written to {path}')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--font', help='Inter Display Bold (banner)')
+    ap.add_argument('--preview', metavar='DIR', help='only write a preview board')
     args = ap.parse_args()
+    if args.preview:
+        preview(args.preview)
+        return
     res = 'android/app/src/main/res'
     for d in ['assets/icons/palettes', f'{res}/mipmap-anydpi-v26', f'{res}/drawable',
               'docs/images', 'windows/runner/resources']:
@@ -300,21 +474,33 @@ def main():
     for theme, (_, top, bottom) in THEMES.items():
         base = 'ic_launcher' if theme == 'ongaku' else f'ic_launcher_{theme}'
         fore = 'ic_launcher_adaptive_fore' if theme == 'ongaku' else f'ic_launcher_{theme}_fore'
+        glass = theme in GLASS
         big_tile = tile(1024, theme)
         big_round = tile(1024, theme, 'circle')
-        big_fore = foreground(1024, theme)
+        big_fore = glass_foreground(1024, theme) if glass else foreground(1024, theme)
+        big_back = glass_background(1024, theme) if glass else None
+        back = 'ic_launcher_adaptive_back'
         for dens, f in DENSITIES.items():
             dd = f'{res}/mipmap-{dens}'
             os.makedirs(dd, exist_ok=True)
             big_tile.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{base}.png', optimize=True)
             big_round.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{base}_round.png', optimize=True)
             big_fore.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{fore}.png', optimize=True)
+            if glass:
+                big_back.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{back}.png', optimize=True)
         bgname = f'ondea_icon_bg_{theme}'
-        with open(f'{res}/drawable/{bgname}.xml', 'w') as x:
-            x.write(gradient_xml(top, bottom))
+        if glass:
+            # The aurora night is a bitmap; no gradient drawable.
+            background = f'mipmap/{back}'
+            if os.path.exists(f'{res}/drawable/{bgname}.xml'):
+                os.remove(f'{res}/drawable/{bgname}.xml')
+        else:
+            background = f'drawable/{bgname}'
+            with open(f'{res}/drawable/{bgname}.xml', 'w') as x:
+                x.write(gradient_xml(top, bottom))
         for suffix in ('', '_round'):
             with open(f'{res}/mipmap-anydpi-v26/{base}{suffix}.xml', 'w') as x:
-                x.write(adaptive_xml(bgname, fore))
+                x.write(adaptive_xml(background, fore))
         big_tile.resize((192, 192), Image.LANCZOS).save(
             f'assets/icons/palettes/{theme}.png', optimize=True)
 
