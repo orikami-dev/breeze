@@ -215,8 +215,9 @@ def glass_backdrop(size, theme, scale=1.0):
     grad = _arr(hgradient(size, stops, scale))
     below = (30 * k, 95 * k)
     glow = 0.7 if DAY else 1.0
-    band = _blur(_arr(stroke_mask(size, 170, scale, below)), 70 * k) * 0.95 * glow
-    core = _blur(_arr(stroke_mask(size, 60, scale, below)), 24 * k) * 0.8 * glow
+    below = (0, 40 * k)
+    band = _blur(_arr(bars_mask(size, scale, below, grow=30)), 70 * k) * 0.9 * glow
+    core = _blur(_arr(bars_mask(size, scale, below, grow=4)), 22 * k) * 0.6 * glow
     a = np.clip(band + core, 0, 1)[..., None]
     return night * (1 - a) + grad * a
 
@@ -272,11 +273,98 @@ def glass_wave(size, theme, backdrop, scale=1.0):
     return np.concatenate([straight, out_a[..., None]], -1)
 
 
+# ---------------------------------------------------------------- bars
+# Since 2026-12-08 the icon is "L'égaliseur" (Orikami's pick among eleven
+# pistes): the wave drawn as glass bars whose tops follow the curve.
+BAR_COUNT = 9
+BAR_X0, BAR_X1 = 190, 834  # centres of the first and last bars
+BAR_HALF = 31  # half width of a bar
+BAR_LIFT = 118  # how far above the curve a bar's top stands
+BAR_BOTTOM = 800  # common foot of the bars
+
+
+def wave_y(x):
+    """Height of the reference curve at x (1024 units)."""
+    best = min(CURVE, key=lambda p: abs(p[0] - x))
+    return best[1]
+
+
+def bars():
+    """The bars as (centre x, top y) in reference units, left to right."""
+    out = []
+    for j in range(BAR_COUNT):
+        x = BAR_X0 + j * (BAR_X1 - BAR_X0) / (BAR_COUNT - 1)
+        out.append((x, wave_y(x) - BAR_LIFT))
+    return out
+
+
+def bars_mask(size, scale=1.0, offset=(0, 0), grow=0.0, half=None, shift_x=0.0,
+              top_only=None):
+    """The bars as an L mask of size x size: rounded columns, each widened
+    by grow (reference units) on every side. half overrides the bar's half
+    width, shift_x moves each column sideways (highlights), top_only keeps
+    that many units under each top (caps)."""
+    k = scale * size / S
+    h = (BAR_HALF if half is None else half) + grow
+    m = Image.new('L', (size, size), 0)
+    d = ImageDraw.Draw(m)
+    for x, top in bars():
+        cx = size / 2 + (x + shift_x - 512) * k + offset[0]
+        y0 = size / 2 + (top - grow - 512) * k + offset[1]
+        y1 = size / 2 + (BAR_BOTTOM + grow - 512) * k + offset[1]
+        if top_only is not None:
+            y1 = min(y1, y0 + top_only * k)
+        r = max(0.5, h * k)
+        d.rounded_rectangle((cx - r, y0, cx + r, max(y0 + 2 * r, y1)), radius=r, fill=255)
+    return m
+
+
+def glass_bars(size, theme, backdrop, scale=1.0):
+    """The glass bars over backdrop, as an RGBA array (straight alpha):
+    shadow, a coloured glass body that lets the backdrop through, rim,
+    a light streak down each bar's left side and a glint on its cap."""
+    stops = THEMES[theme][0]
+    k = scale * size / S
+    m = _arr(bars_mask(size, scale))
+    grad = _arr(hgradient(size, stops, scale))
+
+    # The body: the backdrop, frosted, seen through tinted glass; lighter
+    # towards the top of each bar, deeper at its foot.
+    body = _blur(backdrop, 14 * k)
+    yy = np.mgrid[0:size, 0:size][0].astype(np.float32)
+    top = size / 2 + (min(t for _, t in bars()) - 512) * k
+    foot = size / 2 + (BAR_BOTTOM - 512) * k
+    v = np.clip((yy - top) / max(foot - top, 1), 0, 1)[..., None]  # 0 top, 1 foot
+    colour = np.clip(grad * (1.12 - 0.3 * v) + 0.1 * (1 - v), 0, 1)
+    rgb = body * 0.3 + colour * 0.7
+    edge = np.clip((1 - _blur(m, 10 * k)) * 2.2, 0, 1)
+    alpha = m * (0.72 + 0.25 * edge)
+
+    # Highlights: rim, a streak down the left side, a glint on each cap.
+    eroded = _arr(_img(m).filter(ImageFilter.MinFilter(max(3, int(4 * k) | 1))))
+    rim = _blur(np.clip(m - eroded, 0, 1), 0.7 * k) * 0.55
+    streak = _blur(_arr(bars_mask(size, scale, half=4.5, shift_x=-11)), 1.6 * k) * m
+    streak = streak * (1 - 0.6 * v[..., 0])
+    cap = _blur(_arr(bars_mask(size, scale, half=13, shift_x=-4, top_only=30, offset=(0, 7 * k))), 4 * k) * m
+    high = np.clip(np.maximum(np.maximum(rim, streak * 0.85), cap * 0.75), 0, 1)
+
+    shadow = _blur(_shift(m, int(6 * k), int(20 * k)), 20 * k) * (0.25 if DAY else 0.5) * (1 - m)
+
+    out_a = shadow
+    out_c = np.zeros_like(rgb)
+    out_c = rgb * alpha[..., None] + out_c * (1 - alpha[..., None])
+    out_a = alpha + out_a * (1 - alpha)
+    out_c = high[..., None] + out_c * (1 - high[..., None])
+    out_a = high + out_a * (1 - high)
+    straight = np.where(out_a[..., None] > 1e-4, out_c / np.maximum(out_a[..., None], 1e-4), 0)
+    return np.concatenate([straight, out_a[..., None]], -1)
+
+
 def glass_tile_art(size, theme, scale=1.0):
     """Square glass art (backdrop and wave), supersampled, as RGB Image."""
     big = size * SS
     back = glass_backdrop(big, theme, scale)
-    wave = glass_wave(big, theme, back, scale)
+    wave = glass_bars(big, theme, back, scale)
     a = wave[..., 3:]
     img = back * (1 - a) + wave[..., :3] * a
     return _img(img).resize((size, size), Image.LANCZOS)
@@ -287,7 +375,7 @@ def glass_foreground(size, theme):
     adaptive background (same scale, so they line up)."""
     big = size * SS
     back = glass_backdrop(big, theme, ADAPTIVE_SCALE)
-    wave = glass_wave(big, theme, back, ADAPTIVE_SCALE)
+    wave = glass_bars(big, theme, back, ADAPTIVE_SCALE)
     return Image.fromarray((np.clip(wave, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').resize(
         (size, size), Image.LANCZOS)
 
@@ -336,17 +424,19 @@ def foreground(size, theme):
 def monochrome(size):
     """Android 13 themed icons: only the alpha counts, the wave alone."""
     big = size * SS
-    m = stroke_mask(big, 96, ADAPTIVE_SCALE).resize((size, size), Image.LANCZOS)
+    m = bars_mask(big, ADAPTIVE_SCALE).resize((size, size), Image.LANCZOS)
     img = Image.new('RGBA', (size, size), (255, 255, 255, 0))
     img.putalpha(m)
     return img
 
 
 def silhouette(size, width_ratio=0.84, stroke=124):
-    """White wave filling width_ratio of the canvas (notification, glyph)."""
-    span = (WAVE_X1 - WAVE_X0 + stroke) / S
+    """White bars filling width_ratio of the canvas (notification, glyph);
+    a little wider than the icon's, to stay readable at 24 dp."""
+    grow = (stroke - 96) / 4
+    span = (BAR_X1 - BAR_X0 + 2 * (BAR_HALF + grow)) / S
     big = size * SS
-    m = stroke_mask(big, stroke, width_ratio / span).resize((size, size), Image.LANCZOS)
+    m = bars_mask(big, width_ratio / span, grow=grow).resize((size, size), Image.LANCZOS)
     img = Image.new('RGBA', (size, size), (255, 255, 255, 0))
     img.putalpha(m)
     return img
@@ -356,7 +446,13 @@ def max_radius_dp():
     """How far the adaptive wave's stroke reaches from the centre, in dp
     (the glass tube, the thickest)."""
     k = ADAPTIVE_SCALE * 108 / S
-    return max(math.hypot(x - 512, y - 512) for x, y in CURVE) * k + GLASS_STROKE / 2 * k
+    corner = BAR_HALF * (1 - 1 / math.sqrt(2))  # the rounded corners
+    far = 0.0
+    for x, top in bars():
+        for px in (x - BAR_HALF, x + BAR_HALF):
+            for py in (top, BAR_BOTTOM):
+                far = max(far, math.hypot(px - 512, py - 512) - corner)
+    return far * k
 
 
 def adaptive_xml(background, foreground_name):
