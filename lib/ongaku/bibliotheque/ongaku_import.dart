@@ -18,7 +18,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
-import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/platform_utils.dart';
@@ -125,15 +124,4 @@ Future<void> breezeOfferOngakuImport(BuildContext context) async {
   } catch (e) {
     logger.log('Breeze: Ongaku import offer failed', error: e);
   }
-}
-
-/// The "Importer depuis Ongaku" row of the Settings.
-Widget ondeaOngakuImportSettingsEntry(BuildContext context) {
-  final strings = BibliothequeStrings.of(context);
-  return OngakuSettingsRow(
-    title: strings.ongakuEntry,
-    icon: FluentIcons.arrow_import_24_regular,
-    description: strings.ongakuEntryBody,
-    onTap: () => context.push(ondeaOngakuImportPath),
-  );
 }

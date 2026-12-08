@@ -21,7 +21,7 @@ export 'package:musify/ongaku/bibliotheque/backup_page.dart'
 export 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener, registerOndeaBackupBox;
 export 'package:musify/ongaku/bibliotheque/ongaku_import.dart'
-    show breezeOfferOngakuImport, ondeaOngakuImportSettingsEntry;
+    show breezeOfferOngakuImport;
 export 'package:musify/ongaku/recap/recap_banner.dart'
     show OndeaRecapBanner, ondeaRecapPath, openOndeaRecap;
 
