@@ -16,7 +16,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
-import 'package:musify/ongaku/brand.dart' show appName;
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_resume.dart';
 import 'package:musify/ongaku/home/home_widgets.dart';
@@ -29,7 +28,6 @@ import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
 import 'package:musify/ongaku/reco/reco_home.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/listening_stats_service.dart';
@@ -145,7 +143,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                 ),
                 slivers: [
                   SliverToBoxAdapter(
-                    child: SizedBox(height: topInset + barHeight - 20),
+                    child: SizedBox(height: topInset + 12),
                   ),
                   SliverToBoxAdapter(
                     child: _GreetingTitle(
@@ -699,9 +697,9 @@ class _GreetingTitle extends StatelessWidget {
   }
 }
 
-/// The home page's top bar: the app's logo (in the theme's colours) and
-/// name. It stays put; once the page scrolls, the page fades out under it
-/// and a small settings button takes the place of the large title's.
+/// The home page's top bar. It stays put; once the page scrolls, the page
+/// fades out under it and a small settings button takes the place of the
+/// large title's.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.scrolled, required this.height});
 
@@ -710,7 +708,6 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final background = Theme.of(context).scaffoldBackgroundColor;
     final margin = ongakuPageMargin(context);
     return SizedBox(
@@ -751,33 +748,9 @@ class _TopBar extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  ValueListenableBuilder<OngakuPalette>(
-                    valueListenable: ongakuPalette,
-                    builder: (context, palette, _) => ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        'assets/icons/palettes/${palette.name}.png',
-                        width: 30,
-                        height: 30,
-                        errorBuilder: (_, _, _) =>
-                            const SizedBox.square(dimension: 30),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      appName,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
+                  // Ondéa: no logo nor name inside the app (Orikami): the
+                  // bar only holds the settings button once scrolled.
+                  const Spacer(),
                   IgnorePointer(
                     ignoring: !isScrolled,
                     child: AnimatedOpacity(

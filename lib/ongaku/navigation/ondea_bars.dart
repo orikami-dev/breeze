@@ -9,12 +9,10 @@
  */
 
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/brand.dart' show appName;
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart';
 
@@ -213,8 +211,8 @@ class OndeaSideRail extends StatelessWidget {
             ? CrossAxisAlignment.stretch
             : CrossAxisAlignment.center,
         children: [
-          _RailBrand(extended: _extended),
-          const SizedBox(height: 18),
+          // Ondéa: no logo nor name inside the app (Orikami).
+          const SizedBox(height: 8),
           for (final tab in tabs)
             Padding(
               padding: EdgeInsets.symmetric(
@@ -245,53 +243,6 @@ class OndeaSideRail extends StatelessWidget {
                   ? AlignmentDirectional.centerStart
                   : Alignment.center,
               child: const OndeaSettingsButton(size: 40),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RailBrand extends StatelessWidget {
-  const _RailBrand({required this.extended});
-
-  final bool extended;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final logo = ValueListenableBuilder<OngakuPalette>(
-      valueListenable: ongakuPalette,
-      builder: (context, palette, _) => ClipRSuperellipse(
-        borderRadius: BorderRadius.circular(9),
-        child: Image.asset(
-          'assets/icons/palettes/${palette.name}.png',
-          width: 34,
-          height: 34,
-          errorBuilder: (_, _, _) => const SizedBox.square(dimension: 34),
-        ),
-      ),
-    );
-    if (!extended) return logo;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          logo,
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              appName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
-                color: colorScheme.onSurface,
-              ),
             ),
           ),
         ],
