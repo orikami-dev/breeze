@@ -632,4 +632,59 @@ void main() {
       expect(isSoundCloudLink('https://soundcloud.com/someone/track'), isFalse);
     },
   );
+
+  test('Apple Music: a refused token gives way to the next one', () async {
+    const oldToken = 'eyJhbGciOiJ.old1.sig1';
+    const apiToken = 'eyJhbGciOiJ.api2.sig2';
+    const link = 'https://music.apple.com/fr/playlist/mix/pl.u-abc';
+    final client = MockClient((request) async {
+      final url = request.url;
+      if (url.toString() == link) {
+        return http.Response(
+          '<html><head><meta property="og:title" content="Mix"></head>'
+          '<script type="module" src="/assets/index~1.js"></script></html>',
+          200,
+        );
+      }
+      if (url.path == '/assets/index~1.js') {
+        return http.Response('a="$oldToken";b="$apiToken"', 200);
+      }
+      if (url.host == 'amp-api.music.apple.com') {
+        if (request.headers['Authorization'] != 'Bearer $apiToken') {
+          return http.Response('', 401);
+        }
+        if (url.path.endsWith('/tracks')) {
+          final offset = int.parse(url.queryParameters['offset'] ?? '0');
+          return http.Response(
+            jsonEncode({
+              'data': [
+                for (var i = offset; i < offset + 100 && i < 250; i++)
+                  {
+                    'attributes': {'name': 'Song $i', 'artistName': 'A'},
+                  },
+              ],
+              if (offset + 100 < 250)
+                'next': '/v1/catalog/fr/playlists/pl.u-abc/tracks'
+                    '?offset=${offset + 100}',
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {
+                'attributes': {'name': 'Mix'},
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      return http.Response('', 404);
+    });
+    final playlist = await fetchAppleMusicPlaylist(link, client: client);
+    expect(playlist.tracks, hasLength(250));
+    expect(playlist.name, 'Mix');
+  });
 }

@@ -388,89 +388,122 @@ Future<ImportedPlaylist?> _appleApiPlaylist(
 ) async {
   final parsed = parseAppleMusicLink(link);
   if (parsed == null) return null;
-  final token = await _appleToken(c, page);
-  if (token == null) return null;
-  final headers = {
-    'Authorization': 'Bearer $token',
-    'Origin': 'https://music.apple.com',
-    'Referer': 'https://music.apple.com/',
-  };
   const host = 'https://amp-api.music.apple.com';
   final base = '/v1/catalog/${parsed.storefront}/${parsed.kind}/${parsed.id}';
 
-  final info = await _getJson(c, Uri.parse('$host$base'), headers: headers);
-  final data = info['data'];
-  final attributes = data is List && data.isNotEmpty && data.first is Map
-      ? (data.first as Map)['attributes'] as Map?
-      : null;
-  final artwork = (attributes?['artwork'] as Map?)?['url'] as String?;
+  // Every token the website carries is tried in turn: a page can hold an
+  // old one, and the first script one is not always the API's.
+  for (final token in await _appleTokens(c, page)) {
+    final headers = {
+      'Authorization': 'Bearer $token',
+      'Origin': 'https://music.apple.com',
+      'Referer': 'https://music.apple.com/',
+    };
+    final tracks = <ImportedTrack>[];
+    String? next = '$base/tracks?limit=100';
+    var refused = false;
+    // A safety cap at 30,000 songs.
+    for (var pages = 0; next != null && pages < 300; pages++) {
+      final result = await _appleJsonWithRetry(
+        c,
+        Uri.parse('$host$next'),
+        headers,
+      );
+      final json = result.json;
+      if (json == null) {
+        // Counts and statuses only, never song names.
+        logger.log(
+          'Apple Music import: page ${pages + 1} failed '
+          '(status ${result.status}) after ${tracks.length} songs',
+        );
+        refused = pages == 0 && (result.status == 401 || result.status == 403);
+        break;
+      }
+      for (final item in (json['data'] as List? ?? const [])) {
+        final a = item is Map ? item['attributes'] : null;
+        if (a is! Map) continue;
+        final title = (a['name'] as String?)?.trim() ?? '';
+        if (title.isEmpty) continue;
+        tracks.add(ImportedTrack(title, (a['artistName'] as String?) ?? ''));
+      }
+      final n = json['next'];
+      next = n is String && n.isNotEmpty ? n : null;
+    }
+    // Refused from the first page: this token is not the API's, try the next.
+    if (refused || tracks.isEmpty) continue;
 
-  final tracks = <ImportedTrack>[];
-  String? next = '$base/tracks?limit=100';
-  // A safety cap at 30,000 songs.
-  for (var pages = 0; next != null && pages < 300; pages++) {
-    final json = await _appleJsonWithRetry(c, Uri.parse('$host$next'), headers);
-    if (json == null) {
-      // Keep the songs read so far rather than nothing.
-      logger.log('Apple Music import: stopped after ${tracks.length} songs');
-      break;
-    }
-    for (final item in (json['data'] as List? ?? const [])) {
-      final a = item is Map ? item['attributes'] : null;
-      if (a is! Map) continue;
-      final title = (a['name'] as String?)?.trim() ?? '';
-      if (title.isEmpty) continue;
-      tracks.add(ImportedTrack(title, (a['artistName'] as String?) ?? ''));
-    }
-    final n = json['next'];
-    next = n is String && n.isNotEmpty ? n : null;
+    // Name and cover, without making the songs depend on them.
+    final info = (await _appleJsonWithRetry(
+      c,
+      Uri.parse('$host$base'),
+      headers,
+    )).json;
+    final data = info?['data'];
+    final attributes = data is List && data.isNotEmpty && data.first is Map
+        ? (data.first as Map)['attributes'] as Map?
+        : null;
+    final artwork = (attributes?['artwork'] as Map?)?['url'] as String?;
+    logger.log('Apple Music import: ${tracks.length} songs from the API');
+    return ImportedPlaylist(
+      attributes?['name'] as String?,
+      tracks,
+      image: artwork == null ? null : appleArtwork(artwork),
+    );
   }
-  return ImportedPlaylist(
-    attributes?['name'] as String?,
-    tracks,
-    image: artwork == null ? null : appleArtwork(artwork),
-  );
+  return null;
 }
 
 /// One page of the Apple Music API, asked up to three times (the API
 /// answers 429 or 5xx when asked quickly); null when it keeps failing.
-Future<Map<String, dynamic>?> _appleJsonWithRetry(
+Future<({Map<String, dynamic>? json, Object? status})> _appleJsonWithRetry(
   http.Client c,
   Uri uri,
   Map<String, String> headers,
 ) async {
-  for (var attempt = 0; attempt < 3; attempt++) {
+  Object? status;
+  for (var attempt = 0; attempt < 4; attempt++) {
     try {
-      return await _getJson(c, uri, headers: headers);
+      return (json: await _getJson(c, uri, headers: headers), status: 200);
     } on PlaylistImportException catch (e) {
-      final status = e.detail;
+      status = e.detail is int ? e.detail : e.error.name;
       // 401/403/404 will not change by asking again.
-      if (status is int && status >= 400 && status < 500 && status != 429) {
-        return null;
+      if (e.detail is int &&
+          (e.detail as int) >= 400 &&
+          (e.detail as int) < 500 &&
+          e.detail != 429) {
+        return (json: null, status: status);
       }
-      await Future<void>.delayed(Duration(milliseconds: 800 * (attempt + 1)));
+      await Future<void>.delayed(Duration(milliseconds: 900 * (attempt + 1)));
+    } on Object catch (e) {
+      // A page that is not JSON (a proxy, a cut answer): try again.
+      status = e.runtimeType.toString();
+      await Future<void>.delayed(Duration(milliseconds: 900 * (attempt + 1)));
     }
   }
-  return null;
+  return (json: null, status: status);
 }
 
-/// The public token of the Apple Music website: in the page's config, in
-/// the page itself, or in one of its scripts (the main one first).
-Future<String?> _appleToken(http.Client c, String page) async {
+/// The public tokens of the Apple Music website, best first: the page's
+/// config, the page itself, then its scripts (the main one first).
+Future<List<String>> _appleTokens(http.Client c, String page) async {
+  final tokens = <String>[];
   final inPage = appleTokenInPage(page);
-  if (inPage != null) return inPage;
+  if (inPage != null) tokens.add(inPage);
   for (final src in appleScriptUrls(page)) {
     try {
       final response = await c.get(src, headers: {'User-Agent': _userAgent});
       if (response.statusCode != 200) continue;
-      final token = _jwt.firstMatch(response.body)?.group(0);
-      if (token != null) return token;
+      for (final m in _jwt.allMatches(response.body)) {
+        final token = m.group(0)!;
+        if (!tokens.contains(token)) tokens.add(token);
+      }
+      if (tokens.length >= 4) break;
     } on Object catch (_) {
       continue;
     }
   }
-  logger.log('Apple Music import: website token not found');
-  return null;
+  if (tokens.isEmpty) logger.log('Apple Music import: website token not found');
+  return tokens.take(4).toList();
 }
 
 /// A token written in the page: the environment config meta tag (URL
