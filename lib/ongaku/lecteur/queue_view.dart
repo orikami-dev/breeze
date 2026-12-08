@@ -127,7 +127,12 @@ class OndeaQueueView extends StatefulWidget {
     this.dense = false,
     this.source,
     this.artworkBuilder,
+    this.showAutoplay = true,
   });
+
+  /// The "Lecture automatique" card; the player shows a button instead,
+  /// next to shuffle and repeat.
+  final bool showAutoplay;
 
   /// In the side panel and the compact layouts: no side margins.
   final bool dense;
@@ -338,7 +343,8 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
                       ),
                     ],
                   ),
-                  _AutoplayCard(source: _source, dense: compact),
+                  if (widget.showAutoplay)
+                    _AutoplayCard(source: _source, dense: compact),
                   if (upcoming.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),

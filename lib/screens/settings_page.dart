@@ -57,7 +57,6 @@ import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
-import 'package:simple_icons/simple_icons.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -415,55 +414,10 @@ class _SettingsPageState extends State<SettingsPage> {
               },
             ),
           ),
-          // Ongaku: link import with name and cover (CSV still offered),
-          // then Deezer, Apple Music and SoundCloud imports, each with its
-          // service's logo.
-          if (online)
-            OndeaSettingsItem(
-              id: 'importSpotify',
-              terms: [l10n.importSpotifyPlaylist, 'Spotify', 'import'],
-              builder: (context) => CustomBar(
-                l10n.importSpotifyPlaylist,
-                SimpleIcons.spotify,
-                iconColor: const Color(0xFF1DB954),
-                onTap: () => context.push('/settings/import-spotify'),
-              ),
-            ),
-          if (online)
-            OndeaSettingsItem(
-              id: 'importDeezer',
-              terms: [strings.importDeezer, 'Deezer', 'import'],
-              builder: (context) => CustomBar(
-                strings.importDeezer,
-                SimpleIcons.deezer,
-                iconColor: SimpleIconColors.deezer,
-                onTap: () => context.push('/settings/import-deezer-playlist'),
-              ),
-            ),
-          if (online)
-            OndeaSettingsItem(
-              id: 'importApple',
-              terms: [strings.importApple, 'Apple Music', 'import'],
-              builder: (context) => CustomBar(
-                strings.importApple,
-                SimpleIcons.applemusic,
-                iconColor: SimpleIconColors.applemusic,
-                onTap: () =>
-                    context.push('/settings/import-apple-music-playlist'),
-              ),
-            ),
-          if (online)
-            OndeaSettingsItem(
-              id: 'importSoundCloud',
-              terms: [strings.importSoundCloud, 'SoundCloud', 'import'],
-              builder: (context) => CustomBar(
-                strings.importSoundCloud,
-                SimpleIcons.soundcloud,
-                iconColor: SimpleIconColors.soundcloud,
-                onTap: () =>
-                    context.push('/settings/import-soundcloud-playlist'),
-              ),
-            ),
+          // Ondéa: the Spotify, Deezer, Apple Music and SoundCloud import
+          // rows are gone: "Transférer votre musique" covers them (links,
+          // and files through its "Depuis un fichier" button). Their pages
+          // stay routed for that button and old links.
           OndeaSettingsItem(
             id: 'useProxy',
             terms: [l10n.useProxy, l10n.useProxyDescription, 'proxy'],

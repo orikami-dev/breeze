@@ -233,7 +233,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                     padding: EdgeInsets.fromLTRB(24, 4, 24, 0),
                     child: _ModeChips(),
                   ),
-                  const Expanded(child: OndeaQueueView()),
+                  const Expanded(child: OndeaQueueView(showAutoplay: false)),
                 ],
               ),
             },
@@ -388,7 +388,9 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
               children: [
                 _ModeChips(),
                 SizedBox(height: 8),
-                Expanded(child: OndeaQueueView(dense: true)),
+                Expanded(
+                  child: OndeaQueueView(dense: true, showAutoplay: false),
+                ),
               ],
             )
           : const SizedBox.shrink(),
@@ -515,6 +517,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                       ? const OndeaQueueView(
                           key: ValueKey('queue'),
                           dense: true,
+                          showAutoplay: false,
                         )
                       : Column(
                           key: const ValueKey('art'),
@@ -1050,6 +1053,9 @@ class _ModeChips extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
+        // Ondéa: "Lecture automatique", with the other modes.
+        Expanded(child: _AutoplayChip(isRadio: isRadio)),
+        const SizedBox(width: 12),
         Expanded(
           child: ValueListenableBuilder<CrossfadeMode>(
             valueListenable: crossfadeMode,
@@ -1062,6 +1068,31 @@ class _ModeChips extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Similar songs take over when the queue ends; off in offline mode.
+class _AutoplayChip extends StatelessWidget {
+  const _AutoplayChip({required this.isRadio});
+
+  final bool isRadio;
+
+  @override
+  Widget build(BuildContext context) {
+    const source = MusifyQueueSource();
+    final strings = LecteurStrings.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: source.offline,
+      builder: (context, offline, _) => ValueListenableBuilder<bool>(
+        valueListenable: source.autoplay,
+        builder: (context, on, _) => _Chip(
+          icon: Icons.all_inclusive_rounded,
+          on: on && !offline,
+          tooltip: strings.autoplay,
+          onTap: offline || isRadio ? null : () => source.setAutoplay(!on),
+        ),
+      ),
     );
   }
 }

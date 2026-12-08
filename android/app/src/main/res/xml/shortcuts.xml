@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ondéa: the share-target of the "Importer dans Ondéa" sharing shortcut
+     (transfer/OndeaShareShortcut.kt), shown in the top row of the share
+     sheet for links. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.ryanheise.audioservice.AudioServiceActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.orikami.ongaku.category.IMPORT_PLAYLIST" />
+    </share-target>
+</shortcuts>

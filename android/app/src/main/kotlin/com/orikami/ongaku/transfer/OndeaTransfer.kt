@@ -99,7 +99,13 @@ class OndeaTransferPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCa
         if (packageName == null || packageName !in MUSIC_APPS) return false
         val intent = launchIntent(packageName) ?: return false
         val starter = activity ?: context ?: return false
-        if (starter !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Their own task: started inside Ondéa's task, the other app sat
+        // above Ondéa's screen, which Android 15 forbids to start activities
+        // (allowCrossUidActivitySwitchFromBelow="false"), and sharing back to
+        // Ondéa (singleTask) cleared it away: both looked closed.
+        intent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
+        )
         return try {
             starter.startActivity(intent)
             true
@@ -136,6 +142,7 @@ class OndeaTransferPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCa
 class OndeaTransferInit : ContentProvider() {
     override fun onCreate(): Boolean {
         val app = context?.applicationContext as? Application ?: return true
+        OndeaShareShortcut.publish(app)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = attach()
             override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) = attach()

@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/transfert_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
@@ -196,6 +197,23 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
                   onChanged: () {
                     if (_linkError != null) setState(() => _linkError = null);
                   },
+                ),
+                // Exports of the Music app (text) or of other tools (CSV):
+                // the import page reads files.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.upload_file_rounded, size: 20),
+                      label: Text(s.fromFile),
+                      onPressed: () => unawaited(
+                        GoRouter.of(
+                          context,
+                        ).push('/settings/import-apple-music-playlist'),
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 32),
                 const MiniPlayerBottomSpace(),

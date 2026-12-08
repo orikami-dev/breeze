@@ -381,6 +381,85 @@ void main() {
       expect(playlist.image, 'https://is1-ssl.mzstatic.com/a/600x600bb.jpg');
     });
 
+    test('Apple Music token: page config first, then scripts', () {
+      const token = 'eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJ4In0.c2ln';
+      final config = Uri.encodeComponent(
+        jsonEncode({
+          'MEDIA_API': {'token': token},
+        }),
+      );
+      expect(
+        appleTokenInPage(
+          '<meta name="desktop-music-app/config/environment" '
+          'content="$config">',
+        ),
+        token,
+      );
+      expect(appleTokenInPage('<html></html>'), isNull);
+      final urls = appleScriptUrls(
+        '<script src="/assets/vendor~1.js"></script>'
+        '<script src="/assets/index-legacy~2.js"></script>'
+        '<script src="https://evil.example/assets/index~3.js"></script>'
+        '<script src="//js-cdn.music.apple.com/musickit/v3/musickit.js">',
+      );
+      expect(urls.map((u) => u.toString()), [
+        'https://music.apple.com/assets/index-legacy~2.js',
+        'https://music.apple.com/assets/vendor~1.js',
+        'https://js-cdn.music.apple.com/musickit/v3/musickit.js',
+      ]);
+    });
+
+    test('Apple Music keeps the API songs read before a failure', () async {
+      const token = 'eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJ4In0.c2ln';
+      var failures = 0;
+      final client = MockClient((request) async {
+        final url = request.url;
+        if (url.host == 'music.apple.com' && url.path.contains('playlist')) {
+          return http.Response.bytes(
+            utf8.encode(
+              '<html><body><script src="/assets/index~1.js"></script>'
+              '<script id="serialized-server-data">[{"id":"track-list",'
+              '"items":[{"id":"1","title":"Only","artistName":"Y",'
+              '"contentDescriptor":{"kind":"song"}}]}]</script></body></html>',
+            ),
+            200,
+          );
+        }
+        if (url.path == '/assets/index~1.js') {
+          return http.Response('var t="$token";', 200);
+        }
+        expect(request.headers['Authorization'], 'Bearer $token');
+        if (!url.path.endsWith('/tracks')) {
+          return http.Response(jsonEncode({'data': []}), 200);
+        }
+        final offset = int.parse(url.queryParameters['offset'] ?? '0');
+        if (offset == 100) {
+          // A busy moment, then fine again.
+          if (failures++ < 1) return http.Response('', 429);
+        }
+        if (offset == 200) return http.Response('', 500);
+        return http.Response(
+          jsonEncode({
+            'data': [
+              for (var i = 0; i < 100; i++)
+                {
+                  'attributes': {'name': 'S${offset + i}', 'artistName': 'A'},
+                },
+            ],
+            'next':
+                '/v1/catalog/fr/playlists/pl.u-1/tracks?offset=${offset + 100}',
+          }),
+          200,
+        );
+      });
+      final playlist = await fetchAppleMusicPlaylist(
+        'https://music.apple.com/fr/playlist/big/pl.u-1',
+        client: client,
+      );
+      expect(playlist.tracks.length, 200);
+      expect(playlist.tracks.last.title, 'S199');
+    });
+
     test(
       'Spotify: name and cover from oEmbed, all songs from the API',
       () async {

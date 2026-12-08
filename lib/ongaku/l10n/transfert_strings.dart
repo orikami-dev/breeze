@@ -45,6 +45,7 @@ class TransfertStrings {
       _t('openFailed').replaceAll('{service}', service);
   String get otherServices => _t('otherServices');
   String get otherServicesHelp => _t('otherServicesHelp');
+  String get fromFile => _t('fromFile');
   String get linkField => _t('linkField');
   String get importLink => _t('importLink');
   String get linkNotRecognized => _t('linkNotRecognized');
@@ -146,6 +147,7 @@ class TransfertStrings {
       'openFailed': 'Could not open {service}.',
       'otherServices': 'Other Services',
       'otherServicesHelp': 'Paste the link of a playlist or an album.',
+      'fromFile': 'From an exported file (text or CSV)',
       'linkField': 'Playlist link',
       'importLink': 'Import',
       'linkNotRecognized':
@@ -227,6 +229,7 @@ class TransfertStrings {
       'openFailed': 'Impossible d’ouvrir {service}.',
       'otherServices': 'Autres services',
       'otherServicesHelp': 'Collez le lien d’une playlist ou d’un album.',
+      'fromFile': 'Depuis un fichier exporté (texte ou CSV)',
       'linkField': 'Lien de la playlist',
       'importLink': 'Importer',
       'linkNotRecognized':

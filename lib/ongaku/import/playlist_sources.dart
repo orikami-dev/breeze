@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:html/dom.dart' show Document;
 import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
+import 'package:musify/main.dart' show logger;
 
 /// A song read from another service, before it is looked up on YouTube.
 class ImportedTrack {
@@ -408,7 +409,12 @@ Future<ImportedPlaylist?> _appleApiPlaylist(
   String? next = '$base/tracks?limit=100';
   // A safety cap at 30,000 songs.
   for (var pages = 0; next != null && pages < 300; pages++) {
-    final json = await _getJson(c, Uri.parse('$host$next'), headers: headers);
+    final json = await _appleJsonWithRetry(c, Uri.parse('$host$next'), headers);
+    if (json == null) {
+      // Keep the songs read so far rather than nothing.
+      logger.log('Apple Music import: stopped after ${tracks.length} songs');
+      break;
+    }
     for (final item in (json['data'] as List? ?? const [])) {
       final a = item is Map ? item['attributes'] : null;
       if (a is! Map) continue;
@@ -426,20 +432,85 @@ Future<ImportedPlaylist?> _appleApiPlaylist(
   );
 }
 
-Future<String?> _appleToken(http.Client c, String page) async {
-  final scripts = RegExp(r'src="(/assets/index[~-][^"]+\.js)"')
-      .allMatches(page)
-      .map((m) => m.group(1)!);
-  for (final src in scripts) {
-    final response = await c.get(
-      Uri.parse('https://music.apple.com$src'),
-      headers: {'User-Agent': _userAgent},
-    );
-    if (response.statusCode != 200) continue;
-    final token = _jwt.firstMatch(response.body)?.group(0);
-    if (token != null) return token;
+/// One page of the Apple Music API, asked up to three times (the API
+/// answers 429 or 5xx when asked quickly); null when it keeps failing.
+Future<Map<String, dynamic>?> _appleJsonWithRetry(
+  http.Client c,
+  Uri uri,
+  Map<String, String> headers,
+) async {
+  for (var attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await _getJson(c, uri, headers: headers);
+    } on PlaylistImportException catch (e) {
+      final status = e.detail;
+      // 401/403/404 will not change by asking again.
+      if (status is int && status >= 400 && status < 500 && status != 429) {
+        return null;
+      }
+      await Future<void>.delayed(Duration(milliseconds: 800 * (attempt + 1)));
+    }
   }
   return null;
+}
+
+/// The public token of the Apple Music website: in the page's config, in
+/// the page itself, or in one of its scripts (the main one first).
+Future<String?> _appleToken(http.Client c, String page) async {
+  final inPage = appleTokenInPage(page);
+  if (inPage != null) return inPage;
+  for (final src in appleScriptUrls(page)) {
+    try {
+      final response = await c.get(src, headers: {'User-Agent': _userAgent});
+      if (response.statusCode != 200) continue;
+      final token = _jwt.firstMatch(response.body)?.group(0);
+      if (token != null) return token;
+    } on Object catch (_) {
+      continue;
+    }
+  }
+  logger.log('Apple Music import: website token not found');
+  return null;
+}
+
+/// A token written in the page: the environment config meta tag (URL
+/// encoded JSON) or an inline script.
+@visibleForTesting
+String? appleTokenInPage(String page) {
+  final config = RegExp(
+    '<meta[^>]+name="desktop-music-app/config/environment"[^>]+content="([^"]+)"',
+  ).firstMatch(page)?.group(1);
+  if (config != null) {
+    try {
+      final token = _jwt.firstMatch(Uri.decodeComponent(config))?.group(0);
+      if (token != null) return token;
+    } on Object catch (_) {}
+  }
+  return _jwt.firstMatch(page)?.group(0);
+}
+
+/// The scripts of an Apple Music page, from music.apple.com or Apple's
+/// script servers only, the main bundle (`index...`) first; at most ten.
+@visibleForTesting
+List<Uri> appleScriptUrls(String page) {
+  final urls = <Uri>[];
+  for (final m in RegExp(r'src="([^"]+\.js)"').allMatches(page)) {
+    final raw = m.group(1)!;
+    final uri = Uri.tryParse(
+      raw.startsWith('/') && !raw.startsWith('//')
+          ? 'https://music.apple.com$raw'
+          : (raw.startsWith('//') ? 'https:$raw' : raw),
+    );
+    if (uri == null || uri.scheme != 'https') continue;
+    final host = uri.host;
+    if (host != 'music.apple.com' && !host.endsWith('.music.apple.com')) {
+      continue;
+    }
+    if (!urls.contains(uri)) urls.add(uri);
+  }
+  int rank(Uri u) => u.pathSegments.last.startsWith('index') ? 0 : 1;
+  urls.sort((a, b) => rank(a).compareTo(rank(b)));
+  return urls.take(10).toList();
 }
 
 final _jwt = RegExp(r'eyJh[\w-]+\.[\w-]+\.[\w-]+');

@@ -37,6 +37,7 @@ import 'package:musify/ongaku/integration/ondea_wiring.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/sound_start.dart';
+import 'package:musify/ongaku/storage/ongaku_data_move.dart';
 import 'package:musify/ongaku/storage/storage_start.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
@@ -317,8 +318,13 @@ void main() async {
 
 Future<void> initialisation() async {
   try {
-    applicationDirPath =
-        '${(await getApplicationDocumentsDirectory()).path}/Musify';
+    final documents = (await getApplicationDocumentsDirectory()).path;
+    applicationDirPath = '$documents/Musify';
+    // Ondéa: Ongaku 1.3 kept its data in the documents folder itself.
+    final movedOngakuData = await ondeaMoveOngakuData(
+      documents,
+      applicationDirPath,
+    );
     await FilePaths.ensureDirectoriesExist();
 
     Hive.init(applicationDirPath);
@@ -329,6 +335,9 @@ Future<void> initialisation() async {
       Hive.openBox('userNoBackup'),
       Hive.openBox('cache'),
     ]);
+    if (movedOngakuData) {
+      await ondeaFixMovedPaths(documents, applicationDirPath);
+    }
 
     // Nothing else removes cache entries nobody asks for again.
     unawaited(cleanupOldCacheEntries());
