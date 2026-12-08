@@ -89,6 +89,7 @@ check lib/services/router_service.dart "ondeaExploreBranch("
 # Ondéa 2.0, player zone
 check lib/services/audio_service.dart "OndeaPlaybackEffects.forMainPlayer()"
 check lib/services/audio_service.dart "ondeaHandlePlaybackError(_lastError)"
+check lib/services/audio_service.dart "\"previous\" restarts the"
 check lib/services/audio_service.dart "if (!OndeaPlaybackRecovery.running)"
 check lib/services/audio_service.dart "bool get ondeaIsLoading"
 check lib/services/router_service.dart "ondeaLecteurRoutes(_pushPage)"

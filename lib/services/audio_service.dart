@@ -2532,6 +2532,13 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   @override
   Future<void> skipToPrevious({bool playWhenReady = true}) async {
     try {
+      // Ondéa: past 3 s, or with nothing before, "previous" restarts the
+      // current song (like Apple Music and Spotify).
+      if (audioPlayer.position > const Duration(seconds: 3) ||
+          (_currentQueueIndex <= 0 && _historyList.isEmpty)) {
+        await playAgain();
+        return;
+      }
       if (_currentQueueIndex > 0) {
         await _playFromQueue(
           _currentQueueIndex - 1,
