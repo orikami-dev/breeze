@@ -285,8 +285,9 @@ Future<ImportedPlaylist> fetchAppleMusicPlaylist(
           image: full.image ?? playlist.image,
         );
       }
-    } on Object catch (_) {
+    } on Object catch (e) {
       // Keep what the page gave.
+      logger.log('Apple Music import: API read stopped (${e.runtimeType})');
     }
     if (playlist.tracks.isEmpty) {
       throw const PlaylistImportException(ImportError.privateOrEmpty);
@@ -387,7 +388,10 @@ Future<ImportedPlaylist?> _appleApiPlaylist(
   String page,
 ) async {
   final parsed = parseAppleMusicLink(link);
-  if (parsed == null) return null;
+  if (parsed == null) {
+    logger.log('Apple Music import: link not understood for the API');
+    return null;
+  }
   const host = 'https://amp-api.music.apple.com';
   final base = '/v1/catalog/${parsed.storefront}/${parsed.kind}/${parsed.id}';
 
@@ -400,7 +404,11 @@ Future<ImportedPlaylist?> _appleApiPlaylist(
       'Referer': 'https://music.apple.com/',
     };
     final tracks = <ImportedTrack>[];
-    String? next = '$base/tracks?limit=100';
+    // Ondéa: if the API refuses the page size, the next try asks for
+    // smaller pages, then for its default size.
+    const firstPages = ['?limit=100', '?limit=50', ''];
+    var size = 0;
+    String? next = '$base/tracks${firstPages[size]}';
     var refused = false;
     // A safety cap at 30,000 songs.
     for (var pages = 0; next != null && pages < 300; pages++) {
@@ -416,6 +424,11 @@ Future<ImportedPlaylist?> _appleApiPlaylist(
           'Apple Music import: page ${pages + 1} failed '
           '(status ${result.status}) after ${tracks.length} songs',
         );
+        if (pages == 0 && result.status == 400 && ++size < firstPages.length) {
+          next = '$base/tracks${firstPages[size]}';
+          pages--;
+          continue;
+        }
         refused = pages == 0 && (result.status == 401 || result.status == 403);
         break;
       }
@@ -502,7 +515,11 @@ Future<List<String>> _appleTokens(http.Client c, String page) async {
       continue;
     }
   }
-  if (tokens.isEmpty) logger.log('Apple Music import: website token not found');
+  logger.log(
+    'Apple Music import: ${tokens.length} website tokens '
+    '(${inPage != null ? 'one in the page' : 'none in the page'}, '
+    '${appleScriptUrls(page).length} scripts)',
+  );
   return tokens.take(4).toList();
 }
 

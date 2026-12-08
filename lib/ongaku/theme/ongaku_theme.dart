@@ -41,7 +41,9 @@ ColorScheme getOngakuColorScheme(
   );
   final isDark = scheme.brightness == Brightness.dark;
   final palette = ongakuPalette.value;
-  final grays = palette.neutrals(isDark);
+  // Ondéa: "Mode sombre OLED" (Musify's pure black setting) turns the
+  // night's greys to black, in every theme.
+  final grays = palette.neutrals(isDark, oled: usePureBlackColor.value);
   // Without system colors, use the accent exactly as picked instead of the
   // darker tone Material derives from it. The ORIKAMI palettes bring their
   // own accent.

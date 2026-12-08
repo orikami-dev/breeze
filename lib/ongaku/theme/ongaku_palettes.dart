@@ -59,7 +59,9 @@ const _washiNight = OngakuNeutrals(
   separator: Color(0xFF34343E),
 );
 
-/// Neutral grays by day, true black (OLED) by night.
+/// Neutral grays, by day and by night (no tint). Its night was true black
+/// until Orikami asked for it to match the others (2026-12-08): black is
+/// now the "Mode sombre OLED" switch, for every theme.
 const _sumiDay = OngakuNeutrals(
   background: Color(0xFFF4F4F5),
   grouped: Color(0xFFFFFFFF),
@@ -71,17 +73,31 @@ const _sumiDay = OngakuNeutrals(
   separator: Color(0xFFD4D4D8),
 );
 const _sumiNight = OngakuNeutrals(
-  background: Color(0xFF000000),
-  grouped: Color(0xFF0E0E0E),
-  elevated: Color(0xFF0E0E0E),
-  fill: Color(0xFF1A1A1A),
-  fillStrong: Color(0xFF262626),
+  background: Color(0xFF101012),
+  grouped: Color(0xFF19191C),
+  elevated: Color(0xFF19191C),
+  fill: Color(0xFF242428),
+  fillStrong: Color(0xFF333338),
   label: Color(0xFFF4F1EA),
   secondaryLabel: Color(0xFFA9A6A0),
-  separator: Color(0xFF262626),
+  separator: Color(0xFF333338),
 );
 
-/// Ondéa Glass: an airy, cool white by day and a deep, slightly blue night
+/// The night of any theme with the "Mode sombre OLED" switch on: the greys
+/// of the pages and cards become black (OLED screens switch those pixels
+/// off), the texts and the accent stay the theme's own.
+OngakuNeutrals ondeaOledNight(OngakuNeutrals night) => OngakuNeutrals(
+  background: const Color(0xFF000000),
+  grouped: const Color(0xFF0C0C0D),
+  elevated: const Color(0xFF0C0C0D),
+  fill: const Color(0xFF19191B),
+  fillStrong: const Color(0xFF242427),
+  label: night.label,
+  secondaryLabel: night.secondaryLabel,
+  separator: const Color(0xFF1F1F22),
+);
+
+/// Ondéa: an airy, cool white by day and a deep, slightly blue night
 /// (the night of the app icon), so the glass bars and panels floating over
 /// the pages catch the colours under them. Replaced Ondéa's off-white
 /// (#FAF9F6) and night (#0B0C13) of the first 2.0 builds.
@@ -106,16 +122,16 @@ const _glassNight = OngakuNeutrals(
   separator: Color(0xFF262A35),
 );
 
-/// The app's themes: Ondéa Glass, the default (clear glass bars and panels
+/// The app's themes: Ondéa, the default (clear glass bars and panels
 /// over the pages, accent of your choice, aurora pink unless changed), and
 /// its variants, the ORIKAMI palettes shared with Kamishibai: the same
 /// glass, tinted by their own accent, on their own day and night, each
 /// with its own app icon.
 ///
-/// The value `ongaku` is kept for Ondéa Glass: it is the name saved in the
+/// The value `ongaku` is kept for Ondéa: it is the name saved in the
 /// settings and in backups, and the launcher alias, since Ongaku 1.3.
 enum OngakuPalette {
-  ongaku('Ondéa Glass', _glassDay, _glassNight, null, null),
+  ongaku('Ondéa', _glassDay, _glassNight, null, null),
   washi('Washi', _washiDay, _washiNight, Color(0xFFE23B22), Color(0xFFFF5A40)),
   sumi('Sumi', _sumiDay, _sumiNight, Color(0xFF6A4BC4), Color(0xFFA993F5)),
   ai('Ai', _washiDay, _washiNight, Color(0xFF2B57A6), Color(0xFF7A9DE8)),
@@ -147,25 +163,28 @@ enum OngakuPalette {
   final OngakuNeutrals day;
   final OngakuNeutrals night;
 
-  /// Null for Ondéa Glass: the accent picked in Couleur (or the system's).
+  /// Null for Ondéa: the accent picked in Couleur (or the system's).
   final Color? dayAccent;
   final Color? nightAccent;
 
-  OngakuNeutrals neutrals(bool dark) => dark ? night : day;
+  /// [oled]: the "Mode sombre OLED" switch (black instead of the night's
+  /// greys).
+  OngakuNeutrals neutrals(bool dark, {bool oled = false}) =>
+      dark ? (oled ? ondeaOledNight(night) : night) : day;
   Color? accent(bool dark) => dark ? nightAccent : dayAccent;
 
   /// The default theme; the others are its variants.
   static const OngakuPalette base = ongaku;
 
-  /// Ondéa Glass's variants, in the picker's order.
+  /// Ondéa's variants, in the picker's order.
   static List<OngakuPalette> get variants =>
       values.where((p) => p != base).toList();
 
   bool get isVariant => this != base;
 
   /// The theme saved under [name]. `glass` (the Liquid Glass theme of the
-  /// first 2.0 builds, which became Ondéa Glass) and any unknown value give
-  /// Ondéa Glass.
+  /// first 2.0 builds, which became Ondéa) and any unknown value give
+  /// Ondéa.
   static OngakuPalette fromName(Object? name) =>
       values.firstWhere((p) => p.name == name, orElse: () => base);
 
@@ -182,7 +201,7 @@ final ValueNotifier<OngakuPalette> ongakuPalette = ValueNotifier(
 );
 
 /// The saved theme. A value that is no longer a theme (`glass`, or one
-/// from a newer version) is saved again as Ondéa Glass, so the settings,
+/// from a newer version) is saved again as Ondéa, so the settings,
 /// the next backup and the launcher icon agree.
 OngakuPalette _loadPalette() {
   try {

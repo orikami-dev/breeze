@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 
@@ -9,10 +10,10 @@ import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Ondéa Glass comes first, then its variants', () {
+  test('Ondéa comes first, then its variants', () {
     expect(OngakuPalette.values.first, OngakuPalette.base);
     expect(OngakuPalette.base.name, 'ongaku');
-    expect(OngakuPalette.base.label, 'Ondéa Glass');
+    expect(OngakuPalette.base.label, 'Ondéa');
     expect(OngakuPalette.base.isVariant, isFalse);
     expect(OngakuPalette.variants, OngakuPalette.values.skip(1).toList());
     expect(OngakuPalette.variants.every((p) => p.isVariant), isTrue);
@@ -23,6 +24,20 @@ void main() {
       expect(variant.accent(false), isNotNull, reason: variant.name);
     }
     expect(OngakuPalette.values.map((p) => p.name), isNot(contains('glass')));
+  });
+
+  test('the OLED switch turns any night black, texts kept', () {
+    for (final palette in OngakuPalette.values) {
+      final oled = palette.neutrals(true, oled: true);
+      expect(oled.background, const Color(0xFF000000), reason: palette.name);
+      expect(oled.label, palette.night.label);
+      expect(
+        palette.neutrals(false, oled: true).background,
+        palette.day.background,
+      );
+    }
+    // Sumi's night is grey like the others now.
+    expect(OngakuPalette.sumi.night.background, isNot(const Color(0xFF000000)));
   });
 
   test('stored names: glass and unknown values give Ondéa Glass', () {

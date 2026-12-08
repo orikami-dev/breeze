@@ -47,7 +47,9 @@ class OngakuSystemBars extends StatelessWidget {
         curve: Curves.easeOut,
         builder: (context, value, child) =>
             Opacity(opacity: value, child: child),
-        child: OngakuUiScale(child: child),
+        // The glass bars share one read of what is behind them (one
+        // backdrop per frame instead of one per bar).
+        child: BackdropGroup(child: OngakuUiScale(child: child)),
       ),
     );
   }

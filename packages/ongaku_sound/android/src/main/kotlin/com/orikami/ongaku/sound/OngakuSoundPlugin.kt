@@ -97,6 +97,7 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var spectrum: EventChannel
     private lateinit var volume: EventChannel
     private var volumeObserver: ContentObserver? = null
+    private var volumeReceiver: BroadcastReceiver? = null
 
     // Ondéa: output switcher and loudness envelopes (own channel).
     private var ondeaPlayer: OndeaPlayerBridge? = null
@@ -173,28 +174,59 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         volume.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                 var last = -1.0
-                val observer = object : ContentObserver(main) {
-                    override fun onChange(selfChange: Boolean) {
-                        val now = mediaVolume()
-                        if (now != last) {
-                            last = now
-                            events.success(now)
-                        }
+                fun send() {
+                    val now = mediaVolume()
+                    if (now != last) {
+                        last = now
+                        events.success(now)
                     }
+                }
+                // Ondéa: the system's own "volume changed" signal comes at
+                // once, with every key press; the settings observer (kept
+                // as a fallback) can lag behind or miss steps on recent
+                // Android versions, so the bar was out of step.
+                val receiver = object : BroadcastReceiver() {
+                    override fun onReceive(c: Context?, intent: Intent?) {
+                        val stream = intent?.getIntExtra(
+                            "android.media.EXTRA_VOLUME_STREAM_TYPE", -1,
+                        ) ?: -1
+                        if (stream == -1 || stream == AudioManager.STREAM_MUSIC) send()
+                    }
+                }
+                val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION").apply {
+                    addAction("android.media.STREAM_MUTE_CHANGED_ACTION")
+                }
+                try {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                    } else {
+                        @Suppress("UnspecifiedRegisterReceiverFlag")
+                        context.registerReceiver(receiver, filter)
+                    }
+                    volumeReceiver = receiver
+                } catch (_: Exception) {
+                }
+                val observer = object : ContentObserver(main) {
+                    override fun onChange(selfChange: Boolean) = send()
                 }
                 volumeObserver = observer
                 context.contentResolver.registerContentObserver(
                     Settings.System.CONTENT_URI, true, observer,
                 )
-                last = mediaVolume()
-                events.success(last)
+                send()
             }
 
             override fun onCancel(arguments: Any?) {
-                volumeObserver?.let { context.contentResolver.unregisterContentObserver(it) }
-                volumeObserver = null
+                stopVolumeWatch()
             }
         })
+    }
+
+    private fun stopVolumeWatch() {
+        volumeObserver?.let { context.contentResolver.unregisterContentObserver(it) }
+        volumeObserver = null
+        volumeReceiver?.let { try { context.unregisterReceiver(it) } catch (_: Exception) {} }
+        volumeReceiver = null
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -204,8 +236,7 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         for (id in effects.keys.toList()) release(id)
         stopVisualizer()
         tone?.release()
-        volumeObserver?.let { context.contentResolver.unregisterContentObserver(it) }
-        volumeObserver = null
+        stopVolumeWatch()
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

@@ -34,6 +34,7 @@ class OndeaClipFrame extends StatefulWidget {
     required this.artwork,
     this.borderRadius = 12,
     this.compact = false,
+    this.fullScreen = false,
   });
 
   final MediaItem metadata;
@@ -41,6 +42,9 @@ class OndeaClipFrame extends StatefulWidget {
   final Widget artwork;
   final double borderRadius;
   final bool compact;
+
+  /// The full-screen page: the whole picture, its own controls.
+  final bool fullScreen;
 
   @override
   State<OndeaClipFrame> createState() => _OndeaClipFrameState();
@@ -54,6 +58,7 @@ class _OndeaClipFrameState extends State<OndeaClipFrame> {
     _clip.on,
     _clip.controller,
     _clip.loading,
+    _clip.failed,
   ]);
 
   @override
@@ -87,10 +92,26 @@ class _OndeaClipFrameState extends State<OndeaClipFrame> {
         });
         final loading =
             _clip.on.value && id != null && _clip.loading.value == id;
+        // Offers the video on the artwork of a song that has one.
+        final offer =
+            !widget.compact &&
+            !widget.fullScreen &&
+            !_clip.on.value &&
+            _clip.failed.value != id &&
+            OndeaClipVideo.available(widget.metadata);
         final Widget child = showing
             ? KeyedSubtree(
                 key: ValueKey('video-$id'),
-                child: widget.compact
+                child: widget.fullScreen
+                    ? Center(
+                        child: AspectRatio(
+                          aspectRatio: video.value.aspectRatio <= 0
+                              ? 16 / 9
+                              : video.value.aspectRatio,
+                          child: VideoPlayer(video),
+                        ),
+                      )
+                    : widget.compact
                     ? _CroppedVideo(
                         controller: video,
                         size: widget.size,
@@ -112,6 +133,12 @@ class _OndeaClipFrameState extends State<OndeaClipFrame> {
                       SizedBox.square(
                         dimension: widget.compact ? 18 : 36,
                         child: const Spinner(),
+                      ),
+                    if (offer)
+                      Positioned(
+                        right: 12,
+                        bottom: 12,
+                        child: _ClipChip(onTap: _clip.start),
                       ),
                   ],
                 ),
@@ -236,6 +263,66 @@ class _FramedVideo extends StatelessWidget {
   }
 }
 
+/// "Clip" in frosted glass on the artwork: the song has a video to watch.
+class _ClipChip extends StatelessWidget {
+  const _ClipChip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ClipStrings.of(context);
+    return Semantics(
+      button: true,
+      label: strings.showVideo,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: Colors.black.withValues(alpha: 0.34),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.3),
+                  width: 0.8,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 7, 13, 7),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.play_circle_fill_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      strings.clipChip,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A small round button of frosted glass, for use over pictures.
 class OndeaGlassRoundButton extends StatelessWidget {
   const OndeaGlassRoundButton({
@@ -294,8 +381,21 @@ void ondeaRestoreOrientations(Size screen) {
   );
 }
 
+bool _fullScreenOpen = false;
+
 /// The clip in full screen, turning with the phone, over everything.
-Future<void> openClipFullScreen(BuildContext context) {
+/// Only once: a second tap while it is open does nothing.
+Future<void> openClipFullScreen(BuildContext context) async {
+  if (_fullScreenOpen) return;
+  _fullScreenOpen = true;
+  try {
+    await _pushClipFullScreen(context);
+  } finally {
+    _fullScreenOpen = false;
+  }
+}
+
+Future<void> _pushClipFullScreen(BuildContext context) {
   return Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       reverseTransitionDuration: OngakuMotion.fast,
@@ -362,6 +462,7 @@ class _ClipFullScreenPageState extends State<_ClipFullScreenPage> {
                     metadata: item,
                     size: c.biggest.shortestSide,
                     borderRadius: 0,
+                    fullScreen: true,
                     artwork: const SizedBox.shrink(),
                   ),
                 ),

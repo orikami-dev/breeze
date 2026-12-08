@@ -71,6 +71,10 @@ class OngakuStrings {
   String get download => _t('download');
   String get removeDownload => _t('removeDownload');
   String get lyricsOffset => _t('lyricsOffset');
+  String get lyricsTranslate => _t('lyricsTranslate');
+  String get lyricsOriginal => _t('lyricsOriginal');
+  String get lyricsTranslateFailed => _t('lyricsTranslateFailed');
+  String get lyricsAlreadyYours => _t('lyricsAlreadyYours');
   String get sleepTimer => _t('sleepTimer');
   String get endOfSong => _t('endOfSong');
   String get cancelTimer => _t('cancelTimer');
@@ -144,6 +148,8 @@ class OngakuStrings {
       _t('basedOnMusify').replaceAll('{version}', version);
   String get paletteTitle => _t('paletteTitle');
   String get paletteHint => _t('paletteHint');
+  String get oledTitle => _t('oledTitle');
+  String get oledHint => _t('oledHint');
   String get paletteOwnAccent => _t('paletteOwnAccent');
   String get paletteDefault => _t('paletteDefault');
   String get paletteVariants => _t('paletteVariants');
@@ -285,6 +291,10 @@ class OngakuStrings {
       'download': 'Download',
       'removeDownload': 'Remove download',
       'lyricsOffset': 'Lyrics timing',
+      'lyricsTranslate': 'Translate',
+      'lyricsOriginal': 'Original',
+      'lyricsTranslateFailed': 'Translation unavailable right now',
+      'lyricsAlreadyYours': 'These lyrics are already in your language',
       'sleepTimer': 'Sleep Timer',
       'endOfSong': 'End of song',
       'cancelTimer': 'Cancel timer',
@@ -421,6 +431,8 @@ class OngakuStrings {
       'nothingToMix': 'Like songs or add local files to make a mix.',
       'paletteTitle': 'Theme',
       'paletteHint': 'The app icon follows the theme once you leave the app.',
+      'oledTitle': 'OLED dark mode',
+      'oledHint': 'In dark mode, pure black instead of grey, for OLED screens. Every theme.',
       'paletteOwnAccent': 'Your colour',
       'paletteDefault': 'Default',
       'paletteVariants': 'Variants',
@@ -535,6 +547,10 @@ class OngakuStrings {
       'download': 'Télécharger',
       'removeDownload': 'Retirer le téléchargement',
       'lyricsOffset': 'Décalage des paroles',
+      'lyricsTranslate': 'Traduire',
+      'lyricsOriginal': 'Original',
+      'lyricsTranslateFailed': 'Traduction indisponible pour le moment',
+      'lyricsAlreadyYours': 'Ces paroles sont déjà dans votre langue',
       'sleepTimer': 'Minuteur de veille',
       'endOfSong': 'Fin du morceau',
       'cancelTimer': 'Annuler le minuteur',
@@ -676,6 +692,8 @@ class OngakuStrings {
           'Aimez des titres ou ajoutez des fichiers locaux pour créer un mix.',
       'paletteTitle': 'Thème',
       'paletteHint': 'L’icône de l’app prend la couleur du thème dès que vous quittez l’app.',
+      'oledTitle': 'Mode sombre OLED',
+      'oledHint': 'En sombre, du noir pur au lieu du gris, pour les écrans OLED. Pour tous les thèmes.',
       'paletteOwnAccent': 'Votre couleur',
       'paletteDefault': 'Par défaut',
       'paletteVariants': 'Variantes',

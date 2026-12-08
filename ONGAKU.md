@@ -113,6 +113,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `android/app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml` | Ondéa: the `userNoBackup` exclusions name `app_flutter/Musify/` (Hive's real folder), so the Local Sync identity and pairing secrets stay out of cloud backups and device transfers; downloads (`tracks`, `artworks`) and local file copies (cloud only) stay out too (over 25 MB Android backs up nothing) |
 | `packages/receive_sharing_intent` (`FileDirectory.kt`, `ReceiveSharingIntentPlugin.kt`) | Ondéa: a shared file's name is reduced to its last segment and copied into `cache/receive_sharing_intent/` (no `../` overwrite of app data); a bad shared file no longer crashes the app |
 | `lib/services/io_service.dart` (`FilePaths`) | Ondéa: `ondeaSafeFileId(songId)` (`lib/ongaku/securite/safe_paths.dart`): a song id stays one file name, a `../` in it cannot reach a file outside `tracks/` or `artworks/` |
+| `lib/screens/settings_page.dart` (Mode sombre OLED) | Ondéa: Musify's pure black switch is always shown as "Mode sombre OLED" and applies at once (no toast); `ongaku_theme.dart` turns every theme's night greys to black with it (`ondeaOledNight`) |
 | `packages/audio_service` (copy of 0.18.19, `pubspec.yaml` `dependency_overrides`) | Ondéa: `OndeaCallerCheck.java`: only the app, the system, system apps (Android Auto, Automotive, media controls) and apps signed like Google Play services browse the library; other apps get an empty root and cannot edit the queue. See `packages/audio_service/ONDEA.md` |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
@@ -577,6 +578,28 @@ Everything is computed on the phone; nothing is sent anywhere.
   (`scripts/make_ondea_icon.py`, NumPy; adaptive background
   `mipmap/ic_launcher_adaptive_back`, foreground with the refraction baked
   in). `--preview DIR` draws a board of it next to the variants' icons.
+
+## Ondéa 2.0: round 3 (2026-12-08)
+
+* The default theme is named "Ondéa" (value `ongaku`). Sumi's night is
+  grey like the other variants; true black is the "Mode sombre OLED"
+  switch (Musify's `usePureBlackColor`), for every theme, live.
+* Every variant's icon is the frosted glass wave in its colours
+  (`scripts/make_ondea_icon.py`, bitmap `ic_launcher_<variant>_back`).
+* Motion: tab switch = fade + scale only (no page blur), 180 ms; glass
+  blur 20; the glass bars share one backdrop (`BackdropGroup` in
+  `OngakuSystemBars`, `BackdropFilter.grouped` in `GlassSurface`).
+* Clips: the picture follows the music by a small speed change (±8 %),
+  a seek only past 1.2 s, reading the video's real position; a "Clip"
+  chip on the artwork offers the video; the full screen opens once and
+  shows the whole picture without the frame's buttons.
+* Player volume bar: the phone's `VOLUME_CHANGED_ACTION` broadcast
+  (settings observer kept as fallback), so the bar follows the keys.
+* Lyrics: the timing pill is replaced by "Traduire" (shown when the
+  lyrics look written in another language than the app's,
+  `lib/ongaku/lyrics/lyrics_translation.dart`): the lines go to Google
+  Translate's public endpoint, the translation shows under each line and
+  is kept with the song.
 
 ## Ondéa 2.0: music videos and radio live video
 

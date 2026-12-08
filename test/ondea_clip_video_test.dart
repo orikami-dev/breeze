@@ -77,8 +77,8 @@ void main() {
       expect(clipVideoIdOf(null), isNull);
     });
 
-    test('the picture is put back when it drifts, not too often', () {
-      ClipSync decide(
+    test('a small gap is caught up by speed, a big one by a rare seek', () {
+      ClipSyncPlan decide(
         int audio,
         int video, {
         int since = 5000,
@@ -89,11 +89,17 @@ void main() {
         buffering: b,
         sinceLastFix: Duration(milliseconds: since),
       );
-      expect(decide(10000, 10100), ClipSync.none);
-      expect(decide(10000, 10400), ClipSync.seek);
-      expect(decide(10000, 9500), ClipSync.seek);
-      expect(decide(10000, 9500, since: 500), ClipSync.none);
-      expect(decide(10000, 9500, b: true), ClipSync.none);
+      expect(decide(10000, 10050), (action: ClipSync.none, rate: 1.0));
+      final late = decide(10000, 9700);
+      expect(late.action, ClipSync.none);
+      expect(late.rate, greaterThan(1));
+      expect(late.rate, lessThanOrEqualTo(1.08));
+      final early = decide(10000, 10400);
+      expect(early.action, ClipSync.none);
+      expect(early.rate, lessThan(1));
+      expect(decide(10000, 8000).action, ClipSync.seek);
+      expect(decide(10000, 8000, since: 1000).action, ClipSync.none);
+      expect(decide(10000, 8000, b: true).action, ClipSync.none);
     });
   });
 

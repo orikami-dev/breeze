@@ -99,7 +99,7 @@ class OndeaClipVideo with WidgetsBindingObserver {
     _bound = true;
     WidgetsBinding.instance.addObserver(this);
     _items = audioHandler.mediaItem.listen((item) => unawaited(_follow(item)));
-    _sync = Timer.periodic(const Duration(milliseconds: 400), (_) => _tick());
+    _sync = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
   }
 
   void _unbind() {
@@ -207,40 +207,53 @@ class OndeaClipVideo with WidgetsBindingObserver {
   }
 
   /// Keeps the picture with the music: plays when the music plays and the
-  /// video is on screen, follows the speed, corrects a drift.
+  /// video is on screen, follows the speed, catches up a drift smoothly
+  /// (a seek only for a real gap). The video's own position is read from
+  /// the player each time: the cached one can be half a second old.
+  bool _ticking = false;
+  double _rate = 1;
+
   void _tick() {
+    if (_ticking) return;
+    _ticking = true;
+    unawaited(_keepInSync().whenComplete(() => _ticking = false));
+  }
+
+  Future<void> _keepInSync() async {
     final video = controller.value;
     if (video == null || !video.value.isInitialized) return;
     final player = audioHandler.audioPlayer;
     final shouldPlay = player.playing && _surfaces > 0 && _resumed;
-    final heard = _heard();
     if (!shouldPlay) {
-      if (video.value.isPlaying) unawaited(video.pause());
-      if ((video.value.position - heard).abs() >
-              const Duration(milliseconds: 400) &&
-          _surfaces > 0) {
-        unawaited(video.seekTo(heard));
-      }
+      if (video.value.isPlaying) await video.pause();
       return;
     }
     if (!video.value.isPlaying) {
-      unawaited(video.seekTo(heard + const Duration(milliseconds: 120)));
-      unawaited(video.play());
-      _lastFix = DateTime.now();
+      final at = await video.position ?? video.value.position;
+      if ((at - _heard()).abs() > const Duration(milliseconds: 600)) {
+        await video.seekTo(_heard() + const Duration(milliseconds: 200));
+        _lastFix = DateTime.now();
+      }
+      await video.play();
       return;
     }
-    if ((video.value.playbackSpeed - player.speed).abs() > 0.01) {
-      unawaited(video.setPlaybackSpeed(player.speed));
-    }
-    final decision = decideClipSync(
-      audio: heard,
-      video: video.value.position,
+    final at = await video.position ?? video.value.position;
+    if (!identical(video, controller.value)) return;
+    final plan = decideClipSync(
+      audio: _heard(),
+      video: at,
       buffering: video.value.isBuffering,
       sinceLastFix: DateTime.now().difference(_lastFix),
+      speed: player.speed,
     );
-    if (decision == ClipSync.seek) {
+    if (plan.action == ClipSync.seek) {
       _lastFix = DateTime.now();
-      unawaited(video.seekTo(heard + const Duration(milliseconds: 120)));
+      await video.seekTo(_heard() + const Duration(milliseconds: 250));
+    }
+    if ((plan.rate - _rate).abs() > 0.004 ||
+        (video.value.playbackSpeed - plan.rate).abs() > 0.004) {
+      _rate = plan.rate;
+      await video.setPlaybackSpeed(plan.rate);
     }
   }
 }

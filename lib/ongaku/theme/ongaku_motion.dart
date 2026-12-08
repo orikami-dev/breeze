@@ -32,7 +32,7 @@ abstract final class OngakuMotion {
   static const glass = Cubic(0.2, 0.9, 0.3, 1.08);
 
   /// Glass panels: long enough to see them come into focus.
-  static const glassPanel = Duration(milliseconds: 380);
+  static const glassPanel = Duration(milliseconds: 320);
 }
 
 /// Sheets rise like a pane of glass and settle (Ondéa Glass).

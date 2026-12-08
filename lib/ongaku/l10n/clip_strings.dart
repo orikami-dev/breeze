@@ -31,6 +31,8 @@ class ClipStrings {
   String get skipSegmentsDesc => _t('skipSegmentsDesc');
   String get showVideo => _t('showVideo');
   String get showArtwork => _t('showArtwork');
+  String get clipChip => _t('clipChip');
+  String get exitFullScreen => _t('exitFullScreen');
   String get fullScreen => _t('fullScreen');
   String get close => _t('close');
   String get videoUnavailable => _t('videoUnavailable');
@@ -52,6 +54,8 @@ class ClipStrings {
           'Segments from SponsorBlock.',
       'showVideo': 'Watch the music video',
       'showArtwork': 'Show the artwork',
+      'clipChip': 'Video',
+      'exitFullScreen': 'Exit full screen',
       'fullScreen': 'Full screen',
       'close': 'Close',
       'videoUnavailable': 'Video unavailable for this song',
@@ -72,6 +76,8 @@ class ClipStrings {
           'sont sautés. Segments fournis par SponsorBlock.',
       'showVideo': 'Regarder le clip',
       'showArtwork': 'Afficher la pochette',
+      'clipChip': 'Clip',
+      'exitFullScreen': 'Quitter le plein écran',
       'fullScreen': 'Plein écran',
       'close': 'Fermer',
       'videoUnavailable': 'Vidéo indisponible pour ce son',
@@ -92,6 +98,8 @@ class ClipStrings {
           'videoclips. Segmentos de SponsorBlock.',
       'showVideo': 'Ver el videoclip',
       'showArtwork': 'Mostrar la portada',
+      'clipChip': 'Vídeo',
+      'exitFullScreen': 'Salir de pantalla completa',
       'fullScreen': 'Pantalla completa',
       'close': 'Cerrar',
       'videoUnavailable': 'Vídeo no disponible para esta canción',

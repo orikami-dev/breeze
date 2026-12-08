@@ -43,7 +43,7 @@ class GlassSurface extends StatelessWidget {
   static const double _nightTint = 0.66;
 
   /// Blur of what is behind the glass.
-  static const double blurSigma = 28;
+  static const double blurSigma = 20;
 
   /// Colour of the glass: the page's card colour (white by day, the night's
   /// card by night), tinted by the variant's accent.
@@ -79,7 +79,7 @@ class GlassSurface extends StatelessWidget {
     final tint = tintOf(context);
     final halo = GlassSurface.halo(context);
 
-    final glass = BackdropFilter(
+    final glass = BackdropFilter.grouped(
       filter: ImageFilter.compose(
         outer: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
         inner: ColorFilter.matrix(glassSaturation(1.5)),

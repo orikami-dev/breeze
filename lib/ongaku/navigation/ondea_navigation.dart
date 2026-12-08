@@ -119,7 +119,7 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: OngakuMotion.medium,
+    duration: OngakuMotion.quick,
     value: 1,
   );
   int? _previous;
@@ -132,7 +132,7 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
       final settings =
           widget.currentIndex == OndeaBranch.settings ||
           _previous == OndeaBranch.settings;
-      _controller.duration = settings ? OngakuMotion.slow : OngakuMotion.medium;
+      _controller.duration = settings ? OngakuMotion.slow : OngakuMotion.quick;
       _controller.forward(from: 0).whenCompleteOrCancel(() {
         if (mounted) setState(() => _previous = null);
       });
@@ -183,11 +183,11 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
           ),
         );
       } else if (isCurrent && !closing) {
-        // Ondéa Glass: the tab comes into focus out of a light blur.
+        // Ondéa Glass: the tab fades in and settles (opacity + scale only).
         content = OndeaGlassReveal(
           animation: CurvedAnimation(
             parent: _controller,
-            curve: OngakuMotion.glass,
+            curve: OngakuMotion.curve,
           ),
           child: content,
         );

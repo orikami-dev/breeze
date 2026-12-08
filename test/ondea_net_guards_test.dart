@@ -98,14 +98,8 @@ void main() {
           for (var i = 0; i < 5000; i++) 'a${i.toString().padLeft(10, '0')}',
         ],
       })!;
-      expect(
-        (playlist['title'] as String).length,
-        ondeaSharedPlaylistMaxTitle,
-      );
-      expect(
-        (playlist['list'] as List).length,
-        ondeaSharedPlaylistMaxSongs,
-      );
+      expect((playlist['title'] as String).length, ondeaSharedPlaylistMaxTitle);
+      expect((playlist['list'] as List).length, ondeaSharedPlaylistMaxSongs);
     });
 
     test('a hostile link gives no playlist', () async {

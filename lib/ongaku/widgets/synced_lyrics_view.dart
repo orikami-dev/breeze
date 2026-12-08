@@ -12,13 +12,17 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/lecteur/ondea_toast.dart';
+import 'package:musify/ongaku/lyrics/lyrics_translation.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/widgets/spinner.dart';
 
 /// Apple Music style lyrics: the line being sung is bright and kept in view,
@@ -100,6 +104,7 @@ class _LyricsLoaderState extends State<_LyricsLoader> {
         } else {
           child = _LyricsLines(
             key: const ValueKey('lines'),
+            songId: widget.item.id,
             lyrics: snapshot.data!,
             fontSize: widget.fontSize,
             padding: widget.padding,
@@ -114,11 +119,13 @@ class _LyricsLoaderState extends State<_LyricsLoader> {
 class _LyricsLines extends StatefulWidget {
   const _LyricsLines({
     super.key,
+    required this.songId,
     required this.lyrics,
     required this.fontSize,
     required this.padding,
   });
 
+  final String songId;
   final TimedLyrics lyrics;
   final double fontSize;
   final EdgeInsets padding;
@@ -140,7 +147,13 @@ class _LyricsLinesState extends State<_LyricsLines>
   // light up late or unevenly.
   late final Ticker _ticker = createTicker((_) => _onPosition(_now()));
   int _current = -1;
-  Duration _offset = Duration.zero;
+
+  // Ondéa: the translation under each line (Orikami, 2026-12-08; it
+  // replaced the timing pill).
+  LyricsTranslation? _translation;
+  bool _showTranslation = false;
+  bool _translating = false;
+  bool _alreadyYours = false;
   DateTime _userScrolledAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
@@ -161,7 +174,7 @@ class _LyricsLinesState extends State<_LyricsLines>
   Duration _now() => audioHandler.audioPlayer.position;
 
   void _onPosition(Duration position) {
-    final index = lyricIndexAt(widget.lyrics, position, offset: _offset);
+    final index = lyricIndexAt(widget.lyrics, position);
     if (index == _current || !mounted) return;
     setState(() => _current = index);
     _follow(index);
@@ -192,9 +205,41 @@ class _LyricsLinesState extends State<_LyricsLines>
     );
   }
 
-  void _nudge(Duration by) {
-    setState(() => _offset = by == Duration.zero ? by : _offset + by);
-    _onPosition(audioHandler.currentPositionData.position);
+  String _target(BuildContext context) =>
+      Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
+
+  Future<void> _toggleTranslation() async {
+    if (_translating) return;
+    if (_translation != null) {
+      setState(() => _showTranslation = !_showTranslation);
+      return;
+    }
+    final strings = OngakuStrings.of(context);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final target = _target(context);
+    setState(() => _translating = true);
+    final result = await translateLyrics(widget.songId, [
+      for (final line in widget.lyrics.lines) line.text,
+    ], target);
+    if (!mounted) return;
+    setState(() {
+      _translating = false;
+      if (result != null && result.source == target) {
+        _alreadyYours = true;
+      } else if (result != null) {
+        _translation = result;
+        _showTranslation = true;
+      }
+    });
+    if (overlay != null && (result == null || _alreadyYours)) {
+      showOndeaBanner(
+        overlay,
+        result == null
+            ? strings.lyricsTranslateFailed
+            : strings.lyricsAlreadyYours,
+        icon: Icons.translate_rounded,
+      );
+    }
     _follow(_current, force: true);
   }
 
@@ -211,17 +256,30 @@ class _LyricsLinesState extends State<_LyricsLines>
     final lyrics = widget.lyrics;
     final strings = OngakuStrings.of(context);
 
+    final target = _target(context);
+    _translation ??= lyricsTranslationInMemory(widget.songId, target);
+    final offer =
+        !_alreadyYours &&
+        (_translation != null ||
+            (!offlineMode.value &&
+                lyricsLookForeign([
+                  for (final line in lyrics.lines) line.text,
+                ], target)));
+
     return Stack(
       children: [
         Positioned.fill(child: _buildLines(context)),
-        if (lyrics.synced)
+        if (offer)
           Positioned(
             right: 12,
             bottom: 8,
-            child: _OffsetPill(
-              offset: _offset,
-              label: strings.lyricsOffset,
-              onNudge: _nudge,
+            child: _TranslatePill(
+              label: _showTranslation
+                  ? strings.lyricsOriginal
+                  : strings.lyricsTranslate,
+              active: _showTranslation,
+              busy: _translating,
+              onTap: _toggleTranslation,
             ),
           ),
       ],
@@ -267,6 +325,9 @@ class _LyricsLinesState extends State<_LyricsLines>
                 _LyricLineTile(
                   key: _keys[i],
                   text: lyrics.lines[i].text,
+                  translation: _showTranslation
+                      ? _translation?.lines.elementAtOrNull(i)
+                      : null,
                   active: i == _current,
                   // Before the first line, the first one shows as next.
                   distance: _current < 0 ? i + 1 : (i - _current).abs(),
@@ -307,10 +368,12 @@ class _LyricLineTile extends StatelessWidget {
     required this.active,
     required this.distance,
     required this.fontSize,
+    this.translation,
     this.onTap,
   });
 
   final String text;
+  final String? translation;
   final bool active;
   final int distance;
   final double fontSize;
@@ -331,18 +394,48 @@ class _LyricLineTile extends StatelessWidget {
           alignment: Alignment.centerLeft,
           duration: OngakuMotion.slow,
           curve: Curves.easeOutCubic,
-          child: AnimatedDefaultTextStyle(
-            duration: OngakuMotion.slow,
-            curve: Curves.easeOutCubic,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              color: Colors.white.withValues(alpha: opacity),
-              fontSize: fontSize,
-              height: 1.18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
-            ),
-            child: Text(isPause ? '• • •' : text),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedDefaultTextStyle(
+                duration: OngakuMotion.slow,
+                curve: Curves.easeOutCubic,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: Colors.white.withValues(alpha: opacity),
+                  fontSize: fontSize,
+                  height: 1.18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                ),
+                child: Text(isPause ? '• • •' : text),
+              ),
+              // The translation, smaller, under the line (Apple Music).
+              AnimatedSize(
+                duration: OngakuMotion.medium,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topLeft,
+                child: translation == null || translation!.isEmpty || isPause
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: EdgeInsets.only(top: fontSize * 0.18),
+                        child: AnimatedDefaultTextStyle(
+                          duration: OngakuMotion.slow,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: Colors.white.withValues(
+                              alpha: opacity * (active ? 0.72 : 0.85),
+                            ),
+                            fontSize: fontSize * 0.6,
+                            height: 1.22,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                          child: Text(translation!),
+                        ),
+                      ),
+              ),
+            ],
           ),
         ),
       ),
@@ -350,56 +443,63 @@ class _LyricLineTile extends StatelessWidget {
   }
 }
 
-/// Small -0.5 s / +0.5 s control to recalibrate a song that runs early or
-/// late against its lyrics. Tap the value to reset.
-class _OffsetPill extends StatelessWidget {
-  const _OffsetPill({
-    required this.offset,
+/// "Traduire" / "Original" over the lyrics, when they are in another
+/// language than the app's (it took the place of the timing pill).
+class _TranslatePill extends StatelessWidget {
+  const _TranslatePill({
     required this.label,
-    required this.onNudge,
+    required this.active,
+    required this.busy,
+    required this.onTap,
   });
 
-  final Duration offset;
   final String label;
-  final ValueChanged<Duration> onNudge;
+  final bool active;
+  final bool busy;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final seconds = offset.inMilliseconds / 1000;
-    final text = '${seconds > 0 ? '+' : ''}${seconds.toStringAsFixed(1)} s';
-
-    Widget button(IconData icon, Duration by) => GestureDetector(
-      onTap: () => onNudge(by),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Icon(icon, size: 20, color: Colors.white),
-      ),
-    );
-
+    final fg = active ? Colors.black : Colors.white;
     return Semantics(
+      button: true,
       label: label,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: const StadiumBorder(),
-          color: Colors.white.withValues(alpha: 0.16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            button(Icons.remove_rounded, const Duration(milliseconds: -500)),
-            GestureDetector(
-              onTap: () => onNudge(Duration.zero),
-              child: Text(
-                text,
-                style: const TextStyle(
-                  color: Colors.white,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: OngakuMotion.medium,
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+          decoration: ShapeDecoration(
+            shape: const StadiumBorder(),
+            color: active
+                ? Colors.white.withValues(alpha: 0.92)
+                : Colors.white.withValues(alpha: 0.16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (busy)
+                SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                )
+              else
+                Icon(Icons.translate_rounded, size: 18, color: fg),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: fg,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-            button(Icons.add_rounded, const Duration(milliseconds: 500)),
-          ],
+            ],
+          ),
         ),
       ),
     );

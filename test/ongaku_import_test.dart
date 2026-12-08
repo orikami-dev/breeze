@@ -664,7 +664,8 @@ void main() {
                   },
               ],
               if (offset + 100 < 250)
-                'next': '/v1/catalog/fr/playlists/pl.u-abc/tracks'
+                'next':
+                    '/v1/catalog/fr/playlists/pl.u-abc/tracks'
                     '?offset=${offset + 100}',
             }),
             200,

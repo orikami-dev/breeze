@@ -131,7 +131,12 @@ void main() {
           url,
           target,
           maxBytes: 4,
-          client: serving(Stream.fromIterable([[1, 2, 3], [4, 5, 6]])),
+          client: serving(
+            Stream.fromIterable([
+              [1, 2, 3],
+              [4, 5, 6],
+            ]),
+          ),
         ),
         throwsA(isA<FileSystemException>()),
       );

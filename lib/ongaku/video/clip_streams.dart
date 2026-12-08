@@ -87,16 +87,36 @@ String? clipVideoIdOf(MediaItem? item) {
 /// What to do when the picture and the music disagree.
 enum ClipSync { none, seek }
 
-/// The picture is corrected when it is more than [tolerance] away from the
-/// music, not while it loads, and not more often than every [spacing].
-ClipSync decideClipSync({
+/// What [decideClipSync] decides: an action and the picture's speed.
+typedef ClipSyncPlan = ({ClipSync action, double rate});
+
+/// How the picture follows the music. A seek makes the video stop and
+/// load, which shows as a stutter, so it is kept for a real gap (more
+/// than [seekBeyond], not while loading, not more often than every
+/// [spacing]); a small gap is caught up by playing the picture a little
+/// faster or slower (the plan's rate, at most ±8 %) without a stop.
+ClipSyncPlan decideClipSync({
   required Duration audio,
   required Duration video,
   required bool buffering,
   required Duration sinceLastFix,
-  Duration tolerance = const Duration(milliseconds: 250),
-  Duration spacing = const Duration(seconds: 2),
+  double speed = 1,
+  Duration tolerance = const Duration(milliseconds: 80),
+  Duration seekBeyond = const Duration(milliseconds: 1200),
+  Duration spacing = const Duration(seconds: 4),
 }) {
-  if (buffering || sinceLastFix < spacing) return ClipSync.none;
-  return (audio - video).abs() > tolerance ? ClipSync.seek : ClipSync.none;
+  if (buffering) return (action: ClipSync.none, rate: speed);
+  final ahead = (audio - video).inMilliseconds; // > 0: the picture is late
+  if (ahead.abs() > seekBeyond.inMilliseconds) {
+    return (
+      action: sinceLastFix < spacing ? ClipSync.none : ClipSync.seek,
+      rate: speed,
+    );
+  }
+  if (ahead.abs() <= tolerance.inMilliseconds) {
+    return (action: ClipSync.none, rate: speed);
+  }
+  // Catch up in about two seconds.
+  final nudge = (ahead / 2000).clamp(-0.08, 0.08);
+  return (action: ClipSync.none, rate: speed * (1 + nudge));
 }

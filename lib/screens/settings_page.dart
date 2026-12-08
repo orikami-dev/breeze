@@ -351,24 +351,31 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () => _showThemeModePicker(context),
             ),
           ),
-          if (themeMode == ThemeMode.dark)
-            OndeaSettingsItem(
-              id: 'pureBlack',
-              terms: [
-                l10n.pureBlackTheme,
-                l10n.pureBlackThemeDescription,
-                'oled',
-              ],
-              builder: (context) => CustomBar(
-                l10n.pureBlackTheme,
+          // Ondéa: "Mode sombre OLED", always shown (it applies whenever the
+          // app is dark, system mode included) and live.
+          OndeaSettingsItem(
+            id: 'pureBlack',
+            terms: [
+              strings.oledTitle,
+              strings.oledHint,
+              l10n.pureBlackTheme,
+              'oled',
+              'noir',
+              'black',
+            ],
+            builder: (context) => ValueListenableBuilder<bool>(
+              valueListenable: usePureBlackColor,
+              builder: (context, oled, _) => CustomBar(
+                strings.oledTitle,
                 FluentIcons.color_background_24_regular,
-                description: l10n.pureBlackThemeDescription,
+                description: strings.oledHint,
                 trailing: Switch(
-                  value: usePureBlackColor.value,
+                  value: oled,
                   onChanged: (value) => _togglePureBlack(context, value),
                 ),
               ),
             ),
+          ),
           // Ongaku: no dynamic colour switch, the themes set the colours.
           OndeaSettingsItem(
             id: 'language',
@@ -928,8 +935,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void _togglePureBlack(BuildContext context, bool value) {
     addOrUpdateData<bool>('settings', 'usePureBlackColor', value);
     usePureBlackColor.value = value;
-    Musify.updateAppState(context);
-    showToast(context, context.l10n!.settingChangedMsg);
+    Musify.updateAppState(context); // Ondéa: applies at once, no toast
   }
 
   void _toggleOfflineMode(BuildContext context, bool value) {

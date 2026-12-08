@@ -16,8 +16,9 @@ wave in frosted glass, a translucent tube that refracts the aurora glowing
 behind it on the night, with a bright rim, a specular streak along its top,
 warm light gathered at its lower edge and a soft shadow. Its adaptive icon
 has the aurora night as a bitmap background (ic_launcher_adaptive_back) and
-the glass wave, refraction baked in, as its foreground. The variants keep
-the glowing wave of the first 2.0 builds.
+the glass wave, refraction baked in, as its foreground. Its variants are
+drawn the same way in their own colours (ic_launcher_<variant>_back),
+since Orikami asked for every theme icon in glass (2026-12-08).
 
 Writes, from the repository root:
   android/app/src/main/res/mipmap-*/       legacy and round icons, adaptive
@@ -63,13 +64,13 @@ THEMES = {
     # drawn in glass (GLASS below).
     'ongaku': (['#FF7A3D', '#FF2E7E', '#7A3CFF'], '#1A1C2E', '#07080D'),
     'washi': (['#FFB35C', '#FF5A40', '#D0243F'], '#2A1B1C', '#0D0909'),
-    'sumi': (['#DCCFFF', '#A993F5', '#6A4BC4'], '#1A1726', '#000000'),
+    'sumi': (['#DCCFFF', '#A993F5', '#6A4BC4'], '#1C1B22', '#0A0A0C'),
     'ai': (['#8FE3FF', '#7A9DE8', '#4A63D8'], '#141B2E', '#06080F'),
     'matcha': (['#E3F28C', '#8DC26A', '#3E9A5E'], '#152119', '#060A07'),
     'sakura': (['#FFD3E0', '#F28DAB', '#C8486F'], '#271920', '#0C0709'),
     'kin': (['#FFF1B0', '#E8B931', '#C07A12'], '#241E12', '#0B0905'),
 }
-GLASS = {'ongaku'}  # themes whose wave is made of glass
+GLASS = set(THEMES)  # themes whose wave is made of glass (all, since 2026-12-08)
 GLASS_STROKE = 104  # the glass tube, a little thicker than the wave
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
@@ -479,7 +480,7 @@ def main():
         big_round = tile(1024, theme, 'circle')
         big_fore = glass_foreground(1024, theme) if glass else foreground(1024, theme)
         big_back = glass_background(1024, theme) if glass else None
-        back = 'ic_launcher_adaptive_back'
+        back = 'ic_launcher_adaptive_back' if theme == 'ongaku' else f'ic_launcher_{theme}_back'
         for dens, f in DENSITIES.items():
             dd = f'{res}/mipmap-{dens}'
             os.makedirs(dd, exist_ok=True)
