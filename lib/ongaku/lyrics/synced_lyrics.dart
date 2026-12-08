@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
 import 'package:musify/services/common_services.dart' show getSongLyricsResult;
@@ -52,6 +53,18 @@ class TimedLyrics {
     return found;
   }
 }
+
+/// How early a line lights up: the highlight takes a moment to appear,
+/// so it lands with the voice instead of after it.
+const lyricLead = Duration(milliseconds: 180);
+
+/// The line sung at [position], with the user's [offset] and [lead].
+int lyricIndexAt(
+  TimedLyrics lyrics,
+  Duration position, {
+  Duration offset = Duration.zero,
+  Duration lead = lyricLead,
+}) => lyrics.indexAt(position + lead + offset);
 
 final _memory = <String, TimedLyrics?>{};
 const _cacheCategory = 'cache';
@@ -206,11 +219,12 @@ Future<String?> _fromLrclib(MediaItem item) async {
       if (candidates.isEmpty) continue;
       if (seconds != null) {
         // Closest length first: a version that runs 3 minutes against a
-        // 4 minute video would drift.
-        int gap(Map r) =>
-            ((r['duration'] as num? ?? 0) - seconds).abs().round();
-        candidates.sort((a, b) => gap(a).compareTo(gap(b)));
-        if (gap(candidates.first) > 25) continue;
+        // 4 minute video would drift. A gap of a few seconds is a clip's
+        // intro or outro; more is another version.
+        candidates.sort(
+          (a, b) => lrclibGap(a, seconds).compareTo(lrclibGap(b, seconds)),
+        );
+        if (lrclibGap(candidates.first, seconds) > 8) continue;
       }
       return candidates.first['syncedLyrics'] as String;
     }
@@ -221,6 +235,10 @@ Future<String?> _fromLrclib(MediaItem item) async {
   }
   return null;
 }
+
+/// Seconds between an LRCLIB entry's length and the song's.
+int lrclibGap(Map entry, int seconds) =>
+    ((entry['duration'] as num? ?? 0) - seconds).abs().round();
 
 Future<Object?> _lrclibGet(String path, Map<String, String> params) async {
   final response = await http
@@ -240,6 +258,18 @@ final _noise = RegExp(
   caseSensitive: false,
 );
 
+/// The same words without brackets at the end of a title ("SONG
+/// VISUALIZER", "Song Clip officiel").
+final _trailingNoise = RegExp(
+  r'\s+(-\s+)?(official\s+(music\s+)?video|official\s+audio|lyric\s+video|'
+  r'visuali[sz]er|clip\s+officiel|audio\s+officiel|music\s+video)\s*$',
+  caseSensitive: false,
+);
+
+@visibleForTesting
+String cleanLyricsTitle(String title, String artist) =>
+    _cleanTitle(title, artist);
+
 String _cleanTitle(String title, String artist) {
   var t = title
       .replaceAll(RegExp(r'[【\[][^】\]]*[】\]]'), '')
@@ -255,6 +285,7 @@ String _cleanTitle(String title, String artist) {
   }
   return t
       .replaceAll(RegExp(r'\s*(ft\.|feat\.).*$', caseSensitive: false), '')
+      .replaceAll(_trailingNoise, '')
       .trim();
 }
 

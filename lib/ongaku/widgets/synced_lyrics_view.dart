@@ -11,6 +11,7 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
@@ -126,13 +127,18 @@ class _LyricsLines extends StatefulWidget {
   State<_LyricsLines> createState() => _LyricsLinesState();
 }
 
-class _LyricsLinesState extends State<_LyricsLines> {
+class _LyricsLinesState extends State<_LyricsLines>
+    with SingleTickerProviderStateMixin {
   final _scroll = ScrollController();
   late final List<GlobalKey> _keys = List.generate(
     widget.lyrics.lines.length,
     (_) => GlobalKey(),
   );
   StreamSubscription<PositionData>? _position;
+  // Ondéa: the player's position read every frame while playing. The
+  // position stream only moves every quarter second, which made lines
+  // light up late or unevenly.
+  late final Ticker _ticker = createTicker((_) => _onPosition(_now()));
   int _current = -1;
   Duration _offset = Duration.zero;
   DateTime _userScrolledAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -140,35 +146,49 @@ class _LyricsLinesState extends State<_LyricsLines> {
   @override
   void initState() {
     super.initState();
-    _position = audioHandler.positionDataStream.listen(
-      (data) => _onPosition(data.position),
-    );
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _onPosition(audioHandler.currentPositionData.position),
-    );
+    // Seeks and pauses arrive here; the ticker does the rest.
+    _position = audioHandler.positionDataStream.listen((data) {
+      _onPosition(_now());
+      final playing = audioHandler.audioPlayer.playing;
+      if (playing && !_ticker.isActive) _ticker.start();
+      if (!playing && _ticker.isActive) _ticker.stop();
+    });
+    if (audioHandler.audioPlayer.playing) _ticker.start();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onPosition(_now()));
   }
 
+  /// The position heard now: just_audio moves it on between its updates.
+  Duration _now() => audioHandler.audioPlayer.position;
+
   void _onPosition(Duration position) {
-    // A small lead makes the highlight land with the voice, not after it.
-    final index = widget.lyrics.indexAt(
-      position + const Duration(milliseconds: 250) + _offset,
-    );
+    final index = lyricIndexAt(widget.lyrics, position, offset: _offset);
     if (index == _current || !mounted) return;
     setState(() => _current = index);
     _follow(index);
   }
 
   void _follow(int index, {bool force = false}) {
-    if (index < 0) return;
+    if (index < 0) {
+      // Before the first line: the lyrics stay at the top.
+      if (force && _scroll.hasClients) {
+        _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      return;
+    }
     final idle = DateTime.now().difference(_userScrolledAt);
     if (!force && idle < const Duration(seconds: 4)) return;
     final context = _keys[index].currentContext;
     if (context == null) return;
     Scrollable.ensureVisible(
       context,
-      alignment: 0.32,
-      duration: const Duration(milliseconds: 600),
-      curve: Curves.easeOutCubic,
+      // The line being sung rides high, in the upper part of the view.
+      alignment: 0.18,
+      duration: const Duration(milliseconds: 700),
+      curve: const Cubic(0.2, 0.9, 0.25, 1),
     );
   }
 
@@ -181,6 +201,7 @@ class _LyricsLinesState extends State<_LyricsLines> {
   @override
   void dispose() {
     _position?.cancel();
+    _ticker.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -227,13 +248,14 @@ class _LyricsLinesState extends State<_LyricsLines> {
             Colors.white,
             Colors.transparent,
           ],
-          stops: [0, 0.08, 0.86, 1],
+          stops: [0, 0.04, 0.86, 1],
         ).createShader(rect),
         blendMode: BlendMode.dstIn,
         child: SingleChildScrollView(
           controller: _scroll,
           padding: widget.padding.copyWith(
-            top: widget.padding.top + 120,
+            // The lyrics start right under the song's header.
+            top: widget.padding.top,
             // Room to bring the last line above the offset pill.
             bottom: widget.padding.bottom + 300,
           ),
@@ -246,7 +268,8 @@ class _LyricsLinesState extends State<_LyricsLines> {
                   key: _keys[i],
                   text: lyrics.lines[i].text,
                   active: i == _current,
-                  distance: _current < 0 ? 3 : (i - _current).abs(),
+                  // Before the first line, the first one shows as next.
+                  distance: _current < 0 ? i + 1 : (i - _current).abs(),
                   fontSize: widget.fontSize,
                   onTap: lyrics.synced
                       ? () {
