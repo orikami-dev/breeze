@@ -177,7 +177,6 @@ class OndeaSoundPage extends StatelessWidget {
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
               const SliverMiniPlayerBottomSpace(),
-              const OndeaBottomInset(),
             ],
           );
         },

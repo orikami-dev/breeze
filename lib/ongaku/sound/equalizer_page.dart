@@ -311,7 +311,6 @@ class _OndeaEqualizerPageState extends State<OndeaEqualizerPage> {
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 28)),
           const SliverMiniPlayerBottomSpace(),
-          const OndeaBottomInset(),
         ],
       ),
     );
