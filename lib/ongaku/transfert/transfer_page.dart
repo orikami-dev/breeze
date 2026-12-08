@@ -208,9 +208,8 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
                       icon: const Icon(Icons.upload_file_rounded, size: 20),
                       label: Text(s.fromFile),
                       onPressed: () => unawaited(
-                        GoRouter.of(
-                          context,
-                        ).push('/settings/import-apple-music-playlist'),
+                        GoRouter.of(context)
+                            .push('/settings/import-apple-music-playlist'),
                       ),
                     ),
                   ),

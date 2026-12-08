@@ -24,6 +24,7 @@ import 'package:musify/ongaku/lecteur/playback_rate.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart' show OndeaTextAction;
 import 'package:musify/ongaku/lecteur/share_card.dart';
 import 'package:musify/ongaku/lecteur/sleep_clock.dart';
+import 'package:musify/ongaku/navigation/ondea_links.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart' show outputLabel;
 import 'package:musify/ongaku/sound/ondea_sound_page.dart' show ondeaSoundPath;
 import 'package:musify/ongaku/sound/player_bridge.dart';
@@ -653,6 +654,20 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
                   ? () => run(() => unawaited(download()))
                   : null,
             ),
+            if (ondeaCanOpenLinks(metadata)) ...[
+              _MenuRow(
+                icon: Icons.album_rounded,
+                label: strings.goToAlbum,
+                onTap: () =>
+                    run(() => ondeaOpenAlbumWithBanner(anchor, metadata)),
+              ),
+              _MenuRow(
+                icon: Icons.person_rounded,
+                label: strings.goToArtist,
+                onTap: () =>
+                    run(() => ondeaOpenArtistOrChoose(anchor, metadata)),
+              ),
+            ],
             _MenuRow(
               icon: Icons.playlist_add_rounded,
               label: strings.addToPlaylist,
@@ -678,6 +693,61 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
           ],
         );
       },
+    ),
+  );
+}
+
+// ------------------------------------------------------------ links
+
+/// The album of the song, with a banner while it is looked for or when
+/// there is none.
+void ondeaOpenAlbumWithBanner(BuildContext anchor, MediaItem metadata) {
+  final strings = LecteurStrings.of(anchor);
+  final overlay = Overlay.of(anchor, rootOverlay: true);
+  unawaited(
+    ondeaOpenAlbum(
+      anchor,
+      metadata,
+      onSearching: () => showOndeaBanner(
+        overlay,
+        strings.findingAlbum,
+        icon: Icons.album_rounded,
+      ),
+      onNotFound: () {
+        if (overlay.mounted) {
+          showOndeaBanner(
+            overlay,
+            strings.albumNotFound,
+            icon: Icons.search_off_rounded,
+          );
+        }
+      },
+    ),
+  );
+}
+
+/// The artist's page; with several artists, a small menu to choose one.
+void ondeaOpenArtistOrChoose(BuildContext anchor, MediaItem metadata) {
+  final names = ondeaArtistNames(metadata.artist ?? '');
+  if (names.isEmpty) return;
+  if (names.length == 1) {
+    ondeaOpenArtist(anchor, metadata, names.single);
+    return;
+  }
+  unawaited(
+    showOngakuPopover<void>(
+      anchor,
+      width: 250,
+      builder: (menu) => _MenuList(
+        children: [
+          for (final name in names)
+            _MenuRow(
+              icon: Icons.person_rounded,
+              label: name,
+              onTap: () => ondeaOpenArtist(anchor, metadata, name),
+            ),
+        ],
+      ),
     ),
   );
 }

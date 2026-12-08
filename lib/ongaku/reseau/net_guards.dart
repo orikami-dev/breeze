@@ -62,9 +62,8 @@ Map<String, dynamic>? ondeaSafeSharedPlaylist(Object? decoded) {
   var title = rawTitle.replaceAll(_unsafeChars, '').trim();
   if (title.isEmpty) return null;
   if (title.runes.length > ondeaSharedPlaylistMaxTitle) {
-    title = String.fromCharCodes(
-      title.runes.take(ondeaSharedPlaylistMaxTitle),
-    ).trimRight();
+    title = String.fromCharCodes(title.runes.take(ondeaSharedPlaylistMaxTitle))
+        .trimRight();
   }
   final list = decoded['list'];
   if (list is! List) return null;

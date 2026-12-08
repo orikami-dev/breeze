@@ -48,6 +48,10 @@ class LecteurStrings {
   String get soundSettings => _t('soundSettings');
   String get moreOptions => _t('moreOptions');
   String get shareImage => _t('shareImage');
+  String get goToArtist => _t('goToArtist');
+  String get goToAlbum => _t('goToAlbum');
+  String get findingAlbum => _t('findingAlbum');
+  String get albumNotFound => _t('albumNotFound');
   String get shareImageFailed => _t('shareImageFailed');
   String get shareListening => _t('shareListening');
   String get openLyrics => _t('openLyrics');
@@ -147,6 +151,10 @@ class LecteurStrings {
       'soundSettings': 'Sound settings',
       'moreOptions': 'More',
       'shareImage': 'Share as image',
+      'goToArtist': 'Go to artist',
+      'goToAlbum': 'Go to album',
+      'findingAlbum': 'Looking for the album…',
+      'albumNotFound': 'No album found for this song.',
       'shareImageFailed': 'The image could not be made.',
       'shareListening': 'Listening on',
       'openLyrics': 'Open the lyrics',
@@ -232,6 +240,10 @@ class LecteurStrings {
       'soundSettings': 'Réglages du son',
       'moreOptions': 'Plus',
       'shareImage': 'Partager en image',
+      'goToArtist': 'Voir l’artiste',
+      'goToAlbum': 'Voir l’album',
+      'findingAlbum': 'Recherche de l’album…',
+      'albumNotFound': 'Aucun album trouvé pour ce titre.',
       'shareImageFailed': 'L’image n’a pas pu être créée.',
       'shareListening': 'En écoute sur',
       'openLyrics': 'Ouvrir les paroles',

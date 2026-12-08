@@ -24,6 +24,7 @@ import 'package:musify/ongaku/layout/adaptive.dart' show foldSplitFrom;
 import 'package:musify/ongaku/lecteur/player_controls.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
+import 'package:musify/ongaku/navigation/ondea_links.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
     show CrossfadeControls;
 import 'package:musify/ongaku/sound/sound_settings.dart';
@@ -800,6 +801,7 @@ class _TitleArtist extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final links = ondeaCanOpenLinks(metadata);
     return AnimatedSwitcher(
       duration: OngakuMotion.medium,
       layoutBuilder: (current, previous) => Stack(
@@ -811,30 +813,93 @@ class _TitleArtist extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          MarqueeWidget(
-            manualScrollEnabled: false,
-            animationDuration: const Duration(seconds: 8),
-            backDuration: const Duration(seconds: 2),
-            pauseDuration: const Duration(seconds: 2),
-            child: Text(
-              metadata.title,
-              maxLines: 1,
-              style: TextStyle(
-                color: _white,
-                fontSize: large ? 21 : 17,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+          // Ondéa: the title opens its album, the artist its page.
+          _Link(
+            enabled: links,
+            label: LecteurStrings.of(context).goToAlbum,
+            onTap: () => ondeaOpenAlbumWithBanner(context, metadata),
+            child: MarqueeWidget(
+              manualScrollEnabled: false,
+              animationDuration: const Duration(seconds: 8),
+              backDuration: const Duration(seconds: 2),
+              pauseDuration: const Duration(seconds: 2),
+              child: Text(
+                metadata.title,
+                maxLines: 1,
+                style: TextStyle(
+                  color: _white,
+                  fontSize: large ? 21 : 17,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                ),
               ),
             ),
           ),
           if ((metadata.artist ?? '').isNotEmpty)
-            Text(
-              metadata.artist!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: _whiteA(0.62), fontSize: large ? 19 : 16),
+            Builder(
+              builder: (anchor) => _Link(
+                enabled: links,
+                label: LecteurStrings.of(context).goToArtist,
+                onTap: () => ondeaOpenArtistOrChoose(anchor, metadata),
+                child: Text(
+                  metadata.artist!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _whiteA(0.62),
+                    fontSize: large ? 19 : 16,
+                  ),
+                ),
+              ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A title or name of the player that opens a page when tapped; it dims a
+/// little under the finger.
+class _Link extends StatefulWidget {
+  const _Link({
+    required this.enabled,
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool enabled;
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_Link> createState() => _LinkState();
+}
+
+class _LinkState extends State<_Link> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    return Semantics(
+      button: true,
+      hint: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: AnimatedOpacity(
+          duration: OngakuMotion.quick,
+          opacity: _down ? 0.55 : 1,
+          child: widget.child,
+        ),
       ),
     );
   }
