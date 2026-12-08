@@ -36,6 +36,7 @@ import 'package:musify/ongaku/reco/reco_recorder.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/sound/playback_effects.dart';
+import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
@@ -2391,12 +2392,15 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         uri,
         headers: needsClientHeaders
             ? streamPlaybackHeaders(song['ytid']?.toString())
-            // Ondéa: plain-HTTP radios through just_audio's 127.0.0.1 proxy.
-            : ondeaRadioStreamHeaders(song, uri),
+            // Ondéa: plain-HTTP radios (Breeze 2.1: and home servers)
+            // through just_audio's 127.0.0.1 proxy.
+            : ondeaRadioStreamHeaders(song, uri) ??
+                  ondeaSourceStreamHeaders(song, uri),
         tag: tag,
       );
 
-      if (!sponsorBlockSupport.value) {
+      // Breeze 2.1: SponsorBlock only knows YouTube videos.
+      if (!sponsorBlockSupport.value || isOndeaSourceId(song['ytid'])) {
         return audioSource;
       }
 

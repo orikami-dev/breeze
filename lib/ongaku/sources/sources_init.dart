@@ -1,0 +1,14 @@
+/*
+ *     Breeze — an Apple Music style edition of Musify.
+ *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
+ */
+
+/// Registers every Breeze 2.1 source (one line each), at start.
+void ondeaRegisterSources() {
+  // Breeze 2.1: each source adds its registerOndeaSource(...) line here.
+}

@@ -31,6 +31,7 @@ import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
+import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
@@ -756,8 +757,9 @@ Future<void> invalidateSongStreamCache(String songId) async {
 
 /// Fetches the best available audio stream for a song.
 Future<AudioOnlyStreamInfo?> fetchBestAudioStream(String? songId) async {
-  // Ongaku: songs imported from the device never go through YouTube.
-  if (isLocalSongId(songId)) return null;
+  // Ongaku: songs imported from the device (Breeze: or another source)
+  // never go through YouTube.
+  if (isNotYoutubeSongId(songId)) return null;
   try {
     if (songId == null || songId.isEmpty) {
       logger.log('fetchBestAudioStream: songId is null or empty');
@@ -799,6 +801,8 @@ Future<AudioOnlyStreamInfo?> fetchBestAudioStream(String? songId) async {
 
 /// Resolves a playable stream URL for a song (cached when possible).
 Future<String?> fetchSongStreamUrl(String songId, bool isLive) async {
+  // Breeze 2.1: songs of another source (server, catalogue, podcast).
+  if (isOndeaSourceId(songId)) return ondeaSourceStreamUrl(songId);
   // Ongaku: songs imported from the device never go through YouTube.
   if (isLocalSongId(songId)) return null;
   try {
@@ -921,8 +925,9 @@ Future<bool> makeSongOffline(dynamic song) =>
     ondeaTrackedDownload(song, _makeSongOffline);
 
 Future<bool> _makeSongOffline(dynamic song) async {
-  // Ongaku: songs imported from the device never go through YouTube.
-  if (isLocalSongId(song['ytid'])) return false;
+  // Ongaku: songs imported from the device (Breeze: or another source)
+  // never go through YouTube.
+  if (isNotYoutubeSongId(song['ytid'])) return false;
   try {
     final String? ytid = song['ytid'];
 

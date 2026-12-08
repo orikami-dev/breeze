@@ -37,6 +37,7 @@ import 'package:musify/ongaku/integration/ondea_wiring.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/sound_start.dart';
+import 'package:musify/ongaku/sources/sources_init.dart';
 import 'package:musify/ongaku/storage/ongaku_data_move.dart';
 import 'package:musify/ongaku/storage/storage_start.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
@@ -353,6 +354,9 @@ Future<void> initialisation() async {
         );
       }
     }());
+
+    // Breeze 2.1: servers, catalogues and podcasts, before any playback.
+    ondeaRegisterSources();
 
     if (isMobilePlatform) {
       audioHandler = await AudioService.init(
