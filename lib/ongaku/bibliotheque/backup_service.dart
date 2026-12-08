@@ -324,7 +324,9 @@ Future<OndeaBackup> readMusifyBackup(Map<String, Uint8List> files) async {
     final name = entry.key.toLowerCase();
     if (!name.endsWith('.hive')) continue;
     for (final box in const ['user', 'settings']) {
-      if (name == '$box.hive' || name.startsWith('${box}_')) {
+      // Breeze: also "user (1).hive" or "user-2.hive", as phones rename a
+      // file saved twice (Ongaku's backup, imported into Breeze).
+      if (RegExp('^$box(?:[ _\\-(].*)?\\.hive\$').hasMatch(name)) {
         boxes[box] = entry.value;
         total += entry.value.length;
       }

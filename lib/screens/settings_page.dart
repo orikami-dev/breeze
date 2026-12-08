@@ -27,6 +27,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/android/android_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
+import 'package:musify/ongaku/bibliotheque/ongaku_import.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
@@ -290,6 +291,12 @@ class _SettingsPageState extends State<SettingsPage> {
             id: 'backupPage',
             terms: ['sauvegarde', 'backup', 'restaurer', 'restore'],
             builder: ondeaBackupSettingsEntry,
+          ),
+          // Breeze: "Importer depuis Ongaku" (Ongaku's two .hive files).
+          const OndeaSettingsItem(
+            id: 'ongakuImport',
+            terms: ['ongaku', 'importer', 'import', 'migrer', 'migrate'],
+            builder: ondeaOngakuImportSettingsEntry,
           ),
           // Ongaku: the listening statistics switch, "clear play history"
           // and "clear statistics" live on the Statistiques d'écoute page,

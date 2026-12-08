@@ -20,6 +20,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart';
+import 'package:musify/ongaku/bibliotheque/ongaku_import.dart';
 import 'package:musify/ongaku/home/home_layout.dart' show OndeaHomeLayout;
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
@@ -82,7 +83,10 @@ class _BackupSettingsEntry extends StatelessWidget {
 
 /// "Sauvegarde": the whole library in one file, out and back in.
 class OndeaBackupPage extends StatefulWidget {
-  const OndeaBackupPage({super.key});
+  const OndeaBackupPage({super.key, this.fromOngaku = false});
+
+  /// Opened from "Importer depuis Ongaku": the Ongaku steps come first.
+  final bool fromOngaku;
 
   @override
   State<OndeaBackupPage> createState() => _OndeaBackupPageState();
@@ -93,11 +97,15 @@ enum _Task { export, share, import, undo }
 class _OndeaBackupPageState extends State<OndeaBackupPage> {
   _Task? _busy;
   DateTime? _undoSince;
+  bool _ongakuInstalled = false;
 
   @override
   void initState() {
     super.initState();
     _refreshUndo();
+    ongakuInstalled().then((installed) {
+      if (mounted && installed) setState(() => _ongakuInstalled = true);
+    });
   }
 
   Future<void> _refreshUndo() async {
@@ -356,6 +364,42 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
           )
         : null;
 
+    final ongaku = OngakuSettingsGroup(
+      title: strings.ongakuSection,
+      tint: const Color(0xFFAF52DE),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Text(
+            strings.ongakuSteps,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.35,
+              color: colorScheme.onSurface.withValues(alpha: 0.75),
+            ),
+          ),
+        ),
+        if (_ongakuInstalled)
+          OngakuSettingsRow(
+            title: strings.ongakuOpen,
+            icon: FluentIcons.open_24_regular,
+            onTap: () async {
+              final opened = await openOngaku();
+              if (!opened && context.mounted) {
+                showToast(context, strings.ongakuNotOpened);
+              }
+            },
+          ),
+        OngakuSettingsRow(
+          title: strings.ongakuChoose,
+          icon: FluentIcons.arrow_import_24_regular,
+          description: strings.ongakuChooseBody,
+          onTap: idle ? _import : null,
+          trailing: spinner(_Task.import),
+        ),
+      ],
+    );
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -368,6 +412,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
               children: [
                 _Intro(strings: strings),
                 const SizedBox(height: 22),
+                if (widget.fromOngaku) ongaku,
                 OngakuSettingsGroup(
                   title: strings.backupLast,
                   tint: stale
@@ -427,6 +472,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
                       ),
                   ],
                 ),
+                if (!widget.fromOngaku) ongaku,
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(

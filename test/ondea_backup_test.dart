@@ -214,6 +214,15 @@ void main() {
     final userOnly = await readMusifyBackup({'user_2025.hive': userBytes});
     expect(userOnly.contents.keys, ['user']);
 
+    // Ongaku's files saved twice, renamed by the phone (Breeze import).
+    final renamed = await readMusifyBackup({
+      'user (1).hive': userBytes,
+      'Settings-2.hive': settingsBytes,
+      'usernobackup.hive': settingsBytes,
+    });
+    expect(renamed.contents.keys.toSet(), {'user', 'settings'});
+    expect(renamed.contents['user']!['likedSongs'], hasLength(1));
+
     await expectLater(
       readMusifyBackup({'settings.hive': settingsBytes}),
       throwsA(

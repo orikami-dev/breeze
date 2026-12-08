@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/bibliotheque/ongaku_import.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
@@ -62,6 +63,8 @@ class _OngakuShellState extends State<OngakuShell> {
     // After a crash that closed the app, offer to export the logs.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted) ongakuOfferLogsAfterCrash(context);
+      // Breeze: at the first launch, offer to bring Ongaku's library.
+      if (mounted) breezeOfferOngakuImport(context);
     });
   }
 

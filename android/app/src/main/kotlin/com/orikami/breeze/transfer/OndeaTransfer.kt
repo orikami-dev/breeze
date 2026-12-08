@@ -79,7 +79,7 @@ class OndeaTransferPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCa
         when (call.method) {
             "installed" -> {
                 val asked = call.argument<List<String>>("packages").orEmpty()
-                result.success(asked.filter { it in MUSIC_APPS && launchIntent(it) != null })
+                result.success(asked.filter { it in ALLOWED && launchIntent(it) != null })
             }
             "open" -> result.success(open(call.argument<String>("package")))
             else -> result.notImplemented()
@@ -96,7 +96,7 @@ class OndeaTransferPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCa
     }
 
     private fun open(packageName: String?): Boolean {
-        if (packageName == null || packageName !in MUSIC_APPS) return false
+        if (packageName == null || packageName !in ALLOWED) return false
         val intent = launchIntent(packageName) ?: return false
         val starter = activity ?: context ?: return false
         // Their own task: started inside Ondéa's task, the other app sat
@@ -119,6 +119,9 @@ class OndeaTransferPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCa
     companion object {
         const val CHANNEL = "ondea/transfer"
 
+        /** Ongaku, opened by "Importer depuis Ongaku" (lib/ongaku/bibliotheque/ongaku_import.dart). */
+        const val FORMER_APP = "com.orikami.ongaku"
+
         /** Same list as `musicApps` in lib/ongaku/transfert/transfer_apps.dart. */
         val MUSIC_APPS = setOf(
             "com.spotify.music",
@@ -130,6 +133,8 @@ class OndeaTransferPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCa
             "com.soundcloud.android",
             "com.qobuz.music",
         )
+
+        val ALLOWED = MUSIC_APPS + FORMER_APP
     }
 }
 

@@ -20,6 +20,8 @@ export 'package:musify/ongaku/bibliotheque/backup_page.dart'
     show ondeaBackupPath, ondeaBackupSettingsEntry;
 export 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener, registerOndeaBackupBox;
+export 'package:musify/ongaku/bibliotheque/ongaku_import.dart'
+    show breezeOfferOngakuImport, ondeaOngakuImportSettingsEntry;
 export 'package:musify/ongaku/recap/recap_banner.dart'
     show OndeaRecapBanner, ondeaRecapPath, openOndeaRecap;
 
@@ -27,8 +29,12 @@ export 'package:musify/ongaku/recap/recap_banner.dart'
 /// branch's routes.
 GoRoute ondeaBackupRoute(PushPageBuilder pushPage) => GoRoute(
   path: 'backup',
-  pageBuilder: (context, state) =>
-      pushPage(child: const OndeaBackupPage(), state: state),
+  pageBuilder: (context, state) => pushPage(
+    child: OndeaBackupPage(
+      fromOngaku: state.uri.queryParameters['from'] == 'ongaku',
+    ),
+    state: state,
+  ),
 );
 
 /// "Ton année en musique", above the tabs and the mini player. Goes in the

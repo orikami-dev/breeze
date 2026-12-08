@@ -42,6 +42,8 @@
         <package android:name="com.aspiro.tidal" />
         <package android:name="com.soundcloud.android" />
         <package android:name="com.qobuz.music" />
+        <!-- Breeze: "Importer depuis Ongaku" opens Ongaku (never reads its data). -->
+        <package android:name="com.orikami.ongaku" />
     </queries>
 
     <!-- Required to query activities that can process text, see:
