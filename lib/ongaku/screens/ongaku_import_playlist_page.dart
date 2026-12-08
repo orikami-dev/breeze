@@ -254,7 +254,13 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
         title: Text(title),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        // Room at the end for the glass bars over the page.
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),

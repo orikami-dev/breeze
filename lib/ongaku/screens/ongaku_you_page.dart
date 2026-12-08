@@ -98,7 +98,6 @@ class _OngakuYouPageState extends State<OngakuYouPage> {
               ],
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
               const SliverMiniPlayerBottomSpace(),
-              const OndeaBottomInset(),
             ],
           );
         },

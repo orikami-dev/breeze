@@ -19,8 +19,10 @@ import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart' show themeMode;
 
 /// Settings > Apparence: the Thème row. A tap unfolds the themes below it as
-/// cards, each showing its day and night colours and its app icon, and the
-/// arrow turns; a second tap folds them. A card applies its theme at once.
+/// cards, each showing its day and night colours, its glass bar and its app
+/// icon, and the arrow turns; a second tap folds them. Ondéa Glass comes
+/// first ("Par défaut"), then its variants. A card applies its theme at
+/// once.
 class OngakuPalettePicker extends StatefulWidget {
   const OngakuPalettePicker({super.key, this.borderRadius = BorderRadius.zero});
 
@@ -98,41 +100,87 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
     ColorScheme colorScheme,
     OngakuPalette current,
   ) {
+    void choose(OngakuPalette palette) {
+      HapticFeedback.selectionClick();
+      setOngakuPalette(palette);
+      Musify.updateAppState(context, newThemeMode: themeMode);
+    }
+
+    final caption = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.2,
+      color: colorScheme.onSurface.withValues(alpha: 0.55),
+    );
+    Widget group(String title, List<Widget> cards) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(title, style: caption),
+        ),
+        SizedBox(
+          height: _cardHeight,
+          child: Row(
+            children: [
+              for (final (i, card) in cards.indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                card,
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final variants = OngakuPalette.variants;
+    final variantIndex = variants.indexOf(current);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 0, 12),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: 150,
-            child: ListView.separated(
-              // Opens on the theme in use.
-              controller: ScrollController(
-                initialScrollOffset: current.index > 1
-                    ? (current.index - 1) * (_cardWidth + 10)
-                    : 0,
-              ),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(right: 16),
-              itemCount: OngakuPalette.values.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (context, i) {
-                final palette = OngakuPalette.values[i];
-                return _PaletteCard(
-                  palette: palette,
-                  selected: palette == current,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setOngakuPalette(palette);
-                    Musify.updateAppState(context, newThemeMode: themeMode);
-                  },
-                );
-              },
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            // Opens on the theme in use.
+            controller: ScrollController(
+              initialScrollOffset: variantIndex > 0
+                  ? _baseCardWidth + 25 + (variantIndex - 1) * (_cardWidth + 10)
+                  : 0,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                group(strings.paletteDefault, [
+                  _PaletteCard(
+                    palette: OngakuPalette.base,
+                    width: _baseCardWidth,
+                    selected: current == OngakuPalette.base,
+                    onTap: () => choose(OngakuPalette.base),
+                  ),
+                ]),
+                Container(
+                  width: 1,
+                  height: _cardHeight - 24,
+                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  color: colorScheme.outlineVariant,
+                ),
+                group(strings.paletteVariants, [
+                  for (final palette in variants)
+                    _PaletteCard(
+                      palette: palette,
+                      width: _cardWidth,
+                      selected: palette == current,
+                      onTap: () => choose(palette),
+                    ),
+                ]),
+              ],
             ),
           ),
           const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               strings.paletteHint,
               style: TextStyle(
@@ -147,16 +195,21 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
   }
 }
 
+/// Ondéa Glass's card is wider: the default, and its name is longer.
+const double _baseCardWidth = 150;
 const double _cardWidth = 116;
+const double _cardHeight = 150;
 
 class _PaletteCard extends StatelessWidget {
   const _PaletteCard({
     required this.palette,
+    required this.width,
     required this.selected,
     required this.onTap,
   });
 
   final OngakuPalette palette;
+  final double width;
   final bool selected;
   final VoidCallback onTap;
 
@@ -174,7 +227,7 @@ class _PaletteCard extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: OngakuMotion.quick,
-          width: _cardWidth,
+          width: width,
           padding: const EdgeInsets.all(3),
           decoration: ShapeDecoration(
             shape: RoundedSuperellipseBorder(
@@ -192,8 +245,18 @@ class _PaletteCard extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      _Half(neutrals: palette.day, accent: dayAccent),
-                      _Half(neutrals: palette.night, accent: nightAccent),
+                      _Half(
+                        neutrals: palette.day,
+                        accent: dayAccent,
+                        tint: palette.dayAccent,
+                        dark: false,
+                      ),
+                      _Half(
+                        neutrals: palette.night,
+                        accent: nightAccent,
+                        tint: palette.nightAccent,
+                        dark: true,
+                      ),
                     ],
                   ),
                 ),
@@ -237,20 +300,34 @@ class _PaletteCard extends StatelessWidget {
   }
 }
 
-/// Day or night half of a card: page colour, a card line and the accent.
+/// Day or night half of a card: page colour, the accent, two card lines
+/// and the glass tab bar (tinted by a variant's accent) with its lens.
 class _Half extends StatelessWidget {
-  const _Half({required this.neutrals, required this.accent});
+  const _Half({
+    required this.neutrals,
+    required this.accent,
+    required this.tint,
+    required this.dark,
+  });
 
   final OngakuNeutrals neutrals;
   final Color accent;
 
+  /// The variant's accent, which tints its glass (none for Ondéa Glass).
+  final Color? tint;
+  final bool dark;
+
   @override
   Widget build(BuildContext context) {
+    final base = dark ? neutrals.grouped : Colors.white;
+    final glass = tint == null
+        ? base
+        : Color.alphaBlend(tint!.withValues(alpha: dark ? 0.1 : 0.06), base);
     return Expanded(
       child: ColoredBox(
         color: neutrals.background,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(7, 9, 7, 7),
+          padding: const EdgeInsets.fromLTRB(7, 9, 7, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -262,7 +339,7 @@ class _Half extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-              const Spacer(),
+              const SizedBox(height: 2),
               for (final w in [1.0, 0.7])
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -277,6 +354,51 @@ class _Half extends StatelessWidget {
                     ),
                   ),
                 ),
+              const Spacer(),
+              Container(
+                height: 14,
+                padding: const EdgeInsets.all(2),
+                decoration: ShapeDecoration(
+                  color: glass.withValues(alpha: dark ? 0.8 : 0.9),
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: dark
+                          ? Colors.white.withValues(alpha: 0.22)
+                          : Colors.black.withValues(alpha: 0.1),
+                      width: 0.6,
+                    ),
+                  ),
+                  shadows: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: dark ? 0.4 : 0.1),
+                      blurRadius: 3,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 14,
+                      decoration: ShapeDecoration(
+                        color: dark
+                            ? Colors.white.withValues(alpha: 0.16)
+                            : Colors.black.withValues(alpha: 0.06),
+                        shape: const StadiumBorder(),
+                      ),
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 4,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

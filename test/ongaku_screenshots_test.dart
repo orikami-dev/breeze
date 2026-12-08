@@ -9,6 +9,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -89,6 +90,7 @@ void main() {
     required ThemeMode mode,
     required List<String> routes,
     bool player = true,
+    bool backdrops = false,
     double? hingeAt,
   }) async {
     tester.view.physicalSize = size * 3;
@@ -157,6 +159,8 @@ void main() {
           // The Thème row unfolded, then folded again.
           final row = find.byIcon(Icons.palette_rounded);
           if (row.evaluate().isNotEmpty) {
+            await tester.ensureVisible(row.first);
+            await _settle(tester);
             await tester.tap(row.first);
             await _settle(tester, frames: 25);
             await _capture(tester, '$prefix-settings-themes');
@@ -206,6 +210,26 @@ void main() {
         await _capture(tester, '$prefix-player-crossfade');
         Navigator.of(context, rootNavigator: true).pop();
         await _settle(tester);
+      }
+
+      if (backdrops) {
+        // The glass bars over a white page, a saturated red page and a
+        // photo, pushed on the tab's own navigator (under the bars).
+        NavigationManager.router.go('/home');
+        await _settle(tester);
+        for (final backdrop in _Backdrop.values) {
+          final page = tester.element(find.byType(CustomScrollView).first);
+          // ignore: unawaited_futures
+          Navigator.of(page).push(
+            PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => _BackdropPage(backdrop),
+            ),
+          );
+          await _settle(tester);
+          await _capture(tester, '$prefix-over-${backdrop.name}');
+          Navigator.of(page).pop();
+          await _settle(tester);
+        }
       }
 
       if (player) {
@@ -345,8 +369,10 @@ void main() {
     );
   }, skip: !_enabled);
 
+  // Ondéa Glass and some of its variants: the theme cards, Home.
   testWidgets('themes', (tester) async {
     for (final (palette, mode) in [
+      (OngakuPalette.ongaku, ThemeMode.light),
       (OngakuPalette.washi, ThemeMode.light),
       (OngakuPalette.sakura, ThemeMode.dark),
       (OngakuPalette.matcha, ThemeMode.light),
@@ -366,17 +392,27 @@ void main() {
     setOngakuPalette(OngakuPalette.ongaku);
   }, skip: !_enabled);
 
+  // The glass bars of Ondéa Glass, by night and by day, over the pages and
+  // over a white page, a red page and a photo; then two variants (tinted
+  // glass) over the same.
   testWidgets('liquid glass', (tester) async {
-    setOngakuPalette(OngakuPalette.glass);
-    for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+    for (final (palette, mode) in [
+      (OngakuPalette.ongaku, ThemeMode.dark),
+      (OngakuPalette.ongaku, ThemeMode.light),
+      (OngakuPalette.sakura, ThemeMode.dark),
+      (OngakuPalette.washi, ThemeMode.light),
+    ]) {
+      setOngakuPalette(palette);
+      final base = palette == OngakuPalette.ongaku;
       await shots(
         tester,
-        prefix: 'glass-${mode.name}',
+        prefix: 'glass-${palette.name}-${mode.name}',
         size: const Size(390, 844),
         padding: const EdgeInsets.only(top: 44, bottom: 24),
         mode: mode,
-        routes: ['/home', '/library', '/explore'],
-        player: mode == ThemeMode.dark,
+        routes: base ? ['/home', '/library', '/explore'] : ['/home'],
+        player: base && mode == ThemeMode.dark,
+        backdrops: true,
       );
     }
     setOngakuPalette(OngakuPalette.ongaku);
@@ -639,6 +675,150 @@ class _App extends StatelessWidget {
       ),
     );
   }
+}
+
+enum _Backdrop { white, red, photo }
+
+/// A page of one kind of content, to see the glass bars over it.
+class _BackdropPage extends StatelessWidget {
+  const _BackdropPage(this.kind);
+
+  final _Backdrop kind;
+
+  @override
+  Widget build(BuildContext context) {
+    if (kind == _Backdrop.photo) {
+      return const Scaffold(
+        body: SizedBox.expand(child: CustomPaint(painter: _PhotoPainter())),
+      );
+    }
+    final red = kind == _Backdrop.red;
+    final ink = red ? Colors.white : const Color(0xFF111111);
+    return Scaffold(
+      backgroundColor: red ? const Color(0xFFE3141B) : Colors.white,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
+        children: [
+          Text(
+            red ? 'Rouge' : 'Blanc',
+            style: TextStyle(
+              fontSize: 34,
+              fontWeight: FontWeight.w800,
+              color: ink,
+            ),
+          ),
+          for (var i = 0; i < 30; i++)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                'Ligne $i : du texte sous le verre, des titres et des '
+                'artistes qui défilent sous les barres.',
+                style: TextStyle(
+                  fontSize: i.isEven ? 16 : 22,
+                  fontWeight: i.isEven ? FontWeight.w400 : FontWeight.w700,
+                  color: ink,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A sunset over a lake: bright sky, dark mountains, glints on the water,
+/// a white cloud low on the left, so the bars sit over light and dark.
+class _PhotoPainter extends CustomPainter {
+  const _PhotoPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+    canvas
+      ..drawRect(
+        rect,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset.zero,
+            Offset(0, h * 0.62),
+            [
+              const Color(0xFF1B2A5C),
+              const Color(0xFFE0703A),
+              const Color(0xFFFFD98A),
+            ],
+            [0, 0.65, 1],
+          ),
+      )
+      ..drawCircle(
+        Offset(w * 0.68, h * 0.55),
+        70,
+        Paint()
+          ..color = const Color(0xFFFFE9B0)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30),
+      )
+      ..drawCircle(
+        Offset(w * 0.68, h * 0.55),
+        34,
+        Paint()..color = const Color(0xFFFFF8E1),
+      );
+    final far = Path()..moveTo(0, h * 0.62);
+    final near = Path()..moveTo(0, h * 0.7);
+    for (var x = 0.0; x <= w; x += 10) {
+      far.lineTo(x, h * (0.56 + 0.05 * math.sin(x / 37) * math.cos(x / 91)));
+      near.lineTo(x, h * (0.64 + 0.04 * math.sin(x / 23 + 1)));
+    }
+    far
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    near
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    // The lake, from the shore down, with glints of the sun.
+    canvas
+      ..drawPath(far, Paint()..color = const Color(0xFF4A3557))
+      ..drawPath(near, Paint()..color = const Color(0xFF1C1F33))
+      ..drawRect(
+        Rect.fromLTWH(0, h * 0.74, w, h * 0.26),
+        Paint()
+          ..shader = ui.Gradient.linear(Offset(0, h * 0.74), Offset(0, h), [
+            const Color(0xFFF0A050),
+            const Color(0xFF203058),
+          ]),
+      );
+    final glint = Paint()..color = const Color(0xFFFFF3D0);
+    for (var i = 0; i < 14; i++) {
+      final y = h * 0.76 + i * 15.0;
+      final half = 60.0 - i * 3.5;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(w * 0.68 - half, y, w * 0.68 + half, y + 4),
+          const Radius.circular(2),
+        ),
+        glint,
+      );
+    }
+    canvas.drawOval(
+      Rect.fromLTWH(-30, h * 0.8, w * 0.5, 90),
+      Paint()
+        ..color = Colors.white
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+    // Dark reeds on the right.
+    final reed = Paint()
+      ..color = const Color(0xFF0B0D14)
+      ..strokeWidth = 3;
+    for (var i = 0; i < 16; i++) {
+      final x = w * 0.8 + i * 6.0;
+      canvas.drawLine(Offset(x, h), Offset(x + 8, h * 0.82 + i % 4 * 12), reed);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PhotoPainter oldDelegate) => false;
 }
 
 Future<void> _settle(WidgetTester tester, {int frames = 12}) async {

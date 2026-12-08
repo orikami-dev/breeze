@@ -145,6 +145,8 @@ class OngakuStrings {
   String get paletteTitle => _t('paletteTitle');
   String get paletteHint => _t('paletteHint');
   String get paletteOwnAccent => _t('paletteOwnAccent');
+  String get paletteDefault => _t('paletteDefault');
+  String get paletteVariants => _t('paletteVariants');
   String get compareTitle => _t('compareTitle');
   String get compareBefore => _t('compareBefore');
   String get compareAfter => _t('compareAfter');
@@ -420,6 +422,8 @@ class OngakuStrings {
       'paletteTitle': 'Theme',
       'paletteHint': 'The app icon follows the theme once you leave the app.',
       'paletteOwnAccent': 'Your colour',
+      'paletteDefault': 'Default',
+      'paletteVariants': 'Variants',
       'basedOnMusify': 'Based on Musify {version}',
       'checkUpdate': 'Check for an update',
       'updateChecking': 'Looking for an update…',
@@ -673,6 +677,8 @@ class OngakuStrings {
       'paletteTitle': 'Thème',
       'paletteHint': 'L’icône de l’app prend la couleur du thème dès que vous quittez l’app.',
       'paletteOwnAccent': 'Votre couleur',
+      'paletteDefault': 'Par défaut',
+      'paletteVariants': 'Variantes',
       'basedOnMusify': 'Basé sur Musify {version}',
       'checkUpdate': 'Rechercher une mise à jour',
       'updateChecking': 'Recherche d\'une mise à jour…',

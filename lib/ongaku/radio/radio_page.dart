@@ -195,7 +195,6 @@ class _OndeaRadioPageState extends State<OndeaRadioPage> {
             ),
           ),
           const SliverMiniPlayerBottomSpace(),
-          const OndeaBottomInset(),
         ],
       ),
     );
@@ -591,7 +590,6 @@ class _OndeaRadioListPageState extends State<OndeaRadioListPage> {
             },
           ),
           const SliverMiniPlayerBottomSpace(),
-          const OndeaBottomInset(),
         ],
       ),
     );

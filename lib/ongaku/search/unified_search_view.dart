@@ -338,7 +338,6 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
             ],
             const SliverMiniPlayerBottomSpace(),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            const OndeaBottomInset(),
           ],
         ),
       ),

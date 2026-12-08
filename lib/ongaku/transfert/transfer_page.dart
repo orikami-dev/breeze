@@ -219,7 +219,6 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
               ],
             ),
           ),
-          const OndeaBottomInset(),
         ],
       ),
     );

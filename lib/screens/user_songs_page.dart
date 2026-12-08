@@ -25,8 +25,6 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger, audioHandler;
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
-import 'package:musify/ongaku/widgets/ongaku_page_parts.dart'
-    show OndeaBottomInset;
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -150,8 +148,6 @@ class _UserSongsPageState extends State<UserSongsPage> {
             ),
           ),
         const SliverMiniPlayerBottomSpace(),
-        // Ondéa: room for the Liquid Glass bars.
-        const OndeaBottomInset(),
       ],
     );
   }

@@ -711,9 +711,9 @@ class OngakuReplayCard extends StatelessWidget {
   }
 }
 
-/// Room at the end of a page for the glass bars that float over it in the
-/// Liquid Glass theme (the page's bottom inset); nothing in the others,
-/// where the bars sit below the page.
+/// Room at the end of a page for the glass bars that float over it (the
+/// page's bottom inset, which the shell sets to the bars' height). Pages
+/// that end with Musify's MiniPlayerBottomSpace already have it.
 class OndeaBottomInset extends StatelessWidget {
   const OndeaBottomInset({super.key});
 

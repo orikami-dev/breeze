@@ -2,5 +2,5 @@
 <resources>
     <!-- Ongaku: the opening is a plain screen of the app's own background,
          with no logo that lingers before the app shows. -->
-    <color name="ongaku_launch">#FFFAF9F6</color> <!-- Ondéa: the default theme's off-white -->
+    <color name="ongaku_launch">#FFF5F6FA</color> <!-- Ondéa: Ondéa Glass's day (the default theme) -->
 </resources>

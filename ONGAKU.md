@@ -77,7 +77,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/settings_page.dart` (2.0) | Ondéa: six sections in order (Lecture, Son, Stockage, Apparence, Sources, À propos et aide) as `OndeaSettingsSection` / `OndeaSettingsItem` (`lib/ongaku/marque/settings_search.dart`); `OndeaSettingsSearchField` "Rechercher dans les réglages" filters the rows; places `// Ondéa: entrée <zone>` for the other zones' pages; back chevron when pushed (`ModalRoute.canPop`); sub-pages pushed with `context.push`; Musify 10.7's local sync row back (Stockage) |
 | `lib/services/local_sync_service.dart`, `lib/screens/local_sync_page.dart` | Ondéa: this device's name and the fallback names use `appName` |
 | `lib/widgets/listening_recap_card.dart` | Ondéa: `appGlyphAsset` (the wave) instead of Musify's logo |
-| `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<theme>.xml`; opening screen colours of the Ondéa theme |
+| `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes fade, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
 | `lib/services/router_service.dart` (settings) | Ondéa: Settings root wrapped in `OndeaSettingsHost` (back chevron); Settings is no longer a tab, `/settings/...` routes unchanged |
@@ -199,7 +199,8 @@ cannot update the installed one.
   "Ondéa" in Inter Display Bold).
 * Ondéa theme (value `ongaku`, the default): off-white by day (#FAF9F6),
   slightly blue night (#0B0C13); accent of your choice, aurora pink
-  #FF2E7E by default. "Noir pur" still gives true black.
+  #FF2E7E by default. "Noir pur" still gives true black. Became Ondéa Glass
+  (see "Ondéa 2.0: Ondéa Glass").
 * About: "Ondéa par ORIKAMI (Orikami), basé sur Musify de Valeri Gokadze",
   "Anciennement Ongaku · Musify <version>" (`MarqueStrings`).
 * Settings: six sections and a search field (see the table). Settings is no
@@ -536,6 +537,44 @@ Everything is computed on the phone; nothing is sent anywhere.
   on a long press of a Home song or of a mix's song.
 - Tests: `test/ondea_reco_test.dart`, `test/ondea_reco_home_test.dart`,
   `test/ondea_taste_page_test.dart`.
+
+## Ondéa 2.0: Ondéa Glass
+
+* One look, glass, for every theme. **Ondéa Glass** (value `ongaku`, kept
+  for the settings, backups and the launcher alias; first, the default) is
+  the clear glass on an airy cool white by day (#F5F6FA) and a deep night
+  (#08090D, also the opening screen); accent of your choice. Washi, Sumi,
+  Ai, Matcha, Sakura and Kin are its **variants**: same glass bars, lens
+  and panels, tinted by their accent, on their own day and night. The
+  separate "Liquid Glass" theme of the first 2.0 builds is gone: a saved
+  `glass` (or any unknown value) reads as Ondéa Glass and is saved again
+  as `ongaku` (`OngakuPalette.fromName`, `ongakuReloadPalette`, also after
+  a backup is restored). `lib/ongaku/theme/ongaku_palettes.dart`.
+* Settings > Apparence > Thème: the Ondéa Glass card ("Par défaut",
+  wider) then a "Variantes" group; each card shows its day and night, a
+  glass tab bar with its lens and its app icon.
+* The glass (`GlassSurface`, `lib/ongaku/widgets/glass.dart`): blur 28 and
+  saturation ×1.5 of what is behind, under a tint of the page's card colour
+  (white at 74 % by day, the night's card at 66 % by night, plus 6–10 % of
+  a variant's accent), a sheen on the upper part, a dark hairline outside
+  (it outlines a white glass on a white page) and a bright rim inside, a
+  close and a soft shadow. Texts and icons on it get a faint halo
+  (`GlassSurface.halo`); the other tabs are 66 % gray. The lens under the
+  chosen tab is denser than the bar, so the accent stays readable. A scrim
+  of the page's colour rises behind the bars (`OndeaGlassScrim`). Checked
+  over a white page, a red page and a photo, by day and by night (the
+  "liquid glass" screenshots, `*-over-white|red|photo`).
+* The pages run under the bars in every theme: phone `extendBody: true`,
+  landscape a `Stack` (tab pill at the top, mini player at the bottom, the
+  page's insets are theirs). The page's bottom inset is the bars' height:
+  pages end with `OndeaBottomInset` or Musify's `MiniPlayerBottomSpace`
+  (never both), plain lists pad by it. The Android navigation bar is clear.
+* Icon of Ondéa Glass, the app's main icon: the wave in frosted glass, a
+  translucent tube refracting the aurora that glows behind it on the night,
+  bright rim, specular streak, warm caustic, soft shadow
+  (`scripts/make_ondea_icon.py`, NumPy; adaptive background
+  `mipmap/ic_launcher_adaptive_back`, foreground with the refraction baked
+  in). `--preview DIR` draws a board of it next to the variants' icons.
 
 ## Ondéa 2.0: network audit
 

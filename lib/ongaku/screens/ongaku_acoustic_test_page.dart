@@ -141,7 +141,8 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
 
     return Scaffold(
       body: ListView(
-        padding: EdgeInsets.zero,
+        // Room at the end for the glass bars over the page.
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           OngakuLargeTitle(title: strings.acTitle, showBack: true),
           Padding(

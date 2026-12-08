@@ -190,7 +190,6 @@ class _OndeaPlaylistsPageState extends State<OndeaPlaylistsPage> {
               ],
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
               const SliverMiniPlayerBottomSpace(),
-              const OndeaBottomInset(),
             ],
           );
         },

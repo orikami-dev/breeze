@@ -14,7 +14,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart';
 
@@ -65,12 +64,6 @@ List<OndeaTab> ondeaTabs(BuildContext context, {required bool offline}) {
   ];
 }
 
-/// Background of the tab bar and of the side rail.
-Color ondeaBarColor(ColorScheme colorScheme) =>
-    colorScheme.brightness == Brightness.dark
-    ? const Color(0xFF1F1F1F)
-    : const Color(0xFFF7F7F7);
-
 /// The mini player as a floating rounded glass pill.
 class OndeaMiniPlayerPill extends StatelessWidget {
   const OndeaMiniPlayerPill({super.key});
@@ -82,7 +75,8 @@ class OndeaMiniPlayerPill extends StatelessWidget {
 }
 
 /// The four tabs in a floating glass pill (Orikami): at the bottom in
-/// portrait, at the top in landscape.
+/// portrait, at the top in landscape. A lens of glass slides under the
+/// chosen tab.
 class OndeaPillDock extends StatelessWidget {
   const OndeaPillDock({
     super.key,
@@ -95,12 +89,14 @@ class OndeaPillDock extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
 
+  static const double height = 62;
+
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 480),
       child: GlassSurface(
-        height: 62,
+        height: height,
         borderRadius: 31,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -109,8 +105,7 @@ class OndeaPillDock extends StatelessWidget {
             maxScaleFactor: 1.2,
             child: Stack(
               children: [
-                // Liquid Glass: a lens of glass slides under the chosen tab.
-                if (ondeaLiquidGlass && tabs.length > 1)
+                if (tabs.length > 1)
                   _GlassLens(
                     index: math.max(
                       0,
@@ -149,7 +144,22 @@ class _GlassLens extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    final dark = colorScheme.brightness == Brightness.dark;
+    // Thicker than the bar's glass, so the accent of the chosen tab stays
+    // readable whatever shows through.
+    final fill = dark
+        ? [
+            Color.alphaBlend(
+              Colors.white.withValues(alpha: 0.12),
+              colorScheme.surfaceContainerHighest,
+            ).withValues(alpha: 0.82),
+            colorScheme.surfaceContainerHighest.withValues(alpha: 0.78),
+          ]
+        : [
+            Colors.white.withValues(alpha: 0.96),
+            Colors.white.withValues(alpha: 0.82),
+          ];
     return Positioned.fill(
       child: AnimatedAlign(
         alignment: Alignment(-1 + 2 * index / (count - 1), 0),
@@ -164,23 +174,24 @@ class _GlassLens extends StatelessWidget {
               decoration: ShapeDecoration(
                 shape: StadiumBorder(
                   side: BorderSide(
-                    color: Colors.white.withValues(alpha: dark ? 0.18 : 0.9),
+                    color: dark
+                        ? Colors.white.withValues(alpha: 0.2)
+                        : Colors.black.withValues(alpha: 0.06),
                     width: 0.8,
                   ),
                 ),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: dark
-                      ? [
-                          Colors.white.withValues(alpha: 0.2),
-                          Colors.white.withValues(alpha: 0.08),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.85),
-                          Colors.white.withValues(alpha: 0.5),
-                        ],
+                  colors: fill,
                 ),
+                shadows: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? 0.25 : 0.08),
+                    blurRadius: 6,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
               ),
             ),
           ),
@@ -191,7 +202,9 @@ class _GlassLens extends StatelessWidget {
 }
 
 /// Portrait: the mini player pill floats above the tab pill, both above
-/// the bottom of the screen.
+/// the bottom of the screen and over the page, which runs under them.
+/// A soft scrim of the page's colour rises behind them, so a bright or
+/// saturated page never shows at full strength under the glass.
 class OndeaPhoneBar extends StatelessWidget {
   const OndeaPhoneBar({
     super.key,
@@ -210,7 +223,7 @@ class OndeaPhoneBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
 
-    return Padding(
+    final bars = Padding(
       padding: EdgeInsets.fromLTRB(
         14 + padding.left,
         0,
@@ -244,24 +257,69 @@ class OndeaPhoneBar extends StatelessWidget {
         ],
       ),
     );
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // The scrim starts a little above the bars, so it has no edge.
+        const Positioned(
+          left: 0,
+          right: 0,
+          top: -28,
+          bottom: 0,
+          child: OndeaGlassScrim(),
+        ),
+        bars,
+      ],
+    );
   }
 }
 
-/// Icon over a small label. Bounces when it becomes the selected tab; on the
-/// rail ([indicator]) a soft pill lights up behind the icon.
+/// A soft scrim of the page's colour behind the glass bars, from clear on
+/// the page's side to fairly dense at the screen's edge ([atTop]: the edge
+/// is the top one).
+class OndeaGlassScrim extends StatelessWidget {
+  const OndeaGlassScrim({super.key, this.atTop = false});
+
+  final bool atTop;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final dark = colorScheme.brightness == Brightness.dark;
+    final page = colorScheme.surface;
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: atTop ? Alignment.bottomCenter : Alignment.topCenter,
+            end: atTop ? Alignment.topCenter : Alignment.bottomCenter,
+            colors: [
+              page.withValues(alpha: 0),
+              page.withValues(alpha: dark ? 0.42 : 0.36),
+              page.withValues(alpha: dark ? 0.8 : 0.72),
+            ],
+            stops: const [0, 0.4, 1],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Icon over a small label, on the glass of the tab pill. Bounces when it
+/// becomes the selected tab.
 class OndeaTabButton extends StatefulWidget {
   const OndeaTabButton({
     super.key,
     required this.tab,
     required this.selected,
     required this.onTap,
-    this.indicator = false,
   });
 
   final OndeaTab tab;
   final bool selected;
   final VoidCallback onTap;
-  final bool indicator;
 
   @override
   State<OndeaTabButton> createState() => _OndeaTabButtonState();
@@ -297,31 +355,23 @@ class _OndeaTabButtonState extends State<OndeaTabButton>
     final colorScheme = Theme.of(context).colorScheme;
     final tab = widget.tab;
     final selected = widget.selected;
+    // On glass: a halo behind the icon and the label, and the other tabs
+    // in a stronger gray than on a plain page.
+    final halo = GlassSurface.halo(context);
     final color = selected
         ? colorScheme.primary
-        : colorScheme.onSurface.withValues(alpha: 0.5);
+        : colorScheme.onSurface.withValues(alpha: 0.66);
 
-    Widget icon = TweenAnimationBuilder<Color?>(
+    final icon = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: color),
       duration: OngakuMotion.quick,
-      builder: (context, value, _) =>
-          Icon(selected ? tab.selectedIcon : tab.icon, color: value, size: 26),
+      builder: (context, value, _) => Icon(
+        selected ? tab.selectedIcon : tab.icon,
+        color: value,
+        size: 26,
+        shadows: halo,
+      ),
     );
-    if (widget.indicator) {
-      icon = AnimatedContainer(
-        duration: OngakuMotion.quick,
-        curve: OngakuMotion.curve,
-        width: 56,
-        height: 32,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: selected
-              ? colorScheme.primary.withValues(alpha: 0.14)
-              : Colors.transparent,
-        ),
-        child: Center(child: icon),
-      );
-    }
 
     return Semantics(
       selected: selected,
@@ -366,6 +416,7 @@ class _OndeaTabButtonState extends State<OndeaTabButton>
                   fontSize: 10.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   letterSpacing: -0.1,
+                  shadows: halo,
                 ),
                 child: Text(
                   tab.label,
