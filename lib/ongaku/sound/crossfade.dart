@@ -413,6 +413,10 @@ class OngakuCrossfade {
           if ((_main.position - nextStart).abs() >
               const Duration(milliseconds: 300)) {
             await _main.seek(nextStart);
+            // Ondéa: the fade-in starts once the next song really sounds
+            // again after the seek (it buffers again), not before: the
+            // first fraction of it no longer comes in at full level.
+            await _untilRunning(_main);
           }
           nextPlaying = DateTime.now();
           _switching = false;
@@ -455,36 +459,39 @@ class OngakuCrossfade {
       await ghost.seek(_main.position + const Duration(milliseconds: 80));
     }
     unawaited(ghost.play());
-    // Until it really plays (its clock moves), at most a second and a half.
-    Future<void> untilRunning() async {
-      final from = ghost.position;
-      for (var i = 0; i < 75; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        if (ghost.playing &&
-            ghost.processingState == ProcessingState.ready &&
-            ghost.position - from > const Duration(milliseconds: 30)) {
-          return;
-        }
-      }
-    }
-
-    await untilRunning();
+    await _untilRunning(ghost);
     // Started late or early: line it up once more, still silent.
     final gap = _main.position - ghost.position;
     if (gap.abs() > const Duration(milliseconds: 40)) {
       await ghost.seek(_main.position + const Duration(milliseconds: 60));
-      await untilRunning();
+      await _untilRunning(ghost);
     }
-    // A short equal power cross between the two copies.
-    const steps = 10;
+    // Ondéa: the two copies play the same music, so their sound adds up
+    // like one: a linear cross keeps the level even (the equal power cross
+    // made a small bump), and a short one leaves no time to hear the few
+    // milliseconds between them.
+    const steps = 4;
     for (var i = 1; i <= steps; i++) {
       final t = i / steps;
-      await ghost.setVolume(base * math.sin(t * math.pi / 2));
-      await _main.setVolume(base * math.cos(t * math.pi / 2));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await ghost.setVolume(base * t);
+      await _main.setVolume(base * (1 - t));
+      await Future<void>.delayed(const Duration(milliseconds: 15));
     }
     await _main.setVolume(0);
     await ghost.setVolume(base);
+  }
+
+  /// Until [player] really plays (its clock moves), at most 1.5 s.
+  static Future<void> _untilRunning(AudioPlayer player) async {
+    final from = player.position;
+    for (var i = 0; i < 75; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      if (player.playing &&
+          player.processingState == ProcessingState.ready &&
+          player.position - from > const Duration(milliseconds: 30)) {
+        return;
+      }
+    }
   }
 
   /// Paused or skipped during a fade: stop the ending song, full volume.
