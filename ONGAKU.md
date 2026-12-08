@@ -96,6 +96,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/widgets/playlist_cube.dart` | `OndeaPlaylistCover`: a playlist without a picture shows a mosaic of its songs, or a gradient with its title |
 | `lib/widgets/playlist_artwork.dart` | `ondeaSizedProvider`: artwork decoded at the size shown |
 | `lib/services/audio_service.dart` (Android Auto) | `getChildren` passes the car's paging `options`, `playFromSearch` the assistant's `extras` (`// Ondéa:`) |
+| `lib/widgets/song_artwork.dart` | Ondéa: web artwork goes through `OndeaArtworkImage` (clip thumbnails ladder, the song's own clip when the address is missing or fails) |
 | `lib/services/audio_service.dart` (`skipToPrevious`) | Ondéa: past 3 s, or with nothing before, "previous" restarts the current song through `playAgain()` |
 | `lib/services/audio_service_android_auto.dart` | optional `options` on `children` and `extras` on `playFromSearch` (`// Ondéa:`) |
 | `pubspec.yaml` | `ongaku_android` local plugin: home screen widgets, Quick Settings tile, car artwork provider, car connection |

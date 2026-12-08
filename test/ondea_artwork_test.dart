@@ -5,8 +5,31 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:musify/ongaku/storage/artwork/artwork_urls.dart';
 import 'package:musify/ongaku/storage/artwork/cover_lookup.dart';
+import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 
 void main() {
+  group('missing artwork', () {
+    test('a YouTube song stands in with its own clip', () {
+      expect(ondeaSongOwnVideoId({'ytid': 'dQw4w9WgXcQ'}), 'dQw4w9WgXcQ');
+      expect(
+        ondeaSongOwnVideoId({'ytid': 'dQw4w9WgXcQ', 'isLocal': true}),
+        isNull,
+      );
+      expect(ondeaSongOwnVideoId({'ytid': 'local-12'}), isNull);
+      expect(ondeaSongOwnVideoId({}), isNull);
+    });
+
+    test('an empty address becomes the clip thumbnail', () {
+      final song = {'ytid': 'dQw4w9WgXcQ', 'title': 'T', 'artist': 'A'};
+      for (final empty in ['', 'null']) {
+        expect(
+          ondeaArtUri(song, Uri.parse(empty)).toString(),
+          'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+        );
+      }
+    });
+  });
+
   group('YouTube thumbnails', () {
     test('video id from thumbnail addresses', () {
       expect(

@@ -10,6 +10,7 @@
 
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/storage/artwork/artwork_urls.dart';
@@ -99,10 +100,39 @@ String ondeaListArtworkUrl(
       : YoutubeThumbnail.hq.urlFor(videoId);
 }
 
+/// The video id of a song that comes from YouTube (not a local file), from
+/// its `ytid`: its thumbnails stand in when its artwork is missing or fails.
+String? ondeaSongOwnVideoId(Map song) {
+  if (song['isLocal'] == true) return null;
+  final id = song['ytid']?.toString();
+  return isYoutubeVideoId(id) ? id : null;
+}
+
+/// Musify's song artwork goes through [OndeaArtworkImage] (fallbacks,
+/// square crop of clips). A switch so tests can keep Musify's widget.
+bool ondeaUseSongArtwork = true;
+
+/// The song fields [OndeaArtworkImage] reads, from a player item.
+Map<String, Object?> ondeaArtworkSong(MediaItem item) {
+  final extras = item.extras ?? const {};
+  return {
+    'ytid': extras['ytid'],
+    'title': extras['ondeaRawTitle'] ?? item.title,
+    'artist': extras['ondeaRawArtist'] ?? item.artist,
+    'isLocal': extras['isLocal'] == true,
+  };
+}
+
 /// The artwork address for the player and the notification: the real
 /// cover of a clip when it is already known, else [fallback].
 Uri ondeaArtUri(Map song, Uri fallback) {
   if (fallback.scheme == 'file') return fallback;
+  if (!fallback.hasScheme) {
+    // No address at all (some Explore songs): the clip's own thumbnail,
+    // which YouTube makes for every video.
+    final own = ondeaSongOwnVideoId(song);
+    if (own != null) return Uri.parse(YoutubeThumbnail.hq.urlFor(own));
+  }
   final cover = songVideoId(song) == null ? null : _knownCover(song);
   if (cover != null) return Uri.parse(cover);
   final videoId = songVideoId(song);
@@ -193,40 +223,55 @@ class _OndeaArtworkImageState extends State<OndeaArtworkImage> {
   Widget _image(BuildContext context) {
     final url = widget.url?.trim() ?? '';
     final px = ondeaCacheExtent(context, widget.size);
-    if (url.isEmpty || url == 'null') return _placeholder(context);
-
     final song = widget.song;
+    // The song's own clip, when the address is missing or fails.
+    final ownVideo = song == null ? null : ondeaSongOwnVideoId(song);
+    if (url.isEmpty || url == 'null') {
+      return ownVideo != null
+          ? _youtube(context, ownVideo, px)
+          : _placeholder(context);
+    }
+
     final videoId = youtubeVideoIdFromImage(url);
     if (videoId != null) {
       final cover = song == null ? null : _knownCover(song);
-      if (cover != null) return _network(context, cover, px);
+      // A cover that does not load falls back to the clip's thumbnails.
+      if (cover != null) return _network(context, cover, px, videoId);
       return _youtube(context, videoId, px);
     }
 
     if (url.startsWith('http')) {
-      return _network(context, resizeGoogleArtwork(url, px), px);
+      return _network(context, resizeGoogleArtwork(url, px), px, ownVideo);
     }
     try {
       return Image(
         image: ResizeImage.resizeIfNeeded(null, px, ArtworkProvider.get(url)),
         fit: BoxFit.cover,
         gaplessPlayback: true,
-        errorBuilder: (context, _, _) => _placeholder(context),
+        errorBuilder: (context, _, _) => ownVideo != null
+            ? _youtube(context, ownVideo, px)
+            : _placeholder(context),
       );
     } catch (_) {
       return _placeholder(context);
     }
   }
 
-  Widget _network(BuildContext context, String url, int px) =>
-      CachedNetworkImage(
-        imageUrl: url,
-        fit: BoxFit.cover,
-        memCacheHeight: px,
-        fadeInDuration: OngakuMotion.quick,
-        placeholder: (context, _) => _placeholder(context),
-        errorWidget: (context, _, _) => _placeholder(context),
-      );
+  Widget _network(
+    BuildContext context,
+    String url,
+    int px, [
+    String? fallbackVideoId,
+  ]) => CachedNetworkImage(
+    imageUrl: url,
+    fit: BoxFit.cover,
+    memCacheHeight: px,
+    fadeInDuration: OngakuMotion.quick,
+    placeholder: (context, _) => _placeholder(context),
+    errorWidget: (context, _, _) => fallbackVideoId != null
+        ? _youtube(context, fallbackVideoId, px)
+        : _placeholder(context),
+  );
 
   Widget _youtube(BuildContext context, String videoId, int px) {
     final lowData = ondeaDataSaver.value && ondeaOnMeteredNetwork;

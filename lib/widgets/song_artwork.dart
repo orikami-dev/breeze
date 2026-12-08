@@ -24,6 +24,7 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
 import 'package:musify/widgets/spinner.dart';
 
@@ -52,6 +53,18 @@ class SongArtworkWidget extends StatelessWidget {
                 File(metadata.extras?['artWorkPath']),
                 fit: BoxFit.cover,
               ),
+            ),
+          )
+        // Ondéa: web artwork falls back to the clip's thumbnails.
+        : ondeaUseSongArtwork
+        ? OndeaArtworkImage(
+            url: metadata.artUri?.toString(),
+            size: size,
+            borderRadius: borderRadius,
+            song: ondeaArtworkSong(metadata),
+            placeholder: NullArtworkWidget(
+              iconSize: errorWidgetIconSize,
+              size: size,
             ),
           )
         : CachedNetworkImage(
