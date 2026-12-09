@@ -75,7 +75,6 @@ class OndeaClipVideo with WidgetsBindingObserver {
       // Breeze 2.2: no clip on mobile data with « Économiser les données »
       // (the setting itself is left as it is).
       ondeaDataMode.mayLoadClipVideos &&
-      clipVideoIdOf(item) != null;
       (OndeaClipResolver.instance.known(clipSongKey(item))?.found ?? false);
 
   /// Looks for the clip of [item] (once: the answer is remembered), so

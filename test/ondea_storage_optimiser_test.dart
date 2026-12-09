@@ -114,11 +114,7 @@ void main() {
     });
 
     test('stops as soon as the total fits', () {
-      final all = [
-        _e('a', mb: 1),
-        _e('b', mb: 4, plays: 1),
-        _e('c', plays: 2),
-      ];
+      final all = [_e('a', mb: 1), _e('b', mb: 4, plays: 1), _e('c', plays: 2)];
       expect(_ids(planCapRemoval(entries: all, capBytes: 5 * _mb)), ['a', 'b']);
     });
   });
