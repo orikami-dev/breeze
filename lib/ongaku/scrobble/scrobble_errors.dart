@@ -19,6 +19,10 @@ enum ScrobbleFailure {
 
   /// The request was refused as it is: sending it again would not help.
   rejected,
+
+  /// Last.fm refused the API key or its secret (wrong, deleted,
+  /// suspended): the user must enter them again. Waiting listens are kept.
+  keys,
 }
 
 /// A failed scrobbling request. Its message never holds a token, a session

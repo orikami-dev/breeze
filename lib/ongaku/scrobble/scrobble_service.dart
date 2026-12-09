@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/scrobble/lastfm_client.dart';
 import 'package:musify/ongaku/scrobble/listenbrainz_client.dart';
@@ -29,9 +30,10 @@ const scrobbleMaxBackoff = Duration(minutes: 30);
 /// Breeze 2.1: sends what is played to ListenBrainz and Last.fm.
 ///
 /// * Accounts: a ListenBrainz user token, a Last.fm session key (the
-///   password only goes to Last.fm, once, and is not kept). Both are kept
-///   in [ScrobbleStore] (the `userNoBackup` box): never in backups, never
-///   in the logs.
+///   password only goes to Last.fm, once, and is not kept) and the user's
+///   own Last.fm API key and secret (« Chacun entre ses clés »; keys given
+///   at build time are only a default). All kept in [ScrobbleStore] (the
+///   `userNoBackup` box): never in backups, never in the logs.
 /// * Listens wait in a [ScrobbleQueue] that survives restarts (1,000 at
 ///   most) and are sent oldest first, in batches, with a growing wait after
 ///   each failure. Nothing here ever waits on playback, nor makes it wait.
@@ -42,14 +44,12 @@ class OndeaScrobbler {
     ScrobbleStore? store,
     ListenBrainzClient? listenBrainz,
     LastFmKeys lastFmKeys = LastFmKeys.fromEnvironment,
-    LastFmClient? lastFm,
+    this._lastFmHttp,
     DateTime Function()? clock,
     Future<void> Function(Duration)? wait,
   }) : _store = store ?? const HiveScrobbleStore(),
        _listenBrainz = listenBrainz ?? ListenBrainzClient(),
-       _lastFm = lastFmKeys.isSet
-           ? lastFm ?? LastFmClient(keys: lastFmKeys)
-           : null,
+       _buildLastFmKeys = lastFmKeys.isSet ? lastFmKeys : null,
        _clock = clock ?? DateTime.now,
        _wait = wait ?? Future<void>.delayed {
     queue = ScrobbleQueue(_store);
@@ -68,7 +68,9 @@ class OndeaScrobbler {
 
   final ScrobbleStore _store;
   final ListenBrainzClient _listenBrainz;
-  final LastFmClient? _lastFm;
+  final LastFmKeys? _buildLastFmKeys;
+  http.Client? _lastFmHttp;
+  LastFmClient? _lastFmClient;
   final DateTime Function() _clock;
   final Future<void> Function(Duration) _wait;
   late final ScrobbleQueue queue;
@@ -80,6 +82,9 @@ class OndeaScrobbler {
   /// Services whose token or session was refused: connect again.
   final expired = ValueNotifier<Set<ScrobbleService>>(const {});
 
+  /// The Last.fm API key and secret the user entered, or null.
+  final lastFmOwnKeys = ValueNotifier<LastFmKeys?>(null);
+
   /// Listens waiting to be sent.
   final pending = ValueNotifier<int>(0);
 
@@ -90,6 +95,7 @@ class OndeaScrobbler {
   late final Listenable changes = Listenable.merge([
     listenBrainzUser,
     lastFmUser,
+    lastFmOwnKeys,
     expired,
     pending,
     paused,
@@ -99,12 +105,27 @@ class OndeaScrobbler {
   String? _lastFmKey;
   bool _loaded = false;
 
-  /// Last.fm is offered only when the app was built with its API keys.
-  bool get lastFmAvailable => _lastFm != null;
+  /// The Last.fm keys calls are signed with: the user's, else the build's.
+  LastFmKeys? get lastFmKeys => lastFmOwnKeys.value ?? _buildLastFmKeys;
+
+  /// Last.fm can be signed in to: API keys are known.
+  bool get lastFmAvailable => lastFmKeys != null;
+
+  /// A Last.fm client for the current keys (a new one when they change).
+  LastFmClient? get _lastFm {
+    final keys = lastFmKeys;
+    if (keys == null) return null;
+    final client = _lastFmClient;
+    if (client != null && client.keys == keys) return client;
+    return _lastFmClient = LastFmClient(
+      keys: keys,
+      client: _lastFmHttp ??= http.Client(),
+    );
+  }
 
   bool isConnected(ScrobbleService service) => switch (service) {
     ScrobbleService.listenBrainz => _listenBrainzToken != null,
-    ScrobbleService.lastFm => _lastFm != null && _lastFmKey != null,
+    ScrobbleService.lastFm => lastFmKeys != null && _lastFmKey != null,
   };
 
   Set<ScrobbleService> get connected => {
@@ -135,6 +156,11 @@ class OndeaScrobbler {
       _listenBrainzToken = lbToken;
       listenBrainzUser.value = lbUser is String ? lbUser : '';
     }
+    final apiKey = accounts['lfmApiKey'];
+    final secret = accounts['lfmSecret'];
+    if (apiKey is String && secret is String) {
+      lastFmOwnKeys.value = LastFmKeys.parse(apiKey, secret);
+    }
     final lfmKey = accounts['lfmKey'];
     final lfmUser = accounts['lfmUser'];
     if (lfmKey is String && lfmKey.isNotEmpty) {
@@ -148,8 +174,8 @@ class OndeaScrobbler {
     };
     paused.value = _store.read(pausedKey) == true;
     queue.load();
-    if (_lastFm == null && queue.countFor(ScrobbleService.lastFm) > 0) {
-      // Built without Last.fm's keys: its listens can never leave.
+    if (lastFmKeys == null && queue.countFor(ScrobbleService.lastFm) > 0) {
+      // No Last.fm keys any more: its listens can never leave.
       unawaited(queue.dropService(ScrobbleService.lastFm));
     }
     _countPending();
@@ -163,6 +189,10 @@ class OndeaScrobbler {
     if (_lastFmKey != null) ...{
       'lfmKey': _lastFmKey,
       'lfmUser': lastFmUser.value ?? '',
+    },
+    if (lastFmOwnKeys.value case final keys?) ...{
+      'lfmApiKey': keys.apiKey,
+      'lfmSecret': keys.secret,
     },
     'expired': [for (final s in expired.value) s.code],
   });
@@ -227,6 +257,48 @@ class OndeaScrobbler {
     return session.name;
   }
 
+  /// Checks the user's Last.fm [apiKey] and [secret] with one signed call,
+  /// without keeping them. Throws a [ScrobbleException]
+  /// ([ScrobbleFailure.keys]: badly shaped, or refused by Last.fm).
+  Future<LastFmKeys> checkLastFmKeys(String apiKey, String secret) async {
+    final keys = LastFmKeys.parse(apiKey, secret);
+    if (keys == null) {
+      throw const ScrobbleException(ScrobbleFailure.keys, 'format');
+    }
+    await LastFmClient(
+      keys: keys,
+      client: _lastFmHttp ??= http.Client(),
+    ).checkKeys();
+    return keys;
+  }
+
+  /// Checks, then keeps the user's own Last.fm keys. A session made with
+  /// other keys cannot be used with these: sign in again (the listens
+  /// waiting are kept).
+  Future<void> saveLastFmKeys(String apiKey, String secret) async {
+    load();
+    final keys = await checkLastFmKeys(apiKey, secret);
+    if (keys != lastFmKeys) {
+      _lastFmKey = null;
+      lastFmUser.value = null;
+    }
+    lastFmOwnKeys.value = keys;
+    _retryAt.remove(ScrobbleService.lastFm);
+    _failures.remove(ScrobbleService.lastFm);
+    _setExpired(ScrobbleService.lastFm, false);
+    await _saveAccounts();
+    logger.log('Scrobbling: Last.fm keys saved');
+  }
+
+  /// Forgets the user's own Last.fm keys, the session made with them and
+  /// the listens waiting for Last.fm.
+  Future<void> removeLastFmKeys() async {
+    load();
+    lastFmOwnKeys.value = null;
+    await disconnect(ScrobbleService.lastFm);
+    logger.log('Scrobbling: Last.fm keys removed');
+  }
+
   /// Forgets the account of [service] and the listens waiting for it.
   Future<void> disconnect(ScrobbleService service) async {
     load();
@@ -274,7 +346,10 @@ class OndeaScrobbler {
           await _lastFm!.updateNowPlaying(_lastFmKey!, track);
       }
     } on ScrobbleException catch (e) {
-      if (e.failure == ScrobbleFailure.auth) _setExpired(service, true);
+      if (e.failure == ScrobbleFailure.auth ||
+          e.failure == ScrobbleFailure.keys) {
+        _setExpired(service, true);
+      }
     } catch (_) {
       // Never let "now playing" bother playback.
     }
@@ -368,7 +443,7 @@ class OndeaScrobbler {
             _backOff(service, e.retryAfter);
             logger.log('Scrobbling: ${service.name} will retry ($e)');
             return;
-          case ScrobbleFailure.auth:
+          case ScrobbleFailure.auth || ScrobbleFailure.keys:
             _setExpired(service, true);
             logger.log('Scrobbling: ${service.name} needs a new sign-in');
             return;

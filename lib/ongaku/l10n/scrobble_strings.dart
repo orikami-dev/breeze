@@ -55,6 +55,24 @@ class ScrobbleStrings {
       _t('disconnectQuestion').replaceAll('{service}', service);
   String get disconnectBody => _t('disconnectBody');
 
+  // Breeze 2.1 « Chacun entre ses clés »: the user's Last.fm API account.
+  String get apiKey => _t('apiKey');
+  String get secret => _t('secret');
+  String get apiKeys => _t('apiKeys');
+  String get keysHint => _t('keysHint');
+  String get keysHelp => _t('keysHelp');
+  String get keysLink => _t('keysLink');
+  String get keysTest => _t('keysTest');
+  String get keysSave => _t('keysSave');
+  String get keysEdit => _t('keysEdit');
+  String get keysRemove => _t('keysRemove');
+  String get keysValid => _t('keysValid');
+  String get keysFormat => _t('keysFormat');
+  String get keysRefused => _t('keysRefused');
+  String get keysBuild => _t('keysBuild');
+  String get keysRemoveQuestion => _t('keysRemoveQuestion');
+  String get keysRemoveBody => _t('keysRemoveBody');
+
   static const _all = <String, Map<String, String>>{
     'en': {
       'title': 'Scrobbling',
@@ -82,6 +100,23 @@ class ScrobbleStrings {
       'pendingDescription': 'Sent as soon as possible.',
       'disconnectQuestion': 'Disconnect {service}?',
       'disconnectBody': 'Listens still waiting for it are deleted.',
+      'apiKey': 'API key',
+      'secret': 'Secret',
+      'apiKeys': 'API keys',
+      'keysHint': 'Add your API keys first.',
+      'keysHelp': 'Last.fm needs your own API account, free.',
+      'keysLink': 'Create an API account',
+      'keysTest': 'Test',
+      'keysSave': 'Save',
+      'keysEdit': 'Edit',
+      'keysRemove': 'Remove keys',
+      'keysValid': 'Valid keys.',
+      'keysFormat': 'Key and secret have 32 characters.',
+      'keysRefused': 'Last.fm refused the key or the secret.',
+      'keysBuild': "The app's own.",
+      'keysRemoveQuestion': 'Remove the API keys?',
+      'keysRemoveBody':
+          'Last.fm is disconnected and its waiting listens deleted.',
     },
     'fr': {
       'title': 'Scrobbling',
@@ -111,6 +146,23 @@ class ScrobbleStrings {
       'pendingDescription': 'Envoyées dès que possible.',
       'disconnectQuestion': 'Déconnecter {service} ?',
       'disconnectBody': 'Les écoutes en attente pour ce service sont effacées.',
+      'apiKey': 'Clé API',
+      'secret': 'Secret',
+      'apiKeys': 'Clés API',
+      'keysHint': "Ajoutez d'abord vos clés API.",
+      'keysHelp': 'Last.fm demande votre propre compte API, gratuit.',
+      'keysLink': 'Créer un compte API',
+      'keysTest': 'Tester',
+      'keysSave': 'Enregistrer',
+      'keysEdit': 'Modifier',
+      'keysRemove': 'Supprimer les clés',
+      'keysValid': 'Clés valides.',
+      'keysFormat': 'La clé et le secret font 32 caractères.',
+      'keysRefused': 'Clé ou secret refusé par Last.fm.',
+      'keysBuild': "Celles de l'app.",
+      'keysRemoveQuestion': 'Supprimer les clés API ?',
+      'keysRemoveBody':
+          'Last.fm est déconnecté, ses écoutes en attente effacées.',
     },
   };
 }

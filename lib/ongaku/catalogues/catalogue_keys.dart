@@ -29,13 +29,6 @@ String? cleanJamendoClientId(String raw) {
   return _jamendoClientId.hasMatch(text) ? text : null;
 }
 
-/// A key shown after it is saved: its last 4 characters only.
-String maskApiKey(String key) {
-  final text = key.trim();
-  if (text.length <= 8) return '••••';
-  return '•••• ${text.substring(text.length - 4)}';
-}
-
 /// Breeze 2.1 « Chacun entre ses clés »: the Jamendo client id the user
 /// entered in Settings > Sources > Musique libre. Kept in the
 /// `userNoBackup` box (out of Android backups and of the app's own backup

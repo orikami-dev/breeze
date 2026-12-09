@@ -17,9 +17,11 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/scrobble/scrobble_errors.dart';
 import 'package:musify/ongaku/scrobble/scrobble_track.dart';
 
-/// The app's Last.fm API account, given at build time:
-/// `--dart-define=LASTFM_API_KEY=... --dart-define=LASTFM_API_SECRET=...`.
-/// Without them Last.fm is hidden.
+/// A Last.fm API account: its key and shared secret. Breeze 2.1 « Chacun
+/// entre ses clés »: each user enters their own (Settings > Sources >
+/// Scrobbling). Keys given at build time
+/// (`--dart-define=LASTFM_API_KEY=... --dart-define=LASTFM_API_SECRET=...`)
+/// are only a default for when the user has none.
 class LastFmKeys {
   const LastFmKeys(this.apiKey, this.secret);
 
@@ -28,11 +30,38 @@ class LastFmKeys {
     String.fromEnvironment('LASTFM_API_SECRET'),
   );
 
+  /// Both trimmed, when they look like Last.fm's (32 letters or digits
+  /// each), else null.
+  static LastFmKeys? parse(String apiKey, String secret) {
+    final key = apiKey.trim();
+    final shared = secret.trim();
+    if (!_lastFmKey.hasMatch(key) || !_lastFmKey.hasMatch(shared)) return null;
+    return LastFmKeys(key, shared);
+  }
+
   final String apiKey;
   final String secret;
 
   bool get isSet => apiKey.trim().isNotEmpty && secret.trim().isNotEmpty;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LastFmKeys && other.apiKey == apiKey && other.secret == secret;
+
+  @override
+  int get hashCode => Object.hash(apiKey, secret);
+
+  /// Never the key nor the secret (this may end up in a log).
+  @override
+  String toString() => 'LastFmKeys(${isSet ? 'set' : 'empty'})';
 }
+
+/// Last.fm's API keys and secrets: 32 hexadecimal characters (letters and
+/// digits accepted, in case the format changes).
+final _lastFmKey = RegExp(r'^[A-Za-z0-9]{32}$');
+
+/// Where users create their API account (checked 2026-12).
+const lastFmApiAccountUrl = 'https://www.last.fm/api/account/create';
 
 /// Last.fm's API root (https://www.last.fm/api, checked 2026-12). Write
 /// calls are form POSTs; `auth.getMobileSession` must use HTTPS.
@@ -99,9 +128,12 @@ final _sessionKey = RegExp(r'^[A-Za-z0-9_-]{8,128}$');
 final _userName = RegExp(r'^[^\u0000-\u001F\u007F]{1,64}$');
 
 /// Last.fm error codes worth trying again later: operation failed, service
-/// offline, temporary error, rate limit; a refused or suspended API key
-/// too (the listens are kept until it works again).
-const _lastFmRetryCodes = {8, 10, 11, 16, 26, 29};
+/// offline, temporary error, rate limit.
+const _lastFmRetryCodes = {8, 11, 16, 29};
+
+/// Last.fm error codes about the API account: invalid key (10), invalid
+/// signature, so a wrong secret (13), suspended key (26).
+const _lastFmKeyCodes = {10, 13, 26};
 
 /// Client of Last.fm: mobile session, now playing, scrobbles. Every call is
 /// signed with [keys]; timeouts and a size limit on every answer. The
@@ -144,6 +176,17 @@ class LastFmClient {
       }
     }
     throw const ScrobbleException(ScrobbleFailure.retry, 'bad answer');
+  }
+
+  /// Checks [keys] with one cheap signed call (`auth.getToken`, no user
+  /// needed). Throws a [ScrobbleException]: [ScrobbleFailure.keys] when
+  /// Last.fm refuses the key or the secret.
+  Future<void> checkKeys() async {
+    final json = await _call({'method': 'auth.getToken'});
+    final token = json['token'];
+    if (token is! String || token.isEmpty) {
+      throw const ScrobbleException(ScrobbleFailure.retry, 'bad answer');
+    }
   }
 
   /// Says [track] is playing. Not retried when it fails (Last.fm's rule).
@@ -239,6 +282,7 @@ class LastFmClient {
   static ScrobbleFailure _failureOf(int code) {
     // 4: wrong name or password (sign in); 9: session key revoked.
     if (code == 4 || code == 9) return ScrobbleFailure.auth;
+    if (_lastFmKeyCodes.contains(code)) return ScrobbleFailure.keys;
     if (_lastFmRetryCodes.contains(code)) return ScrobbleFailure.retry;
     return ScrobbleFailure.rejected;
   }

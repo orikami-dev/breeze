@@ -15,7 +15,9 @@ import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 /// Audius' public API (https://docs.audius.co/api). Reading and streaming
 /// need no account; an API key only raises the rate limit (free plan: 10
 /// requests a second, 500,000 a month), so it is optional:
-/// `--dart-define=AUDIUS_API_KEY=...`.
+/// `--dart-define=AUDIUS_API_KEY=...`. Users are not asked for one (checked
+/// 2026-12: read-only calls work without; one person's listening stays far
+/// below the limit).
 const audiusApiHost = 'api.audius.co';
 
 /// Sent as `app_name` on every request, as Audius asks apps to.

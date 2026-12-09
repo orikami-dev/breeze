@@ -14,8 +14,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/scrobble_strings.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
+import 'package:musify/ongaku/scrobble/lastfm_client.dart';
 import 'package:musify/ongaku/scrobble/scrobble_errors.dart';
 import 'package:musify/ongaku/scrobble/scrobble_service.dart';
+import 'package:musify/ongaku/widgets/ongaku_key_editor.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -80,7 +82,8 @@ class _ScrobbleEntry extends StatelessWidget {
 }
 
 /// Settings > Sources > Scrobbling: ListenBrainz (user token), Last.fm
-/// (only when the app has its API keys), pause, listens waiting.
+/// (the user's own API key and secret, then their sign-in), pause,
+/// listens waiting.
 class OndeaScrobblePage extends StatefulWidget {
   const OndeaScrobblePage({super.key, this.scrobbler});
 
@@ -94,6 +97,9 @@ class OndeaScrobblePage extends StatefulWidget {
 class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
   late final OndeaScrobbler _scrobbler =
       widget.scrobbler ?? OndeaScrobbler.instance;
+
+  /// The Last.fm keys editor is open over saved keys.
+  bool _editingKeys = false;
 
   @override
   void initState() {
@@ -179,17 +185,7 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
                           hint: s.listenBrainzHint,
                           onConnect: _connectListenBrainz,
                         ),
-                        if (_scrobbler.lastFmAvailable)
-                          _account(
-                            context,
-                            service: ScrobbleService.lastFm,
-                            name: 'Last.fm',
-                            tint: _lastFmColor,
-                            icon: Icons.graphic_eq_rounded,
-                            user: _scrobbler.lastFmUser.value,
-                            hint: s.lastFmHint,
-                            onConnect: _connectLastFm,
-                          ),
+                        _lastFmGroup(context, s),
                         _sending(context, s),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -227,6 +223,7 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
     required String? user,
     required String hint,
     required VoidCallback onConnect,
+    List<Widget> more = const [],
   }) {
     final s = ScrobbleStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
@@ -263,8 +260,141 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
             onTap: () => _disconnect(service, name),
           ),
         ],
+        ...more,
       ],
     );
+  }
+
+  /// Last.fm: the user's API key and secret first (editor), then the
+  /// sign-in; once saved the key shows masked, with « Modifier » and
+  /// « Supprimer les clés ».
+  Widget _lastFmGroup(BuildContext context, ScrobbleStrings s) {
+    final own = _scrobbler.lastFmOwnKeys.value;
+    if (!_scrobbler.lastFmAvailable || _editingKeys) {
+      return OngakuSettingsGroup(
+        title: '',
+        tint: _lastFmColor,
+        children: [
+          OngakuSettingsRow(
+            title: 'Last.fm',
+            icon: Icons.graphic_eq_rounded,
+            description: s.keysHint,
+          ),
+          OngakuKeyEditor(
+            key: const ValueKey('scrobbleKeysEditor'),
+            help: s.keysHelp,
+            linkLabel: s.keysLink,
+            linkUrl: lastFmApiAccountUrl,
+            fields: [
+              OngakuKeyField(label: s.apiKey, id: 'lastfm-key', maxLength: 32),
+              OngakuKeyField(
+                label: s.secret,
+                id: 'lastfm-secret',
+                maxLength: 32,
+                hidden: true,
+              ),
+            ],
+            labels: OngakuKeyEditorLabels(
+              test: s.keysTest,
+              save: s.keysSave,
+              cancel: s.cancel,
+            ),
+            okText: s.keysValid,
+            onTest: (values) => _keysError(
+              s,
+              () => _scrobbler.checkLastFmKeys(values[0], values[1]),
+            ),
+            onSave: (values) async {
+              final error = await _keysError(
+                s,
+                () => _scrobbler.saveLastFmKeys(values[0], values[1]),
+              );
+              if (error == null && mounted) {
+                setState(() => _editingKeys = false);
+              }
+              return error;
+            },
+            onCancel: _scrobbler.lastFmAvailable
+                ? () => setState(() => _editingKeys = false)
+                : null,
+          ),
+        ],
+      );
+    }
+    final colorScheme = Theme.of(context).colorScheme;
+    return _account(
+      context,
+      service: ScrobbleService.lastFm,
+      name: 'Last.fm',
+      tint: _lastFmColor,
+      icon: Icons.graphic_eq_rounded,
+      user: _scrobbler.lastFmUser.value,
+      hint: s.lastFmHint,
+      onConnect: _connectLastFm,
+      more: [
+        OngakuSettingsRow(
+          key: const ValueKey('scrobbleKeys'),
+          title: s.apiKeys,
+          icon: Icons.key_rounded,
+          description: own == null ? s.keysBuild : maskApiKey(own.apiKey),
+          trailing: _action(context, s.keysEdit),
+          onTap: () => setState(() => _editingKeys = true),
+        ),
+        if (own != null)
+          OngakuSettingsRow(
+            key: const ValueKey('scrobbleKeysRemove'),
+            title: s.keysRemove,
+            icon: Icons.delete_outline_rounded,
+            textColor: colorScheme.error,
+            onTap: _removeKeys,
+          ),
+      ],
+    );
+  }
+
+  /// Runs [action]; the message to show when it failed, else null.
+  Future<String?> _keysError(
+    ScrobbleStrings s,
+    Future<Object?> Function() action,
+  ) async {
+    try {
+      await action();
+      return null;
+    } on ScrobbleException catch (e) {
+      if (e.failure == ScrobbleFailure.keys) {
+        return e.reason == 'format' ? s.keysFormat : s.keysRefused;
+      }
+      return s.networkError;
+    } catch (_) {
+      return s.networkError;
+    }
+  }
+
+  Future<void> _removeKeys() async {
+    final s = ScrobbleStrings.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.keysRemoveQuestion),
+        content: Text(s.keysRemoveBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(s.keysRemove),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _scrobbler.removeLastFmKeys();
   }
 
   Widget _action(BuildContext context, String text) => Text(
@@ -313,9 +443,12 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
 
 /// Message for a failed sign-in.
 String _errorText(ScrobbleStrings s, Object error, {required bool token}) =>
-    error is ScrobbleException && error.failure == ScrobbleFailure.auth
-    ? (token ? s.tokenRefused : s.loginRefused)
-    : s.networkError;
+    switch (error) {
+      ScrobbleException(failure: ScrobbleFailure.auth) =>
+        token ? s.tokenRefused : s.loginRefused,
+      ScrobbleException(failure: ScrobbleFailure.keys) => s.keysRefused,
+      _ => s.networkError,
+    };
 
 class _ListenBrainzDialog extends StatefulWidget {
   const _ListenBrainzDialog({required this.scrobbler});

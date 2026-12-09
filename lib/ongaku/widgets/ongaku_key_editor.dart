@@ -11,6 +11,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/utilities/url_launcher.dart';
 
+/// A key shown after it is saved: its last 4 characters only.
+String maskApiKey(String key) {
+  final text = key.trim();
+  if (text.length <= 8) return '••••';
+  return '•••• ${text.substring(text.length - 4)}';
+}
+
 /// One field of an [OngakuKeyEditor].
 class OngakuKeyField {
   const OngakuKeyField({
