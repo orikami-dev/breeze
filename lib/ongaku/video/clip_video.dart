@@ -15,6 +15,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/storage/optimiser/data_mode.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/video/clip_streams.dart';
 import 'package:musify/services/proxy_manager.dart' show ytClient;
@@ -63,6 +64,9 @@ class OndeaClipVideo with WidgetsBindingObserver {
   static bool available(MediaItem? item) =>
       ondeaClipVideos.value &&
       !offlineMode.value &&
+      // Breeze 2.2: no clip on mobile data with « Économiser les données »
+      // (the setting itself is left as it is).
+      ondeaDataMode.mayLoadClipVideos &&
       clipVideoIdOf(item) != null;
 
   void toggle() => on.value ? stop() : start();

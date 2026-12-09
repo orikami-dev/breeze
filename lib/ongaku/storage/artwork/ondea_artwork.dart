@@ -15,6 +15,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/storage/artwork/artwork_urls.dart';
 import 'package:musify/ongaku/storage/artwork/cover_store.dart';
+import 'package:musify/ongaku/storage/optimiser/data_mode.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/storage/title_cleaner.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
@@ -52,7 +53,7 @@ String? _knownCover(Map song) {
 bool get _mayLookUp =>
     ondeaClipCovers.value &&
     !offlineMode.value &&
-    !(ondeaDataSaver.value && ondeaOnMeteredNetwork);
+    !ondeaDataMode.saving; // Breeze 2.2: one data mode check.
 
 /// Looks up the cover of [song] when it is a clip without one yet; calls
 /// [onFound] when a cover arrives.
@@ -94,7 +95,7 @@ String ondeaListArtworkUrl(
   }
   // WebP so Musify's song bar does not mistake it for its tiny
   // "default.jpg" and stretch it.
-  final lowData = ondeaDataSaver.value && ondeaOnMeteredNetwork;
+  final lowData = ondeaDataMode.saving; // Breeze 2.2
   return px <= 192 || lowData
       ? 'https://i.ytimg.com/vi_webp/$videoId/mqdefault.webp'
       : YoutubeThumbnail.hq.urlFor(videoId);
@@ -274,7 +275,7 @@ class _OndeaArtworkImageState extends State<OndeaArtworkImage> {
   );
 
   Widget _youtube(BuildContext context, String videoId, int px) {
-    final lowData = ondeaDataSaver.value && ondeaOnMeteredNetwork;
+    final lowData = ondeaDataMode.saving; // Breeze 2.2
     final order = px <= 192 || lowData
         ? const [YoutubeThumbnail.mq, YoutubeThumbnail.hq]
         : youtubeThumbnailOrder();
