@@ -16,6 +16,8 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/constants/clients.dart' show streamPlaybackHeaders;
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/lecteur/player_fader.dart';
+import 'package:musify/ongaku/lecteur/smart_sleep.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/sound/music_bounds.dart';
 import 'package:musify/ongaku/sound/playback_effects.dart';
@@ -68,6 +70,10 @@ class OngakuCrossfade {
   static final _tails = <String, MusicBounds?>{};
   static final _heads = <String, MusicBounds?>{};
   static final _measuring = <String>{};
+
+  /// Breeze 2.2: a fade between two songs is running (the pause and
+  /// resume fades leave the gain alone meanwhile).
+  static bool get busy => _fading;
 
   static void start(MusifyAudioHandler handler) {
     if (_handler != null) return;
@@ -127,6 +133,8 @@ class OngakuCrossfade {
   static bool _eligible() {
     final handler = _handler!;
     if (handler.sleepTimerEndOfSong) return false;
+    // Breeze 2.2: the sleep timer ends soon, its own fade goes alone.
+    if (OndeaSmartSleep.blocksCrossfade) return false;
     if (repeatNotifier.value == AudioServiceRepeatMode.one) return false;
     final item = handler.mediaItem.valueOrNull;
     if (item == null || item.extras?['isLive'] == true) return false;
@@ -388,7 +396,9 @@ class OngakuCrossfade {
     if (ghost == null || _fading) return;
     _fading = true;
     _switching = true;
-    final base = _main.volume;
+    // Breeze 2.2: the gain the user had, should a pause or resume fade
+    // hold it lower right now.
+    final base = OndeaPlayerFader.handBack(_main);
     _base = base;
     try {
       // Ondéa: hand the ending song over without a hole. The second player

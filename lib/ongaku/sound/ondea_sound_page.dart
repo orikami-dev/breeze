@@ -13,7 +13,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/clip_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
+import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/lecteur/player_fader.dart' show ondeaPauseFades;
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
     show CrossfadeControls;
 import 'package:musify/ongaku/sound/sound_engine.dart';
@@ -71,10 +73,12 @@ class OndeaSoundPage extends StatelessWidget {
           crossfadeMode,
           ondeaClipVideos,
           sponsorBlockSupport,
+          ondeaPauseFades,
         ]),
         builder: (context, _) {
           final fading = crossfadeMode.value != CrossfadeMode.off;
           final clips = ClipStrings.of(context);
+          final lecture = LectureStrings.of(context);
           return CustomScrollView(
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
@@ -163,6 +167,16 @@ class OndeaSoundPage extends StatelessWidget {
                               value: smartTransitions.value,
                               onChanged: (v) => smartTransitions.value = v,
                             ),
+                          ),
+                        ),
+                        // Breeze 2.2: « Fondu pause/reprise ».
+                        OngakuSettingsRow(
+                          title: lecture.pauseFades,
+                          icon: Icons.volume_down_rounded,
+                          description: lecture.pauseFadesDescription,
+                          trailing: Switch(
+                            value: ondeaPauseFades.value,
+                            onChanged: (v) => ondeaPauseFades.value = v,
                           ),
                         ),
                         OngakuSettingsRow(

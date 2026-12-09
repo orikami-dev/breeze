@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger, audioHandler;
+import 'package:musify/ongaku/bibliotheque/playlist_export_sheet.dart'; // Breeze 2.2: export
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/common_services.dart';
@@ -250,6 +251,15 @@ class _UserSongsPageState extends State<UserSongsPage> {
               ],
             ),
           ),
+          // Breeze 2.2: « Exporter » (lib/ongaku/bibliotheque/).
+          if (widget.page == 'liked') ...[
+            const SizedBox(height: 8),
+            ondeaExportIconButton(
+              context,
+              title: title,
+              songs: () => List<Map>.from(userLikedSongsList.value),
+            ),
+          ],
           if (isRecentlyPlayed) ...[
             const SizedBox(height: 8),
             Row(

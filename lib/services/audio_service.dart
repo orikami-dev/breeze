@@ -31,6 +31,7 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
+import 'package:musify/ongaku/lecteur/player_fader.dart';
 import 'package:musify/ongaku/radio/radio_stream.dart';
 import 'package:musify/ongaku/reco/reco_recorder.dart';
 import 'package:musify/ongaku/reprise/resume_binding.dart';
@@ -1806,6 +1807,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
           return;
         }
       }
+      // Breeze 2.2: « Fondu pause/reprise » (lib/ongaku/lecteur/).
+      OndeaPlayerFader.of(audioPlayer).beforePlay();
       // Do NOT await play(): its future only completes when playback pauses/
       // stops/finishes (just_audio semantics), which would defer the resume
       // below until the song ended - losing the whole session.
@@ -1837,7 +1840,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         wasPlaying: audioPlayer.playing,
       );
       unawaited(listeningStatsService.flush());
-      await audioPlayer.pause();
+      // Breeze 2.2: a short fade out first (lib/ongaku/lecteur/).
+      await OndeaPlayerFader.of(audioPlayer).pause(audioPlayer.pause);
     } catch (e, stackTrace) {
       logger.log('Error in pause()', error: e, stackTrace: stackTrace);
     }

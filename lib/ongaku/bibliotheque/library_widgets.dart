@@ -14,7 +14,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
+import 'package:musify/ongaku/bibliotheque/playlist_export_sheet.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
@@ -650,6 +652,19 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
                     Icons.folder_off_outlined,
                     strings.removeFromFolder,
                     () => movePlaylistToFolder(item, null, context),
+                  ),
+                // Breeze 2.2: « Exporter » (M3U or CSV), saved mixes too.
+                if (own)
+                  tile(
+                    Icons.ios_share_rounded,
+                    LectureStrings.of(sheetContext).export,
+                    () => showOndeaExportSheet(
+                      context,
+                      title: _title(item),
+                      songs: List<Map>.from(
+                        (item['list'] as List? ?? const []).whereType<Map>(),
+                      ),
+                    ),
                   ),
                 if (liked)
                   tile(

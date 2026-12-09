@@ -16,8 +16,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
+import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/ongaku_popover.dart';
 import 'package:musify/ongaku/widgets/swipe_to_like.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -128,7 +130,11 @@ class OndeaQueueView extends StatefulWidget {
     this.source,
     this.artworkBuilder,
     this.showAutoplay = true,
+    this.showRecent = true,
   });
+
+  /// Breeze 2.2: « Historique », the songs played before (all sessions).
+  final bool showRecent;
 
   /// The "Lecture automatique" card; the player shows a button instead,
   /// next to shuffle and repeat.
@@ -333,6 +339,18 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Expanded(child: _Title(strings.upNext)),
+                      // Breeze 2.2: songs played before, to go back to one
+                      // skipped by mistake.
+                      if (widget.showRecent)
+                        Builder(
+                          builder: (anchor) => OndeaTextAction(
+                            label: LectureStrings.of(context).recent,
+                            onTap: () => showOndeaRecentSheet(
+                              anchor,
+                              artworkBuilder: _artwork,
+                            ),
+                          ),
+                        ),
                       AnimatedOpacity(
                         opacity: upcoming.isEmpty ? 0 : 1,
                         duration: OngakuMotion.quick,
@@ -685,4 +703,69 @@ class _QueueRow extends StatelessWidget {
       ),
     );
   }
+}
+
+// ------------------------------------------------------------ recently played
+
+/// Breeze 2.2: the last [limit] songs played (all sessions, most recent
+/// first) from Musify's recently played list, without broken entries.
+List<Map> ondeaRecentSongs(Iterable<Object?> recent, {int limit = 50}) => [
+  for (final song in recent.whereType<Map>())
+    if ((song['ytid']?.toString() ?? '').isNotEmpty) song,
+].take(limit).toList();
+
+/// Plays [song] now, the queue kept: it goes right after the song playing.
+Future<void> ondeaPlayRecent(Map song) async {
+  final empty = (audioHandler.queue.valueOrNull ?? const []).isEmpty;
+  await audioHandler.addToQueue(Map.of(song), playNext: true);
+  if (!empty) await audioHandler.skipToSong(audioHandler.currentQueueIndex + 1);
+}
+
+/// « Historique »: the songs played before, in the player's glass sheet; a
+/// tap plays one again.
+void showOndeaRecentSheet(
+  BuildContext anchor, {
+  List<Map> Function()? songs,
+  Future<void> Function(Map song) play = ondeaPlayRecent,
+  Widget Function(Map song)? artworkBuilder,
+}) {
+  final strings = LectureStrings.of(anchor);
+  final list = (songs ?? () => ondeaRecentSongs(userRecentlyPlayed.value))();
+  unawaited(
+    showOngakuPopover<void>(
+      anchor,
+      width: 340,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Title(strings.recentTitle, top: 0),
+          if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                strings.recentEmpty,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: _whiteA(0.6), fontSize: 15),
+              ),
+            ),
+          for (final song in list)
+            _QueueRow(
+              song: song,
+              artwork:
+                  artworkBuilder?.call(song) ??
+                  SongArtworkWidget(
+                    metadata: mapToMediaItem(song),
+                    size: 50,
+                    borderRadius: 5,
+                  ),
+              onTap: () {
+                Navigator.pop(sheet);
+                unawaited(play(song));
+              },
+            ),
+        ],
+      ),
+    ),
+  );
 }
