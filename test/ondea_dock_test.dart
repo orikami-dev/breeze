@@ -85,6 +85,58 @@ void main() {
     expect(chosen, [3]);
   });
 
+  testWidgets('slid without holding, the lens moves with the finger', (
+    tester,
+  ) async {
+    final chosen = await pump(tester);
+    final slot =
+        tester.getCenter(find.text('Explorer')).dx -
+        tester.getCenter(find.text('Accueil')).dx;
+    // From the far end of the dock: the lens does not jump to the finger.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Recherche')),
+    );
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(Offset(-slot / 10, 0));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    // Already on the first tab: nothing to open, and no tap either.
+    expect(chosen, isEmpty);
+
+    final back = await tester.startGesture(
+      tester.getCenter(find.text('Accueil')),
+    );
+    for (var i = 0; i < 12; i++) {
+      await back.moveBy(Offset(slot / 10, 0));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await back.up();
+    await tester.pumpAndSettle();
+    expect(chosen, [1]);
+  });
+
+  testWidgets('a held finger that drifts up or down keeps the lens', (
+    tester,
+  ) async {
+    final chosen = await pump(tester);
+    final from = tester.getCenter(find.text('Accueil'));
+    final to = tester.getCenter(find.text('Bibliothèque'));
+    final gesture = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 300));
+    // Off the dock, as a thumb does.
+    await gesture.moveTo(Offset.lerp(from, to, 0.5)! + const Offset(0, -70));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.moveTo(to + const Offset(0, 60));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(chosen, [2]);
+  });
+
   test('the drop stretches with speed, within limits', () {
     expect(ondeaLensStretch(0), 0);
     expect(ondeaLensStretch(4), closeTo(0.18, 1e-9));

@@ -57,11 +57,24 @@ void main() {
       ),
     ];
 
+    final holders = [for (var i = 0; i < 5; i++) GlobalKey()];
+    late List<int> builds;
+    late List<int> inits;
+    late List<int> chosen;
+
     Future<void> pump(WidgetTester tester, {bool reduced = false}) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      builds = List.filled(5, 0);
+      inits = List.filled(5, 0);
+      chosen = [];
       var selected = OndeaBranch.home;
+      // The same widgets at every build, as a router keeps its navigators.
+      final pages = [
+        for (var i = 0; i < 5; i++)
+          _CountedPage(key: holders[i], index: i, builds: builds, inits: inits),
+      ];
       await tester.pumpWidget(
         MaterialApp(
           home: MediaQuery(
@@ -75,20 +88,16 @@ void main() {
                   Expanded(
                     child: OndeaBranchContainer(
                       currentIndex: selected,
-                      children: [
-                        for (var i = 0; i < 5; i++)
-                          ColoredBox(
-                            key: ValueKey('page-$i'),
-                            color: Colors.primaries[i],
-                            child: const SizedBox.expand(),
-                          ),
-                      ],
+                      children: pages,
                     ),
                   ),
                   OndeaPillDock(
                     tabs: tabs,
                     selected: selected,
-                    onSelected: (branch) => setState(() => selected = branch),
+                    onSelected: (branch) {
+                      chosen.add(branch);
+                      setState(() => selected = branch);
+                    },
                   ),
                 ],
               ),
@@ -109,68 +118,205 @@ void main() {
     double tabX(WidgetTester tester, String label) =>
         tester.getCenter(find.text(label)).dx;
 
-    double pageX(WidgetTester tester, int branch) =>
-        tester.getTopLeft(find.byKey(ValueKey('page-$branch'))).dx;
+    Finder page(int branch) => find.byKey(ValueKey('page-$branch'));
 
-    testWidgets('to the right: the new page comes from the right, in step', (
+    double pageX(WidgetTester tester, int branch) =>
+        tester.getTopLeft(page(branch)).dx;
+
+    testWidgets('a tap scrolls to the next page, which lands without '
+        'going past its place', (tester) async {
+      await pump(tester);
+      final from = tabX(tester, 'Accueil');
+      final to = tabX(tester, 'Explorer');
+      await tester.tap(find.text('Explorer'));
+      await tester.pump();
+      var last = 400.0;
+      for (var ms = 16; ms <= 240; ms += 16) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final x = pageX(tester, OndeaBranch.explore);
+        // The new page comes from the right, the old one leaves by the
+        // left, side by side like the pages of a pager.
+        expect(x, lessThan(last), reason: '$ms ms');
+        expect(x, greaterThanOrEqualTo(0), reason: '$ms ms');
+        expect(pageX(tester, OndeaBranch.home), closeTo(x - 400, 0.01));
+        expect((lensX(tester) - from) / (to - from), greaterThan(0));
+        last = x;
+      }
+      // Half way within a tenth of a second: it follows the lens closely.
+      await tester.pumpAndSettle();
+      expect(pageX(tester, OndeaBranch.explore), 0);
+      expect(page(OndeaBranch.home), findsNothing);
+      expect(lensX(tester), closeTo(to, 0.5));
+    });
+
+    testWidgets('a tap on a far tab scrolls one page, not through the others', (
       tester,
     ) async {
       await pump(tester);
-      final from = tabX(tester, 'Accueil');
-      final to = tabX(tester, 'Bibliothèque');
-      await tester.tap(find.text('Bibliothèque'));
+      await tester.tap(find.text('Recherche'));
       await tester.pump();
-      for (final ms in [16, 32, 48, 64]) {
-        await tester.pump(const Duration(milliseconds: 16));
-        final lens = (lensX(tester) - from) / (to - from);
-        // The page's own progress, from its offset (72 points at the start).
-        final page = 1 - pageX(tester, OndeaBranch.library) / 72;
-        expect(lens, greaterThan(0), reason: '$ms ms');
-        expect(page, closeTo(lens, 0.03), reason: '$ms ms');
-        // The old page leaves to the left meanwhile.
-        expect(pageX(tester, OndeaBranch.home), lessThan(0));
-      }
+      await tester.pump(const Duration(milliseconds: 48));
+      final x = pageX(tester, OndeaBranch.search);
+      expect(x, inExclusiveRange(0, 400));
+      expect(pageX(tester, OndeaBranch.home), closeTo(x - 400, 0.01));
+      expect(page(OndeaBranch.explore), findsNothing);
+      expect(page(OndeaBranch.library), findsNothing);
       await tester.pumpAndSettle();
-      expect(pageX(tester, OndeaBranch.library), 0);
-      expect(find.byKey(const ValueKey('page-0')).hitTestable(), findsNothing);
+      expect(pageX(tester, OndeaBranch.search), 0);
+      expect(page(OndeaBranch.home), findsNothing);
     });
 
     testWidgets('to the left: the new page comes from the left', (
       tester,
     ) async {
       await pump(tester);
-      await tester.tap(find.text('Recherche'));
+      await tester.tap(find.text('Bibliothèque'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Explorer'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
       expect(pageX(tester, OndeaBranch.explore), lessThan(0));
-      expect(pageX(tester, OndeaBranch.search), greaterThan(0));
+      expect(pageX(tester, OndeaBranch.library), greaterThan(0));
       await tester.pumpAndSettle();
       expect(pageX(tester, OndeaBranch.explore), 0);
     });
 
-    testWidgets('held lens: the page leans towards it', (tester) async {
+    testWidgets('held and slid: lens and pages follow the finger, the '
+        'nearest tab opens on release', (tester) async {
       await pump(tester);
+      final slot = tabX(tester, 'Explorer') - tabX(tester, 'Accueil');
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Accueil')),
       );
-      await tester.pump(const Duration(milliseconds: 600));
-      await gesture.moveBy(const Offset(60, 0));
+      // Held: nothing has moved yet.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(pageX(tester, OndeaBranch.home), 0);
+      final lens = lensX(tester);
+      // A third of a tab to the right: a third of the next page shows.
+      await gesture.moveBy(Offset(slot / 3, 0));
       await tester.pump(const Duration(milliseconds: 16));
-      expect(ondeaLensLean.value, greaterThan(0));
-      final lean = tester.widget<Transform>(
-        find
-            .ancestor(
-              of: find.byKey(const ValueKey('page-0')),
-              matching: find.byType(Transform),
-            )
-            .first,
-      );
-      expect(lean.transform.getTranslation().x, lessThan(0));
+      expect(ondeaLensDrag.value, closeTo(1 / 3, 0.01));
+      expect(lensX(tester), closeTo(lens + slot / 3, 0.5));
+      expect(pageX(tester, OndeaBranch.home), closeTo(-400 / 3, 1));
+      expect(pageX(tester, OndeaBranch.explore), closeTo(400 * 2 / 3, 1));
+      // On to the third tab and a little past it.
+      await gesture.moveBy(Offset(slot * 1.9, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(pageX(tester, OndeaBranch.home), lessThan(-400));
+      expect(page(OndeaBranch.explore), findsNothing);
+      expect(pageX(tester, OndeaBranch.library), closeTo(-400 * 0.233, 2));
+      expect(pageX(tester, OndeaBranch.search), closeTo(400 * 0.767, 2));
+      // Nothing opens while the finger is down.
+      expect(chosen, isEmpty);
+      await tester.pump(const Duration(milliseconds: 200));
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(ondeaLensLean.value, isNull);
+      expect(chosen, [OndeaBranch.library]);
+      expect(ondeaLensDrag.value, isNull);
+      expect(pageX(tester, OndeaBranch.library), 0);
+      expect(page(OndeaBranch.explore), findsNothing);
+      expect(page(OndeaBranch.search), findsNothing);
+      expect(lensX(tester), closeTo(tabX(tester, 'Bibliothèque'), 0.5));
+    });
+
+    testWidgets('held on another tab: the lens comes under the finger and '
+        'the pages with it', (tester) async {
+      await pump(tester);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Explorer')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 64));
+      expect(pageX(tester, OndeaBranch.home), lessThan(0));
+      expect(pageX(tester, OndeaBranch.explore), inExclusiveRange(0, 400));
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(chosen, [OndeaBranch.explore]);
+      expect(pageX(tester, OndeaBranch.explore), 0);
+    });
+
+    testWidgets('slid a little and let go: back to the same page', (
+      tester,
+    ) async {
+      await pump(tester);
+      final slot = tabX(tester, 'Explorer') - tabX(tester, 'Accueil');
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Accueil')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await gesture.moveBy(Offset(slot * 0.3, 0));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(pageX(tester, OndeaBranch.home), lessThan(-50));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(chosen, isEmpty);
+      expect(pageX(tester, OndeaBranch.home), 0);
+      expect(page(OndeaBranch.explore), findsNothing);
+    });
+
+    testWidgets('a quick flick on the dock goes one tab that way', (
+      tester,
+    ) async {
+      await pump(tester);
+      // From anywhere on the dock, without holding.
+      await tester.fling(find.text('Bibliothèque'), const Offset(50, 0), 900);
+      await tester.pumpAndSettle();
+      expect(chosen, [OndeaBranch.explore]);
+      expect(pageX(tester, OndeaBranch.explore), 0);
+      await tester.fling(find.text('Bibliothèque'), const Offset(-50, 0), 900);
+      await tester.pumpAndSettle();
+      expect(chosen, [OndeaBranch.explore, OndeaBranch.home]);
+      // Already the first tab: it stays.
+      await tester.fling(find.text('Bibliothèque'), const Offset(-50, 0), 900);
+      await tester.pumpAndSettle();
+      expect(chosen, [OndeaBranch.explore, OndeaBranch.home]);
+      expect(pageX(tester, OndeaBranch.home), 0);
+    });
+
+    testWidgets('held without sliding is a slow tap, also on the lit tab', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.longPress(find.text('Accueil'));
+      await tester.pumpAndSettle();
+      expect(chosen, [OndeaBranch.home]);
+    });
+
+    testWidgets('changing tab or sliding never rebuilds a page, and '
+        'nothing ticks once landed', (tester) async {
+      await pump(tester);
+      // Only the lit tab's page has been laid out so far.
+      expect(inits, [1, 1, 1, 1, 1]);
+      final before = List.of(builds);
+      await tester.tap(find.text('Bibliothèque'));
+      await tester.pump();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+      // Landed within three quarters of a second: no ticker, no frame due.
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Bibliothèque')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(-8, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(chosen.length, 2);
+
+      // Every page kept its state and was never built again.
+      expect(inits, [1, 1, 1, 1, 1]);
+      expect(builds, before);
     });
 
     testWidgets('animations removed: a fade, nothing slides', (tester) async {
@@ -179,7 +325,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
       expect(pageX(tester, OndeaBranch.library), 0);
+      expect(pageX(tester, OndeaBranch.home), 0);
       await tester.pumpAndSettle();
+      expect(page(OndeaBranch.home), findsNothing);
     });
   });
 
@@ -420,7 +568,10 @@ void main() {
               .last,
         );
         expect(fade.opacity.value, inExclusiveRange(0, 1));
-        expect(find.text('Bonjour'), findsWidgets);
+        expect(
+          find.textContaining(RegExp('Bonjour|Bon après-midi|Bonsoir')),
+          findsWidgets,
+        );
         await _pump(tester, frames: 6);
         // The way back shows at once, with a hint.
         expect(
@@ -620,4 +771,39 @@ class _NoEvents extends MockStreamHandler {
 
   @override
   void onCancel(Object? arguments) {}
+}
+
+/// A tab's page that counts how often it is created and built.
+class _CountedPage extends StatefulWidget {
+  const _CountedPage({
+    super.key,
+    required this.index,
+    required this.builds,
+    required this.inits,
+  });
+
+  final int index;
+  final List<int> builds;
+  final List<int> inits;
+
+  @override
+  State<_CountedPage> createState() => _CountedPageState();
+}
+
+class _CountedPageState extends State<_CountedPage> {
+  @override
+  void initState() {
+    super.initState();
+    widget.inits[widget.index]++;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    widget.builds[widget.index]++;
+    return ColoredBox(
+      key: ValueKey('page-${widget.index}'),
+      color: Colors.primaries[widget.index],
+      child: const SizedBox.expand(),
+    );
+  }
 }

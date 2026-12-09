@@ -107,18 +107,29 @@ const ondeaTabOrder = [
   OndeaBranch.search,
 ];
 
-/// Where the dock's lens is while a finger holds it, in tabs from the lit
-/// one (negative: to its left); null when nobody holds it. The page under
-/// the dock leans a little that way, so it follows the lens from the start.
-final ondeaLensLean = ValueNotifier<double?>(null);
+/// The dock's lens while a finger holds it: its place in tabs of the dock
+/// (0: the first tab, 1.5: half way between the second and the third), null
+/// when nobody holds it. The pages scroll with it (OndeaBranchContainer).
+class OndeaLensDrag extends ValueNotifier<double?> {
+  OndeaLensDrag() : super(null);
 
-/// Hosts the branch navigators. Changing tab is one motion with the dock's
-/// lens: the new page slides in from the side the lens goes to while the
-/// old one slides out the other way, both driven by the lens's own spring
-/// so they start, move and settle with it. Settings slides in from the
-/// right like a pushed page and slides back out when it closes. Inactive
-/// branches stay alive but offstage, without tickers, like go_router's
-/// indexed stack.
+  /// Speed of the lens when the finger left it, in tabs per second.
+  double releaseVelocity = 0;
+}
+
+final ondeaLensDrag = OndeaLensDrag();
+
+/// Hosts the branch navigators as pages side by side, in the order of the
+/// dock (Breeze 2.2). Changing tab scrolls from one page to the other with
+/// a spring that lands without going past its mark; while a finger holds
+/// the dock's lens the pages scroll under it, like a pager. Settings
+/// slides in from the right like a pushed page and slides back out when it
+/// closes. Inactive branches stay alive but offstage, without tickers,
+/// like go_router's indexed stack.
+///
+/// A page keeps the same widgets around it at all times (only their values
+/// change), so no page is ever rebuilt or moved in the tree by a change of
+/// tab; per frame, one translation moves.
 class OndeaBranchContainer extends StatefulWidget {
   const OndeaBranchContainer({
     super.key,
@@ -129,58 +140,185 @@ class OndeaBranchContainer extends StatefulWidget {
   final int currentIndex;
   final List<Widget> children;
 
-  /// How far a page travels between neighbouring tabs, at most.
-  static const double slide = 72;
+  /// The spring of the pages: as quick as the lens's, critically damped.
+  static final pageSpring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: OngakuMotion.lensSpring.stiffness,
+  );
 
   @override
   State<OndeaBranchContainer> createState() => _OndeaBranchContainerState();
 }
 
 class _OndeaBranchContainerState extends State<OndeaBranchContainer>
-    with SingleTickerProviderStateMixin {
-  /// Progress of the change, 0 to 1 (a touch past 1 with the spring).
-  late final _controller = AnimationController.unbounded(vsync: this, value: 1);
+    with TickerProviderStateMixin {
+  /// Which tab is in view, in tabs of the dock (1.5: half of the second
+  /// and half of the third).
+  late final _page = AnimationController.unbounded(
+    vsync: this,
+    value: math.max(0, _position(widget.currentIndex)).toDouble(),
+  );
+
+  /// Settings sliding over (or away), and the fade when animations are
+  /// removed: 0 to 1.
+  late final _push = AnimationController(vsync: this, value: 1);
+  late final _pushed = CurvedAnimation(
+    parent: _push,
+    curve: OngakuMotion.settle,
+  );
+  late final _motion = Listenable.merge([_page, _push]);
+
+  /// The page [_push] moves away from.
   int? _previous;
 
-  /// +1: the new tab is to the right of the old one (the lens goes right),
-  /// -1: to the left.
-  double _direction = 1;
+  /// A tap on a tab that is not a neighbour: the page left is shown next
+  /// to the new one meanwhile, so the scroll is always one page long.
+  int? _jumpBranch;
+  double _jumpSlot = 0;
+
+  bool _held = false;
+  bool _fading = false;
+  bool _building = false;
+
+  /// The tabs in view, as last built.
+  int _low = 0;
+  int _high = 0;
 
   static int _position(int branch) => ondeaTabOrder.indexOf(branch);
 
   @override
-  void didUpdateWidget(OndeaBranchContainer oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.currentIndex == widget.currentIndex) return;
-    _previous = oldWidget.currentIndex;
-    final settings =
-        widget.currentIndex == OndeaBranch.settings ||
-        _previous == OndeaBranch.settings;
-    final from = _position(oldWidget.currentIndex);
-    final to = _position(widget.currentIndex);
-    _direction = (from < 0 || to < 0 || to >= from) ? 1 : -1;
-    final TickerFuture run;
-    if (OngakuMotion.reduced(context)) {
-      _controller.value = 0;
-      run = _controller.animateTo(1, duration: OngakuMotion.fast);
-    } else if (settings) {
-      _controller.value = 0;
-      run = _controller.animateTo(1, duration: OngakuMotion.slow);
-    } else {
-      // The lens's spring, from the same frame: page and lens move as one.
-      run = _controller.animateWith(
-        SpringSimulation(OngakuMotion.lensSpring, 0, 1, 0),
-      );
-    }
-    run.whenCompleteOrCancel(() {
-      if (mounted) setState(() => _previous = null);
-    });
+  void initState() {
+    super.initState();
+    _low = _high = _page.value.round();
+    _page.addListener(_onPage);
+    ondeaLensDrag.addListener(_onLens);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    ondeaLensDrag.removeListener(_onLens);
+    _pushed.dispose();
+    _page.dispose();
+    _push.dispose();
     super.dispose();
+  }
+
+  /// Rebuilds only when another page comes into view or leaves it.
+  void _onPage() {
+    final low = _page.value.floor();
+    final high = _page.value.ceil();
+    if (low == _low && high == _high) return;
+    if (_building) {
+      _low = low;
+      _high = high;
+    } else {
+      setState(() {
+        _low = low;
+        _high = high;
+      });
+    }
+  }
+
+  /// Moves the pages at once, from within a build.
+  void _jumpTo(double position) {
+    _building = true;
+    _page.value = position;
+    _building = false;
+  }
+
+  void _onLens() {
+    final lens = ondeaLensDrag.value;
+    if (widget.currentIndex == OndeaBranch.settings) {
+      _held = false;
+      return;
+    }
+    if (lens != null) {
+      _held = true;
+      if (_jumpBranch != null) setState(() => _jumpBranch = null);
+      _page.value = lens.clamp(0.0, ondeaTabOrder.length - 1.0);
+    } else if (_held) {
+      // Released: back to the lit tab, unless another one opens (the
+      // widget then changes within the same frame and takes over).
+      _held = false;
+      _scrollTo(
+        _position(widget.currentIndex).toDouble(),
+        velocity: ondeaLensDrag.releaseVelocity,
+      );
+    }
+  }
+
+  void _scrollTo(double target, {double velocity = 0}) {
+    if (OngakuMotion.reduced(context)) {
+      _land(target);
+      return;
+    }
+    _page
+        .animateWith(
+          SpringSimulation(
+            OndeaBranchContainer.pageSpring,
+            _page.value,
+            target,
+            velocity,
+            // Under half a pixel and hardly moving: at rest.
+            tolerance: const Tolerance(velocity: 0.01),
+          ),
+        )
+        // Not when another motion took over.
+        .then((_) => _land(target));
+  }
+
+  /// Exactly on the page (a spring stops a hair short), the others gone.
+  void _land(double target) {
+    if (!mounted) return;
+    _page.value = target;
+    if (_jumpBranch != null) setState(() => _jumpBranch = null);
+  }
+
+  @override
+  void didUpdateWidget(OndeaBranchContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final from = oldWidget.currentIndex;
+    final to = widget.currentIndex;
+    if (from == to) return;
+    final target = _position(to).toDouble();
+    final settings = to == OndeaBranch.settings || from == OndeaBranch.settings;
+    final reduced = OngakuMotion.reduced(context);
+    if (settings || reduced || _position(from) < 0) {
+      // One page over the other: Settings pushed, or a short fade.
+      _previous = from;
+      _fading = reduced;
+      _jumpBranch = null;
+      if (target >= 0) _jumpTo(target);
+      _push.value = 0;
+      _push
+          .animateTo(
+            1,
+            duration: reduced ? OngakuMotion.fast : OngakuMotion.slow,
+          )
+          .whenCompleteOrCancel(() {
+            if (mounted && _push.isCompleted) {
+              setState(() => _previous = null);
+            }
+          });
+      return;
+    }
+    final velocity = _page.isAnimating ? _page.velocity : 0.0;
+    _jumpBranch = null;
+    if ((target - _page.value).abs() > 1.001) {
+      // Not a neighbour: the page left stands next to the new one.
+      final side = target > _page.value ? -1.0 : 1.0;
+      _jumpBranch = from;
+      _jumpSlot = target + side;
+      _jumpTo(_jumpSlot);
+    }
+    _scrollTo(target, velocity: velocity);
+  }
+
+  /// Where [branch]'s page stands, in tabs of the dock; null: not a tab.
+  double? _slot(int branch) {
+    if (branch == _jumpBranch) return _jumpSlot;
+    final position = _position(branch);
+    return position < 0 ? null : position.toDouble();
   }
 
   @override
@@ -189,65 +327,73 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
     final previous = _previous;
     final opening = current == OndeaBranch.settings;
     final closing = previous == OndeaBranch.settings;
-    final reduced = OngakuMotion.reduced(context);
-    // Settings: the push of a page, which decelerates without overshoot.
-    final pushed = _controller.drive(CurveTween(curve: OngakuMotion.settle));
+    final fading = _fading && previous != null;
+    final jump = _jumpBranch;
+    final shadow = BoxDecoration(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.14),
+          blurRadius: 18,
+          offset: const Offset(-4, 0),
+        ),
+      ],
+    );
 
     Widget slot(int index) {
-      final child = widget.children[index];
       final isCurrent = index == current;
       final isPrevious = index == previous;
-      Widget content = TickerMode(enabled: isCurrent, child: child);
-      if (!isCurrent && !isPrevious) {
-        content = Offstage(child: content);
-      } else if (reduced && previous != null) {
-        // Animations removed: a short fade, nothing moves.
-        content = FadeTransition(
-          opacity: isCurrent
-              ? _controller.drive(Tween(begin: 0, end: 1))
-              : _controller.drive(Tween(begin: 1, end: 0)),
-          child: isPrevious ? IgnorePointer(child: content) : content,
-        );
-      } else if (isCurrent && opening && previous != null) {
-        content = SlideTransition(
-          position: Tween(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(pushed),
-          child: _Shadowed(child: content),
-        );
-      } else if (isPrevious && closing) {
-        content = IgnorePointer(
-          child: SlideTransition(
-            position: Tween(
-              begin: Offset.zero,
-              end: const Offset(1, 0),
-            ).animate(pushed),
-            child: _Shadowed(child: content),
-          ),
-        );
-      } else if (isCurrent && !closing && previous != null) {
-        content = OndeaTabSlide(
-          progress: _controller,
-          direction: _direction,
-          entering: true,
-          child: content,
-        );
-      } else if (isPrevious && !opening) {
-        content = IgnorePointer(
-          child: OndeaTabSlide(
-            progress: _controller,
-            direction: _direction,
-            entering: false,
-            child: content,
-          ),
-        );
-      } else if (isPrevious) {
-        content = IgnorePointer(child: content);
-      } else if (isCurrent && current != OndeaBranch.settings && !reduced) {
-        content = _Lean(child: content);
+      final isSettings = index == OndeaBranch.settings;
+      final slot = _slot(index);
+      final bool shown;
+      if (isCurrent || isPrevious) {
+        shown = true;
+      } else if (opening || slot == null || previous != null) {
+        shown = false;
+      } else if (jump != null) {
+        shown = index == jump;
+      } else {
+        // The neighbour the pages scroll to or from.
+        shown = slot >= _low && slot <= _high;
       }
-      return KeyedSubtree(key: ValueKey<int>(index), child: content);
+      // Settings moves by itself, over the tab it was opened from.
+      final pushed =
+          isSettings && (opening || closing) && previous != null && !fading;
+      final scrolls = slot != null && !opening && previous == null;
+      return KeyedSubtree(
+        key: ValueKey<int>(index),
+        child: IgnorePointer(
+          ignoring: !isCurrent,
+          child: AnimatedBuilder(
+            animation: _motion,
+            builder: (context, child) {
+              var dx = 0.0;
+              var opacity = 1.0;
+              if (fading) {
+                opacity = isCurrent ? _push.value : 1 - _push.value;
+              } else if (pushed) {
+                dx = opening ? 1 - _pushed.value : _pushed.value;
+              } else if (scrolls && shown) {
+                dx = slot - _page.value;
+              }
+              return FractionalTranslation(
+                translation: Offset(dx, 0),
+                child: Opacity(opacity: opacity, child: child),
+              );
+            },
+            child: DecoratedBox(
+              decoration: pushed ? shadow : const BoxDecoration(),
+              child: Offstage(
+                offstage: !shown,
+                child: TickerMode(
+                  enabled: isCurrent,
+                  child: widget.children[index],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
     }
 
     // Paint order: the page sliding over (or out) is on top.
@@ -259,113 +405,6 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
     return Stack(
       fit: StackFit.expand,
       children: [for (final index in order) slot(index)],
-    );
-  }
-}
-
-/// A tab's page during a change of tab: the new one comes in from the side
-/// the lens goes to and fades in; the old one leaves the other way and
-/// fades out. Only a transform and an opacity per frame.
-class OndeaTabSlide extends StatelessWidget {
-  const OndeaTabSlide({
-    super.key,
-    required this.progress,
-    required this.direction,
-    required this.entering,
-    required this.child,
-  });
-
-  /// 0 to 1, a touch past 1 with the spring.
-  final Animation<double> progress;
-
-  /// +1: the lens goes right, -1: left.
-  final double direction;
-  final bool entering;
-  final Widget child;
-
-  /// Horizontal offset of the page at [t], for a screen [width] wide.
-  static double offsetAt(
-    double t,
-    double width,
-    double direction,
-    bool entering,
-  ) {
-    final distance = math.min(OndeaBranchContainer.slide, width * 0.18);
-    return entering
-        ? direction * distance * (1 - t)
-        : -direction * distance * t;
-  }
-
-  /// Opacity of the page at [t]: the old one is gone by the middle, the new
-  /// one shows from the start.
-  static double opacityAt(double t, bool entering) => entering
-      ? OngakuMotion.curve.transform((t / 0.6).clamp(0.0, 1.0))
-      : 1 - Curves.easeIn.transform((t / 0.45).clamp(0.0, 1.0));
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    return AnimatedBuilder(
-      animation: progress,
-      builder: (context, child) => Opacity(
-        opacity: opacityAt(progress.value, entering),
-        child: Transform.translate(
-          offset: Offset(
-            offsetAt(progress.value, width, direction, entering),
-            0,
-          ),
-          child: child,
-        ),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// The lit tab's page while a finger holds the dock's lens: it leans a few
-/// points towards the lens, as if the lens pulled it.
-class _Lean extends StatelessWidget {
-  const _Lean({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<double?>(
-      valueListenable: ondeaLensLean,
-      // Always the same widgets, so the page is never rebuilt for it.
-      builder: (context, lean, child) => Opacity(
-        opacity: 1 - 0.12 * math.min(1, (lean ?? 0).abs()),
-        child: Transform.translate(
-          offset: Offset(-(lean ?? 0).clamp(-1.5, 1.5) * 10, 0),
-          child: child,
-        ),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// A soft shadow on the left edge of a page sliding over another.
-class _Shadowed extends StatelessWidget {
-  const _Shadowed({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 18,
-            offset: const Offset(-4, 0),
-          ),
-        ],
-      ),
-      child: child,
     );
   }
 }
