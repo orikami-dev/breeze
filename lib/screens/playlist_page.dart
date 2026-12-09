@@ -27,6 +27,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/bibliotheque/playlist_export_sheet.dart'; // Breeze 2.2: export
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/artist_service.dart';
@@ -369,7 +370,16 @@ class _PlaylistPageState extends State<PlaylistPage> {
                 if (!isUserCreated) _buildSyncButton(),
               ],
               if (songsLength > 0) _buildDownloadButton(),
-              if (isUserCreated) ...[_buildShareButton(), _buildEditButton()],
+              if (isUserCreated) ...[
+                _buildShareButton(),
+                _buildEditButton(),
+                // Breeze 2.2: « Exporter » (lib/ongaku/bibliotheque/).
+                ondeaExportIconButton(
+                  context,
+                  title: _playlistTitle,
+                  songs: () => List<Map>.from(_playlist['list'] as List? ?? []),
+                ),
+              ],
             ],
           ],
         ),
