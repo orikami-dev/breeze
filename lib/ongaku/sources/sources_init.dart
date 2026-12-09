@@ -8,7 +8,10 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'package:musify/ongaku/serveurs/server_source.dart';
+
 /// Registers every Breeze 2.1 source (one line each), at start.
 void ondeaRegisterSources() {
   // Breeze 2.1: each source adds its registerOndeaSource(...) line here.
+  registerServerSources(); // Jellyfin and Subsonic servers (both ids).
 }

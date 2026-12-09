@@ -10,21 +10,36 @@
 
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart' show BuildContext;
+import 'package:musify/ongaku/l10n/serveurs_strings.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart' show localSongs;
 import 'package:musify/ongaku/radio/radio_library.dart' show searchStations;
 import 'package:musify/ongaku/radio/radio_station.dart';
 import 'package:musify/ongaku/search/search_text.dart';
+import 'package:musify/ongaku/serveurs/server_source.dart'
+    show searchServerSongs;
+import 'package:musify/ongaku/serveurs/server_store.dart';
 import 'package:musify/services/common_services.dart'
     show fetchSongsList, getSearchSuggestions;
 import 'package:musify/services/playlists_manager.dart'
     show getPlaylists, searchArtists;
 
-/// The search filter chips under the search field.
-enum SearchFilter { all, songs, artists, albums, playlists, radios, phone }
+/// The search filter chips under the search field (Breeze 2.1: servers,
+/// shown once a server is added).
+enum SearchFilter {
+  all,
+  songs,
+  artists,
+  albums,
+  playlists,
+  radios,
+  phone,
+  servers,
+}
 
 /// One kind of result, in the order of the chips.
-enum SearchKind { songs, artists, albums, playlists, radios, phone }
+enum SearchKind { songs, artists, albums, playlists, radios, phone, servers }
 
 extension SearchFilterKind on SearchFilter {
   SearchKind? get kind => switch (this) {
@@ -35,6 +50,7 @@ extension SearchFilterKind on SearchFilter {
     SearchFilter.playlists => SearchKind.playlists,
     SearchFilter.radios => SearchKind.radios,
     SearchFilter.phone => SearchKind.phone,
+    SearchFilter.servers => SearchKind.servers,
   };
 
   String label(SourcesStrings strings) => switch (this) {
@@ -45,7 +61,14 @@ extension SearchFilterKind on SearchFilter {
     SearchFilter.playlists => strings.filterPlaylists,
     SearchFilter.radios => strings.filterRadios,
     SearchFilter.phone => strings.filterPhone,
+    // Breeze 2.1: the servers' own strings ([labelIn] gives the language).
+    SearchFilter.servers => ServeursStrings.forLanguage('en').servers,
   };
+
+  /// The chip's label in the app's language.
+  String labelIn(BuildContext context) => this == SearchFilter.servers
+      ? ServeursStrings.of(context).servers
+      : label(SourcesStrings.of(context));
 }
 
 /// Where each kind of result comes from. [OndeaSearchSources.live] asks
@@ -60,7 +83,11 @@ class OndeaSearchSources {
     required this.radios,
     required this.phone,
     required this.suggestions,
+    this.servers,
+    this.serversAvailable = _noServers,
   });
+
+  static bool _noServers() => false;
 
   final Future<List<Map>> Function(String query) songs;
   final Future<List<Map>> Function(String query) artists;
@@ -74,6 +101,10 @@ class OndeaSearchSources {
   final List<Map> Function(String query) phone;
   final Future<List<String>> Function(String query) suggestions;
 
+  /// Breeze 2.1: songs of the listener's Jellyfin / Navidrome servers.
+  final Future<List<Map>> Function(String query)? servers;
+  final bool Function() serversAvailable;
+
   static final live = OndeaSearchSources(
     songs: _liveSongs,
     artists: (q) async => (await searchArtists(q)).cast<Map>(),
@@ -86,6 +117,8 @@ class OndeaSearchSources {
     radios: searchStations,
     phone: (q) => searchPhoneSongs(q, localSongs.value),
     suggestions: getSearchSuggestions,
+    servers: searchServerSongs,
+    serversAvailable: () => ServerStore.instance.hasServers,
   );
 }
 

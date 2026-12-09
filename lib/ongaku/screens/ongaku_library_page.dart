@@ -19,8 +19,10 @@ import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/l10n/serveurs_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
+import 'package:musify/ongaku/serveurs/server_store.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -122,6 +124,13 @@ const ongakuLibraryCategories = [
     'radio',
     Icons.radio_rounded,
     '/library/radioStations',
+    online: true,
+  ),
+  // Breeze 2.1: Jellyfin / Navidrome, shown once a server is added.
+  OngakuLibraryCategory(
+    'servers',
+    Icons.dns_outlined,
+    serversLibraryPath,
     online: true,
   ),
 ];
@@ -238,6 +247,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
             userLikedSongsList,
             localSongs,
             offlinePlaylistService.offlinePlaylists,
+            ServerStore.instance.servers, // Breeze 2.1
           ]),
           builder: (context, _) => CustomScrollView(
             physics: const BouncingScrollPhysics(
@@ -322,6 +332,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
     final ordered = ongakuOrderedCategories(ongakuLibraryOrder.value);
     final categories = ordered
         .where((c) => !c.online || !offlineMode.value)
+        .where((c) => c.id != 'servers' || ServerStore.instance.hasServers)
         .where((c) => _editing || !hidden.contains(c.id))
         .toList();
     final recent = offlineMode.value
@@ -631,6 +642,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
       'downloaded' => strings.libDownloaded,
       'localFiles' => strings.localFiles,
       'recents' => strings.recentlyPlayed,
+      'servers' => ServeursStrings.of(context).servers,
       _ => strings.libRadio,
     };
   }

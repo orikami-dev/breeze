@@ -33,6 +33,7 @@ import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
+import 'package:musify/ongaku/serveurs/servers_settings_page.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
 import 'package:musify/ongaku/storage/storage_page.dart';
@@ -403,6 +404,12 @@ class _SettingsPageState extends State<SettingsPage> {
             id: 'transfer',
             terms: ondeaTransferSettingsTerms(context),
             builder: ondeaTransferSettingsEntry,
+          ),
+          // Breeze 2.1: Serveurs (Jellyfin, Navidrome / Subsonic).
+          OndeaSettingsItem(
+            id: 'servers',
+            terms: breezeServersSettingsTerms(context),
+            builder: breezeServersSettingsEntry,
           ),
           OndeaSettingsItem(
             id: 'offlineMode',

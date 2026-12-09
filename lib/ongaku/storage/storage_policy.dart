@@ -11,7 +11,7 @@
 /// Rules of the storage and data settings, as pure functions.
 library;
 
-import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/sources/source_ids.dart';
 import 'package:ondea_storage/ondea_storage.dart';
 
 /// Maximum sizes offered for the listening cache (decimal, like Android).
@@ -88,7 +88,8 @@ int estimateSongBytes(Map song, {String quality = 'high'}) {
 String? _id(Object? song) {
   if (song is! Map) return null;
   final id = song['ytid']?.toString();
-  if (id == null || id.isEmpty || isLocalSongId(id)) return null;
+  // Breeze 2.1: songs of other sources are not downloaded (yet).
+  if (id == null || id.isEmpty || isNotYoutubeSongId(id)) return null;
   if (song['isLive'] == true) return null;
   return id;
 }
