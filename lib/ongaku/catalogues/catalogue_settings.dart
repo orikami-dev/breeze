@@ -10,17 +10,17 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:musify/ongaku/catalogues/catalogue_keys.dart';
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
-import 'package:musify/ongaku/catalogues/jamendo_client.dart';
 
 /// Settings > Sources > Musique libre: one switch per catalogue (Hive
 /// `settings`, `ondeaCatalogue_<id>`). Audius is on by default; Jamendo
-/// too, but only exists when the app has a Jamendo client id.
+/// too, but only exists once the user saved a client id ([CatalogueKeys]).
 class FreeMusicSettings {
   FreeMusicSettings._();
 
-  /// Whether the app was built with a Jamendo client id (tests change it).
-  static bool jamendoAvailable = jamendoConfigured;
+  /// Whether a Jamendo client id is known (the user's, or the build's).
+  static bool get jamendoAvailable => CatalogueKeys.jamendoReady;
 
   static final Map<FreeCatalogue, ValueNotifier<bool>> _switches = {};
 
@@ -34,9 +34,11 @@ class FreeMusicSettings {
         return ValueNotifier(saved is! bool || saved);
       });
 
-  /// Listens to every switch at once.
-  static Listenable get changes =>
-      Listenable.merge([for (final c in FreeCatalogue.values) switchOf(c)]);
+  /// Listens to every switch and to the Jamendo client id at once.
+  static Listenable get changes => Listenable.merge([
+    for (final c in FreeCatalogue.values) switchOf(c),
+    CatalogueKeys.changes,
+  ]);
 
   /// Catalogues the settings may show: Jamendo only with a client id.
   static List<FreeCatalogue> get offered => [
@@ -66,6 +68,6 @@ class FreeMusicSettings {
       s.dispose();
     }
     _switches.clear();
-    jamendoAvailable = jamendoConfigured;
+    CatalogueKeys.reset();
   }
 }

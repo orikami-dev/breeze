@@ -8,30 +8,27 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/catalogues/catalogue_cache.dart';
 import 'package:musify/ongaku/catalogues/catalogue_http.dart';
+import 'package:musify/ongaku/catalogues/catalogue_keys.dart';
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 
 /// Jamendo's API v3.0 (https://developer.jamendo.com/v3.0). Every request
-/// needs the app's `client_id`, given at build time:
-/// `--dart-define=JAMENDO_CLIENT_ID=...`. Without it Jamendo is hidden.
+/// needs a `client_id`: each user enters their own in Settings > Sources >
+/// Musique libre ([CatalogueKeys]). Without one Jamendo is hidden.
 ///
 /// Its terms (devportal.jamendo.com/api_terms_of_use, clause 4): credit
 /// the artists, credit Jamendo as the provider, and link each track,
 /// album and artist to its page on jamendo.com. The free plan is for
 /// non-commercial apps, 35,000 requests a month: answers are cached.
-const jamendoClientId = String.fromEnvironment('JAMENDO_CLIENT_ID');
-
 const jamendoApiHost = 'api.jamendo.com';
-
-/// Jamendo shows up only when the app was built with a client id.
-bool get jamendoConfigured => jamendoClientId.isNotEmpty;
 
 /// `https://api.jamendo.com/v3.0/<path>/?client_id=...&format=json&...`.
 Uri jamendoUri(
   String path,
   Map<String, String> query, {
-  String clientId = jamendoClientId,
+  required String clientId,
 }) => Uri.https(jamendoApiHost, '/v3.0/$path/', {
   'client_id': clientId,
   'format': 'json',
@@ -148,12 +145,15 @@ class JamendoClient extends CatalogueHttp {
     super.cache,
     super.clock,
     super.requestTimeout,
-    this.clientId = jamendoClientId,
+    this._clientId,
   });
 
   static JamendoClient shared = JamendoClient(cache: HiveCatalogueCache());
 
-  final String clientId;
+  /// Tests give a fixed one; the app reads the user's at each request.
+  final String? _clientId;
+
+  String get clientId => _clientId ?? CatalogueKeys.jamendoClientId;
 
   bool get configured => clientId.isNotEmpty;
 
@@ -294,4 +294,54 @@ class JamendoClient extends CatalogueHttp {
       albums: results[2] as List<CatalogueCollection>,
     );
   }
+
+  /// Checks [clientId] with one small request (one track). Nothing cached.
+  Future<JamendoIdCheck> checkClientId(String clientId) async {
+    final clean = cleanJamendoClientId(clientId);
+    if (clean == null) return JamendoIdCheck.invalid;
+    final Object? json;
+    try {
+      json = await getJson(
+        jamendoUri('tracks', const {'limit': '1'}, clientId: clean),
+      );
+    } on CatalogueException catch (e) {
+      // Never the id itself in the logs.
+      logger.log('Jamendo: client id check failed (${e.message})');
+      return e.message == 'status 401' || e.message == 'status 403'
+          ? JamendoIdCheck.refused
+          : JamendoIdCheck.network;
+    }
+    final headers = json is Map ? json['headers'] : null;
+    if (headers is! Map) return JamendoIdCheck.network;
+    if (headers['status'] == 'success' &&
+        json is Map &&
+        json['results'] is List) {
+      return JamendoIdCheck.ok;
+    }
+    final code = headers['code'];
+    logger.log('Jamendo: client id check answered $code');
+    return switch (code is int ? code : int.tryParse('$code')) {
+      5 || 11 => JamendoIdCheck.refused,
+      6 => JamendoIdCheck.busy,
+      _ => JamendoIdCheck.network,
+    };
+  }
+}
+
+/// Outcome of [JamendoClient.checkClientId].
+enum JamendoIdCheck {
+  /// Jamendo answered with it.
+  ok,
+
+  /// Not shaped like a client id (nothing was sent).
+  invalid,
+
+  /// Jamendo does not know it, or suspended it.
+  refused,
+
+  /// Too many requests for now.
+  busy,
+
+  /// No answer (offline, timeout, unexpected answer).
+  network,
 }

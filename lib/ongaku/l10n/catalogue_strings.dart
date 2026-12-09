@@ -55,6 +55,24 @@ class CatalogueStrings {
   String songCount(int n) =>
       _t(n == 1 ? 'songOne' : 'songMany').replaceAll('{n}', '$n');
 
+  // Breeze 2.1 « Chacun entre ses clés »: the Jamendo client id.
+  String get clientId => _t('clientId');
+  String get jamendoKeyHelp => _t('jamendoKeyHelp');
+  String get jamendoKeyLink => _t('jamendoKeyLink');
+  String get keyTest => _t('keyTest');
+  String get keySave => _t('keySave');
+  String get keyEdit => _t('keyEdit');
+  String get keyRemove => _t('keyRemove');
+  String get keyCancel => _t('keyCancel');
+  String get keyValid => _t('keyValid');
+  String get keyInvalid => _t('keyInvalid');
+  String get keyRefused => _t('keyRefused');
+  String get keyBusy => _t('keyBusy');
+  String get keyNetwork => _t('keyNetwork');
+  String get keyBuild => _t('keyBuild');
+  String get keyRemoveQuestion => _t('keyRemoveQuestion');
+  String get keyRemoveBody => _t('keyRemoveBody');
+
   /// Label of an Audius genre chip, by the API's genre name.
   String genre(String name) =>
       _values['g_$name'] ?? _all['en']!['g_$name'] ?? name;
@@ -88,6 +106,22 @@ class CatalogueStrings {
       'license': 'Licence',
       'songOne': '1 song',
       'songMany': '{n} songs',
+      'clientId': 'Client ID',
+      'jamendoKeyHelp': 'Jamendo needs your own free Client ID.',
+      'jamendoKeyLink': 'Create a Client ID',
+      'keyTest': 'Test',
+      'keySave': 'Save',
+      'keyEdit': 'Edit',
+      'keyRemove': 'Remove',
+      'keyCancel': 'Cancel',
+      'keyValid': 'Valid Client ID.',
+      'keyInvalid': 'This is not a Client ID.',
+      'keyRefused': 'Jamendo refused this Client ID.',
+      'keyBusy': 'Jamendo is busy. Try again later.',
+      'keyNetwork': 'No connection. Try again.',
+      'keyBuild': "The app's own.",
+      'keyRemoveQuestion': 'Remove the Client ID?',
+      'keyRemoveBody': 'Jamendo will be hidden.',
       'g_Electronic': 'Electronic',
       'g_Hip-Hop/Rap': 'Hip-hop',
       'g_Pop': 'Pop',
@@ -129,6 +163,22 @@ class CatalogueStrings {
       'license': 'Licence',
       'songOne': '1 titre',
       'songMany': '{n} titres',
+      'clientId': 'Client ID',
+      'jamendoKeyHelp': 'Jamendo demande votre propre Client ID, gratuit.',
+      'jamendoKeyLink': 'Créer un Client ID',
+      'keyTest': 'Tester',
+      'keySave': 'Enregistrer',
+      'keyEdit': 'Modifier',
+      'keyRemove': 'Supprimer',
+      'keyCancel': 'Annuler',
+      'keyValid': 'Client ID valide.',
+      'keyInvalid': "Ce n'est pas un Client ID.",
+      'keyRefused': 'Client ID refusé par Jamendo.',
+      'keyBusy': 'Jamendo est saturé. Réessayez plus tard.',
+      'keyNetwork': 'Pas de connexion. Réessayez.',
+      'keyBuild': "Celui de l'app.",
+      'keyRemoveQuestion': 'Supprimer le Client ID ?',
+      'keyRemoveBody': 'Jamendo sera masqué.',
       'g_Electronic': 'Électro',
       'g_Hip-Hop/Rap': 'Hip-hop',
       'g_Pop': 'Pop',
