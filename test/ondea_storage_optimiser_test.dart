@@ -117,7 +117,7 @@ void main() {
       final all = [
         _e('a', mb: 1),
         _e('b', mb: 4, plays: 1),
-        _e('c', mb: 5, plays: 2),
+        _e('c', plays: 2),
       ];
       expect(_ids(planCapRemoval(entries: all, capBytes: 5 * _mb)), ['a', 'b']);
     });
@@ -399,7 +399,7 @@ void main() {
     test('plays: highest count and latest date across sources', () {
       final history = playInfoFromSongs([
         {'ytid': 'a', 'listeningCount': 3, 'lastPlayed': DateTime(2026, 5)},
-        {'ytid': 'b', 'listeningCount': 1, 'lastPlayed': DateTime(2026, 1)},
+        {'ytid': 'b', 'listeningCount': 1, 'lastPlayed': DateTime(2026, 2)},
         'not a map',
         {'title': 'no id'},
       ]);
