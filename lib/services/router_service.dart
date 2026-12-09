@@ -65,7 +65,7 @@ class NavigationManager {
 
   void _setupRouter() {
     final routes = [
-      // Ondéa: tab changes fade, Settings slides in like a pushed page.
+      // Ondéa: tab changes follow the dock's lens, Settings slides in.
       StatefulShellRoute(
         navigatorContainerBuilder: (context, shell, children) =>
             OndeaBranchContainer(

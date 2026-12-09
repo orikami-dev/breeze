@@ -126,6 +126,13 @@ check lib/services/router_service.dart "ondeaScrobbleRoutes(_pushPage)"
 check lib/ongaku/reco/reco_recorder.dart "ondeaWatchScrobbling(handler)"
 # Breeze 2.1, Musique libre
 check lib/screens/settings_page.dart "freeMusicSettingsEntry"
+# Breeze 2.1, motion
+check lib/widgets/song_bar.dart "showOndeaDialog"
+check lib/widgets/playlist_bar.dart "showOndeaDialog"
+check lib/screens/library_page.dart "showOndeaDialog"
+check lib/utilities/playlist_dialogs.dart "showOndeaDialog"
+check lib/widgets/overflow_menu_button.dart "ondeaMenuAnimation"
+check lib/services/router_service.dart "OngakuMotion.quick"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

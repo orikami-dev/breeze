@@ -7,6 +7,7 @@
 // songs with generated artwork and lyrics, playlists, history) so every
 // screen has something to show.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -30,6 +31,7 @@ import 'package:musify/ongaku/sound/sound_math.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
+import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
@@ -673,6 +675,12 @@ void main() {
         EdgeInsets.only(top: 24, bottom: 16),
         ThemeMode.light,
       ),
+      (
+        'fold-portrait',
+        Size(673, 841),
+        EdgeInsets.only(top: 32, bottom: 20),
+        ThemeMode.dark,
+      ),
     ]) {
       tester.view.physicalSize = size * 2;
       tester.view.devicePixelRatio = 2;
@@ -723,6 +731,25 @@ void main() {
         await tester.pump();
         await frames('motion-$name-6-tab', [50, 110]);
         await _settle(tester);
+
+        if (name == 'phone') {
+          // The video full screen: a cross-fade in, its ways back shown at
+          // once, then a cross-fade out.
+          // ignore: unawaited_futures
+          openLiveVideo(
+            tester.element(find.byType(OngakuShell)),
+            title: 'Radio Kyoto',
+            url: () => Completer<Uri>().future,
+          );
+          await tester.pump();
+          await frames('motion-$name-7-video', [120, 240]);
+          await _settle(tester, frames: 6);
+          await _capture(tester, 'motion-$name-8-video-open');
+          await tester.tapAt(Offset(size.width / 2, size.height / 2));
+          await tester.pump();
+          await frames('motion-$name-9-video-back', [100]);
+          await _settle(tester, frames: 6);
+        }
 
         await audioHandler.stop();
         await tester.pumpWidget(const SizedBox.shrink());

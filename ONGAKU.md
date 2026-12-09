@@ -83,8 +83,11 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/settings_page.dart` (2.1 resume) | Breeze 2.1: « Reprendre la lecture » row in Lecture (`ondeaResumeSettingsEntry`, phones) |
 | `lib/screens/settings_page.dart` (Sources), `lib/services/router_service.dart` (settings) | Breeze 2.1: "Scrobbling" row (`ondeaScrobbleSettingsEntry`) and `ondeaScrobbleRoutes(_pushPage)` (`/settings/scrobbling`): ListenBrainz (user token) and Last.fm (only when built with `--dart-define=LASTFM_API_KEY=... --dart-define=LASTFM_API_SECRET=...`), code in `lib/ongaku/scrobble/`; playback is followed from `ondeaWatchListening` (`lib/ongaku/reco/reco_recorder.dart` calls `ondeaWatchScrobbling`), no hook in the audio handler; tokens, session key and waiting listens in `userNoBackup` (out of cloud backups and of the app's backup file) |
 | `lib/screens/settings_page.dart` (2.1 Musique libre) | Breeze 2.1: Sources > « Musique libre » row (`freeMusicSettingsEntry`, `lib/ongaku/catalogues/`): one switch per catalogue, Audius on by default, Jamendo only in builds made with `--dart-define=JAMENDO_CLIENT_ID=...` (optional `AUDIUS_API_KEY` raises Audius' rate limit); Explore shelf, catalogue pages and the search chip live in Breeze files |
+| `lib/utilities/playlist_dialogs.dart`, `offline_playlist_dialogs.dart`, `lib/services/update_manager.dart`, `lib/screens/library_page.dart`, `playlist_page.dart`, `playlist_folder_page.dart`, `user_songs_page.dart`, `local_sync_page.dart`, `settings_page.dart`, `lib/widgets/song_bar.dart`, `playlist_bar.dart` (2.1 motion) | Breeze 2.1: `showDialog` → `showOndeaDialog` (`lib/ongaku/widgets/glass_motion.dart`): dialogs fade in and settle like the glass sheets, a short fade with "remove animations"; one import line per file (`glass_motion.dart`). Dead upstream screens (`queue_list_view.dart`, `now_playing/bottom_actions_row.dart`) left as they are |
+| `lib/widgets/overflow_menu_button.dart`, `lib/screens/playlist_folder_page.dart`, `lib/screens/time_machine_page.dart` (2.1 motion) | Breeze 2.1: `popUpAnimationStyle: ondeaMenuAnimation` on the ⋯ menus, `sheetAnimationStyle: ondeaSheetAnimation` on the time machine sheet |
+| `lib/services/router_service.dart` (2.1 motion) | Breeze 2.1: `getPage` fades with the motion tokens (`OngakuMotion.quick`/`fast`, `curve`/`curveIn`) instead of 180/150 ms `easeOut` |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
-| `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes fade, Settings slides in) |
+| `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
 | `lib/services/router_service.dart` (settings) | Ondéa: Settings root wrapped in `OndeaSettingsHost` (back chevron); Settings is no longer a tab, `/settings/...` routes unchanged |
 | `lib/services/router_service.dart` (explore) | Ondéa: branch 4 `ondeaExploreBranch` (`/explore`); `basePathFor` keeps pages opened from Explore in Explore |
@@ -644,9 +647,45 @@ the mini player, the open player and full screen, from song to song.
 
 Motion (Ondéa Glass): `OngakuMotion.glass` (a soft settle past the mark),
 `ondeaSheetAnimation` for every bottom sheet (`flutter_bottom_sheet.dart`
-hook), `OndeaGlassReveal` (tabs come into focus out of a light blur),
+hook), `OndeaGlassReveal` (things come into focus: a fade and a light scale),
 popovers grow from their button with the glass curve, the dock's lens is a
 spring that stretches with speed and follows a held finger.
+
+## Breeze 2.1: motion
+
+One set of tokens in `lib/ongaku/theme/ongaku_motion.dart`: `fast` 120 ms
+(press), `quick` 180 (small things), `medium` 300 / `glassPanel` 320
+(panels, sheets, dialogs), `slow` 420 (player parts), `morph` 460 / 380
+(the player); curves `curve`/`curveIn` (ease out/in cubic), `glass` (small
+glass things settle a touch past their mark), `settle`/`settleBack` (big
+surfaces, no overshoot), `lensSpring` (the dock's lens and the tab pages).
+`OngakuMotion.reduced(context)` / `of(context, d)`: "remove animations"
+turns motion into a short fade. `ondeaSheetAnimation`, `ondeaDialogAnimation`
+(`showOndeaDialog`), `ondeaMenuAnimation`, `ongakuToastAnimation`.
+
+- `lib/ongaku/lecteur/player_morph.dart`: `OndeaPlayerRoute` (transparent;
+  `covering` hides the mini player pill while it is there; a finger drives
+  its controller: `dragStart/Update/End`, linear under the finger) and
+  `OndeaPlayerMorph`: the frame goes from the pill's rect and corners to
+  full screen (phones, tabletop) or to the side panel (wide; its edge
+  facing the middle rounded 34, a rim of light, a soft shadow), the pill's
+  glass gives way to the artwork colours, the player (laid out once at
+  full size, only scaled) fades in, and the artwork, title and artist fly
+  from the pill (`OndeaMorphAnchor`) to the player (`OndeaMorphTarget`,
+  hidden while its copy flies). Only transforms, opacities and clips per
+  frame; no animated blur. The former Hero is gone.
+- `OndeaBranchContainer` (`ondea_navigation.dart`): a tab change slides the
+  new page in from the side the lens goes to (72 points at most) and the
+  old one out the other way, driven by `lensSpring` from the same frame as
+  the lens; a held lens leans the page towards it (`ondeaLensLean`).
+- Video full screen (`clip_video_view.dart`, `ondeaVideoRoute`): the player
+  and the video cross-fade both ways; for 2.5 s after it opens a tap
+  anywhere goes back (hint « Touchez ou glissez vers le bas pour revenir »,
+  `lib/ongaku/l10n/motion_strings.dart`); controls show on a tap and hide
+  after 3 s; a back arrow and an exit button stay with them; swipe down or
+  the system back close it.
+- Captures: `flutter test test/ongaku_screenshots_test.dart --plain-name
+  'Breeze 2.1 motion' --dart-define=ONGAKU_SHOTS=true`.
 
 ## Ondéa 2.0: network audit
 
