@@ -37,7 +37,9 @@ class _OndeaSongMixPageState extends State<OndeaSongMixPage> {
 
   Future<SongMix> _start() => (widget.make ?? buildSongMix)(widget.seed);
 
-  void _retry() => setState(() => _mix = _start());
+  void _retry() => setState(() {
+    _mix = _start();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -109,19 +111,19 @@ class SongMixActions extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        OndeaPillButton(
+        _MixPill(
           key: const ValueKey('breeze-mix-next'),
           icon: Icons.playlist_play_rounded,
           label: strings.playNext,
           onTap: () => ondeaQueueSongMix(context, mix, next: true),
         ),
-        OndeaPillButton(
+        _MixPill(
           key: const ValueKey('breeze-mix-later'),
           icon: Icons.queue_music_rounded,
           label: strings.playLater,
           onTap: () => ondeaQueueSongMix(context, mix, next: false),
         ),
-        OndeaPillButton(
+        _MixPill(
           key: const ValueKey('breeze-mix-save'),
           icon: Icons.playlist_add_rounded,
           label: strings.saveAsPlaylist,
@@ -289,7 +291,7 @@ class _MixMessage extends StatelessWidget {
             if (onRetry != null) ...[
               const SizedBox(height: 16),
               Center(
-                child: OndeaPillButton(
+                child: _MixPill(
                   key: const ValueKey('breeze-mix-retry'),
                   icon: Icons.refresh_rounded,
                   label: MixStrings.of(context).retry,
@@ -298,6 +300,62 @@ class _MixMessage extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small grey pill with an icon and a label (the label shortens on a
+/// narrow screen instead of overflowing).
+class _MixPill extends StatelessWidget {
+  const _MixPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: OngakuPressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: colorScheme.onSurface.withValues(alpha: 0.07),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: colorScheme.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: colorScheme.onSurface,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
