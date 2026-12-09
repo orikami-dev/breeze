@@ -592,6 +592,19 @@ class _PodcastShowPageState extends State<PodcastShowPage> {
                 PodcastEpisodeRow(episode: episodes[i], show: show),
           ),
         ),
+      // The feed only answers over plain HTTP (https was tried first).
+      if (feed != null && feed.show.feedUrl.startsWith('http:'))
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(margin, 12, margin, 0),
+            child: Text(
+              strings.plainHttp,
+              key: const ValueKey('podcast-plain-http'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: muted),
+            ),
+          ),
+        ),
       if (episodes.length >= podcastMaxEpisodes)
         SliverToBoxAdapter(
           child: Padding(

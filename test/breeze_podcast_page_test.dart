@@ -181,6 +181,50 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Actualiser'), findsOneWidget);
+    expect(find.byKey(const ValueKey('podcast-plain-http')), findsNothing);
+  });
+
+  testWidgets('show page: a feed only over plain HTTP says so', (tester) async {
+    final asked = <String>[];
+    library =
+        PodcastLibrary(
+          fetcherOverride: PodcastFeedFetcher(
+            client: MockClient.streaming((request, _) async {
+              asked.add(request.url.scheme);
+              if (request.url.isScheme('https')) {
+                throw http.ClientException('no TLS here');
+              }
+              return http.StreamedResponse(
+                Stream.value(utf8.encode(feedXml)),
+                200,
+              );
+            }),
+          ),
+        )..attach(
+          await Hive.openBox('p-http', bytes: Uint8List(0)),
+          await Hive.openBox('f-http', bytes: Uint8List(0)),
+        );
+    PodcastLibrary.instance = library;
+    await pump(
+      tester,
+      const PodcastShowPage(
+        show: PodcastShow(
+          feedUrl: 'http://feeds.example.com/old.xml',
+          title: 'Ancien',
+        ),
+      ),
+    );
+    expect(asked, ['https', 'http']);
+    expect(find.text('Épisode 3'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('podcast-plain-http')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text("Ce flux n'est pas sécurisé (HTTP, sans HTTPS)."),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Library > Podcasts: new episodes, subscriptions, popular', (

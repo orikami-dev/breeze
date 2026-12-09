@@ -65,6 +65,7 @@ class PodcastStrings {
   String get less => _t('less');
   String get refresh => _t('refresh');
   String get feedCut => _t('feedCut');
+  String get plainHttp => _t('plainHttp');
   String get back15 => _t('back15');
   String get forward30 => _t('forward30');
   String get today => _t('today');
@@ -155,6 +156,7 @@ class PodcastStrings {
       'less': 'Less',
       'refresh': 'Refresh',
       'feedCut': 'Older episodes are not shown.',
+      'plainHttp': 'This feed is not secure (HTTP, no HTTPS).',
       'back15': 'Back 15 seconds',
       'forward30': 'Forward 30 seconds',
       'today': 'Today',
@@ -203,6 +205,7 @@ class PodcastStrings {
       'less': 'Moins',
       'refresh': 'Actualiser',
       'feedCut': 'Les épisodes plus anciens ne sont pas affichés.',
+      'plainHttp': 'Ce flux n\'est pas sécurisé (HTTP, sans HTTPS).',
       'back15': 'Reculer de 15 secondes',
       'forward30': 'Avancer de 30 secondes',
       'today': "Aujourd'hui",
