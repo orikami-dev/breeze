@@ -29,6 +29,7 @@ import 'package:musify/ongaku/screens/ongaku_library_page.dart'
 import 'package:musify/ongaku/sound/sound_math.dart' show SoundLayer;
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/screens/search_page.dart'
@@ -325,7 +326,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
   }) async {
     final strings = BibliothequeStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final result = await showDialog<bool>(
+    final result = await showOndeaDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         icon: Icon(FluentIcons.warning_24_regular, color: colorScheme.error),

@@ -17,6 +17,7 @@ import 'package:musify/ongaku/home/you_stats.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/recap/recap_banner.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/common_services.dart';
@@ -344,7 +345,7 @@ void _confirmClear(
   String done,
 ) {
   final l10n = context.l10n!;
-  showDialog<void>(
+  showOndeaDialog<void>(
     context: context,
     builder: (dialogContext) => ConfirmationDialog(
       confirmationMessage: question,

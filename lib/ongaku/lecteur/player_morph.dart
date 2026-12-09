@@ -325,13 +325,13 @@ class OndeaPlayerRoute extends PageRoute<void> {
       c.animateBack(
         0,
         duration: reverseTransitionDuration * from,
-        curve: Curves.easeOutCubic,
+        curve: OngakuMotion.curve,
       );
     } else {
       c.animateTo(
         1,
         duration: transitionDuration * (1 - c.value),
-        curve: Curves.easeOutCubic,
+        curve: OngakuMotion.curve,
       );
     }
   }

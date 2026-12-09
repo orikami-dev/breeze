@@ -22,6 +22,7 @@ import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/common_services.dart';
@@ -133,7 +134,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
 
   Future<void> _clear(StorageCategory category) async {
     final strings = StockageStrings.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
         confirmationMessage: strings.clearQuestion(
@@ -471,7 +472,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
 
   Future<void> _move(DownloadVolume volume, String place) async {
     final strings = StockageStrings.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
         confirmationMessage: strings.moveQuestion(place),
@@ -484,7 +485,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
 
     final progress = ValueNotifier<double?>(null);
     unawaited(
-      showDialog<void>(
+      showOndeaDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (_) => PopScope(

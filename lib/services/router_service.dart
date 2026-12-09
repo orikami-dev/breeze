@@ -35,6 +35,7 @@ import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
 import 'package:musify/ongaku/scrobble/scrobble_page.dart';
 import 'package:musify/ongaku/storage/storage_page.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/screens/about_page.dart';
 import 'package:musify/screens/artist_page.dart';
@@ -426,11 +427,16 @@ class NavigationManager {
     return CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 180),
-      reverseTransitionDuration: const Duration(milliseconds: 150),
+      // Breeze 2.1: the app's motion tokens (OngakuMotion).
+      transitionDuration: OngakuMotion.quick,
+      reverseTransitionDuration: OngakuMotion.fast,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: OngakuMotion.curve,
+            reverseCurve: OngakuMotion.curveIn,
+          ),
           child: child,
         );
       },

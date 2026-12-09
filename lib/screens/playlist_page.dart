@@ -28,6 +28,7 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/artist_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -466,7 +467,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
       icon: const Icon(FluentIcons.edit_24_filled),
       iconSize: 24,
       onPressed: () async {
-        final result = await showDialog<Map?>(
+        final result = await showOndeaDialog<Map?>(
           context: context,
           builder: (context) => EditPlaylistDialog(playlistData: _playlist),
         );

@@ -299,7 +299,7 @@ class OndeaTabSlide extends StatelessWidget {
   /// Opacity of the page at [t]: the old one is gone by the middle, the new
   /// one shows from the start.
   static double opacityAt(double t, bool entering) => entering
-      ? Curves.easeOut.transform((t / 0.6).clamp(0.0, 1.0))
+      ? OngakuMotion.curve.transform((t / 0.6).clamp(0.0, 1.0))
       : 1 - Curves.easeIn.transform((t / 0.45).clamp(0.0, 1.0));
 
   @override

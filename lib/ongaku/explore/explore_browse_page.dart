@@ -18,6 +18,7 @@ import 'package:musify/ongaku/explore/explore_widgets.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
 import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/playlists_manager.dart'
     show getPlaylistInfoForWidget;
@@ -380,7 +381,7 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 14),
               AnimatedOpacity(
                 opacity: onPlay == null ? 0.4 : 1,
-                duration: const Duration(milliseconds: 200),
+                duration: OngakuMotion.quick,
                 child: OndeaPillButton(
                   label: strings.playAll,
                   icon: Icons.play_arrow_rounded,

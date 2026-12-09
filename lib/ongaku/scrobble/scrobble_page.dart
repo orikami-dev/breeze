@@ -16,6 +16,7 @@ import 'package:musify/ongaku/l10n/scrobble_strings.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/scrobble/scrobble_errors.dart';
 import 'package:musify/ongaku/scrobble/scrobble_service.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -102,14 +103,14 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
   }
 
   Future<void> _connectListenBrainz() async {
-    await showDialog<void>(
+    await showOndeaDialog<void>(
       context: context,
       builder: (_) => _ListenBrainzDialog(scrobbler: _scrobbler),
     );
   }
 
   Future<void> _connectLastFm() async {
-    await showDialog<void>(
+    await showOndeaDialog<void>(
       context: context,
       builder: (_) => _LastFmDialog(scrobbler: _scrobbler),
     );
@@ -118,7 +119,7 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
   Future<void> _disconnect(ScrobbleService service, String name) async {
     final s = ScrobbleStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(s.disconnectQuestion(name)),

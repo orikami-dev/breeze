@@ -147,8 +147,8 @@ class _OndeaClipFrameState extends State<OndeaClipFrame> {
               );
         return AnimatedSwitcher(
           duration: OngakuMotion.medium,
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
+          switchInCurve: OngakuMotion.curve,
+          switchOutCurve: OngakuMotion.curveIn,
           transitionBuilder: (child, animation) => FadeTransition(
             opacity: animation,
             child: ScaleTransition(

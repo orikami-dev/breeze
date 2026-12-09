@@ -18,6 +18,7 @@ import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/reco/taste_store.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/settings_manager.dart' show wrappedEnabled;
@@ -302,7 +303,7 @@ class OndeaTastePage extends StatelessWidget {
 
   Future<void> _confirmReset(BuildContext context, RecoStrings strings) async {
     final colorScheme = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: Icon(Icons.restart_alt_rounded, color: colorScheme.error),

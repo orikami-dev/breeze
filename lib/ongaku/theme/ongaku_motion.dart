@@ -80,3 +80,26 @@ const ongakuToastAnimation = AnimationStyle(
   curve: OngakuMotion.glass,
   reverseCurve: OngakuMotion.curveIn,
 );
+
+/// Dialogs come into focus like the glass sheets: a fade, while the panel
+/// settles from a touch smaller (showOndeaDialog).
+const ondeaDialogAnimation = AnimationStyle(
+  duration: OngakuMotion.glassPanel,
+  reverseDuration: OngakuMotion.quick,
+  curve: OngakuMotion.curve,
+  reverseCurve: OngakuMotion.curveIn,
+);
+
+/// Menus grow out of their button and settle, like the popovers.
+const ondeaMenuAnimation = AnimationStyle(
+  duration: OngakuMotion.medium,
+  reverseDuration: OngakuMotion.quick,
+  curve: OngakuMotion.glass,
+  reverseCurve: OngakuMotion.curveIn,
+);
+
+/// Animations removed: everything is a short fade.
+const ondeaReducedAnimation = AnimationStyle(
+  duration: OngakuMotion.fast,
+  reverseDuration: OngakuMotion.fast,
+);

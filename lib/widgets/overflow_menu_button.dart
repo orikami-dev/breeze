@@ -21,6 +21,7 @@
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart'; // Breeze 2.1: glass motion
 
 class OverflowMenuButton<T> extends StatelessWidget {
   const OverflowMenuButton({
@@ -46,6 +47,7 @@ class OverflowMenuButton<T> extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return PopupMenuButton<T>(
+      popUpAnimationStyle: ondeaMenuAnimation, // Breeze 2.1: glass motion
       borderRadius: borderRadius ?? BorderRadius.circular(12),
       padding: EdgeInsets.zero,
       onSelected: onSelected,

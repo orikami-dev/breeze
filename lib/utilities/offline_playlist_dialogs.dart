@@ -21,12 +21,13 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 
 void showRemoveOfflinePlaylistDialog(BuildContext context, String playlistId) {
-  showDialog<void>(
+  showOndeaDialog<void>(
     context: context,
     builder: (BuildContext context) {
       return ConfirmationDialog(

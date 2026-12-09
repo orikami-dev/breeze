@@ -67,7 +67,7 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
                   AnimatedRotation(
                     turns: _open ? 0.25 : 0,
                     duration: OngakuMotion.medium,
-                    curve: Curves.easeOutCubic,
+                    curve: OngakuMotion.curve,
                     child: Icon(
                       Icons.chevron_right_rounded,
                       size: 22,
@@ -79,7 +79,7 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
             ),
             AnimatedSize(
               duration: OngakuMotion.medium,
-              curve: Curves.easeOutCubic,
+              curve: OngakuMotion.curve,
               alignment: Alignment.topCenter,
               child: _open
                   ? ColoredBox(

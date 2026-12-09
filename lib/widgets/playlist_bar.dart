@@ -25,6 +25,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/artist_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -364,7 +365,7 @@ class PlaylistBar extends StatelessWidget {
   }
 
   void _showMoveToFolderDialog(BuildContext context) {
-    showDialog(
+    showOndeaDialog(
       context: context,
       builder: (context) {
         final colorScheme = Theme.of(context).colorScheme;
@@ -570,7 +571,7 @@ class PlaylistBar extends StatelessWidget {
 
     final navContext = NavigationManager().context;
     unawaited(
-      showDialog(
+      showOndeaDialog(
         context: navContext,
         barrierDismissible: false,
         builder: (_) => const Center(child: Spinner()),
@@ -612,7 +613,7 @@ class PlaylistBar extends StatelessWidget {
   Future<void> _handleEdit(BuildContext context) async {
     if (playlistData == null) return;
 
-    final result = await showDialog<Map?>(
+    final result = await showOndeaDialog<Map?>(
       context: context,
       builder: (context) => EditPlaylistDialog(playlistData: playlistData!),
     );
@@ -646,7 +647,7 @@ class PlaylistBar extends StatelessWidget {
     var folderName = playlistTitle;
     final colorScheme = Theme.of(context).colorScheme;
 
-    showDialog(
+    showOndeaDialog(
       context: context,
       builder: (context) => AlertDialog(
         icon: Icon(

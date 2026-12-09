@@ -28,6 +28,7 @@ import 'package:musify/ongaku/search/search_history.dart';
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/search_history_header.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
@@ -395,7 +396,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
 
   Future<void> _confirmForget(BuildContext context, Object? query) async {
     final l10n = context.l10n!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
         confirmationMessage: l10n.removeSearchQueryQuestion,

@@ -23,6 +23,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/playlist_image_picker.dart';
@@ -39,7 +40,7 @@ void showCreatePlaylistDialog(
   String? imageUrl;
   String? imageBase64;
 
-  showDialog(
+  showOndeaDialog(
     context: context,
     builder: (BuildContext context) {
       return StatefulBuilder(
@@ -349,7 +350,7 @@ void showAddToPlaylistDialog(
   dynamic song,
   List<dynamic>? songs,
 }) {
-  showDialog(
+  showOndeaDialog(
     context: context,
     builder: (BuildContext context) {
       final colorScheme = Theme.of(context).colorScheme;

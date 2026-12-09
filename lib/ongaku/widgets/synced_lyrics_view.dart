@@ -187,7 +187,7 @@ class _LyricsLinesState extends State<_LyricsLines>
         _scroll.animateTo(
           0,
           duration: const Duration(milliseconds: 600),
-          curve: Curves.easeOutCubic,
+          curve: OngakuMotion.curve,
         );
       }
       return;
@@ -393,13 +393,13 @@ class _LyricLineTile extends StatelessWidget {
           scale: active ? 1 : 0.96,
           alignment: Alignment.centerLeft,
           duration: OngakuMotion.slow,
-          curve: Curves.easeOutCubic,
+          curve: OngakuMotion.curve,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AnimatedDefaultTextStyle(
                 duration: OngakuMotion.slow,
-                curve: Curves.easeOutCubic,
+                curve: OngakuMotion.curve,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   color: Colors.white.withValues(alpha: opacity),
@@ -413,7 +413,7 @@ class _LyricLineTile extends StatelessWidget {
               // The translation, smaller, under the line (Apple Music).
               AnimatedSize(
                 duration: OngakuMotion.medium,
-                curve: Curves.easeOutCubic,
+                curve: OngakuMotion.curve,
                 alignment: Alignment.topLeft,
                 child: translation == null || translation!.isEmpty || isPause
                     ? const SizedBox(width: double.infinity)
@@ -471,7 +471,7 @@ class _TranslatePill extends StatelessWidget {
         },
         child: AnimatedContainer(
           duration: OngakuMotion.medium,
-          curve: Curves.easeOutCubic,
+          curve: OngakuMotion.curve,
           padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
           decoration: ShapeDecoration(
             shape: const StadiumBorder(),

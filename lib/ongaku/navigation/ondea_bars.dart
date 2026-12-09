@@ -193,8 +193,8 @@ class _OndeaPillDockState extends State<OndeaPillDock>
         ..value = ondeaLensStretch(speed)
         ..animateTo(
           0,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
+          duration: OngakuMotion.glassPanel,
+          curve: OngakuMotion.curve,
         );
     }
     _lastX = x;
@@ -270,7 +270,7 @@ class _OndeaPillDockState extends State<OndeaPillDock>
                               _stretch.value,
                               ondeaLensStretch(_x.velocity.abs()),
                             ),
-                            lift: Curves.easeOutBack.transform(_lift.value),
+                            lift: OngakuMotion.glass.transform(_lift.value),
                           ),
                         ),
                       Row(
@@ -584,7 +584,7 @@ class _OndeaTabButtonState extends State<OndeaTabButton>
                     tween: Tween<double>(
                       begin: 0.82,
                       end: 1,
-                    ).chain(CurveTween(curve: Curves.elasticOut)),
+                    ).chain(CurveTween(curve: OngakuMotion.glass)),
                     weight: 70,
                   ),
                 ]).animate(_bounce),

@@ -30,6 +30,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -94,7 +95,7 @@ Future<void> checkAppUpdates() async {
       return;
     }
 
-    await showDialog(
+    await showOndeaDialog(
       context: NavigationManager().context,
       builder: (BuildContext context) {
         final colorScheme = Theme.of(context).colorScheme;
@@ -197,7 +198,7 @@ Future<void> checkAppUpdates() async {
 void showUpdateCheckDialog(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
 
-  showDialog(
+  showOndeaDialog(
     context: context,
     builder: (context) {
       return AlertDialog(

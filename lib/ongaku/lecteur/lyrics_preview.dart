@@ -116,7 +116,7 @@ class _OndeaLyricsPreviewState extends State<OndeaLyricsPreview> {
     final lyrics = _lyrics;
     return AnimatedSize(
       duration: OngakuMotion.medium,
-      curve: Curves.easeOutCubic,
+      curve: OngakuMotion.curve,
       alignment: Alignment.topCenter,
       child: lyrics == null
           ? const SizedBox(width: double.infinity)
@@ -146,8 +146,8 @@ class _OndeaLyricsPreviewState extends State<OndeaLyricsPreview> {
           padding: const EdgeInsets.only(bottom: 12),
           child: AnimatedSwitcher(
             duration: still ? Duration.zero : OngakuMotion.medium,
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            switchInCurve: OngakuMotion.curve,
+            switchOutCurve: OngakuMotion.curveIn,
             layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.topLeft,
               children: [...previous, ?current],

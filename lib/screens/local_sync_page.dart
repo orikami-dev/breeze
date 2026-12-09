@@ -29,6 +29,7 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/brand.dart'; // Ondéa: app name
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/local_sync/sync_data.dart';
 import 'package:musify/services/local_sync_service.dart';
 import 'package:musify/services/router_service.dart';
@@ -140,7 +141,7 @@ void showIncomingPairingDialog({BuildContext? inContext}) {
   BuildContext? openDialog;
 
   unawaited(
-    showDialog<void>(
+    showOndeaDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
@@ -782,7 +783,7 @@ class _LocalSyncPageState extends State<LocalSyncPage> {
   /// Forgets [device], or every paired device when null.
   void _confirmForget(BuildContext context, PairedSyncDevice? device) {
     final l10n = context.l10n!;
-    showDialog<void>(
+    showOndeaDialog<void>(
       context: context,
       builder: (dialogContext) => ConfirmationDialog(
         confirmationMessage: device == null

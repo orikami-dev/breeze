@@ -170,8 +170,8 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
         Expanded(
           child: AnimatedSwitcher(
             duration: OngakuMotion.slow,
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            switchInCurve: OngakuMotion.curve,
+            switchOutCurve: OngakuMotion.curveIn,
             // Lyrics and queue rise out of the controls, inside the
             // player; the artwork settles back in.
             transitionBuilder: (child, a) => FadeTransition(
@@ -280,8 +280,8 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
 
     final top = AnimatedSwitcher(
       duration: OngakuMotion.slow,
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      switchInCurve: OngakuMotion.curve,
+      switchOutCurve: OngakuMotion.curveIn,
       child: _panelLyrics
           ? SyncedLyricsView(
               key: const ValueKey('lyrics'),
@@ -443,7 +443,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
           // the title goes under it, so the artwork shows once.
           AnimatedSize(
             duration: OngakuMotion.medium,
-            curve: Curves.easeOutCubic,
+            curve: OngakuMotion.curve,
             alignment: Alignment.topCenter,
             child: _panelQueue
                 ? Column(
@@ -643,7 +643,7 @@ class _BigArtwork extends StatelessWidget {
             return AnimatedScale(
               scale: playing ? 1 : 0.82,
               duration: OngakuMotion.slow,
-              curve: playing ? Curves.easeOutBack : Curves.easeOutCubic,
+              curve: playing ? OngakuMotion.glass : OngakuMotion.curve,
               child: AnimatedSwitcher(
                 duration: OngakuMotion.slow,
                 child: DecoratedBox(
@@ -1163,7 +1163,7 @@ class _Chip extends StatelessWidget {
               },
         child: AnimatedContainer(
           duration: OngakuMotion.quick,
-          curve: Curves.easeOutCubic,
+          curve: OngakuMotion.curve,
           height: 40,
           decoration: ShapeDecoration(
             shape: const StadiumBorder(),
@@ -1480,7 +1480,7 @@ class _VolumeBarState extends State<_VolumeBar> {
                         duration: held != null
                             ? const Duration(milliseconds: 60)
                             : const Duration(milliseconds: 260),
-                        curve: Curves.easeOutCubic,
+                        curve: OngakuMotion.curve,
                         builder: (context, volume, _) => Container(
                           height: 7,
                           decoration: BoxDecoration(

@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
 import 'package:musify/ongaku/catalogues/catalogue_widgets.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 
 /// Words that find the « Musique libre » row in the settings search.
@@ -53,6 +54,7 @@ class FreeMusicSettingsRow extends StatelessWidget {
   }
 
   Future<void> _openSheet(BuildContext context) => showModalBottomSheet<void>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     showDragHandle: true,

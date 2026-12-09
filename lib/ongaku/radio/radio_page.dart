@@ -599,6 +599,7 @@ class _OndeaRadioListPageState extends State<OndeaRadioListPage> {
 /// Sheet listing the directory's countries, the phone's country first.
 Future<void> showRadioCountryPicker(BuildContext context) {
   return showModalBottomSheet<void>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,

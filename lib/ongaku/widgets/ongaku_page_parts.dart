@@ -394,7 +394,7 @@ class _OngakuPressableState extends State<OngakuPressable> {
       child: AnimatedScale(
         scale: _pressed ? 0.97 : 1,
         duration: OngakuMotion.fast,
-        curve: Curves.easeOut,
+        curve: OngakuMotion.curve,
         child: widget.child,
       ),
     );

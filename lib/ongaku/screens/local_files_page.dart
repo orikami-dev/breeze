@@ -16,6 +16,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/song_filtering.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -119,6 +120,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
         title: Text(strings.localFiles),
         actions: [
           PopupMenuButton<Object>(
+            popUpAnimationStyle: ondeaMenuAnimation,
             icon: const Icon(FluentIcons.more_horizontal_24_regular),
             onSelected: (value) {
               if (value is _LocalSort) {

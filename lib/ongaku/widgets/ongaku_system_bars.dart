@@ -44,7 +44,7 @@ class OngakuSystemBars extends StatelessWidget {
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
         duration: OngakuMotion.quick,
-        curve: Curves.easeOut,
+        curve: OngakuMotion.curve,
         builder: (context, value, child) =>
             Opacity(opacity: value, child: child),
         // The glass bars share one read of what is behind them (one

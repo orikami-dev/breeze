@@ -24,6 +24,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/folder_page.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart'; // Breeze 2.1: glass motion
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/app_utils.dart';
@@ -104,6 +106,8 @@ class _PlaylistFolderPageState extends State<PlaylistFolderPage> {
                 ),
                 actions: [
                   PopupMenuButton<String>(
+                    popUpAnimationStyle:
+                        ondeaMenuAnimation, // Breeze 2.1: glass motion
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -285,7 +289,7 @@ class _PlaylistFolderPageState extends State<PlaylistFolderPage> {
       return;
     }
 
-    await showDialog(
+    await showOndeaDialog(
       context: context,
       builder: (context) {
         final colorScheme = Theme.of(context).colorScheme;
@@ -345,7 +349,7 @@ class _PlaylistFolderPageState extends State<PlaylistFolderPage> {
   }
 
   void _showRemovePlaylistDialog(Map playlist) {
-    showDialog(
+    showOndeaDialog(
       context: context,
       builder: (context) => ConfirmationDialog(
         submitMessage: context.l10n!.remove,
@@ -362,7 +366,7 @@ class _PlaylistFolderPageState extends State<PlaylistFolderPage> {
   void _showRenameFolderDialog() {
     var newName = _folderName;
     final colorScheme = Theme.of(context).colorScheme;
-    showDialog(
+    showOndeaDialog(
       context: context,
       builder: (context) => AlertDialog(
         icon: Icon(
@@ -422,7 +426,7 @@ class _PlaylistFolderPageState extends State<PlaylistFolderPage> {
   }
 
   void _showDeleteFolderDialog() {
-    showDialog(
+    showOndeaDialog(
       context: context,
       builder: (context) => ConfirmationDialog(
         submitMessage: context.l10n!.delete,

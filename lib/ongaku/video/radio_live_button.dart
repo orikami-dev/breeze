@@ -85,7 +85,7 @@ class _OndeaLiveVideoButtonState extends State<OndeaLiveVideoButton> {
               );
         return AnimatedSize(
           duration: OngakuMotion.medium,
-          curve: Curves.easeOutCubic,
+          curve: OngakuMotion.curve,
           child: child,
         );
       },

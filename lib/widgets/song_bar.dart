@@ -32,6 +32,7 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/reco/taste_actions.dart';
 import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/ongaku/widgets/swipe_to_like.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -605,7 +606,7 @@ class _SongBarState extends State<SongBar> {
   }
 
   void _handleRenameSong(BuildContext context) {
-    showDialog(
+    showOndeaDialog(
       context: context,
       builder: (context) => RenameSongDialog(
         currentTitle: _songTitle,
