@@ -90,11 +90,13 @@ const ondeaDialogAnimation = AnimationStyle(
   reverseCurve: OngakuMotion.curveIn,
 );
 
-/// Menus grow out of their button and settle, like the popovers.
+/// Menus grow out of their button and settle, like the popovers. No
+/// overshoot here: Material's menu feeds the curve into its item fades,
+/// which must stay within 0..1.
 const ondeaMenuAnimation = AnimationStyle(
   duration: OngakuMotion.medium,
   reverseDuration: OngakuMotion.quick,
-  curve: OngakuMotion.glass,
+  curve: OngakuMotion.settle,
   reverseCurve: OngakuMotion.curveIn,
 );
 

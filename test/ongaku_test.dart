@@ -11,11 +11,11 @@ import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 
 void main() {
   group('brand', () {
-    test('Breeze 2.0, a new app id, Ongaku imported from its backup', () {
+    test('Breeze 2.1, a new app id, Ongaku imported from its backup', () {
       expect(appName, 'Breeze');
       expect(formerAppName, 'Ongaku');
-      expect(ongakuVersion, '2.0');
-      expect(ongakuVersionCode, 2000);
+      expect(ongakuVersion, '2.1');
+      expect(ongakuVersionCode, 2100);
       expect(androidApplicationId, 'com.orikami.breeze');
       expect(releaseRepoName, 'breeze');
       expect(updateCheckUrl, contains('/breeze/update/check.json'));

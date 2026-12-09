@@ -31,6 +31,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/mix/song_mix_actions.dart'; // Breeze 2.1: mix
 import 'package:musify/ongaku/reco/taste_actions.dart';
+import 'package:musify/ongaku/sources/source_ids.dart'; // Breeze 2.1
 import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
@@ -145,7 +146,10 @@ List<PopupMenuEntry<String>> _buildSongMenuItems({
         label: removeFromRecentlyPlayedText,
         colorScheme: colorScheme,
       ),
-    if (!offlineMode.value || songOfflineStatus.value)
+    // Breeze 2.1: songs of another source (server, catalogue) can't be
+    // downloaded.
+    if ((!offlineMode.value || songOfflineStatus.value) &&
+        !isOndeaSourceId(song?['ytid']))
       PopupMenuItem<String>(
         value: 'offline',
         child: ValueListenableBuilder<bool>(
