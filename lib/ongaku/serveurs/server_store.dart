@@ -29,6 +29,7 @@ import 'dart:math';
 
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/serveurs/jellyfin_client.dart';
 import 'package:musify/ongaku/serveurs/server_catalog.dart';
 import 'package:musify/ongaku/serveurs/server_models.dart';
@@ -246,6 +247,22 @@ class ServerStore {
     required String password,
     MusicServer? previous,
   }) async {
+    try {
+      return await _connect(kind, address, username, password, previous);
+    } on ServerException catch (e) {
+      // The reason only: no address, user name nor password.
+      logger.log('Music server sign-in failed: ${e.failure.name}');
+      rethrow;
+    }
+  }
+
+  Future<MusicServer> _connect(
+    ServerKind? kind,
+    String address,
+    String username,
+    String password,
+    MusicServer? previous,
+  ) async {
     load();
     if (_offline()) throw const ServerException(ServerFailure.offline);
     final base = normalizeServerAddress(address);
@@ -362,6 +379,10 @@ class ServerStore {
           : ServerStatus.unreachable;
     } catch (_) {
       status = ServerStatus.unreachable;
+    }
+    // The kind and the state only: no address, user name nor token.
+    if (status != ServerStatus.online) {
+      logger.log('Music server (${server.kind.name}): ${status.name}');
     }
     _setStatus(server.id, status);
     return status;
