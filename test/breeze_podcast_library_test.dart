@@ -14,6 +14,7 @@ import 'package:http/testing.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/ongaku/home/home_layout.dart';
 import 'package:musify/ongaku/podcasts/podcast_client.dart';
+import 'package:musify/ongaku/podcasts/podcast_downloads.dart';
 import 'package:musify/ongaku/podcasts/podcast_library.dart';
 import 'package:musify/ongaku/podcasts/podcast_models.dart';
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
@@ -199,6 +200,72 @@ void main() {
     expect(feeds.get('d:$key'), isNull);
   });
 
+  test(
+    'downloads: https only, audio only, then played from the file',
+    () async {
+      final lib = await library();
+      final feed = await lib.refresh(feedUrl);
+      final episodes = feed!.episodes;
+      final asked = <Uri>[];
+      final root = await directory.createTemp('downloads');
+      http.StreamedResponse Function(Uri url) answer = (url) => _Landed(
+        Stream.value([1, 2, 3, 4]),
+        200,
+        url: url,
+        headers: {'content-type': 'audio/mpeg'},
+      );
+      final downloads = PodcastDownloads(
+        libraryOverride: lib,
+        root: () => root.path,
+        client: _FakeClient((url) {
+          asked.add(url);
+          return answer(url);
+        }),
+      );
+
+      // The feed's plain-HTTP audio is asked over https, kept under its key.
+      expect(await downloads.download(episodes[0]), isTrue);
+      expect(asked.single.toString(), 'https://cdn.example.com/3.mp3');
+      final path = lib.downloadedPath(episodes[0].key)!;
+      expect(path, endsWith('/podcasts/${episodes[0].key}.mp3'));
+      expect(File(path).readAsBytesSync(), [1, 2, 3, 4]);
+      expect(lib.songOf(episodes[0])['audioPath'], path);
+      expect(downloads.isDownloading(episodes[0].key), isFalse);
+
+      // A web page instead of audio, a redirect to plain HTTP, too large:
+      // nothing kept, no partial file left.
+      answer = (url) => _Landed(
+        Stream.value(utf8.encode('<html></html>')),
+        200,
+        url: url,
+        headers: {'content-type': 'text/html'},
+      );
+      expect(await downloads.download(episodes[1]), isFalse);
+      answer = (url) => _Landed(
+        Stream.value([1, 2, 3]),
+        200,
+        url: url.replace(scheme: 'http'),
+        headers: {'content-type': 'audio/mpeg'},
+      );
+      expect(await downloads.download(episodes[1]), isFalse);
+      answer = (url) => _Landed(
+        Stream.value([1]),
+        200,
+        url: url,
+        contentLength: podcastMaxDownloadBytes + 1,
+      );
+      expect(await downloads.download(episodes[1]), isFalse);
+      expect(lib.isDownloaded(episodes[1].key), isFalse);
+      expect(Directory('${root.path}/podcasts').listSync().map((f) => f.path), [
+        path,
+      ]);
+
+      await downloads.remove(episodes[0].key);
+      expect(File(path).existsSync(), isFalse);
+      expect(lib.songOf(episodes[0])['audioPath'], isNull);
+    },
+  );
+
   test('the source layer plays episodes from the library', () async {
     final lib = await library();
     final feed = await lib.refresh(feedUrl);
@@ -339,4 +406,31 @@ void main() {
       expect(lib.progressOf(episode.key).played, isTrue);
     });
   });
+}
+
+/// A response that says where redirects led (as the platform clients do).
+class _Landed extends http.StreamedResponse
+    implements http.BaseResponseWithUrl {
+  _Landed(
+    super.stream,
+    super.statusCode, {
+    required this.url,
+    super.contentLength,
+    super.headers,
+  });
+
+  @override
+  final Uri url;
+}
+
+/// Hands back [answer]'s response as it is (MockClient copies it and
+/// drops where redirects led).
+class _FakeClient extends http.BaseClient {
+  _FakeClient(this.answer);
+
+  final http.StreamedResponse Function(Uri url) answer;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      answer(request.url);
 }

@@ -30,7 +30,8 @@ const podcastMaxDownloadBytes = 1024 * 1024 * 1024;
 /// Episodes kept on the phone for listening offline.
 ///
 /// * HTTPS only: an episode whose audio is plain HTTP is asked over https,
-///   and is not downloaded when that fails.
+///   and is not downloaded when that fails (nor when a redirect leads to
+///   plain HTTP).
 /// * Written to a `.part` file, renamed once complete; at most
 ///   [podcastMaxDownloadBytes]; given up after 30 s without data.
 /// * The file name is the episode key (24 hex characters), never a name
@@ -107,7 +108,13 @@ class PodcastDownloads {
           .send(request)
           .timeout(const Duration(seconds: 20));
       final type = response.headers['content-type']?.toLowerCase() ?? '';
-      if (response.statusCode != 200 ||
+      // A redirect may not lead back to plain HTTP.
+      final landed = switch (response) {
+        http.BaseResponseWithUrl(:final url) => url,
+        _ => uri,
+      };
+      if (!landed.isScheme('https') ||
+          response.statusCode != 200 ||
           type.startsWith('text/') ||
           type.contains('html')) {
         unawaited(response.stream.listen(null).cancel());
