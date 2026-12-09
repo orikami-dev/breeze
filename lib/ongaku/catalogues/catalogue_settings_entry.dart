@@ -29,6 +29,8 @@ List<String> freeMusicSettingsTerms(BuildContext context) => [
   'musique libre',
   'free music',
   'creative commons',
+  'jamendo',
+  'client id',
   for (final c in FreeMusicSettings.offered) c.label,
 ];
 
@@ -227,11 +229,7 @@ class _JamendoKeySettingsState extends State<JamendoKeySettings> {
                 linkLabel: strings.jamendoKeyLink,
                 linkUrl: jamendoDevPortalUrl,
                 fields: [
-                  OngakuKeyField(
-                    label: strings.clientId,
-                    id: 'jamendo',
-                    maxLength: 64,
-                  ),
+                  OngakuKeyField(label: strings.clientId, id: 'jamendo'),
                 ],
                 labels: OngakuKeyEditorLabels(
                   test: strings.keyTest,

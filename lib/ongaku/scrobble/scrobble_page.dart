@@ -45,6 +45,8 @@ List<String> ondeaScrobbleSettingsTerms(BuildContext context) {
     'last.fm',
     'lastfm',
     'écoutes',
+    s.apiKeys,
+    'api key',
   ];
 }
 
@@ -286,11 +288,10 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
             linkLabel: s.keysLink,
             linkUrl: lastFmApiAccountUrl,
             fields: [
-              OngakuKeyField(label: s.apiKey, id: 'lastfm-key', maxLength: 64),
+              OngakuKeyField(label: s.apiKey, id: 'lastfm-key'),
               OngakuKeyField(
                 label: s.secret,
                 id: 'lastfm-secret',
-                maxLength: 64,
                 hidden: true,
               ),
             ],

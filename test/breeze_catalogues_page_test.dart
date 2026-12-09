@@ -484,4 +484,34 @@ void main() {
       expect(find.text('Morning Light'), findsOneWidget);
     }
   });
+
+  testWidgets('Musique libre page on the cover screen, editor open: no '
+      'overflow', (tester) async {
+    await CatalogueKeys.removeJamendo();
+    for (final size in const [Size(320, 760), Size(840, 1000)]) {
+      tester.view.physicalSize = size * 2.5;
+      tester.view.devicePixelRatio = 2.5;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: const TextScaler.linear(1.3),
+          ),
+          child: MaterialApp(
+            locale: const Locale('fr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            home: FreeMusicSettingsPage(key: ValueKey(size)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Créer un Client ID'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
