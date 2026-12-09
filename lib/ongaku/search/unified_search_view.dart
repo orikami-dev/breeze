@@ -15,6 +15,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/catalogues/catalogue_models.dart';
+import 'package:musify/ongaku/catalogues/catalogue_search.dart';
+import 'package:musify/ongaku/l10n/catalogue_strings.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/radio/radio_genres.dart';
 import 'package:musify/ongaku/radio/radio_page.dart' show StationRowsSliver;
@@ -73,6 +76,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
   List<Map> _playlists = const [];
   List<WorldStation> _radios = const [];
   List<Map> _phone = const [];
+  CatalogueSearchResult _free = CatalogueSearchResult.empty; // Breeze 2.1
   final _pending = <SearchKind>{};
 
   @override
@@ -167,6 +171,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
       _albums = const [];
       _playlists = const [];
       _radios = const [];
+      _free = CatalogueSearchResult.empty;
       _phone = sources.phone(query);
       _pending
         ..clear()
@@ -177,6 +182,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
             SearchKind.artists,
             SearchKind.albums,
             SearchKind.playlists,
+            if (sources.hasFree) SearchKind.free,
           ],
         ]);
     });
@@ -220,6 +226,13 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
         run<Map>(SearchKind.playlists, () => sources.playlists(query), (r) {
           _playlists = r;
         }),
+        // Breeze 2.1: Musique libre (Audius, Jamendo).
+        if (sources.hasFree)
+          run<CatalogueSearchResult>(
+            SearchKind.free,
+            () async => [await sources.free!(query)],
+            (r) => _free = r.firstOrNull ?? CatalogueSearchResult.empty,
+          ),
       ],
     ]);
   }
@@ -243,6 +256,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     SearchKind.playlists => _playlists,
     SearchKind.radios => _radios,
     SearchKind.phone => _phone,
+    SearchKind.free => [..._free.tracks, ..._free.collections],
   };
 
   @override
@@ -309,6 +323,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
                           alignment: Alignment.topCenter,
                           child: showResults
                               ? _FilterChips(
+                                  showFree: widget.sources.hasFree,
                                   selected: _filter,
                                   onSelected: (filter) =>
                                       setState(() => _filter = filter),
@@ -526,6 +541,13 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
         _sectionTitle(context, SearchFilter.playlists),
         SliverToBoxAdapter(child: _CollectionShelf(items: _playlists)),
       ],
+      // Breeze 2.1: Musique libre (Audius, Jamendo).
+      ...freeMusicSearchSlivers(
+        context,
+        _free,
+        preview: true,
+        onSeeAll: () => setState(() => _filter = SearchFilter.free),
+      ),
       if (_radios.isNotEmpty) ...[
         _sectionTitle(context, SearchFilter.radios),
         StationRowsSliver(stations: _radios.take(3).toList()),
@@ -539,7 +561,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     final strings = SourcesStrings.of(context);
     return SliverToBoxAdapter(
       child: OngakuSectionTitle(
-        title: filter.label(strings),
+        title: filter.label(strings, CatalogueStrings.of(context)),
         onTap: () => setState(() => _filter = filter),
       ),
     );
@@ -603,6 +625,8 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
         return [gap, ..._songSection(context, kind, items.cast<Map>())];
       case SearchKind.radios:
         return [gap, StationRowsSliver(stations: items.cast<WorldStation>())];
+      case SearchKind.free:
+        return freeMusicSearchSlivers(context, _free);
       case SearchKind.artists:
         final artists = items.cast<Map>();
         return [
@@ -653,6 +677,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     final item = top.item;
     switch (top.kind) {
       case SearchKind.songs:
+      case SearchKind.free:
         audioHandler.addPlaylistToQueue([item as Map], replace: true);
       case SearchKind.phone:
         audioHandler.addPlaylistToQueue(
@@ -731,10 +756,17 @@ class _StatusBarInset extends StatelessWidget {
 }
 
 class _FilterChips extends StatelessWidget {
-  const _FilterChips({required this.selected, required this.onSelected});
+  const _FilterChips({
+    required this.selected,
+    required this.onSelected,
+    this.showFree = false,
+  });
 
   final SearchFilter selected;
   final ValueChanged<SearchFilter> onSelected;
+
+  /// Breeze 2.1: the « Musique libre » chip.
+  final bool showFree;
 
   @override
   Widget build(BuildContext context) {
@@ -748,17 +780,18 @@ class _FilterChips extends StatelessWidget {
       child: Row(
         children: [
           for (final filter in SearchFilter.values)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: OndeaPill(
-                label: filter.label(strings),
-                selected: filter == selected,
-                icon: filter == SearchFilter.phone
-                    ? FluentIcons.phone_24_regular
-                    : null,
-                onTap: () => onSelected(filter),
+            if (filter != SearchFilter.free || showFree)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: OndeaPill(
+                  label: filter.label(strings, CatalogueStrings.of(context)),
+                  selected: filter == selected,
+                  icon: filter == SearchFilter.phone
+                      ? FluentIcons.phone_24_regular
+                      : null,
+                  onTap: () => onSelected(filter),
+                ),
               ),
-            ),
         ],
       ),
     );
@@ -812,6 +845,7 @@ class _TopResultCard extends StatelessWidget {
         playable = false;
       case SearchKind.songs:
       case SearchKind.phone:
+      case SearchKind.free:
         final song = item as Map;
         title = song['title']?.toString() ?? '';
         kind = result.kind == SearchKind.phone
