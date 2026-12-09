@@ -112,8 +112,13 @@ void main() {
     await tester.pump();
   }
 
+  // The fake HTTP answers need the real event loop: let it run a little
+  // between frames.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
@@ -192,10 +197,12 @@ void main() {
   testWidgets('library: categories and recent albums, nothing offline', (
     tester,
   ) async {
-    await store.connect(
-      address: 'http://192.168.1.20:8096',
-      username: 'alice',
-      password: 'secret',
+    await tester.runAsync(
+      () => store.connect(
+        address: 'http://192.168.1.20:8096',
+        username: 'alice',
+        password: 'secret',
+      ),
     );
     await pumpPage(tester, ServersLibraryPage(store: store));
     await settle(tester);
@@ -215,10 +222,12 @@ void main() {
   });
 
   testWidgets('library: an unreachable server says so', (tester) async {
-    await store.connect(
-      address: 'http://192.168.1.20:8096',
-      username: 'alice',
-      password: 'secret',
+    await tester.runAsync(
+      () => store.connect(
+        address: 'http://192.168.1.20:8096',
+        username: 'alice',
+        password: 'secret',
+      ),
     );
     final down = ServerStore(
       http: () => ServerHttp(
