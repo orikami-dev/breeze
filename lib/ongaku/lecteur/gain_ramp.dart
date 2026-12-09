@@ -214,8 +214,16 @@ class OndeaGainControl {
     _apply();
   }
 
-  /// Everything back as it was, at once: no ramp, no sleep level.
+  /// The sleep level back to full. A pause or resume fade still moving
+  /// goes on (a pause waiting for its fade still happens); the gain is
+  /// given back once it is over.
   void restore() {
+    _sleep = 1;
+    _apply();
+  }
+
+  /// Everything back as it was, at once: no ramp, no sleep level.
+  void reset() {
     _generation++;
     _ramp.set(1);
     _sleep = 1;

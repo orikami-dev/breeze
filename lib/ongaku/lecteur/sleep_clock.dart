@@ -9,7 +9,6 @@
  */
 
 import 'package:flutter/foundation.dart';
-import 'package:musify/services/settings_manager.dart' show sleepTimerNotifier;
 
 /// The state of the sleep timer, as the player shows it.
 @immutable
@@ -40,29 +39,19 @@ class SleepAtEndOfSong extends SleepState {
   const SleepAtEndOfSong();
 }
 
-/// Musify's sleep timer only keeps the length chosen, not when it ends.
-/// This keeps the end time, so the player can show the minutes left.
+/// Breeze 2.2: music stops at the end of the album or playlist playing
+/// (the end of the queue when its source is unknown).
+class SleepAtEndOfQueue extends SleepState {
+  const SleepAtEndOfQueue();
+}
+
+/// The state of the sleep timer, for the player. Breeze 2.2: written by
+/// the smart sleep timer (`smart_sleep.dart`), which lives with the audio
+/// handler.
 class OndeaSleepClock {
   OndeaSleepClock._();
 
   static final state = ValueNotifier<SleepState>(const SleepOff());
-
-  static bool _started = false;
-
-  /// Follows Musify's timer from the start of the app.
-  static void start() {
-    if (_started) return;
-    _started = true;
-    sleepTimerNotifier.addListener(_sync);
-    _sync();
-  }
-
-  static void _sync() =>
-      state.value = fromTimer(sleepTimerNotifier.value, now: DateTime.now());
-
-  /// To call after setting Musify's timer: the same length chosen again
-  /// does not notify, yet the timer starts over.
-  static void restarted() => _sync();
 
   /// Reads Musify's value: null or zero is off, negative is the end of the
   /// song, positive the length chosen [now].

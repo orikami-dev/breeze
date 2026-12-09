@@ -18,6 +18,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
+import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/l10n/mix_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
@@ -25,6 +26,7 @@ import 'package:musify/ongaku/lecteur/playback_rate.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart' show OndeaTextAction;
 import 'package:musify/ongaku/lecteur/share_card.dart';
 import 'package:musify/ongaku/lecteur/sleep_clock.dart';
+import 'package:musify/ongaku/lecteur/smart_sleep.dart';
 import 'package:musify/ongaku/mix/song_mix_actions.dart';
 import 'package:musify/ongaku/navigation/ondea_links.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart' show outputLabel;
@@ -228,7 +230,7 @@ class OndeaOutputCaption extends StatelessWidget {
 
 // ------------------------------------------------------------ sleep timer
 
-/// "Minuteur": shows the minutes left while it runs.
+/// "Minuteur": shows the time left while it runs.
 class OndeaSleepButton extends StatefulWidget {
   const OndeaSleepButton({super.key});
 
@@ -242,8 +244,8 @@ class _OndeaSleepButtonState extends State<OndeaSleepButton> {
   @override
   void initState() {
     super.initState();
-    // Already running on phones; on desktops it starts here.
-    OndeaSleepClock.start();
+    // Desktops: the timer starts with the first player shown.
+    OndeaSmartSleep.start(audioHandler);
     OndeaSleepClock.state.addListener(_onState);
     _onState();
   }
@@ -252,9 +254,15 @@ class _OndeaSleepButtonState extends State<OndeaSleepButton> {
     _tick?.cancel();
     _tick = null;
     if (OndeaSleepClock.state.value is SleepAt) {
-      // The minutes left go down on their own.
-      _tick = Timer.periodic(const Duration(seconds: 15), (_) {
-        if (mounted) setState(() {});
+      // The time left goes down on its own: every second in the last
+      // minutes, else every 15 seconds. Only this key rebuilds.
+      _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+        final state = OndeaSleepClock.state.value;
+        if (state is! SleepAt) return;
+        final left = state.endsAt.difference(DateTime.now());
+        if (left < const Duration(minutes: 2) || t.tick % 15 == 0) {
+          if (mounted) setState(() {});
+        }
       });
     }
     if (mounted) setState(() {});
@@ -270,33 +278,45 @@ class _OndeaSleepButtonState extends State<OndeaSleepButton> {
   @override
   Widget build(BuildContext context) {
     final strings = LecteurStrings.of(context);
+    final lecture = LectureStrings.of(context);
     final state = OndeaSleepClock.state.value;
     final label = switch (state) {
-      SleepAt() => strings.sleepLeft(
-        math.max(1, state.minutesLeft(DateTime.now())),
+      SleepAt() => OndeaSleepPlan.shortLeft(
+        state.endsAt.difference(DateTime.now()),
       ),
       SleepAtEndOfSong() => strings.sleepEndShort,
+      SleepAtEndOfQueue() => lecture.sleepListShort,
       SleepOff() => null,
     };
-    return OndeaSquareButton(
-      icon: Icons.bedtime_rounded,
-      on: state is! SleepOff,
-      label: label,
-      tooltip: strings.sleepTimer,
-      onTap: () => showOndeaSleepSheet(context),
+    return RepaintBoundary(
+      child: OndeaSquareButton(
+        icon: Icons.bedtime_rounded,
+        on: state is! SleepOff,
+        label: label,
+        tooltip: strings.sleepTimer,
+        onTap: () => showOndeaSleepSheet(context),
+      ),
     );
   }
 }
 
-/// Lengths to choose, the end of the song, and Désactiver while it runs.
+/// Lengths to choose (and a custom one), the end of the song or of the
+/// list, then +5 min and Annuler while it runs.
 void showOndeaSleepSheet(BuildContext anchor) {
   final strings = LecteurStrings.of(anchor);
+  final lecture = LectureStrings.of(anchor);
   final overlay = Overlay.of(anchor, rootOverlay: true);
   const minutes = [5, 10, 15, 30, 45, 60, 90];
+  final custom = ValueNotifier<bool>(false);
 
   void done(BuildContext sheet, String message, IconData icon) {
     Navigator.pop(sheet);
     showOndeaBanner(overlay, message, icon: icon);
+  }
+
+  void startTimer(BuildContext sheet, int m) {
+    OndeaSmartSleep.setTimer(Duration(minutes: m));
+    done(sheet, strings.sleepSet, Icons.bedtime_rounded);
   }
 
   unawaited(
@@ -309,15 +329,27 @@ void showOndeaSleepSheet(BuildContext anchor) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(child: _SheetTitle(strings.sleepTimer)),
-                if (state is! SleepOff)
-                  OndeaTextAction(
-                    label: strings.sleepOff,
+            _SheetTitle(strings.sleepTimer),
+            if (state is! SleepOff)
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: _SleepLeftText(state: state),
+              ),
+            const SizedBox(height: 10),
+            if (state is! SleepOff) ...[
+              _ChipGrid(
+                columns: 2,
+                children: [
+                  if (state is SleepAt)
+                    _Pill(
+                      label: lecture.sleepPlusFive,
+                      semanticLabel: lecture.sleepExtended,
+                      onTap: OndeaSmartSleep.addFiveMinutes,
+                    ),
+                  _Pill(
+                    label: lecture.sleepCancel,
                     onTap: () {
-                      audioHandler.cancelSleepTimer();
-                      sleepTimerNotifier.value = null;
+                      OndeaSmartSleep.cancel();
                       done(
                         sheet,
                         strings.sleepCancelled,
@@ -325,37 +357,51 @@ void showOndeaSleepSheet(BuildContext anchor) {
                       );
                     },
                   ),
-              ],
-            ),
-            if (state is! SleepOff)
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Text(switch (state) {
-                  SleepAt() => strings.sleepRemaining(
-                    math.max(1, state.minutesLeft(DateTime.now())),
-                  ),
-                  _ => strings.sleepAtEnd,
-                }, style: TextStyle(color: _whiteA(0.6), fontSize: 13)),
+                ],
               ),
-            const SizedBox(height: 10),
+              const SizedBox(height: 6),
+            ],
+            ValueListenableBuilder<bool>(
+              valueListenable: custom,
+              builder: (context, open, _) => open
+                  ? _CustomLength(
+                      startLabel: lecture.sleepStart,
+                      lessLabel: lecture.less,
+                      moreLabel: lecture.more,
+                      onStart: (m) => startTimer(sheet, m),
+                    )
+                  : _ChipGrid(
+                      children: [
+                        for (final m in minutes)
+                          _Pill(
+                            label: OngakuStrings.of(context).minShort(m),
+                            onTap: () => startTimer(sheet, m),
+                          ),
+                        _Pill(
+                          label: lecture.sleepOther,
+                          onTap: () => custom.value = true,
+                        ),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 6),
             _ChipGrid(
+              columns: 2,
               children: [
-                for (final m in minutes)
-                  _Pill(
-                    label: OngakuStrings.of(context).minShort(m),
-                    onTap: () {
-                      audioHandler.setSleepTimer(Duration(minutes: m));
-                      OndeaSleepClock.restarted();
-                      done(sheet, strings.sleepSet, Icons.bedtime_rounded);
-                    },
-                  ),
                 _Pill(
-                  label: strings.sleepEndShort,
-                  semanticLabel: strings.sleepEndOfSong,
+                  label: lecture.sleepEndOfSong,
                   selected: state is SleepAtEndOfSong,
                   onTap: () {
-                    audioHandler.setSleepTimerEndOfSong();
-                    OndeaSleepClock.restarted();
+                    OndeaSmartSleep.endOfSong();
+                    done(sheet, strings.sleepSet, Icons.bedtime_rounded);
+                  },
+                ),
+                _Pill(
+                  label: lecture.sleepEndOfList,
+                  semanticLabel: lecture.sleepEndOfListLong,
+                  selected: state is SleepAtEndOfQueue,
+                  onTap: () {
+                    OndeaSmartSleep.endOfList();
                     done(sheet, strings.sleepSet, Icons.bedtime_rounded);
                   },
                 ),
@@ -366,6 +412,136 @@ void showOndeaSleepSheet(BuildContext anchor) {
       ),
     ),
   );
+}
+
+/// "Encore 12 min", "Arrêt après ce titre": ticks on its own, alone.
+class _SleepLeftText extends StatefulWidget {
+  const _SleepLeftText({required this.state});
+
+  final SleepState state;
+
+  @override
+  State<_SleepLeftText> createState() => _SleepLeftTextState();
+}
+
+class _SleepLeftTextState extends State<_SleepLeftText> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && widget.state is SleepAt) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final lecture = LectureStrings.of(context);
+    final text = switch (state) {
+      SleepAt() => lecture.sleepLeft(
+        OndeaSleepPlan.shortLeft(state.endsAt.difference(DateTime.now())),
+      ),
+      SleepAtEndOfQueue() => lecture.sleepAtListEnd,
+      _ => LecteurStrings.of(context).sleepAtEnd,
+    };
+    return Text(
+      text,
+      style: TextStyle(
+        color: _whiteA(0.6),
+        fontSize: 13,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
+
+/// A length of one's own: − 25 min + and Lancer.
+class _CustomLength extends StatefulWidget {
+  const _CustomLength({
+    required this.onStart,
+    required this.startLabel,
+    required this.lessLabel,
+    required this.moreLabel,
+  });
+
+  final ValueChanged<int> onStart;
+  final String startLabel;
+  final String lessLabel;
+  final String moreLabel;
+
+  @override
+  State<_CustomLength> createState() => _CustomLengthState();
+}
+
+class _CustomLengthState extends State<_CustomLength> {
+  int _minutes = 25;
+
+  void _step(int sign) {
+    final step = _minutes < 10 || (_minutes == 10 && sign < 0) ? 1 : 5;
+    setState(() => _minutes = (_minutes + sign * step).clamp(1, 600));
+  }
+
+  Widget _round(IconData icon, String label, VoidCallback onTap) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: ShapeDecoration(
+          shape: const CircleBorder(),
+          color: _whiteA(0.12),
+        ),
+        child: Icon(icon, size: 18, color: _white),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final label = OngakuStrings.of(context).minShort(_minutes);
+    return Row(
+      children: [
+        _round(Icons.remove_rounded, widget.lessLabel, () => _step(-1)),
+        Expanded(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _white,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        _round(Icons.add_rounded, widget.moreLabel, () => _step(1)),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 84,
+          child: _Pill(
+            label: widget.startLabel,
+            selected: true,
+            onTap: () => widget.onStart(_minutes),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 // ------------------------------------------------------------ speed, pitch

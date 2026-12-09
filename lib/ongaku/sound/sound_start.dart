@@ -12,7 +12,8 @@ import 'dart:async';
 
 import 'package:musify/ongaku/lecteur/playback_rate.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
-import 'package:musify/ongaku/lecteur/sleep_clock.dart';
+import 'package:musify/ongaku/lecteur/player_fader.dart';
+import 'package:musify/ongaku/lecteur/smart_sleep.dart';
 import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
 import 'package:musify/ongaku/services/ongaku_logs.dart';
 import 'package:musify/ongaku/sound/crossfade.dart';
@@ -33,8 +34,10 @@ void ongakuStartSound(MusifyAudioHandler handler) {
   OndeaOfflineLyrics.start();
   // Ondéa: a song that cannot play never stops the music.
   OndeaPlaybackRecovery.start(handler);
-  // Ondéa: the minutes left on the sleep timer, for the player.
-  OndeaSleepClock.start();
+  // Breeze 2.2: a gain a crash left lowered comes back, and the smart
+  // sleep timer lives with the audio handler.
+  unawaited(OndeaPlayerFader.restoreSaved(handler.audioPlayer));
+  OndeaSmartSleep.start(handler);
   // Ondéa: the speed and pitch chosen last time.
   unawaited(ondeaRestorePlaybackRate(handler));
 }
