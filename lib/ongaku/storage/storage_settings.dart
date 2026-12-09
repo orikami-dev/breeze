@@ -13,6 +13,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:musify/ongaku/storage/optimiser/download_selection.dart'
+    show autoCleanupChoices, isValidDownloadCap;
 import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:ondea_storage/ondea_storage.dart';
@@ -66,11 +68,12 @@ final ondeaMobileQuality = StoredSetting<String?>(
   isValid: _quality,
 );
 
-/// Quality of downloads; null follows Musify's setting.
+/// Quality of downloads; null follows Musify's setting. Breeze 2.2: also
+/// « Économe » ([economyQuality]).
 final ondeaDownloadQuality = StoredSetting<String?>(
   'ondeaDownloadQuality',
   null,
-  isValid: _quality,
+  isValid: (q) => _quality(q) || q == economyQuality,
 );
 
 /// Téléchargements intelligents: liked and most played songs, on Wi-Fi.
@@ -83,6 +86,22 @@ final ondeaClipCovers = StoredSetting<bool>('ondeaClipCovers', true);
 /// (a memory card). Null: the app's internal storage.
 final ondeaDownloadRoot = StoredSetting<String?>('ondeaDownloadRoot', null);
 
+/// Breeze 2.2 « Limite des téléchargements »: the most downloads may take,
+/// in bytes; 0 is off. Nothing is removed until the user sets one.
+final ondeaDownloadCap = StoredSetting<int>(
+  'ondeaDownloadCapBytes',
+  0,
+  isValid: isValidDownloadCap,
+);
+
+/// Breeze 2.2 « Nettoyage automatique »: downloads not played for this
+/// many months leave (liked songs stay); 0 is off.
+final ondeaAutoCleanupMonths = StoredSetting<int>(
+  'ondeaAutoCleanupMonths',
+  0,
+  isValid: autoCleanupChoices.contains,
+);
+
 /// Every Ondéa storage setting, to reload them together.
 List<StoredSetting<Object?>> get ondeaStorageSettings => [
   ondeaCacheMaxBytes,
@@ -92,6 +111,8 @@ List<StoredSetting<Object?>> get ondeaStorageSettings => [
   ondeaSmartDownloads,
   ondeaClipCovers,
   ondeaDownloadRoot,
+  ondeaDownloadCap,
+  ondeaAutoCleanupMonths,
 ];
 
 String? _checkedRoot;

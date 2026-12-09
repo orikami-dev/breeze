@@ -133,6 +133,8 @@ AudioOnlyStreamInfo? selectAudioOnlyStreamForQuality(
   // Ondéa: quality per network (Wi-Fi, mobile data), or the download one.
   final qualitySetting = ondeaAudioQuality(audioQualitySetting.value);
 
+  // Breeze 2.2: « Économe » downloads, the lightest good stream.
+  if (qualitySetting == 'eco') return ondeaEconomyStream(selectionPool);
   if (qualitySetting == 'low') {
     return selectionPool.last;
   } else if (qualitySetting == 'medium') {
