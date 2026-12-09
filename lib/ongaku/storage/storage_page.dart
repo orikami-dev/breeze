@@ -14,9 +14,11 @@ import 'dart:math' as math;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/l10n/optimiser_strings.dart';
 import 'package:musify/ongaku/l10n/stockage_strings.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/storage/download_location.dart';
+import 'package:musify/ongaku/storage/optimiser/optimiser_section.dart';
 import 'package:musify/ongaku/storage/storage_breakdown.dart';
 import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
@@ -205,6 +207,8 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
                         _cacheGroup(context, strings),
                         _dataGroup(context, strings),
                         _downloadsGroup(context, strings),
+                        // Breeze 2.2: « Optimiser ».
+                        const OndeaOptimiserGroup(),
                         _artworkGroup(strings),
                       ],
                     ),
@@ -269,6 +273,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
 
   String _qualityName(BuildContext context, String? quality) =>
       switch (quality) {
+        economyQuality => OptimiserStrings.of(context).economy,
         'low' => context.l10n!.audioQualityLow,
         'medium' => context.l10n!.audioQualityMedium,
         'high' => context.l10n!.audioQualityHigh,
@@ -276,6 +281,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
       };
 
   IconData _qualityIcon(String? quality) => switch (quality) {
+    economyQuality => Icons.eco_rounded,
     'low' => Icons.volume_mute_rounded,
     'medium' => Icons.volume_down_rounded,
     'high' => Icons.volume_up_rounded,
@@ -366,11 +372,17 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
             context,
             _qualityName(context, ondeaDownloadQuality.value),
           ),
+          // Breeze 2.2: « Économe » too, each with its size per hour.
           onTap: () => _pick<String?>(
             context,
-            values: const [null, ...audioQualities],
+            values: [
+              null,
+              ...downloadQualityChoices(ondeaDownloadQuality.value),
+            ],
             selected: ondeaDownloadQuality.value,
-            label: (q) => _qualityName(context, q),
+            label: (q) =>
+                '${_qualityName(context, q)} · '
+                '${qualityPerHour(OptimiserStrings.of(context), q ?? audioQualitySetting.value)}',
             icon: _qualityIcon,
             onSelected: (q) => ondeaDownloadQuality.value = q,
           ),
