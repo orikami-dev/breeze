@@ -36,6 +36,7 @@ import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/reprise/resume_settings.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/scrobble/scrobble_page.dart';
+import 'package:musify/ongaku/serveurs/servers_settings_page.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
 import 'package:musify/ongaku/storage/storage_page.dart';
@@ -420,6 +421,12 @@ class _SettingsPageState extends State<SettingsPage> {
             id: 'scrobbling',
             terms: ondeaScrobbleSettingsTerms(context),
             builder: ondeaScrobbleSettingsEntry,
+          ),
+          // Breeze 2.1: Serveurs (Jellyfin, Navidrome / Subsonic).
+          OndeaSettingsItem(
+            id: 'servers',
+            terms: breezeServersSettingsTerms(context),
+            builder: breezeServersSettingsEntry,
           ),
           OndeaSettingsItem(
             id: 'offlineMode',

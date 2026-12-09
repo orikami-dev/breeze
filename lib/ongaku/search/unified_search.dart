@@ -10,23 +10,28 @@
 
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart' show BuildContext;
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
 import 'package:musify/ongaku/catalogues/free_music.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
+import 'package:musify/ongaku/l10n/serveurs_strings.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart' show localSongs;
 import 'package:musify/ongaku/radio/radio_library.dart' show searchStations;
 import 'package:musify/ongaku/radio/radio_station.dart';
 import 'package:musify/ongaku/search/search_text.dart';
+import 'package:musify/ongaku/serveurs/server_source.dart'
+    show searchServerSongs;
+import 'package:musify/ongaku/serveurs/server_store.dart';
 import 'package:musify/services/common_services.dart'
     show fetchSongsList, getSearchSuggestions;
 import 'package:musify/services/playlists_manager.dart'
     show getPlaylists, searchArtists;
 
 /// The search filter chips under the search field. Breeze 2.1:
-/// `podcasts` shows Apple's directory (`lib/ongaku/podcasts/`), asked only
-/// when the chip is chosen.
+/// `free` (Musique libre), `podcasts` (Apple's directory, asked only when
+/// the chip is chosen) and `servers` (shown once a server is added).
 enum SearchFilter {
   all,
   songs,
@@ -39,10 +44,21 @@ enum SearchFilter {
   free,
   // Breeze 2.1: podcasts (Apple's directory).
   podcasts,
+  // Breeze 2.1: Jellyfin / Navidrome servers.
+  servers,
 }
 
 /// One kind of result, in the order of the chips.
-enum SearchKind { songs, artists, albums, playlists, radios, phone, free }
+enum SearchKind {
+  songs,
+  artists,
+  albums,
+  playlists,
+  radios,
+  phone,
+  free,
+  servers,
+}
 
 extension SearchFilterKind on SearchFilter {
   SearchKind? get kind => switch (this) {
@@ -55,6 +71,7 @@ extension SearchFilterKind on SearchFilter {
     SearchFilter.phone => SearchKind.phone,
     SearchFilter.free => SearchKind.free,
     SearchFilter.podcasts => null,
+    SearchFilter.servers => SearchKind.servers,
   };
 
   /// [catalogue] names the « Musique libre » chip (English without it).
@@ -71,7 +88,14 @@ extension SearchFilterKind on SearchFilter {
           (catalogue ?? CatalogueStrings.forLanguage('en')).freeMusic,
         // Same word in English, French and Spanish.
         SearchFilter.podcasts => 'Podcasts',
+        // Breeze 2.1: the servers' own strings ([labelIn] gives the language).
+        SearchFilter.servers => ServeursStrings.forLanguage('en').servers,
       };
+
+  /// The chip's label in the app's language.
+  String labelIn(BuildContext context) => this == SearchFilter.servers
+      ? ServeursStrings.of(context).servers
+      : label(SourcesStrings.of(context), CatalogueStrings.of(context));
 }
 
 /// Where each kind of result comes from. [OndeaSearchSources.live] asks
@@ -87,7 +111,11 @@ class OndeaSearchSources {
     required this.phone,
     required this.suggestions,
     this.free,
+    this.servers,
+    this.serversAvailable = _noServers,
   });
+
+  static bool _noServers() => false;
 
   final Future<List<Map>> Function(String query) songs;
   final Future<List<Map>> Function(String query) artists;
@@ -107,6 +135,10 @@ class OndeaSearchSources {
   /// Whether the « Musique libre » chip and results show.
   bool get hasFree => free != null && FreeMusicSettings.enabled.isNotEmpty;
 
+  /// Breeze 2.1: songs of the listener's Jellyfin / Navidrome servers.
+  final Future<List<Map>> Function(String query)? servers;
+  final bool Function() serversAvailable;
+
   static final live = OndeaSearchSources(
     songs: _liveSongs,
     artists: (q) async => (await searchArtists(q)).cast<Map>(),
@@ -120,6 +152,8 @@ class OndeaSearchSources {
     phone: (q) => searchPhoneSongs(q, localSongs.value),
     suggestions: getSearchSuggestions,
     free: (q) => FreeMusic.instance.search(q),
+    servers: searchServerSongs,
+    serversAvailable: () => ServerStore.instance.hasServers,
   );
 }
 

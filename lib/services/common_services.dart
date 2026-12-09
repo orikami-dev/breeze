@@ -679,7 +679,7 @@ Future<Map<String, dynamic>?> getSimilarSong(
   String songYtId, {
   Set<String> excludedYtIds = const {},
 }) async {
-  // Breeze 2.1: no YouTube "related" for files or other sources (podcasts).
+  // Breeze 2.1: no YouTube "related" for phone files or other sources.
   if (isNotYoutubeSongId(songYtId)) return null;
   try {
     final song = await ytClient.videos.get(songYtId);

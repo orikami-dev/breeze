@@ -16,7 +16,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/main.dart' show logger;
-import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/sources/source_ids.dart';
 import 'package:musify/ongaku/storage/artwork/cover_store.dart';
 import 'package:musify/ongaku/storage/download_queue.dart';
 import 'package:musify/ongaku/storage/listen_cache.dart';
@@ -304,7 +304,8 @@ class OndeaStorage {
     final id = song['ytid']?.toString();
     if (cache == null || id == null || !isSafeCacheId(id)) return false;
     if (offlineMode.value || !ondeaOnFreeNetwork) return false;
-    if (song['isLive'] == true || isLocalSongId(id)) return false;
+    // Breeze 2.1: songs of other sources are not cached (yet).
+    if (song['isLive'] == true || isNotYoutubeSongId(id)) return false;
     if (cache.contains(id) || isSongAlreadyOffline(id)) return false;
     final space = await volumeSpace(cache.directory.path);
     if (space != null && space.free < _minimumFreeBytes) return false;

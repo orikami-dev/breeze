@@ -22,6 +22,7 @@ import 'package:musify/ongaku/sound/playback_effects.dart';
 import 'package:musify/ongaku/sound/player_bridge.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart'
     show fetchSongStreamUrl, getOfflineSongByYtid;
@@ -315,6 +316,13 @@ class OngakuCrossfade {
       false,
     ).timeout(const Duration(seconds: 10), onTimeout: () => null);
     if (url == null || url.isEmpty) return null;
+    // Breeze 2.1: songs of a server keep their own headers (plain HTTP
+    // through the 127.0.0.1 proxy, none over HTTPS).
+    if (isOndeaSourceId(ytid)) {
+      final uri = Uri.tryParse(url);
+      if (uri == null) return null;
+      return (url, ondeaSourceStreamHeaders({'ytid': ytid}, uri));
+    }
     return (url, streamPlaybackHeaders(ytid));
   }
 

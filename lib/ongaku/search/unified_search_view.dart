@@ -17,7 +17,6 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_search.dart';
-import 'package:musify/ongaku/l10n/catalogue_strings.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
     show PodcastSearchSliver;
@@ -80,6 +79,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
   List<WorldStation> _radios = const [];
   List<Map> _phone = const [];
   CatalogueSearchResult _free = CatalogueSearchResult.empty; // Breeze 2.1
+  List<Map> _servers = const []; // Breeze 2.1
   final _pending = <SearchKind>{};
 
   @override
@@ -166,6 +166,9 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     final id = ++_request;
     final online = !_offline;
     final sources = widget.sources;
+    final serverSearch = online && sources.serversAvailable()
+        ? sources.servers
+        : null;
     setState(() {
       _query = query;
       _suggestions = const [];
@@ -176,10 +179,12 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
       _radios = const [];
       _free = CatalogueSearchResult.empty;
       _phone = sources.phone(query);
+      _servers = const [];
       _pending
         ..clear()
         ..addAll([
           SearchKind.radios,
+          if (serverSearch != null) SearchKind.servers,
           if (online) ...[
             SearchKind.songs,
             SearchKind.artists,
@@ -211,6 +216,10 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     }
 
     await Future.wait([
+      if (serverSearch != null)
+        run<Map>(SearchKind.servers, () => serverSearch(query), (r) {
+          _servers = r;
+        }),
       run<WorldStation>(
         SearchKind.radios,
         () => sources.radios(query, online: online),
@@ -260,6 +269,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     SearchKind.radios => _radios,
     SearchKind.phone => _phone,
     SearchKind.free => [..._free.tracks, ..._free.collections],
+    SearchKind.servers => _servers,
   };
 
   @override
@@ -327,6 +337,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
                           child: showResults
                               ? _FilterChips(
                                   showFree: widget.sources.hasFree,
+                                  servers: widget.sources.serversAvailable(),
                                   selected: _filter,
                                   onSelected: (filter) =>
                                       setState(() => _filter = filter),
@@ -560,15 +571,15 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
         StationRowsSliver(stations: _radios.take(3).toList()),
       ],
       ..._songSection(context, SearchKind.phone, _phone, take: 4),
+      ..._songSection(context, SearchKind.servers, _servers, take: 4),
       if (waiting) const SliverToBoxAdapter(child: _Searching()),
     ];
   }
 
   Widget _sectionTitle(BuildContext context, SearchFilter filter) {
-    final strings = SourcesStrings.of(context);
     return SliverToBoxAdapter(
       child: OngakuSectionTitle(
-        title: filter.label(strings, CatalogueStrings.of(context)),
+        title: filter.labelIn(context),
         onTap: () => setState(() => _filter = filter),
       ),
     );
@@ -583,9 +594,11 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     if (songs.isEmpty) return const [];
     final margin = ongakuPageMargin(context);
     final shown = take == null ? songs : songs.take(take).toList();
-    final filter = kind == SearchKind.phone
-        ? SearchFilter.phone
-        : SearchFilter.songs;
+    final filter = switch (kind) {
+      SearchKind.phone => SearchFilter.phone,
+      SearchKind.servers => SearchFilter.servers,
+      _ => SearchFilter.songs,
+    };
     return [
       if (take != null) _sectionTitle(context, filter),
       SliverPadding(
@@ -598,8 +611,9 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
             key: ValueKey('$kind-$i-${shown[i]['ytid']}'),
             showMusicDuration: true,
             borderRadius: getItemBorderRadius(i, shown.length),
-            // Files of the phone play as a queue of the matching files.
-            onPlay: kind == SearchKind.phone
+            // Files of the phone (Breeze 2.1: songs of the servers) play
+            // as a queue of the matching ones.
+            onPlay: kind == SearchKind.phone || kind == SearchKind.servers
                 ? () => audioHandler.addPlaylistToQueue(
                     List<Map>.from(songs),
                     replace: true,
@@ -629,6 +643,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     switch (kind) {
       case SearchKind.songs:
       case SearchKind.phone:
+      case SearchKind.servers:
         return [gap, ..._songSection(context, kind, items.cast<Map>())];
       case SearchKind.radios:
         return [gap, StationRowsSliver(stations: items.cast<WorldStation>())];
@@ -687,10 +702,12 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
       case SearchKind.free:
         audioHandler.addPlaylistToQueue([item as Map], replace: true);
       case SearchKind.phone:
+      case SearchKind.servers:
+        final list = top.kind == SearchKind.phone ? _phone : _servers;
         audioHandler.addPlaylistToQueue(
-          List<Map>.from(_phone),
+          List<Map>.from(list),
           replace: true,
-          startIndex: _phone.indexOf(item as Map).clamp(0, _phone.length),
+          startIndex: list.indexOf(item as Map).clamp(0, list.length),
         );
       case SearchKind.artists:
         _openArtist(context, item as Map);
@@ -767,8 +784,11 @@ class _FilterChips extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.showFree = false,
+    this.servers = false,
   });
 
+  /// Breeze 2.1: the « Serveurs » chip, once a server is added.
+  final bool servers;
   final SearchFilter selected;
   final ValueChanged<SearchFilter> onSelected;
 
@@ -777,7 +797,6 @@ class _FilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strings = SourcesStrings.of(context);
     final margin = ongakuPageMargin(context);
     return SingleChildScrollView(
       key: const ValueKey('ondea-search-filters'),
@@ -787,15 +806,17 @@ class _FilterChips extends StatelessWidget {
       child: Row(
         children: [
           for (final filter in SearchFilter.values)
-            if (filter != SearchFilter.free || showFree)
+            if ((filter != SearchFilter.free || showFree) &&
+                (filter != SearchFilter.servers || servers))
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: OndeaPill(
-                  label: filter.label(strings, CatalogueStrings.of(context)),
+                  label: filter.labelIn(context),
                   selected: filter == selected,
                   icon: switch (filter) {
                     SearchFilter.phone => FluentIcons.phone_24_regular,
                     SearchFilter.podcasts => Icons.podcasts_rounded,
+                    SearchFilter.servers => FluentIcons.server_24_regular,
                     _ => null,
                   },
                   onTap: () => onSelected(filter),
@@ -855,6 +876,7 @@ class _TopResultCard extends StatelessWidget {
       case SearchKind.songs:
       case SearchKind.phone:
       case SearchKind.free:
+      case SearchKind.servers:
         final song = item as Map;
         title = song['title']?.toString() ?? '';
         kind = result.kind == SearchKind.phone

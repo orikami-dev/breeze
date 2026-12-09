@@ -21,6 +21,7 @@ import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart';
 import 'package:musify/ongaku/screens/ongaku_you_page.dart';
+import 'package:musify/ongaku/serveurs/servers_library_pages.dart';
 import 'package:musify/screens/library_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 
@@ -51,8 +52,16 @@ GoRoute ongakuAllSongsRoute(PushPageBuilder pushPage) => GoRoute(
       pushPage(child: const OngakuAllSongsPage(), state: state),
 );
 
-/// Library > Playlists, Artists and Albums.
+/// Path of Library > Serveurs (Breeze 2.1).
+const serversLibraryPath = '/library/servers';
+
+/// Library > Playlists, Artists and Albums (Breeze 2.1: and Serveurs).
 List<GoRoute> ongakuLibraryRoutes(PushPageBuilder pushPage) => [
+  GoRoute(
+    path: 'servers',
+    pageBuilder: (context, state) =>
+        pushPage(child: const ServersLibraryPage(), state: state),
+  ),
   GoRoute(
     path: 'playlists',
     pageBuilder: (context, state) => pushPage(
