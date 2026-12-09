@@ -69,24 +69,50 @@ Future<T?> showOndeaDialog<T>({
   );
 }
 
-class _DialogSettle extends StatelessWidget {
+class _DialogSettle extends StatefulWidget {
   const _DialogSettle({required this.child});
 
   final Widget child;
 
   @override
+  State<_DialogSettle> createState() => _DialogSettleState();
+}
+
+class _DialogSettleState extends State<_DialogSettle> {
+  Animation<double>? _route;
+  CurvedAnimation? _curved;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context)?.animation;
+    if (route == _route) return;
+    // One curve for the life of the dialog (Breeze 2.2: a new one at each
+    // build stayed attached to the route).
+    _curved?.dispose();
+    _route = route;
+    _curved = route == null
+        ? null
+        : CurvedAnimation(
+            parent: route,
+            curve: OngakuMotion.glass,
+            reverseCurve: OngakuMotion.curveIn,
+          );
+  }
+
+  @override
+  void dispose() {
+    _curved?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final animation = ModalRoute.of(context)?.animation;
-    if (animation == null) return child;
+    final curved = _curved;
+    if (curved == null) return widget.child;
     return ScaleTransition(
-      scale: Tween<double>(begin: 0.94, end: 1).animate(
-        CurvedAnimation(
-          parent: animation,
-          curve: OngakuMotion.glass,
-          reverseCurve: OngakuMotion.curveIn,
-        ),
-      ),
-      child: child,
+      scale: Tween<double>(begin: 0.94, end: 1).animate(curved),
+      child: widget.child,
     );
   }
 }

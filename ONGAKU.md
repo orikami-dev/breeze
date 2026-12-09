@@ -92,6 +92,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/common_services.dart`, `lib/services/listening_stats_service.dart` (2.1 podcasts) | Breeze 2.1: podcast episodes (`src:podcast:<key>`, `lib/ongaku/podcasts/`) stay out of the recently played list (`updateRecentlyPlayed`) and the listening statistics (`startListeningSession`); `getSimilarSong` returns null for ids that are not YouTube's (`isNotYoutubeSongId`) |
 | `lib/screens/settings_page.dart` (2.1 servers) | Breeze 2.1: « Serveurs » row in Sources (`breezeServersSettingsEntry`, `lib/ongaku/serveurs/`): Jellyfin and Subsonic servers (Navidrome, Airsonic, Gonic) |
 | `lib/services/common_services.dart` (2.1 servers) | Breeze 2.1: `getSimilarSong` returns null for a phone file or another source's song (`isNotYoutubeSongId`): no YouTube "related" lookup for them |
+| `lib/services/router_service.dart` (2.2 perf) | Breeze 2.2: `placeholder: ondeaTabPlaceholder` on `OndeaBranchContainer` (an outline for a tab not opened yet while the pages scroll under the dock's held lens) and the `ondea_bars.dart` import |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -680,10 +681,8 @@ turns motion into a short fade. `ondeaSheetAnimation`, `ondeaDialogAnimation`
   from the pill (`OndeaMorphAnchor`) to the player (`OndeaMorphTarget`,
   hidden while its copy flies). Only transforms, opacities and clips per
   frame; no animated blur. The former Hero is gone.
-- `OndeaBranchContainer` (`ondea_navigation.dart`): a tab change slides the
-  new page in from the side the lens goes to (72 points at most) and the
-  old one out the other way, driven by `lensSpring` from the same frame as
-  the lens; a held lens leans the page towards it (`ondeaLensLean`).
+- `OndeaBranchContainer` (`ondea_navigation.dart`): see "Breeze 2.2:
+  fluidity" below (the 2.1 slide of 72 points with a cross-fade is gone).
 - Video full screen (`clip_video_view.dart`, `ondeaVideoRoute`): the player
   and the video cross-fade both ways; for 2.5 s after it opens a tap
   anywhere goes back (hint « Touchez ou glissez vers le bas pour revenir »,
@@ -692,6 +691,39 @@ turns motion into a short fade. `ondeaSheetAnimation`, `ondeaDialogAnimation`
   the system back close it.
 - Captures: `flutter test test/ongaku_screenshots_test.dart --plain-name
   'Breeze 2.1 motion' --dart-define=ONGAKU_SHOTS=true`.
+
+## Breeze 2.2: fluidity
+
+What made 2.1 heavier than 2.0, and what replaced it (tests:
+`test/breeze_motion_test.dart`, `test/ondea_dock_test.dart`):
+
+- Tabs (`OndeaBranchContainer`): the pages stand side by side in the
+  dock's order and one position (`_page`, in tabs) scrolls them; a tap
+  scrolls one page (a far tab is shown next to the one left) with a
+  critically damped spring (`pageSpring`: lands without going past, then
+  sits exactly on the pixel). Every page keeps the same widgets around it
+  (translation, opacity, offstage, ticker mode: only values change), so a
+  change of tab never moves a page in the tree nor rebuilds it; 2.1 changed
+  the wrappers at the start and the end of each change, which re-activated
+  the whole page twice, and put both pages in a full-page `Opacity` layer.
+  Only the pages in view are laid out and painted; only the lit one ticks.
+- Dock (`OndeaPillDock`): held 220 ms the lens comes under the finger;
+  slid sideways at once it moves with the finger from where it is; the
+  pages scroll with it (`ondeaLensDrag`, the lens's place in tabs), the
+  nearest tab opens on release, a flick goes one tab further. A hold
+  without a slide is a slow tap. A tab not opened yet (the router builds a
+  tab at its first visit) shows an outline (`ondeaTabPlaceholder`). The
+  springs stop within a fraction of a pixel instead of ticking on.
+- Player (`OndeaPlayerMorph`): the frame has one blur of the page at a
+  constant strength (`backdropBlur`) under layers that only fade
+  (`GlassSurface(blur: false)`, `ArtworkBackground(blur: false)`); 2.1 had
+  two blurs inside fading layers. The player inside is one scaled picture
+  while the frame moves (`SnapshotWidget`), not every text rendered again
+  at each size. Open full screen, the dock under it stops blurring
+  (`OndeaPlayerRoute.hidesBars`).
+- Rules: no `Opacity`/`ShaderMask`/blur around a page or the player while
+  it moves; a blur never inside a fading layer; a widget above a page never
+  changes type; a spring gets a tolerance and lands on an exact value.
 
 ## Ondéa 2.0: network audit
 
