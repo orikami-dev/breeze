@@ -10,6 +10,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/clip_strings.dart';
+import 'package:musify/ongaku/storage/optimiser/data_mode.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
@@ -37,7 +38,10 @@ class _OndeaLiveVideoButtonState extends State<OndeaLiveVideoButton> {
   late Future<String?> _live = _look();
 
   Future<String?> _look() =>
-      ondeaClipVideos.value ? findStationLive(widget.station) : Future.value();
+      // Breeze 2.2: not on mobile data with « Économiser les données ».
+      ondeaClipVideos.value && ondeaDataMode.mayLoadClipVideos
+      ? findStationLive(widget.station)
+      : Future.value();
 
   @override
   void didUpdateWidget(OndeaLiveVideoButton oldWidget) {

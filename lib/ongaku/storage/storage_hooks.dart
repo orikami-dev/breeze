@@ -14,12 +14,15 @@ library;
 
 import 'dart:async';
 
+import 'package:musify/ongaku/storage/optimiser/download_selection.dart';
 import 'package:musify/ongaku/storage/smart_downloads.dart';
 import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/storage/title_cleaner.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart'
+    show AudioOnlyStreamInfo;
 
 export 'package:musify/ongaku/storage/storage_settings.dart'
     show ondeaDownloadsRoot;
@@ -40,6 +43,23 @@ String ondeaAudioQuality([String? wifiQuality]) {
     dataSaver: ondeaDataSaver.value,
     override: override is String ? override : null,
   );
+}
+
+/// Runs [action] with [quality] as the audio quality, as a download does
+/// (Breeze 2.2: « Alléger les téléchargements » fetches 'eco' streams).
+Future<T> ondeaWithAudioQuality<T>(
+  String quality,
+  Future<T> Function() action,
+) => runZoned(action, zoneValues: {_qualityZoneKey: quality});
+
+/// Breeze 2.2: the stream « Économe » downloads, from Musify's pool of
+/// compatible streams ([selectEconomyStream]).
+AudioOnlyStreamInfo ondeaEconomyStream(List<AudioOnlyStreamInfo> pool) {
+  final index = selectEconomyStream([
+    for (final s in pool)
+      (bitrateKbps: s.bitrate.kiloBitsPerSecond.round(), codec: s.audioCodec),
+  ]);
+  return pool[index ?? pool.length - 1];
 }
 
 /// Whether Musify may resolve the next songs ahead of time.

@@ -109,8 +109,9 @@ class StockageStrings {
       'cacheMax': 'Max cache size',
       'cacheDescription': 'Keeps songs heard on Wi-Fi for offline play.',
       'groupData': 'Data and quality',
-      'dataSaver': 'Data saver',
-      'dataSaverDescription': 'Lower quality, no preloading on mobile data.',
+      'dataSaver': 'Save data',
+      'dataSaverDescription':
+          'On mobile data: lower quality, no clips, no HD artwork.',
       'qualityWifi': 'Wi-Fi quality',
       'qualityMobile': 'Mobile data quality',
       'qualityDownload': 'Download quality',
@@ -165,9 +166,9 @@ class StockageStrings {
       'cacheDescription':
           'Garde les titres écoutés en Wi-Fi pour le hors-ligne.',
       'groupData': 'Données et qualité',
-      'dataSaver': 'Économie de données',
+      'dataSaver': 'Économiser les données',
       'dataSaverDescription':
-          'Qualité réduite et sans préchargement sur données mobiles.',
+          'Sur données mobiles : qualité réduite, sans clips ni pochettes HD.',
       'qualityWifi': 'Qualité en Wi-Fi',
       'qualityMobile': 'Qualité sur données mobiles',
       'qualityDownload': 'Qualité des téléchargements',
@@ -226,9 +227,9 @@ class StockageStrings {
           'Las canciones escuchadas con Wi-Fi se guardan para volver a '
           'sonar sin red. Las menos escuchadas salen primero.',
       'groupData': 'Datos y calidad',
-      'dataSaver': 'Ahorro de datos',
+      'dataSaver': 'Ahorrar datos',
       'dataSaverDescription':
-          'Con datos móviles: menor calidad, sin precargar las siguientes.',
+          'Con datos móviles: menor calidad, sin vídeos ni carátulas HD.',
       'qualityWifi': 'Calidad con Wi-Fi',
       'qualityMobile': 'Calidad con datos móviles',
       'qualityDownload': 'Calidad de las descargas',

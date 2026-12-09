@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/storage/optimiser/optimiser_service.dart';
 import 'package:musify/ongaku/storage/smart_downloads.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
@@ -64,6 +65,9 @@ Future<void> ondeaStartStorage(MusifyAudioHandler handler) async {
 
     _resumeSoon(delay: const Duration(seconds: 8));
     SmartDownloads.schedule(delay: const Duration(seconds: 45));
+    // Breeze 2.2 « Optimiser »: plays of downloads, the daily cleanup, the
+    // size cap and an unfinished « Alléger les téléchargements ».
+    StorageOptimiser.instance.start(handler.mediaItem);
   } catch (e, stackTrace) {
     logger.log('Storage could not start', error: e, stackTrace: stackTrace);
   }

@@ -28,6 +28,10 @@ const defaultCacheMaxBytes = 1000 * 1000 * 1000;
 /// Audio qualities, as Musify names them.
 const audioQualities = ['low', 'medium', 'high'];
 
+/// Breeze 2.2: the download quality « Économe », the lightest good stream
+/// (Opus ~50–70 kbit/s). Downloads only, never streaming.
+const economyQuality = 'eco';
+
 /// Whether data on [state] is counted: mobile data, or a network Android
 /// marks as metered (a phone's hotspot). Unknown networks (desktop) are not.
 bool isMeteredNetwork(NetworkState? state) {
@@ -58,7 +62,9 @@ String effectiveStreamQuality({
   String valid(String? q, String fallback) =>
       q != null && audioQualities.contains(q) ? q : fallback;
   final wifi = valid(wifiQuality, 'high');
-  if (override != null) return valid(override, wifi);
+  if (override != null) {
+    return override == economyQuality ? override : valid(override, wifi);
+  }
   if (!metered) return wifi;
   if (dataSaver) return 'low';
   return valid(mobileQuality, wifi);
@@ -73,6 +79,7 @@ bool shouldPreload({required bool metered, required bool dataSaver}) =>
 /// audio streams are around 50, 128 and 160 kbit/s.
 int estimateSongBytes(Map song, {String quality = 'high'}) {
   final kbps = switch (quality) {
+    economyQuality => 64,
     'low' => 56,
     'medium' => 128,
     _ => 160,
