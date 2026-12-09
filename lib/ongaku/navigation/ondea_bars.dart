@@ -17,9 +17,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart';
+import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 
 /// One tab of the bar or the side rail.
 class OndeaTab {
@@ -66,6 +68,37 @@ List<OndeaTab> ondeaTabs(BuildContext context, {required bool offline}) {
         branch: OndeaBranch.search,
       ),
   ];
+}
+
+/// Breeze 2.2: stands for the page of a tab not opened yet while the pages
+/// scroll under the dock's held lens: its title and a still outline of a
+/// page, as a tab looks while it loads.
+Widget ondeaTabPlaceholder(BuildContext context, int branch) {
+  final tabs = ondeaTabs(context, offline: false);
+  final title = tabs
+      .firstWhere((tab) => tab.branch == branch, orElse: () => tabs.first)
+      .label;
+  return ColoredBox(
+    key: ValueKey('ondea-tab-outline-$branch'),
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: ClipRect(
+      child: OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OngakuLargeTitle(title: title),
+            const OndeaSkeletonShelf(itemWidth: 150),
+            const OndeaSkeletonShelf(itemWidth: 150),
+            const OndeaSkeletonShelf(itemWidth: 150),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// The mini player as a floating rounded glass pill. Breeze 2.1: the player
@@ -342,6 +375,10 @@ class _OndeaPillDockState extends State<OndeaPillDock>
                           () =>
                               HorizontalDragGestureRecognizer(debugOwner: this),
                           (recognizer) => recognizer
+                            // From where the finger came down: the lens
+                            // makes up the few points it took to tell a
+                            // slide from a tap.
+                            ..dragStartBehavior = DragStartBehavior.down
                             ..onStart = (d) {
                               _tracker =
                                   VelocityTracker.withKind(

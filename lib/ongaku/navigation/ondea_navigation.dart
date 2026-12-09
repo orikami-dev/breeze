@@ -135,10 +135,15 @@ class OndeaBranchContainer extends StatefulWidget {
     super.key,
     required this.currentIndex,
     required this.children,
+    this.placeholder,
   });
 
   final int currentIndex;
   final List<Widget> children;
+
+  /// What stands for the page of a tab not opened yet (the router builds a
+  /// tab at its first visit) while the pages scroll under a held lens.
+  final Widget Function(BuildContext context, int branch)? placeholder;
 
   /// The spring of the pages: as quick as the lens's, critically damped.
   static final pageSpring = SpringDescription.withDampingRatio(
@@ -180,6 +185,9 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
   bool _fading = false;
   bool _building = false;
 
+  /// The branches opened so far: the router has built their pages.
+  final _opened = <int>{};
+
   /// The tabs in view, as last built.
   int _low = 0;
   int _high = 0;
@@ -189,6 +197,7 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
   @override
   void initState() {
     super.initState();
+    _opened.add(widget.currentIndex);
     _low = _high = _page.value.round();
     _page.addListener(_onPage);
     ondeaLensDrag.addListener(_onLens);
@@ -205,8 +214,9 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
 
   /// Rebuilds only when another page comes into view or leaves it.
   void _onPage() {
-    final low = _page.value.floor();
-    final high = _page.value.ceil();
+    // Within a pixel of a page, that page alone.
+    final low = (_page.value + 0.002).floor();
+    final high = (_page.value - 0.002).ceil();
     if (low == _low && high == _high) return;
     if (_building) {
       _low = low;
@@ -280,6 +290,7 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
     final from = oldWidget.currentIndex;
     final to = widget.currentIndex;
     if (from == to) return;
+    _opened.add(to);
     final target = _position(to).toDouble();
     final settings = to == OndeaBranch.settings || from == OndeaBranch.settings;
     final reduced = OngakuMotion.reduced(context);
@@ -385,9 +396,24 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
               decoration: pushed ? shadow : const BoxDecoration(),
               child: Offstage(
                 offstage: !shown,
-                child: TickerMode(
-                  enabled: isCurrent,
-                  child: widget.children[index],
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    TickerMode(
+                      key: const ValueKey('page'),
+                      enabled: isCurrent,
+                      child: widget.children[index],
+                    ),
+                    // Not opened yet: there is no page to show under the
+                    // lens, a still outline of one stands for it.
+                    if (shown &&
+                        widget.placeholder != null &&
+                        !_opened.contains(index))
+                      TickerMode(
+                        enabled: false,
+                        child: widget.placeholder!(context, index),
+                      ),
+                  ],
                 ),
               ),
             ),

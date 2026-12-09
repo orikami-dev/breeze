@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/lecteur/lecteur_routes.dart';
+import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_routes.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
@@ -70,6 +71,9 @@ class NavigationManager {
         navigatorContainerBuilder: (context, shell, children) =>
             OndeaBranchContainer(
               currentIndex: shell.currentIndex,
+              // Breeze 2.2: an outline for a tab not opened yet, while
+              // the pages scroll under the dock's held lens.
+              placeholder: ondeaTabPlaceholder,
               children: children,
             ),
         parentNavigatorKey: parentNavigatorKey,

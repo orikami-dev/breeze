@@ -14,6 +14,7 @@ import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/explore/explore_page.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart';
@@ -398,6 +399,91 @@ void main() {
               .first,
         )
         .borderRadius;
+
+    for (final (name, size) in const [
+      ('phone', Size(390, 844)),
+      ('wide screen, the dock at the top', Size(1100, 800)),
+    ]) {
+      testWidgets('$name: a held dock button slides the lens and scrolls '
+          'the pages, the nearest tab opens on release', (tester) async {
+        await tester.runAsync(() async {
+          await start(tester, size);
+          final greeting = find.textContaining(
+            RegExp('Bonjour|Bon après-midi|Bonsoir'),
+          );
+          final home = find.byKey(const ValueKey('ondea-tab-0'));
+          final explore = find.byKey(const ValueKey('ondea-tab-4'));
+          final dock = tester.getCenter(find.byType(OndeaPillDock));
+          expect(
+            dock.dy,
+            size.width > size.height ? lessThan(100) : greaterThan(700),
+          );
+          final slot = tester.getCenter(explore).dx - tester.getCenter(home).dx;
+          final rest = tester.getTopLeft(greeting.first).dx;
+          String location() => NavigationManager.router.state.matchedLocation;
+
+          // Held, then slid half a tab to the right.
+          final gesture = await tester.startGesture(tester.getCenter(home));
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          await _pump(tester, frames: 2);
+          for (var i = 0; i < 5; i++) {
+            await gesture.moveBy(Offset(slot / 10, 0));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          // The page went half a screen to the left with the lens; the
+          // next tab, never opened, shows its outline beside it.
+          expect(ondeaLensDrag.value, closeTo(0.5, 0.02));
+          expect(
+            tester.getTopLeft(greeting.first).dx,
+            closeTo(rest - size.width / 2, 2),
+          );
+          final outline = find.byKey(const ValueKey('ondea-tab-outline-4'));
+          expect(tester.getTopLeft(outline).dx, closeTo(size.width / 2, 2));
+          expect(
+            find.descendant(of: outline, matching: find.text('Explorer')),
+            findsOneWidget,
+          );
+          expect(location(), '/home');
+          await gesture.moveBy(Offset(slot / 4, 0));
+          await _pump(tester, frames: 3);
+          await gesture.up();
+          await _pump(tester, frames: 10);
+          expect(location(), '/explore');
+          expect(ondeaLensDrag.value, isNull);
+          expect(tester.binding.transientCallbackCount, 0);
+          // The real page, at its place.
+          expect(outline, findsNothing);
+          expect(find.byType(OndeaExplorePage).hitTestable(), findsOneWidget);
+          expect(tester.getTopLeft(find.byType(OndeaExplorePage)).dx, 0);
+
+          // Back by a slide without holding: both real pages scroll.
+          final back = await tester.startGesture(tester.getCenter(explore));
+          for (var i = 0; i < 6; i++) {
+            await back.moveBy(Offset(-slot / 10, 0));
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          expect(
+            tester.getTopLeft(find.byType(OndeaExplorePage)).dx,
+            greaterThan(size.width * 0.3),
+          );
+          expect(tester.getTopLeft(greeting.first).dx, lessThan(rest));
+          await _pump(tester, frames: 3);
+          await back.up();
+          await _pump(tester, frames: 10);
+          expect(location(), '/home');
+          expect(tester.getTopLeft(greeting.first).dx, rest);
+
+          // A plain tap still opens a tab, and the page lands at its place.
+          await tester.tap(find.byKey(const ValueKey('ondea-tab-2')));
+          await _pump(tester, frames: 10);
+          expect(location(), '/library');
+          expect(tester.binding.transientCallbackCount, 0);
+          NavigationManager.router.go('/home');
+          await _pump(tester, frames: 6);
+          await finish(tester);
+        });
+      });
+    }
 
     testWidgets('phone: grows to full screen, the pill hidden, and back', (
       tester,
