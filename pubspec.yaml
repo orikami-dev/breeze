@@ -63,6 +63,7 @@ dependencies:
     path: ./packages/youtube_explode_dart
   youtube_music_explode_dart:
     path: ./packages/youtube_music_explode_dart
+  sensors_plus: ^7.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

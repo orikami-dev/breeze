@@ -11,11 +11,14 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
+import 'package:musify/ongaku/gestes/gesture_settings.dart';
+import 'package:musify/ongaku/gestes/shake_to_skip.dart';
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations;
+import 'package:musify/utilities/platform_utils.dart' show isMobilePlatform;
 
 bool _wired = false;
 
@@ -35,9 +38,15 @@ void ondeaWireZones() {
     for (final setting in ondeaStorageSettings) {
       setting.reload();
     }
+    // Breeze 2.2: player gestures.
+    ondeaDoubleTapLike.reload();
+    ondeaShakeToSkip.reload();
   });
 
   // Breeze 2.1: where podcast episodes were left, feeds read every few
   // hours while the app runs.
   ondeaStartPodcasts(audioHandler);
+
+  // Breeze 2.2: shake to skip (off by default, foreground only).
+  if (isMobilePlatform) ondeaStartShakeToSkip();
 }
