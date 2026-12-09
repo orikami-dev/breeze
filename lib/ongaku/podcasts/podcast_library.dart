@@ -150,6 +150,7 @@ class PodcastLibrary extends ChangeNotifier {
   void attach(Box box, Box feedBox) {
     _box = box;
     _feedBox = feedBox;
+    _opening ??= Future.value();
     reload();
   }
 
@@ -421,7 +422,7 @@ class PodcastLibrary extends ChangeNotifier {
     if (!isPodcastKey(key)) return;
     final total = duration ?? _episodes[key]?.duration;
     if (podcastNearEnd(position, total)) {
-      markPlayed(key, true);
+      if (!progressOf(key).played) markPlayed(key, true);
       return;
     }
     final previous = _progress[key];

@@ -16,6 +16,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/l10n/sources_strings.dart';
+import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
+    show PodcastSearchSliver;
 import 'package:musify/ongaku/radio/radio_genres.dart';
 import 'package:musify/ongaku/radio/radio_page.dart' show StationRowsSliver;
 import 'package:musify/ongaku/radio/radio_station.dart';
@@ -473,6 +475,10 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
   // Results.
 
   List<Widget> _resultSlivers(BuildContext context) {
+    // Breeze 2.1: the « Podcasts » chip searches Apple's directory.
+    if (_filter == SearchFilter.podcasts) {
+      return [PodcastSearchSliver(query: _query)];
+    }
     final kind = _filter.kind;
     if (kind != null) return _kindSlivers(context, kind);
 
@@ -753,9 +759,11 @@ class _FilterChips extends StatelessWidget {
               child: OndeaPill(
                 label: filter.label(strings),
                 selected: filter == selected,
-                icon: filter == SearchFilter.phone
-                    ? FluentIcons.phone_24_regular
-                    : null,
+                icon: switch (filter) {
+                  SearchFilter.phone => FluentIcons.phone_24_regular,
+                  SearchFilter.podcasts => Icons.podcasts_rounded,
+                  _ => null,
+                },
                 onTap: () => onSelected(filter),
               ),
             ),

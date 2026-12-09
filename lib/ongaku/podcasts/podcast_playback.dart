@@ -191,6 +191,8 @@ class PodcastPositionKeeper {
         if (!state.playing) _save();
       case ProcessingState.completed:
         if (_placed) library.markPlayed(key, true);
+        // Nothing more to save until the episode is loaded again.
+        _placed = false;
     }
   }
 

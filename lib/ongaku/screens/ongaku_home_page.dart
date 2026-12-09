@@ -28,6 +28,8 @@ import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
 import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
+import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
+    show PodcastHomeShelf;
 import 'package:musify/ongaku/radio/radio_widgets.dart' show OndeaRadioShelf;
 import 'package:musify/ongaku/reco/reco_home.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
@@ -248,6 +250,8 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
       padding: EdgeInsets.only(top: 8),
       child: OndeaRadioShelf(),
     ),
+    // Breeze 2.1: hidden by itself without subscriptions.
+    HomeSection.podcasts => const PodcastHomeShelf(),
   };
 
   Widget _announcement(BuildContext context) {

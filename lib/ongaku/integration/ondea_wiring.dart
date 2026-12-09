@@ -7,9 +7,11 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
+import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/services/common_services.dart'
@@ -19,7 +21,8 @@ bool _wired = false;
 
 /// Links the 2.0 zones to each other, once, at start:
 /// * the car's Radios tab shows the world radio favourites;
-/// * a restored backup reloads the storage settings.
+/// * a restored backup reloads the storage settings;
+/// * podcasts: places in episodes, feeds refreshed (Breeze 2.1).
 void ondeaWireZones() {
   if (_wired) return;
   _wired = true;
@@ -33,4 +36,8 @@ void ondeaWireZones() {
       setting.reload();
     }
   });
+
+  // Breeze 2.1: where podcast episodes were left, feeds read every few
+  // hours while the app runs.
+  ondeaStartPodcasts(audioHandler);
 }

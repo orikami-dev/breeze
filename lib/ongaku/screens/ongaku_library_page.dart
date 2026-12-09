@@ -19,6 +19,7 @@ import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
@@ -124,6 +125,8 @@ const ongakuLibraryCategories = [
     '/library/radioStations',
     online: true,
   ),
+  // Breeze 2.1: subscribed shows and their new episodes.
+  OngakuLibraryCategory('podcasts', Icons.podcasts_rounded, podcastsPath),
 ];
 
 /// Categories the listener hid with "Edit".
@@ -631,6 +634,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
       'downloaded' => strings.libDownloaded,
       'localFiles' => strings.localFiles,
       'recents' => strings.recentlyPlayed,
+      'podcasts' => PodcastStrings.of(context).podcasts,
       _ => strings.libRadio,
     };
   }

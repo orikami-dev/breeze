@@ -20,8 +20,19 @@ import 'package:musify/services/common_services.dart'
 import 'package:musify/services/playlists_manager.dart'
     show getPlaylists, searchArtists;
 
-/// The search filter chips under the search field.
-enum SearchFilter { all, songs, artists, albums, playlists, radios, phone }
+/// The search filter chips under the search field. Breeze 2.1:
+/// `podcasts` shows Apple's directory (`lib/ongaku/podcasts/`), asked only
+/// when the chip is chosen.
+enum SearchFilter {
+  all,
+  songs,
+  artists,
+  albums,
+  playlists,
+  radios,
+  phone,
+  podcasts,
+}
 
 /// One kind of result, in the order of the chips.
 enum SearchKind { songs, artists, albums, playlists, radios, phone }
@@ -35,6 +46,7 @@ extension SearchFilterKind on SearchFilter {
     SearchFilter.playlists => SearchKind.playlists,
     SearchFilter.radios => SearchKind.radios,
     SearchFilter.phone => SearchKind.phone,
+    SearchFilter.podcasts => null,
   };
 
   String label(SourcesStrings strings) => switch (this) {
@@ -45,6 +57,8 @@ extension SearchFilterKind on SearchFilter {
     SearchFilter.playlists => strings.filterPlaylists,
     SearchFilter.radios => strings.filterRadios,
     SearchFilter.phone => strings.filterPhone,
+    // Same word in English, French and Spanish.
+    SearchFilter.podcasts => 'Podcasts',
   };
 }
 

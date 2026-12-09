@@ -23,7 +23,9 @@ enum HomeSection {
   because,
   recent,
   replay,
-  radios;
+  radios,
+  // Breeze 2.1: new episodes of the subscriptions (nothing without any).
+  podcasts;
 
   static HomeSection? byName(Object? name) {
     for (final section in values) {
@@ -43,6 +45,7 @@ enum HomeSection {
     recent => Icons.schedule_rounded,
     replay => Icons.replay_rounded,
     radios => Icons.radio_rounded,
+    podcasts => Icons.podcasts_rounded,
   };
 }
 
@@ -186,6 +189,7 @@ class HomeLayoutStrings {
       'recent': 'Recently played',
       'replay': 'Replay',
       'radios': 'Radio stations',
+      'podcasts': 'Podcasts',
     },
     'fr': {
       'title': 'Accueil',
@@ -206,6 +210,7 @@ class HomeLayoutStrings {
       'recent': 'Écouté récemment',
       'replay': 'Replay',
       'radios': 'Radios',
+      'podcasts': 'Podcasts',
     },
     'es': {
       'title': 'Inicio',
@@ -226,6 +231,7 @@ class HomeLayoutStrings {
       'recent': 'Escuchado recientemente',
       'replay': 'Replay',
       'radios': 'Radios',
+      'podcasts': 'Podcasts',
     },
   };
 }

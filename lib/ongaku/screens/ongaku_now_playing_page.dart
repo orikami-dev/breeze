@@ -20,11 +20,17 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart' show foldSplitFrom;
 import 'package:musify/ongaku/lecteur/player_controls.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
 import 'package:musify/ongaku/navigation/ondea_links.dart';
+import 'package:musify/ongaku/podcasts/podcast_models.dart'
+    show isPodcastSongId;
+import 'package:musify/ongaku/podcasts/podcast_playback.dart' show podcastSkip;
+import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
+    show PodcastSkipGlyph;
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
@@ -1368,6 +1374,49 @@ class _TransportControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Breeze 2.1: an episode gets −15 s / +30 s instead of previous / next.
+    return StreamBuilder<MediaItem?>(
+      stream: audioHandler.mediaItem,
+      builder: (context, snapshot) {
+        final item = snapshot.data;
+        if (isPodcastSongId(item?.extras?['ytid'] ?? item?.id)) {
+          return _podcastControls(context);
+        }
+        return _musicControls(context);
+      },
+    );
+  }
+
+  Widget _podcastControls(BuildContext context) {
+    final strings = PodcastStrings.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        _PressIcon(
+          icon: Icons.replay_rounded,
+          glyph: PodcastSkipGlyph(seconds: 15, size: size, color: _white),
+          size: size,
+          tooltip: strings.back15,
+          onTap: () => podcastSkip(const Duration(seconds: -15)),
+        ),
+        MiniPlayPauseButton(size: size * 1.3, color: _white),
+        _PressIcon(
+          icon: Icons.replay_rounded,
+          glyph: PodcastSkipGlyph(
+            seconds: 30,
+            forward: true,
+            size: size,
+            color: _white,
+          ),
+          size: size,
+          tooltip: strings.forward30,
+          onTap: () => podcastSkip(const Duration(seconds: 30)),
+        ),
+      ],
+    );
+  }
+
+  Widget _musicControls(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
@@ -1396,9 +1445,13 @@ class _PressIcon extends StatefulWidget {
     required this.size,
     required this.onTap,
     this.tooltip,
+    this.glyph,
   });
 
   final IconData icon;
+
+  /// Drawn instead of [icon] (Breeze 2.1: the podcast skip buttons).
+  final Widget? glyph;
   final double size;
   final VoidCallback onTap;
   final String? tooltip;
@@ -1437,7 +1490,9 @@ class _PressIconState extends State<_PressIcon> {
           child: AnimatedScale(
             scale: _down ? 0.86 : 1,
             duration: OngakuMotion.fast,
-            child: Icon(widget.icon, size: widget.size, color: _white),
+            child:
+                widget.glyph ??
+                Icon(widget.icon, size: widget.size, color: _white),
           ),
         ),
       ),

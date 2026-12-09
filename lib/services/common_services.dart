@@ -679,6 +679,8 @@ Future<Map<String, dynamic>?> getSimilarSong(
   String songYtId, {
   Set<String> excludedYtIds = const {},
 }) async {
+  // Breeze 2.1: no YouTube "related" for files or other sources (podcasts).
+  if (isNotYoutubeSongId(songYtId)) return null;
   try {
     final song = await ytClient.videos.get(songYtId);
     final relatedSongs = await ytClient.videos.getRelatedVideos(song) ?? [];
@@ -1218,6 +1220,8 @@ const recentlyPlayedSongsLimit = 100;
 /// request when registering offline songs whose metadata is already available
 /// locally (e.g. from [userOfflineSongs]).
 Future<void> updateRecentlyPlayed(dynamic songId, {Map? songFallback}) async {
+  // Breeze 2.1: podcast episodes stay out of the music history.
+  if (ondeaSourceOf(songId) == 'podcast') return;
   try {
     final now = DateTime.now();
 
