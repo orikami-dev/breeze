@@ -9,7 +9,7 @@
  */
 
 import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/scheduler.dart';
@@ -282,18 +282,34 @@ class OndeaPlayerRoute extends PageRoute<void> {
     super.dispose();
   }
 
-  void _count(bool on) {
-    if (on == _counted) return;
-    _counted = on;
-    _live += on ? 1 : -1;
-    void apply() => covering.value = _live > 0;
-    // Never in the middle of a build: the pill listens.
+  /// True while an open player covers the whole screen: the bars under it
+  /// stop blurring a page nobody sees through them.
+  static final hidesBars = ValueNotifier<bool>(false);
+  bool _hides = false;
+  static int _hiding = 0;
+
+  void _setHidesBars(bool on) {
+    if (on == _hides) return;
+    _hides = on;
+    _hiding += on ? 1 : -1;
+    _later(() => hidesBars.value = _hiding > 0);
+  }
+
+  /// Never in the middle of a build: the bars listen.
+  static void _later(VoidCallback apply) {
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) => apply());
     } else {
       apply();
     }
+  }
+
+  void _count(bool on) {
+    if (on == _counted) return;
+    _counted = on;
+    _live += on ? 1 : -1;
+    _later(() => covering.value = _live > 0);
   }
 
   /// A finger takes the player: it stops where it is seen.
@@ -377,6 +393,7 @@ class OndeaPlayerMorph extends StatefulWidget {
     required this.child,
     this.movingRadius,
     this.panel = false,
+    this.backdropBlur = 0,
   });
 
   final MediaItem metadata;
@@ -393,6 +410,11 @@ class OndeaPlayerMorph extends StatefulWidget {
 
   /// The side panel: a soft shadow and a rim of light on its rounded edge.
   final bool panel;
+
+  /// Blur of the page behind the frame, under [background] (0: none). One
+  /// blur at a constant strength for the whole frame: its layers only fade
+  /// over it, so no blur is ever animated or stacked.
+  final double backdropBlur;
 
   final Widget background;
   final Widget child;
@@ -413,10 +435,57 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
 
   late Widget _art;
 
+  /// The player while the frame moves: one picture of it, scaled, instead
+  /// of every text and icon laid out again at each size.
+  final _picture = SnapshotController();
+
+  OndeaPlayerRoute? _watched;
+
   @override
   void initState() {
     super.initState();
     _art = _flyingArt(widget.metadata);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = _route;
+    if (route != _watched) {
+      _unwatch();
+      _watched = route;
+      route?.animation?.addStatusListener(_onRouteStatus);
+      route?.linear.addListener(_updateCover);
+      _updateCover();
+    }
+  }
+
+  void _unwatch() {
+    _watched?.animation?.removeStatusListener(_onRouteStatus);
+    _watched?.linear.removeListener(_updateCover);
+    _watched = null;
+  }
+
+  void _onRouteStatus(AnimationStatus status) => _updateCover();
+
+  /// Tells the bars when the open player hides them whole.
+  void _updateCover() {
+    final route = _watched;
+    route?._setHidesBars(
+      mounted &&
+          !widget.panel &&
+          (route.animation?.isCompleted ?? false) &&
+          !route.linear.value,
+    );
+  }
+
+  @override
+  void dispose() {
+    final route = _watched;
+    _unwatch();
+    route?._setHidesBars(false);
+    _picture.dispose();
+    super.dispose();
   }
 
   @override
@@ -491,9 +560,13 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
 
     // The player at its full size, only scaled while the frame moves.
     final content = RepaintBoundary(
-      child: SizedBox.fromSize(
-        size: widget.target.size,
-        child: KeyedSubtree(key: _content, child: widget.child),
+      child: SnapshotWidget(
+        controller: _picture,
+        mode: SnapshotMode.permissive,
+        child: SizedBox.fromSize(
+          size: widget.target.size,
+          child: KeyedSubtree(key: _content, child: widget.child),
+        ),
       ),
     );
 
@@ -534,6 +607,8 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
         final background = reduced || frame == null ? t : phase(0, 0.4);
         final player = reduced ? t : phase(frame == null ? 0 : 0.3, 0.9);
         final pillButtons = flying ? 1 - phase(0, 0.25) : 0.0;
+        // A picture of the player as long as the frame moves and it shows.
+        _picture.allowSnapshotting = moving && !reduced && player > 0;
 
         final distance = math.max(160, origin.top - widget.target.top);
         Widget frameBox = ClipRRect(
@@ -541,10 +616,20 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
           child: Stack(
             fit: StackFit.expand,
             children: [
+              if (widget.backdropBlur > 0)
+                BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: widget.backdropBlur,
+                    sigmaY: widget.backdropBlur,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              // The pill's glass over that blur: its tint alone.
               Opacity(
                 opacity: glass,
                 child: const GlassSurface(
                   showShadow: false,
+                  blur: false,
                   child: SizedBox.expand(),
                 ),
               ),

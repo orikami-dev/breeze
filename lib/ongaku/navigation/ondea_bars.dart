@@ -10,15 +10,18 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart';
+import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 
 /// One tab of the bar or the side rail.
 class OndeaTab {
@@ -65,6 +68,37 @@ List<OndeaTab> ondeaTabs(BuildContext context, {required bool offline}) {
         branch: OndeaBranch.search,
       ),
   ];
+}
+
+/// Breeze 2.2: stands for the page of a tab not opened yet while the pages
+/// scroll under the dock's held lens: its title and a still outline of a
+/// page, as a tab looks while it loads.
+Widget ondeaTabPlaceholder(BuildContext context, int branch) {
+  final tabs = ondeaTabs(context, offline: false);
+  final title = tabs
+      .firstWhere((tab) => tab.branch == branch, orElse: () => tabs.first)
+      .label;
+  return ColoredBox(
+    key: ValueKey('ondea-tab-outline-$branch'),
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: ClipRect(
+      child: OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OngakuLargeTitle(title: title),
+            const OndeaSkeletonShelf(itemWidth: 150),
+            const OndeaSkeletonShelf(itemWidth: 150),
+            const OndeaSkeletonShelf(itemWidth: 150),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// The mini player as a floating rounded glass pill. Breeze 2.1: the player
@@ -115,8 +149,11 @@ class OndeaPillDock extends StatefulWidget {
 }
 
 /// The lens is a drop of glass (Orikami): it springs from tab to tab and
-/// stretches with its speed; held down, it lifts and follows the finger
-/// from one icon to the next, and the tab under it opens on release.
+/// stretches with its speed. Held down, it lifts, comes under the finger
+/// and follows it from one icon to the next; slid sideways without waiting,
+/// it moves with the finger from where it is. The pages scroll with it
+/// ([ondeaLensDrag]) and the nearest tab opens on release; a quick flick
+/// goes one tab further that way.
 class _OndeaPillDockState extends State<OndeaPillDock>
     with TickerProviderStateMixin {
   /// The lens position, in tabs (0 = first tab).
@@ -134,10 +171,27 @@ class _OndeaPillDockState extends State<OndeaPillDock>
     duration: OngakuMotion.fast,
   );
 
+  /// How long a finger rests on the dock before the lens comes to it.
+  static const _hold = Duration(milliseconds: 220);
+
+  /// Finger speed, in points per second, from which a release is a flick.
+  static const _flick = 320.0;
+
   bool _held = false;
+
+  /// Slid without holding: the lens keeps its distance to the finger.
+  double? _offset;
+  bool _moved = false;
   int? _hover;
   double _slot = 1;
   double _lastX = 0;
+
+  /// Where the finger took the lens, in points.
+  double _from = 0;
+
+  /// The finger's speed while it slides: a short flick ends before the
+  /// recogniser has enough of it to call it a fling.
+  VelocityTracker? _tracker;
   Duration _lastAt = Duration.zero;
 
   int get _selectedIndex => math.max(
@@ -146,10 +200,20 @@ class _OndeaPillDockState extends State<OndeaPillDock>
   );
 
   @override
+  void initState() {
+    super.initState();
+    // The pages scroll with the held lens, also while it comes to the
+    // finger.
+    _x.addListener(() {
+      if (_held) ondeaLensDrag.value = _x.value;
+    });
+  }
+
+  @override
   void didUpdateWidget(OndeaPillDock oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_held && oldWidget.selected != widget.selected) {
-      _springTo(_selectedIndex.toDouble());
+      _springTo(_selectedIndex.toDouble(), velocity: _x.velocity);
     } else if (oldWidget.tabs.length != widget.tabs.length && !_held) {
       _x.value = _selectedIndex.toDouble();
     }
@@ -157,7 +221,12 @@ class _OndeaPillDockState extends State<OndeaPillDock>
 
   @override
   void dispose() {
-    if (_held) ondeaLensLean.value = null;
+    if (_held) {
+      _held = false;
+      final lens = ondeaLensDrag;
+      // Not while the tree is locked: the pages listen.
+      WidgetsBinding.instance.addPostFrameCallback((_) => lens.value = null);
+    }
     _x.dispose();
     _stretch.dispose();
     _lift.dispose();
@@ -166,25 +235,47 @@ class _OndeaPillDockState extends State<OndeaPillDock>
 
   void _springTo(double target, {double velocity = 0}) {
     _x.animateWith(
-      SpringSimulation(ondeaLensSpring, _x.value, target, velocity),
+      SpringSimulation(
+        ondeaLensSpring,
+        _x.value,
+        target,
+        velocity,
+        // Stops once it no longer moves on screen, instead of ticking on
+        // for hundredths of a pixel.
+        tolerance: const Tolerance(distance: 0.003, velocity: 0.03),
+      ),
     );
   }
 
-  double _slotAt(double dx) =>
-      (dx / _slot - 0.5).clamp(0.0, widget.tabs.length - 1.0);
+  double _clamp(double x) => x.clamp(0.0, widget.tabs.length - 1.0);
 
-  void _grab(Offset local, Duration at) {
+  double _slotAt(double dx) => _clamp(dx / _slot - 0.5);
+
+  /// [follow]: the lens comes under the finger (held); otherwise it moves
+  /// with the finger from where it is (slid).
+  void _grab(Offset local, Duration at, {required bool follow}) {
     _held = true;
-    _lastX = _slotAt(local.dx);
+    // A slide has moved already; a hold may still be a slow tap.
+    _moved = !follow;
+    final finger = _slotAt(local.dx);
+    _offset = follow ? null : _x.value - (local.dx / _slot - 0.5);
+    _lastX = follow ? finger : _x.value;
+    _from = local.dx;
     _lastAt = at;
     _lift.forward();
-    _springTo(_lastX);
+    ondeaLensDrag
+      ..releaseVelocity = 0
+      ..value = _x.value;
+    if (follow) _springTo(finger);
     _setHover(_lastX.round());
   }
 
   void _move(Offset local, Duration at) {
     if (!_held) return;
-    final x = _slotAt(local.dx);
+    final offset = _offset;
+    final x = offset == null
+        ? _slotAt(local.dx)
+        : _clamp(local.dx / _slot - 0.5 + offset);
     final dt = (at - _lastAt).inMicroseconds / 1e6;
     if (dt > 0) {
       // Tabs per second: the faster the finger, the longer the drop.
@@ -197,25 +288,38 @@ class _OndeaPillDockState extends State<OndeaPillDock>
           curve: OngakuMotion.curve,
         );
     }
+    if ((local.dx - _from).abs() > 2) _moved = true;
     _lastX = x;
     _lastAt = at;
     _x
       ..stop()
       ..value = x;
-    ondeaLensLean.value = x - _selectedIndex;
     _setHover(x.round());
   }
 
+  /// [velocity]: of the finger, in points per second.
   void _release({double velocity = 0}) {
     if (!_held) return;
     _held = false;
-    ondeaLensLean.value = null;
     _lift.reverse();
-    final target = _x.value.round().clamp(0, widget.tabs.length - 1);
+    final last = widget.tabs.length - 1;
+    // Held: the tab under the finger, even if the lens is still on its way.
+    final at = _offset == null ? _lastX : _x.value;
+    var target = at.round();
+    if (_offset != null && velocity.abs() > _flick) {
+      // A flick: one tab further that way.
+      target = velocity > 0 ? at.floor() + 1 : at.ceil() - 1;
+    }
+    target = target.clamp(0, last);
+    final speed = (velocity / _slot).clamp(-12.0, 12.0);
     setState(() => _hover = null);
-    _springTo(target.toDouble(), velocity: velocity / _slot);
+    _springTo(target.toDouble(), velocity: speed);
+    ondeaLensDrag
+      ..releaseVelocity = speed
+      ..value = null;
     final branch = widget.tabs[target].branch;
-    if (branch != widget.selected) widget.onSelected(branch);
+    // Held without sliding is a slow tap, also on the lit tab.
+    if (branch != widget.selected || !_moved) widget.onSelected(branch);
   }
 
   void _setHover(int index) {
@@ -228,76 +332,132 @@ class _OndeaPillDockState extends State<OndeaPillDock>
   Widget build(BuildContext context) {
     final tabs = widget.tabs;
     final shown = _hover ?? _selectedIndex;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 480),
-      child: GlassSurface(
-        height: OndeaPillDock.height,
-        borderRadius: 31,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          // The labels follow the system text size, within the pill.
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.2,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _slot = constraints.maxWidth / math.max(1, tabs.length);
-                return GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onLongPressStart: (d) => _grab(d.localPosition, _clock()),
-                  onLongPressMoveUpdate: (d) =>
-                      _move(d.localPosition, _clock()),
-                  onLongPressEnd: (d) =>
-                      _release(velocity: d.velocity.pixelsPerSecond.dx),
-                  onLongPressCancel: _release,
-                  onHorizontalDragStart: (d) =>
-                      _grab(d.localPosition, _clock()),
-                  onHorizontalDragUpdate: (d) =>
-                      _move(d.localPosition, _clock()),
-                  onHorizontalDragEnd: (d) =>
-                      _release(velocity: d.velocity.pixelsPerSecond.dx),
-                  onHorizontalDragCancel: _release,
-                  child: Stack(
-                    clipBehavior: Clip.none,
+    final bar = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      // The labels follow the system text size, within the pill.
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            _slot = constraints.maxWidth / math.max(1, tabs.length);
+            return RawGestureDetector(
+              behavior: HitTestBehavior.translucent,
+              gestures: {
+                LongPressGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      LongPressGestureRecognizer
+                    >(
+                      () => LongPressGestureRecognizer(
+                        duration: _hold,
+                        debugOwner: this,
+                      ),
+                      (recognizer) => recognizer
+                        ..onLongPressStart = (d) {
+                          _grab(d.localPosition, _clock(), follow: true);
+                        }
+                        ..onLongPressMoveUpdate = (d) {
+                          _move(d.localPosition, _clock());
+                        }
+                        ..onLongPressEnd = (d) {
+                          _release(velocity: d.velocity.pixelsPerSecond.dx);
+                        }
+                        ..onLongPressCancel = _release,
+                    ),
+                HorizontalDragGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      HorizontalDragGestureRecognizer
+                    >(
+                      () => HorizontalDragGestureRecognizer(debugOwner: this),
+                      (recognizer) => recognizer
+                        // From where the finger came down: the lens
+                        // makes up the few points it took to tell a
+                        // slide from a tap.
+                        ..dragStartBehavior = DragStartBehavior.down
+                        ..onStart = (d) {
+                          _tracker =
+                              VelocityTracker.withKind(
+                                d.kind ?? PointerDeviceKind.touch,
+                              )..addPosition(
+                                _stamp(d.sourceTimeStamp),
+                                d.localPosition,
+                              );
+                          _grab(d.localPosition, _clock(), follow: false);
+                        }
+                        ..onUpdate = (d) {
+                          _tracker?.addPosition(
+                            _stamp(d.sourceTimeStamp),
+                            d.localPosition,
+                          );
+                          _move(d.localPosition, _clock());
+                        }
+                        ..onEnd = (d) {
+                          final fling = d.velocity.pixelsPerSecond.dx;
+                          _release(
+                            velocity: fling != 0
+                                ? fling
+                                : _tracker?.getVelocity().pixelsPerSecond.dx ??
+                                      0,
+                          );
+                        }
+                        ..onCancel = _release,
+                    ),
+              },
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (tabs.length > 1)
+                    AnimatedBuilder(
+                      animation: Listenable.merge([_x, _stretch, _lift]),
+                      builder: (context, _) => _GlassLens(
+                        position: _x.value,
+                        slot: _slot,
+                        height: constraints.maxHeight,
+                        stretch: math.max(
+                          _stretch.value,
+                          ondeaLensStretch(_x.velocity.abs()),
+                        ),
+                        lift: OngakuMotion.glass.transform(_lift.value),
+                      ),
+                    ),
+                  Row(
                     children: [
-                      if (tabs.length > 1)
-                        AnimatedBuilder(
-                          animation: Listenable.merge([_x, _stretch, _lift]),
-                          builder: (context, _) => _GlassLens(
-                            position: _x.value,
-                            slot: _slot,
-                            height: constraints.maxHeight,
-                            stretch: math.max(
-                              _stretch.value,
-                              ondeaLensStretch(_x.velocity.abs()),
-                            ),
-                            lift: OngakuMotion.glass.transform(_lift.value),
+                      for (var i = 0; i < tabs.length; i++)
+                        Expanded(
+                          child: OndeaTabButton(
+                            tab: tabs[i],
+                            selected: i == shown,
+                            onTap: () => widget.onSelected(tabs[i].branch),
                           ),
                         ),
-                      Row(
-                        children: [
-                          for (var i = 0; i < tabs.length; i++)
-                            Expanded(
-                              child: OndeaTabButton(
-                                tab: tabs[i],
-                                selected: i == shown,
-                                onTap: () => widget.onSelected(tabs[i].branch),
-                              ),
-                            ),
-                        ],
-                      ),
                     ],
                   ),
-                );
-              },
-            ),
-          ),
+                ],
+              ),
+            );
+          },
         ),
+      ),
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      // Under the open player nobody sees through the dock: no blur then.
+      child: ValueListenableBuilder<bool>(
+        valueListenable: OndeaPlayerRoute.hidesBars,
+        builder: (context, hidden, child) => GlassSurface(
+          height: OndeaPillDock.height,
+          borderRadius: 31,
+          blur: !hidden,
+          child: child!,
+        ),
+        child: bar,
       ),
     );
   }
 
   static Duration _clock() =>
       Duration(microseconds: DateTime.now().microsecondsSinceEpoch);
+
+  static Duration _stamp(Duration? source) => source ?? _clock();
 }
 
 /// The spring of the dock's lens: quick, with a small overshoot. The pages

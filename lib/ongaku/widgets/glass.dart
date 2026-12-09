@@ -30,12 +30,18 @@ class GlassSurface extends StatelessWidget {
     this.height,
     this.borderRadius = 0,
     this.showShadow = true,
+    this.blur = true,
   });
 
   final Widget child;
   final double? height;
   final double borderRadius;
   final bool showShadow;
+
+  /// False: the tint, the sheen and the rim only, without the blurred copy
+  /// of what is behind (Breeze 2.2: a glass nobody can see through at that
+  /// moment, such as the bars under the open player, costs nothing).
+  final bool blur;
 
   /// How much of the tint covers what is behind: enough for labels to stay
   /// readable over a saturated cover, little enough to see it through.
@@ -80,6 +86,7 @@ class GlassSurface extends StatelessWidget {
     final halo = GlassSurface.halo(context);
 
     final glass = BackdropFilter.grouped(
+      enabled: blur,
       filter: ImageFilter.compose(
         outer: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
         inner: ColorFilter.matrix(glassSaturation(1.5)),

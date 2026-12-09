@@ -29,6 +29,7 @@ class ArtworkBackground extends StatefulWidget {
     super.key,
     this.dim = 0,
     this.translucent = false,
+    this.blur = true,
     this.playing,
     this.child,
   });
@@ -38,6 +39,10 @@ class ArtworkBackground extends StatefulWidget {
 
   /// Lets the page behind show through, blurred, like Apple Music's panels.
   final bool translucent;
+
+  /// With [translucent]: blurs the page behind itself. False when what
+  /// holds it does that already (the player's moving frame).
+  final bool blur;
 
   /// Whether the music plays; the fields rest while it is paused. Null:
   /// they always move.
@@ -147,7 +152,7 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
         child: widget.child,
       ),
     );
-    if (!widget.translucent) return fields;
+    if (!widget.translucent || !widget.blur) return fields;
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
       child: fields,
