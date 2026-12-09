@@ -697,6 +697,8 @@ class _BigArtwork extends StatelessWidget {
             // Tapping the artwork of a clip shows its video (Orikami).
             child: GestureDetector(
               onTap: () {
+                // Breeze 2.2: the second tap of a double tap is a like.
+                if (_swallowTap()) return;
                 final clip = OndeaClipVideo.instance;
                 if (clip.on.value || OndeaClipVideo.available(metadata)) {
                   HapticFeedback.selectionClick();
@@ -721,14 +723,27 @@ class _BigArtwork extends StatelessWidget {
 /// When a tap on the artwork last showed or hid the clip.
 DateTime? _clipTappedAt;
 
+/// When the artwork was last double tapped: the tap that ends a double tap
+/// reaches the artwork's own tap right after, and is dropped there.
+DateTime? _doubleTappedAt;
+
+bool _swallowTap() {
+  final at = _doubleTappedAt;
+  _doubleTappedAt = null;
+  return at != null &&
+      DateTime.now().difference(at) < const Duration(milliseconds: 200);
+}
+
 /// Breeze 2.2: a double tap on the artwork likes the song, or takes it out
 /// of the favourites. The first tap of the two, which went to the clip at
-/// once (no wait), is undone. Null for a radio: nothing changes.
+/// once (no wait), is undone; the second is dropped ([_swallowTap]). Null
+/// for a radio: nothing changes.
 Future<bool?> _likeByDoubleTap(MediaItem metadata) async {
   final id = metadata.extras?['ytid']?.toString();
   if (id == null || id.isEmpty || metadata.extras?['isLive'] == true) {
     return null;
   }
+  _doubleTappedAt = DateTime.now();
   final tapped = _clipTappedAt;
   if (tapped != null &&
       DateTime.now().difference(tapped) < const Duration(milliseconds: 600)) {

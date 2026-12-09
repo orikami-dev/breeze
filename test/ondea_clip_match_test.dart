@@ -218,7 +218,7 @@ void main() {
       expect(scoreClipCandidate(noLength, at(206)), isNull);
       // Same length scores above a little off.
       expect(
-        scoreClipCandidate(stromae, at(206))!,
+        scoreClipCandidate(stromae, at(206)),
         greaterThan(scoreClipCandidate(stromae, at(210))!),
       );
     });
@@ -283,7 +283,7 @@ void main() {
         durationSeconds: 206,
         ownVideoId: 'ownVideo001',
       );
-      final own = ClipCandidate(
+      const own = ClipCandidate(
         id: 'ownVideo001',
         title: 'Stromae - Alors on danse (Official Video)',
         author: 'StromaeVEVO',
