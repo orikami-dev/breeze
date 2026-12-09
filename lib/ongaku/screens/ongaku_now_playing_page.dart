@@ -18,6 +18,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
+import 'package:musify/ongaku/gestes/double_tap_like.dart';
+import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
@@ -696,26 +698,70 @@ class _BigArtwork extends StatelessWidget {
         return OngakuSwipeToSkip(
           onNext: audioHandler.skipToNext,
           onPrevious: audioHandler.skipToPrevious,
-          // Tapping the artwork of a clip shows its video (Orikami).
-          child: GestureDetector(
-            onTap: () {
-              final clip = OndeaClipVideo.instance;
-              if (clip.on.value || OndeaClipVideo.available(metadata)) {
-                HapticFeedback.selectionClick();
-                clip.toggle();
-              }
-            },
-            // Breeze 2.1: the mini player's artwork lands here.
-            child: OndeaMorphTarget(
-              part: OndeaMorphPart.art,
-              radius: 12,
-              child: art,
+          // Breeze 2.2: double tap likes the song (gestes/).
+          child: OndeaDoubleTapLike(
+            enabled: ondeaDoubleTapLike,
+            onDoubleTap: () => _likeByDoubleTap(metadata),
+            // Tapping the artwork of a clip shows its video (Orikami).
+            child: GestureDetector(
+              onTap: () {
+                // Breeze 2.2: the second tap of a double tap is a like.
+                if (_swallowTap()) return;
+                final clip = OndeaClipVideo.instance;
+                if (clip.on.value || OndeaClipVideo.available(metadata)) {
+                  HapticFeedback.selectionClick();
+                  clip.toggle();
+                  _clipTappedAt = DateTime.now();
+                }
+              },
+              // Breeze 2.1: the mini player's artwork lands here.
+              child: OndeaMorphTarget(
+                part: OndeaMorphPart.art,
+                radius: 12,
+                child: art,
+              ),
             ),
           ),
         );
       },
     );
   }
+}
+
+/// When a tap on the artwork last showed or hid the clip.
+DateTime? _clipTappedAt;
+
+/// When the artwork was last double tapped: the tap that ends a double tap
+/// reaches the artwork's own tap right after, and is dropped there.
+DateTime? _doubleTappedAt;
+
+bool _swallowTap() {
+  final at = _doubleTappedAt;
+  _doubleTappedAt = null;
+  return at != null &&
+      DateTime.now().difference(at) < const Duration(milliseconds: 200);
+}
+
+/// Breeze 2.2: a double tap on the artwork likes the song, or takes it out
+/// of the favourites. The first tap of the two, which went to the clip at
+/// once (no wait), is undone; the second is dropped ([_swallowTap]). Null
+/// for a radio: nothing changes.
+Future<bool?> _likeByDoubleTap(MediaItem metadata) async {
+  final id = metadata.extras?['ytid']?.toString();
+  if (id == null || id.isEmpty || metadata.extras?['isLive'] == true) {
+    return null;
+  }
+  _doubleTappedAt = DateTime.now();
+  final tapped = _clipTappedAt;
+  if (tapped != null &&
+      DateTime.now().difference(tapped) < const Duration(milliseconds: 600)) {
+    _clipTappedAt = null;
+    OndeaClipVideo.instance.toggle();
+  }
+  final liked = !isSongAlreadyLiked(id);
+  unawaited(HapticFeedback.mediumImpact());
+  await updateSongLikeStatus(id, liked, songData: mediaItemToMap(metadata));
+  return liked;
 }
 
 class _PhoneArtworkView extends StatelessWidget {

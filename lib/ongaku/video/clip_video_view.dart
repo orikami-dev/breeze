@@ -20,7 +20,7 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/clip_strings.dart';
 import 'package:musify/ongaku/l10n/motion_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/video/clip_streams.dart';
+import 'package:musify/ongaku/video/clip_resolver.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/widgets/spinner.dart';
 import 'package:video_player/video_player.dart';
@@ -61,7 +61,27 @@ class _OndeaClipFrameState extends State<OndeaClipFrame> {
     _clip.controller,
     _clip.loading,
     _clip.failed,
+    // Breeze 2.2: the clip of the song was found (or not).
+    OndeaClipResolver.instance.changes,
   ]);
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  @override
+  void didUpdateWidget(OndeaClipFrame old) {
+    super.didUpdateWidget(old);
+    if (clipSongKey(old.metadata) != clipSongKey(widget.metadata)) _prepare();
+  }
+
+  /// Breeze 2.2: the big artwork looks for the song's music video, to
+  /// offer it only when there is one.
+  void _prepare() {
+    if (!widget.compact) OndeaClipVideo.prepare(widget.metadata);
+  }
 
   @override
   void dispose() {
@@ -80,7 +100,7 @@ class _OndeaClipFrameState extends State<OndeaClipFrame> {
     return ListenableBuilder(
       listenable: _changes,
       builder: (context, _) {
-        final id = clipVideoIdOf(widget.metadata);
+        final id = clipSongKey(widget.metadata);
         final video = _clip.controller.value;
         final showing =
             _clip.on.value &&

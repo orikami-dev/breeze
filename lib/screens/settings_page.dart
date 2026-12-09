@@ -29,6 +29,7 @@ import 'package:musify/ongaku/android/android_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
+import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
@@ -169,6 +170,18 @@ class _SettingsPageState extends State<SettingsPage> {
               id: 'resumeSession',
               terms: ondeaResumeSettingsTerms(context),
               builder: ondeaResumeSettingsEntry,
+            ),
+          // Breeze 2.2: Gestes (double tap to like, shake to skip).
+          OndeaSettingsItem(
+            id: 'doubleTapLike',
+            terms: ondeaDoubleTapSettingsTerms(context),
+            builder: ondeaDoubleTapSettingsEntry,
+          ),
+          if (isMobilePlatform) // Breeze 2.2: shake to skip.
+            OndeaSettingsItem(
+              id: 'shakeToSkip',
+              terms: ondeaShakeSettingsTerms(context),
+              builder: ondeaShakeSettingsEntry,
             ),
           if (online)
             OndeaSettingsItem(

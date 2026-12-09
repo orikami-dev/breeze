@@ -17,6 +17,8 @@ import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/storage/optimiser/data_mode.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/video/clip_match.dart';
+import 'package:musify/ongaku/video/clip_resolver.dart';
 import 'package:musify/ongaku/video/clip_streams.dart';
 import 'package:musify/services/proxy_manager.dart' show ytClient;
 import 'package:musify/services/settings_manager.dart' show offlineMode;
@@ -39,7 +41,8 @@ class OndeaClipVideo with WidgetsBindingObserver {
   /// Video mode, off at start.
   final on = ValueNotifier<bool>(false);
 
-  /// The video ready to show, for the song [shownId].
+  /// The video ready to show, for the song [shownId] (a song key, see
+  /// [clipSongKey]; the video itself may be another YouTube video).
   final controller = ValueNotifier<VideoPlayerController?>(null);
 
   /// The clip being loaded, null when none is.
@@ -49,6 +52,9 @@ class OndeaClipVideo with WidgetsBindingObserver {
   final failed = ValueNotifier<String?>(null);
 
   String? shownId;
+
+  /// Breeze 2.2: where the picture is for each moment of the song.
+  ClipTimeline _timeline = const ClipTimeline();
   int _generation = 0;
   int _surfaces = 0;
   bool _resumed = true;
@@ -60,7 +66,9 @@ class OndeaClipVideo with WidgetsBindingObserver {
   /// Stream addresses already found, per clip, for this session.
   static final _urls = <String, Uri>{};
 
-  /// Whether the song [item] has a video to show.
+  /// Whether the song [item] has a video to show: Breeze 2.2, its music
+  /// video was found (see `clip_resolver.dart`), not merely "it comes
+  /// from YouTube".
   static bool available(MediaItem? item) =>
       ondeaClipVideos.value &&
       !offlineMode.value &&
@@ -68,6 +76,19 @@ class OndeaClipVideo with WidgetsBindingObserver {
       // (the setting itself is left as it is).
       ondeaDataMode.mayLoadClipVideos &&
       clipVideoIdOf(item) != null;
+      (OndeaClipResolver.instance.known(clipSongKey(item))?.found ?? false);
+
+  /// Looks for the clip of [item] (once: the answer is remembered), so
+  /// that the artwork can offer it.
+  static void prepare(MediaItem? item) {
+    if (!ondeaClipVideos.value || offlineMode.value) return;
+    final key = clipSongKey(item);
+    final song = clipSongOf(item);
+    if (key == null || song == null) return;
+    final resolver = OndeaClipResolver.instance;
+    if (resolver.known(key) != null) return;
+    unawaited(resolver.resolve(key, song, maySearch: clipSearchAllowed));
+  }
 
   void toggle() => on.value ? stop() : start();
 
@@ -126,27 +147,40 @@ class OndeaClipVideo with WidgetsBindingObserver {
     final old = controller.value;
     controller.value = null;
     shownId = null;
+    _timeline = const ClipTimeline();
     await old?.dispose();
   }
 
   Future<void> _follow(MediaItem? item) async {
     if (!on.value) return;
-    final id = available(item) ? clipVideoIdOf(item) : null;
+    final song = ondeaClipVideos.value && !offlineMode.value
+        ? clipSongOf(item)
+        : null;
+    final id = song == null ? null : clipSongKey(item);
     if (id == shownId && controller.value != null) return;
     if (id != null && id == loading.value) return;
     final generation = ++_generation;
     await _drop();
-    if (id == null || failed.value == id) {
+    if (id == null || song == null || failed.value == id) {
       loading.value = null;
       return;
     }
     loading.value = id;
     try {
-      final url = await _streamUrl(id);
+      final match = await OndeaClipResolver.instance.resolve(
+        id,
+        song,
+        maySearch: clipSearchAllowed,
+      );
+      if (generation != _generation) return;
+      final videoId = match?.videoId;
+      // No music video for this song: its artwork stays.
+      if (videoId == null) return;
+      final url = await _streamUrl(videoId);
       if (generation != _generation) return;
       final next = VideoPlayerController.networkUrl(
         url,
-        httpHeaders: streamPlaybackHeaders(id),
+        httpHeaders: streamPlaybackHeaders(videoId),
         // The music keeps the audio focus: the picture is silent.
         videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
       );
@@ -156,7 +190,8 @@ class OndeaClipVideo with WidgetsBindingObserver {
         await next.dispose();
         return;
       }
-      await next.seekTo(_heard() + const Duration(milliseconds: 150));
+      _timeline = match!.timeline;
+      await next.seekTo(_seen() + const Duration(milliseconds: 150));
       shownId = id;
       controller.value = next;
       _lastFix = DateTime.now();
@@ -210,6 +245,10 @@ class OndeaClipVideo with WidgetsBindingObserver {
     return start + player.position;
   }
 
+  /// Where the picture must be now (Breeze 2.2: a clip with an intro or a
+  /// spoken break jumps over them, see [ClipTimeline]).
+  Duration _seen() => _timeline.videoAt(_heard());
+
   /// Keeps the picture with the music: plays when the music plays and the
   /// video is on screen, follows the speed, catches up a drift smoothly
   /// (a seek only for a real gap). The video's own position is read from
@@ -234,8 +273,8 @@ class OndeaClipVideo with WidgetsBindingObserver {
     }
     if (!video.value.isPlaying) {
       final at = await video.position ?? video.value.position;
-      if ((at - _heard()).abs() > const Duration(milliseconds: 600)) {
-        await video.seekTo(_heard() + const Duration(milliseconds: 200));
+      if ((at - _seen()).abs() > const Duration(milliseconds: 600)) {
+        await video.seekTo(_seen() + const Duration(milliseconds: 200));
         _lastFix = DateTime.now();
       }
       await video.play();
@@ -244,7 +283,7 @@ class OndeaClipVideo with WidgetsBindingObserver {
     final at = await video.position ?? video.value.position;
     if (!identical(video, controller.value)) return;
     final plan = decideClipSync(
-      audio: _heard(),
+      audio: _seen(),
       video: at,
       buffering: video.value.isBuffering,
       sinceLastFix: DateTime.now().difference(_lastFix),
@@ -252,7 +291,7 @@ class OndeaClipVideo with WidgetsBindingObserver {
     );
     if (plan.action == ClipSync.seek) {
       _lastFix = DateTime.now();
-      await video.seekTo(_heard() + const Duration(milliseconds: 250));
+      await video.seekTo(_seen() + const Duration(milliseconds: 250));
     }
     if ((plan.rate - _rate).abs() > 0.004 ||
         (video.value.playbackSpeed - plan.rate).abs() > 0.004) {
