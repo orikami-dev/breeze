@@ -267,6 +267,7 @@ class OndeaSongListPage extends StatelessWidget {
     this.cover,
     this.footer,
     this.onSongLongPress,
+    this.actions,
   });
 
   final String title;
@@ -280,6 +281,10 @@ class OndeaSongListPage extends StatelessWidget {
 
   /// A long press on a song; the taste actions by default.
   final void Function(BuildContext context, Map song)? onSongLongPress;
+
+  /// Under Lecture and Aléatoire (Breeze 2.1: a song mix's queue and save
+  /// buttons).
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -381,6 +386,10 @@ class OndeaSongListPage extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (actions != null) ...[
+                      const SizedBox(height: 12),
+                      actions!,
+                    ],
                   ],
                 ),
               ),

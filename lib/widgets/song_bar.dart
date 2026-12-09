@@ -29,6 +29,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/mix/song_mix_actions.dart'; // Breeze 2.1: mix
 import 'package:musify/ongaku/reco/taste_actions.dart';
 import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
@@ -167,6 +168,8 @@ List<PopupMenuEntry<String>> _buildSongMenuItems({
           },
         ),
       ),
+    // Breeze 2.1: « Créer un mix » (lib/ongaku/mix/).
+    if (song != null) ...ondeaMixMenuItems(context, song, colorScheme),
     // Ondéa: personal recommendation controls.
     if (song != null) ...ondeaRecoMenuItems(context, song, colorScheme),
   ];
@@ -185,6 +188,8 @@ Future<void> _handleSongMenuAction({
 }) async {
   // Ondéa: personal recommendation controls.
   if (song is Map && ondeaHandleRecoMenuAction(context, value, song)) return;
+  // Breeze 2.1: « Créer un mix ».
+  if (song is Map && ondeaHandleMixMenuAction(context, value, song)) return;
   switch (value) {
     case 'play_next':
       await audioHandler.playNext(song);
