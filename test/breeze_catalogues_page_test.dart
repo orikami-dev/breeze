@@ -16,6 +16,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/catalogues/audius_client.dart';
+import 'package:musify/ongaku/catalogues/catalogue_keys.dart';
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_routes.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
@@ -84,12 +85,14 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  setUp(() {
+  setUp(() async {
     asked.clear();
     offlineMode.value = false;
-    Hive.box('settings').clear();
+    await Hive.box('settings').clear();
+    await Hive.box('userNoBackup').clear();
     FreeMusicSettings.reset();
-    FreeMusicSettings.jamendoAvailable = true;
+    // The user's own client id (« Chacun entre ses clés »).
+    await CatalogueKeys.saveJamendo('testclient1');
     FreeMusic.instance = FreeMusic(
       audiusClient: AudiusClient(
         client: MockClient((request) async {
@@ -116,9 +119,20 @@ void main() {
         }),
       ),
       jamendoClient: JamendoClient(
-        clientId: 'test-client',
         client: MockClient((request) async {
           asked.add(request.url);
+          final id = request.url.queryParameters['client_id'];
+          if (id == 'deadbeef') {
+            // Jamendo's answer for an unknown client id.
+            return _json({
+              'headers': {
+                'status': 'failed',
+                'code': 5,
+                'error_message': 'Invalid Client Id',
+              },
+              'results': [],
+            });
+          }
           return switch (request.url.path) {
             '/v3.0/tracks/' => _json({
               'headers': _jamendoOk,
@@ -186,7 +200,7 @@ void main() {
     expect(asked, isEmpty);
 
     FreeMusicSettings.reset();
-    FreeMusicSettings.jamendoAvailable = false;
+    await CatalogueKeys.removeJamendo();
     await pumpPhone(tester, app(const FreeMusicShelf(key: ValueKey(2))));
     expect(find.byKey(const ValueKey('ondea-free-audius')), findsOneWidget);
     expect(find.byKey(const ValueKey('ondea-free-jamendo')), findsNothing);
@@ -232,7 +246,7 @@ void main() {
     expect(find.text('Albums populaires'), findsOneWidget);
     expect(find.text('Populaires'), findsOneWidget);
     expect(
-      asked.every((u) => u.queryParameters['client_id'] == 'test-client'),
+      asked.every((u) => u.queryParameters['client_id'] == 'testclient1'),
       isTrue,
     );
 
@@ -253,7 +267,7 @@ void main() {
   testWidgets('Jamendo route without a client id shows nothing of it', (
     tester,
   ) async {
-    FreeMusicSettings.jamendoAvailable = false;
+    await CatalogueKeys.removeJamendo();
     await pumpPhone(tester, app(const SizedBox()));
     unawaited(
       GoRouter.of(tester.element(find.byType(ListView).first))
@@ -274,6 +288,7 @@ void main() {
     expect(find.text('Audius, Jamendo'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('ondea-free-music-settings')));
     await tester.pumpAndSettle();
+    expect(find.byType(FreeMusicSettingsPage), findsOneWidget);
     expect(find.text('Artistes indépendants.'), findsWidgets);
     await tester.tap(
       find.descendant(
@@ -283,14 +298,125 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(Hive.box('settings').get('ondeaCatalogue_audius'), isFalse);
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(FreeMusicSettingsPage), findsNothing);
     expect(find.byKey(const ValueKey('ondea-free-audius')), findsNothing);
     expect(find.text('Jamendo'), findsWidgets);
   });
 
+  testWidgets('Jamendo Client ID: masked once saved, removed, then a bad '
+      'one refused and a good one saved; everything follows live', (
+    tester,
+  ) async {
+    await pumpPhone(
+      tester,
+      app(const Column(children: [FreeMusicSettingsRow(), FreeMusicShelf()])),
+    );
+    await tester.tap(find.byKey(const ValueKey('ondea-free-music-settings')));
+    await tester.pumpAndSettle();
+
+    // Saved: never shown in full, with « Modifier » and « Supprimer ».
+    expect(find.text('•••• t1'), findsOneWidget);
+    expect(find.textContaining('testclient1'), findsNothing);
+    expect(find.text('Modifier'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ondea-free-switch-jamendo')), findsOne);
+
+    // Kept on this phone only: not in `settings` (backed up), in
+    // `userNoBackup` (out of the app's backups and Android's).
+    expect(
+      Hive.box('userNoBackup').get(CatalogueKeys.jamendoKey),
+      'testclient1',
+    );
+    expect(
+      Hive.box('settings').values.whereType<String>(),
+      isNot(contains('testclient1')),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('ondea-jamendo-key-remove')));
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer le Client ID ?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.pumpAndSettle();
+    expect(Hive.box('userNoBackup').get(CatalogueKeys.jamendoKey), isNull);
+    expect(
+      find.byKey(const ValueKey('ondea-free-switch-jamendo')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('ondea-jamendo-key-editor')), findsOne);
+    expect(find.text('Créer un Client ID'), findsOneWidget);
+    expect(asked, isEmpty);
+
+    final field = find.byKey(const ValueKey('ondea-key-jamendo'));
+    final message = find.byKey(const ValueKey('ondea-key-message'));
+    // Badly shaped: nothing sent.
+    await tester.enterText(field, ' ab ');
+    await tester.tap(find.byKey(const ValueKey('ondea-key-test')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(message).data, "Ce n'est pas un Client ID.");
+    expect(asked, isEmpty);
+
+    // Unknown to Jamendo: one small request, refused, not saved.
+    await tester.enterText(field, 'deadbeef');
+    await tester.tap(find.byKey(const ValueKey('ondea-key-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Client ID refusé par Jamendo.'), findsOneWidget);
+    expect(asked.single.queryParameters['limit'], '1');
+    expect(asked.single.path, '/v3.0/tracks/');
+    expect(CatalogueKeys.jamendoUserId.value, isNull);
+
+    // Good one, trimmed: « Tester » says so, « Enregistrer » keeps it.
+    await tester.enterText(field, '  cafe1234 ');
+    await tester.tap(find.byKey(const ValueKey('ondea-key-test')));
+    await tester.pumpAndSettle();
+    expect(find.text('Client ID valide.'), findsOneWidget);
+    expect(CatalogueKeys.jamendoUserId.value, isNull);
+    await tester.tap(find.byKey(const ValueKey('ondea-key-save')));
+    await tester.pumpAndSettle();
+    expect(Hive.box('userNoBackup').get(CatalogueKeys.jamendoKey), 'cafe1234');
+    expect(find.text('•••• 34'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ondea-free-switch-jamendo')), findsOne);
+
+    // The shelf behind followed, no restart.
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ondea-free-jamendo')), findsOneWidget);
+    expect(find.text('Audius, Jamendo'), findsOneWidget);
+
+    // And requests carry the user's id.
+    asked.clear();
+    await tester.tap(find.byKey(const ValueKey('ondea-free-jamendo')));
+    await tester.pumpAndSettle();
+    expect(asked, isNotEmpty);
+    expect(asked.map((u) => u.queryParameters['client_id']).toSet(), {
+      'cafe1234',
+    });
+  });
+
+  testWidgets(
+    'Jamendo appears and hides live when the id is added or removed',
+    (tester) async {
+      await pumpPhone(
+        tester,
+        app(const Column(children: [FreeMusicSettingsRow(), FreeMusicShelf()])),
+      );
+      expect(find.byKey(const ValueKey('ondea-free-jamendo')), findsOneWidget);
+      await CatalogueKeys.removeJamendo();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('ondea-free-jamendo')), findsNothing);
+      expect(find.text('Audius'), findsWidgets);
+      expect(FreeMusicSettings.enabled, [FreeCatalogue.audius]);
+      await CatalogueKeys.saveJamendo('cafe1234');
+      await tester.pump();
+      expect(find.byKey(const ValueKey('ondea-free-jamendo')), findsOneWidget);
+      expect(find.text('Audius, Jamendo'), findsOneWidget);
+    },
+  );
+
   testWidgets('search: one « Musique libre » chip with its results', (
     tester,
   ) async {
-    FreeMusicSettings.jamendoAvailable = false;
+    await CatalogueKeys.removeJamendo();
     final sources = OndeaSearchSources(
       songs: (q) async => const [],
       artists: (q) async => const [],

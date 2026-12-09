@@ -11,11 +11,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/utilities/url_launcher.dart';
 
-/// A key shown after it is saved: its last 4 characters only.
+/// A key shown after it is saved: only its last characters (4 of a long
+/// key, 2 of a short one such as Jamendo's 8), enough to recognise it.
 String maskApiKey(String key) {
   final text = key.trim();
-  if (text.length <= 8) return '••••';
-  return '•••• ${text.substring(text.length - 4)}';
+  if (text.length < 6) return '••••';
+  final shown = text.length >= 16 ? 4 : 2;
+  return '•••• ${text.substring(text.length - shown)}';
 }
 
 /// One field of an [OngakuKeyEditor].

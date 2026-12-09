@@ -1,22 +1,28 @@
 // Free music catalogues (Audius, Jamendo): parsers with answers shaped
 // like the APIs' documented examples, gated tracks left out, request
 // addresses (app_name, client_id), stream addresses of saved songs, cache,
-// and Jamendo hidden without a client id.
+// and Jamendo hidden without a client id; the user's own client id
+// (« Chacun entre ses clés »): its format, its check and its requests.
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:musify/ongaku/bibliotheque/backup_service.dart'
+    show ondeaBackupBoxes, registerOndeaBackupBox;
 import 'package:musify/ongaku/catalogues/audius_client.dart';
 import 'package:musify/ongaku/catalogues/catalogue_cache.dart';
 import 'package:musify/ongaku/catalogues/catalogue_http.dart';
+import 'package:musify/ongaku/catalogues/catalogue_keys.dart';
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
 import 'package:musify/ongaku/catalogues/catalogue_sources.dart';
 import 'package:musify/ongaku/catalogues/free_music.dart';
 import 'package:musify/ongaku/catalogues/jamendo_client.dart';
 import 'package:musify/ongaku/sources/ondea_source.dart';
+import 'package:musify/ongaku/widgets/ongaku_key_editor.dart' show maskApiKey;
 
 Map<String, Object?> audiusTrack(
   String id, {
@@ -556,16 +562,16 @@ void main() {
     tearDown(FreeMusicSettings.reset);
 
     test('Jamendo is hidden without a client id, Audius on by default', () {
-      FreeMusicSettings.jamendoAvailable = false;
+      CatalogueKeys.jamendoUserId.value = null;
       expect(FreeMusicSettings.offered, [FreeCatalogue.audius]);
       expect(FreeMusicSettings.enabled, [FreeCatalogue.audius]);
-      FreeMusicSettings.jamendoAvailable = true;
+      CatalogueKeys.jamendoUserId.value = 'abc12345';
       expect(FreeMusicSettings.offered, FreeCatalogue.values);
       expect(FreeMusicSettings.enabled, FreeCatalogue.values);
     });
 
     test('search asks only the catalogues switched on', () async {
-      FreeMusicSettings.jamendoAvailable = false;
+      CatalogueKeys.jamendoUserId.value = null;
       final asked = <String>[];
       final music = FreeMusic(
         audiusClient: AudiusClient(
@@ -591,7 +597,7 @@ void main() {
       await FreeMusicSettings.setEnabled(FreeCatalogue.audius, false);
       expect((await music.search('night')).isEmpty, isTrue);
 
-      FreeMusicSettings.jamendoAvailable = true;
+      CatalogueKeys.jamendoUserId.value = 'abc12345';
       asked.clear();
       final jamendo = await music.search('morning');
       expect(asked.toSet(), {'api.jamendo.com'});
@@ -630,6 +636,127 @@ void main() {
         isNull,
       );
       expect(CatalogueTrack.fromJson({'c': 'youtube', 'id': '1'}), isNull);
+    });
+  });
+
+  group('the user\'s own Jamendo client id', () {
+    tearDown(FreeMusicSettings.reset);
+
+    test('format: trimmed, letters and digits, 6 to 40', () {
+      expect(cleanJamendoClientId('  709fa152 '), '709fa152');
+      expect(cleanJamendoClientId('ab'), isNull);
+      expect(cleanJamendoClientId('709fa152&x=1'), isNull);
+      expect(cleanJamendoClientId('a' * 41), isNull);
+      expect(cleanJamendoClientId(''), isNull);
+    });
+
+    test('masked: never in full', () {
+      expect(maskApiKey('709fa152'), '•••• 52');
+      expect(maskApiKey('0123456789abcdef0123456789abcdef'), '•••• cdef');
+      expect(maskApiKey('abc'), '••••');
+    });
+
+    test('the shared client reads the saved id at each request', () async {
+      final asked = <Uri>[];
+      final client = JamendoClient(
+        client: MockClient((request) async {
+          asked.add(request.url);
+          return _json(_jamendoTracksAnswer);
+        }),
+      );
+      expect(client.configured, isFalse);
+      CatalogueKeys.jamendoUserId.value = 'cafe1234';
+      expect(client.configured, isTrue);
+      await client.popularTracks();
+      expect(asked.single.queryParameters['client_id'], 'cafe1234');
+      expect(FreeMusicSettings.offered, contains(FreeCatalogue.jamendo));
+
+      CatalogueKeys.jamendoUserId.value = null;
+      expect(client.configured, isFalse);
+      expect(FreeMusicSettings.offered, [FreeCatalogue.audius]);
+      final source = JamendoSource(jamendoClient: client);
+      expect(await source.streamUrl('1532771'), isNull);
+      expect(asked, hasLength(1));
+    });
+
+    test('changes tells the listeners when the id comes and goes', () {
+      var calls = 0;
+      final changes = FreeMusicSettings.changes;
+      void listener() => calls++;
+      changes.addListener(listener);
+      CatalogueKeys.jamendoUserId.value = 'cafe1234';
+      CatalogueKeys.jamendoUserId.value = null;
+      changes.removeListener(listener);
+      expect(calls, 2);
+    });
+
+    test(
+      'check: one track asked with the id; refused, busy, offline',
+      () async {
+        final asked = <Uri>[];
+        var answer = _json(_jamendoTracksAnswer);
+        Object? fail;
+        final client = JamendoClient(
+          client: MockClient((request) async {
+            asked.add(request.url);
+            if (fail != null) throw fail;
+            return answer;
+          }),
+        );
+        expect(await client.checkClientId(' cafe1234 '), JamendoIdCheck.ok);
+        expect(asked.single.path, '/v3.0/tracks/');
+        expect(asked.single.queryParameters['limit'], '1');
+        expect(asked.single.queryParameters['client_id'], 'cafe1234');
+
+        expect(await client.checkClientId('no'), JamendoIdCheck.invalid);
+        expect(asked, hasLength(1));
+
+        Map<String, Object?> failed(int code) => {
+          'headers': {'status': 'failed', 'code': code, 'error_message': 'x'},
+          'results': [],
+        };
+        answer = _json(failed(5));
+        expect(await client.checkClientId('deadbeef'), JamendoIdCheck.refused);
+        answer = _json(failed(11));
+        expect(await client.checkClientId('deadbeef'), JamendoIdCheck.refused);
+        answer = _json(failed(6));
+        expect(await client.checkClientId('cafe1234'), JamendoIdCheck.busy);
+        answer = _json({'error': 'nope'}, 401);
+        expect(await client.checkClientId('deadbeef'), JamendoIdCheck.refused);
+        answer = _json('not a map');
+        expect(await client.checkClientId('cafe1234'), JamendoIdCheck.network);
+        fail = http.ClientException('offline');
+        expect(await client.checkClientId('cafe1234'), JamendoIdCheck.network);
+        // Nothing of it was kept.
+        expect(CatalogueKeys.jamendoUserId.value, isNull);
+      },
+    );
+
+    test('kept out of every backup', () {
+      // The app's own backup file: never userNoBackup.
+      expect(ondeaBackupBoxes, isNot(contains(CatalogueKeys.boxName)));
+      expect(
+        () => registerOndeaBackupBox(CatalogueKeys.boxName.toLowerCase()),
+        throwsArgumentError,
+      );
+      // Android's cloud backup and device transfer: Hive's file of the box
+      // (Hive lower-cases box names) is excluded.
+      for (final name in ['backup_rules.xml', 'data_extraction_rules.xml']) {
+        final xml = File('android/app/src/main/res/xml/$name')
+            .readAsStringSync();
+        expect(
+          xml,
+          contains('path="app_flutter/Musify/usernobackup.hive"'),
+          reason: name,
+        );
+      }
+      expect(
+        RegExp('usernobackup.hive').allMatches(
+          File('android/app/src/main/res/xml/data_extraction_rules.xml')
+              .readAsStringSync(),
+        ),
+        hasLength(2),
+      );
     });
   });
 }
