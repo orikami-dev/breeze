@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
+import 'package:musify/ongaku/scrobble/scrobble_binding.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart'
     show isSongAlreadyOffline, userLikedSongsList;
@@ -28,6 +29,7 @@ import 'package:musify/utilities/mediaitem.dart';
 void ondeaWatchListening(MusifyAudioHandler handler) {
   unawaited(OndeaReco.open());
   OndeaListeningRecorder.attach(handler);
+  ondeaWatchScrobbling(handler); // Breeze 2.1: ListenBrainz, Last.fm
 }
 
 /// Most like / unlike or playlist changes taken from one update: more is

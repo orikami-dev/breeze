@@ -34,6 +34,7 @@ import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/reprise/resume_settings.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
+import 'package:musify/ongaku/scrobble/scrobble_page.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
 import 'package:musify/ongaku/storage/storage_page.dart';
@@ -411,6 +412,12 @@ class _SettingsPageState extends State<SettingsPage> {
             id: 'transfer',
             terms: ondeaTransferSettingsTerms(context),
             builder: ondeaTransferSettingsEntry,
+          ),
+          // Breeze 2.1: Scrobbling (ListenBrainz, Last.fm).
+          OndeaSettingsItem(
+            id: 'scrobbling',
+            terms: ondeaScrobbleSettingsTerms(context),
+            builder: ondeaScrobbleSettingsEntry,
           ),
           OndeaSettingsItem(
             id: 'offlineMode',
