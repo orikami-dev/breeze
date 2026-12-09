@@ -10,7 +10,9 @@
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/l10n/mix_strings.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
+import 'package:musify/ongaku/mix/song_mix_actions.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -163,6 +165,14 @@ Future<void> showOndeaTasteActions(BuildContext context, Map song) async {
                       ),
               ),
               const Divider(height: 1),
+              // Breeze 2.1: « Créer un mix » (lib/ongaku/mix/).
+              if (ondeaCanMakeMix(song))
+                action(
+                  ondeaCreateMixIcon,
+                  MixStrings.of(context).createMix,
+                  MixStrings.of(context).createMixDescription,
+                  ondeaOpenSongMix,
+                ),
               action(
                 Icons.thumb_down_alt_outlined,
                 strings.lessLikeThis,

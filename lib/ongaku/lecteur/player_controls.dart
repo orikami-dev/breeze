@@ -18,12 +18,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
+import 'package:musify/ongaku/l10n/mix_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
 import 'package:musify/ongaku/lecteur/playback_rate.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart' show OndeaTextAction;
 import 'package:musify/ongaku/lecteur/share_card.dart';
 import 'package:musify/ongaku/lecteur/sleep_clock.dart';
+import 'package:musify/ongaku/mix/song_mix_actions.dart';
 import 'package:musify/ongaku/navigation/ondea_links.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart' show outputLabel;
 import 'package:musify/ongaku/sound/ondea_sound_page.dart' show ondeaSoundPath;
@@ -669,6 +671,15 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
                     run(() => ondeaOpenArtistOrChoose(anchor, metadata)),
               ),
             ],
+            // Breeze 2.1: « Créer un mix » (lib/ongaku/mix/).
+            if (!isRadio)
+              _MenuRow(
+                icon: ondeaCreateMixIcon,
+                label: MixStrings.of(anchor).createMix,
+                onTap: () => run(
+                  () => ondeaOpenSongMix(anchor, mediaItemToMap(metadata)),
+                ),
+              ),
             _MenuRow(
               icon: Icons.playlist_add_rounded,
               label: strings.addToPlaylist,
