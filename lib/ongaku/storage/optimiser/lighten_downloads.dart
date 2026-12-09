@@ -146,7 +146,7 @@ class LightenDownloads {
     updateSong: _updateOfflineSong,
     playingId: () => OndeaStorage.instance.currentSongId?.call(),
     pendingMove: () => OndeaStorage.instance.moving,
-    afterPass: () => OndeaStorage.instance.refresh(),
+    afterPass: OndeaStorage.instance.refresh,
   );
 
   /// The lighter stream of a song, or null when there is none.

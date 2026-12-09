@@ -125,6 +125,13 @@ class StorageOptimiser {
     );
   }
 
+  /// Songs « Alléger les téléchargements » would download again, and
+  /// about how much it would save.
+  Future<({List<DownloadEntry> songs, int saving})> lightenPlan() async {
+    final songs = lightenCandidates(await entries());
+    return (songs: songs, saving: estimateLightenSaving(songs));
+  }
+
   /// Removes [songs] through Musify's removal, one after the other, never
   /// the song playing nor one downloading. Returns the bytes freed.
   Future<int> remove(Iterable<DownloadEntry> songs) {
