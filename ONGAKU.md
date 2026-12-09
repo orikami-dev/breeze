@@ -92,6 +92,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/common_services.dart`, `lib/services/listening_stats_service.dart` (2.1 podcasts) | Breeze 2.1: podcast episodes (`src:podcast:<key>`, `lib/ongaku/podcasts/`) stay out of the recently played list (`updateRecentlyPlayed`) and the listening statistics (`startListeningSession`); `getSimilarSong` returns null for ids that are not YouTube's (`isNotYoutubeSongId`) |
 | `lib/screens/settings_page.dart` (2.1 servers) | Breeze 2.1: « Serveurs » row in Sources (`breezeServersSettingsEntry`, `lib/ongaku/serveurs/`): Jellyfin and Subsonic servers (Navidrome, Airsonic, Gonic) |
 | `lib/services/common_services.dart` (2.1 servers) | Breeze 2.1: `getSimilarSong` returns null for a phone file or another source's song (`isNotYoutubeSongId`): no YouTube "related" lookup for them |
+| `lib/utilities/app_utils.dart` (2.2 stockage) | Breeze 2.2: in `selectAudioOnlyStreamForQuality`, `if (qualitySetting == 'eco') return ondeaEconomyStream(selectionPool);`: the « Économe » download quality takes the lightest good stream (Opus ~50–70 kbit/s, `selectEconomyStream` in `lib/ongaku/storage/optimiser/download_selection.dart`). Downloads only (set through the download quality zone of `ondeaTrackedDownload` and by « Alléger les téléchargements »). Everything else of « Optimiser » (size cap, automatic cleanup, « Libérer de la place », lighten, data mode) lives in `lib/ongaku/storage/optimiser/` and removes songs only through Musify's `removeSongFromOfflineAndResync` |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -735,3 +736,30 @@ turns motion into a short fade. `ondeaSheetAnimation`, `ondeaDialogAnimation`
 - Setting: Réglages > Lecture > « Reprendre la lecture » (on by default,
   Hive `ondeaResumeSession`).
 - Tests: `test/breeze_resume_test.dart`, `test/breeze_resume_handler_test.dart`.
+
+## Breeze 2.2: Stockage « Optimiser »
+
+Code in `lib/ongaku/storage/optimiser/`; choices are pure functions in
+`download_selection.dart` (tests: `test/ondea_storage_optimiser_test.dart`).
+
+* Usage data: plays and last play come from the listening history
+  (`recentlyPlayedSongs`, 100 songs), this year's statistics
+  (`wrappedListeningStats`) and, from 2.2 on, `ondeaDownloadPlays` in
+  `userNoBackup` (each play of a downloaded song). Highest count and latest
+  date win. A song never heard counts from its download date (`dateAdded`).
+* Spared by the size cap and the automatic cleanup: liked songs, songs of a
+  pinned downloaded playlist (`pinnedPlaylistIds`; the app has no other
+  "keep" mark), phone files, the song playing and songs in the download
+  queue. A song downloaded less than a day ago is not removed by the cap.
+* Order of removal: fewest plays, then unused for the longest, then the
+  biggest. Removal always goes through `removeSongFromOfflineAndResync`.
+* Settings (Hive `settings`): `ondeaDownloadCapBytes` (0 = off),
+  `ondeaAutoCleanupMonths` (0/1/3/6), `ondeaDownloadQuality` may be `eco`.
+  `userNoBackup`: `ondeaLastAutoCleanup`, `ondeaLightenJob`.
+* « Alléger les téléchargements »: one song at a time on unmetered Wi-Fi,
+  new file written to `<audio>.light.part`, renamed over the old one only
+  when complete, smaller and long enough; never the song playing.
+* « Économiser les données » (`ondeaDataSaver`, read through
+  `ondeaDataMode` in `data_mode.dart`): on a metered network, low stream
+  quality, no clip or live radio video (`ondeaClipVideos` untouched), no HD
+  artwork, no preloading.
