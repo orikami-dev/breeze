@@ -267,7 +267,13 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
       target: Offset.zero & size,
       radius: BorderRadius.zero,
       movingRadius: BorderRadius.circular(28),
-      background: ArtworkBackground(translucent: true, playing: _playing),
+      // The frame blurs the page behind it, once for all its layers.
+      backdropBlur: 28,
+      background: ArtworkBackground(
+        translucent: true,
+        blur: false,
+        playing: _playing,
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: DefaultTextStyle.merge(
@@ -600,9 +606,11 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
                 target: panelRect,
                 radius: radius,
                 panel: true,
+                backdropBlur: 28,
                 background: ArtworkBackground(
                   dim: 0.35,
                   translucent: true,
+                  blur: false,
                   playing: _playing,
                 ),
                 child: panel,

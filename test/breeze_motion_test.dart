@@ -5,6 +5,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -447,7 +448,7 @@ void main() {
           await gesture.moveBy(Offset(slot / 4, 0));
           await _pump(tester, frames: 3);
           await gesture.up();
-          await _pump(tester, frames: 10);
+          await _pump(tester);
           expect(location(), '/explore');
           expect(ondeaLensDrag.value, isNull);
           expect(tester.binding.transientCallbackCount, 0);
@@ -469,13 +470,13 @@ void main() {
           expect(tester.getTopLeft(greeting.first).dx, lessThan(rest));
           await _pump(tester, frames: 3);
           await back.up();
-          await _pump(tester, frames: 10);
+          await _pump(tester);
           expect(location(), '/home');
           expect(tester.getTopLeft(greeting.first).dx, rest);
 
           // A plain tap still opens a tab, and the page lands at its place.
           await tester.tap(find.byKey(const ValueKey('ondea-tab-2')));
-          await _pump(tester, frames: 10);
+          await _pump(tester);
           expect(location(), '/library');
           expect(tester.binding.transientCallbackCount, 0);
           NavigationManager.router.go('/home');
@@ -484,6 +485,94 @@ void main() {
         });
       });
     }
+
+    testWidgets('phone: while it grows the frame has one blur and shows a '
+        'picture of the player, which is not rebuilt; open, the dock rests', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(tester, const Size(390, 844));
+        final frame = find.byKey(OndeaPlayerMorph.frameKey);
+        // The blurs at work under [within], the player's own page aside
+        // (it has a small one on its artwork, hidden while that flies).
+        int blurs(Finder within) => find
+            .descendant(of: within, matching: find.byType(BackdropFilter))
+            .evaluate()
+            .where(
+              (element) =>
+                  (element.widget as BackdropFilter).enabled &&
+                  element.findAncestorWidgetOfExactType<SnapshotWidget>() ==
+                      null,
+            )
+            .length;
+        bool picture() => tester
+            .widget<SnapshotWidget>(
+              find.descendant(of: frame, matching: find.byType(SnapshotWidget)),
+            )
+            .controller
+            .allowSnapshotting;
+        final dock = find.byType(OndeaPillDock);
+        expect(blurs(dock), 1);
+        expect(OndeaPlayerRoute.hidesBars.value, isFalse);
+
+        await tester.tap(find.text('Song 0').first);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        // Counted from here: the first frames build the player, once.
+        final rebuilt = <String, int>{};
+        debugOnRebuildDirtyWidget = (element, _) {
+          final name = element.widget.runtimeType.toString();
+          rebuilt[name] = (rebuilt[name] ?? 0) + 1;
+        };
+        var most = 0;
+        for (var i = 0; i < 6; i++) {
+          final before = rebuilt.values.fold(0, (a, b) => a + b);
+          await tester.pump(const Duration(milliseconds: 16));
+          most = math.max(
+            most,
+            rebuilt.values.fold(0, (a, b) => a + b) - before,
+          );
+          // One blur of the page for the whole frame, at a constant
+          // strength, whatever fades over it; the dock's own beside it.
+          expect(blurs(frame), 1, reason: 'frame $i');
+          expect(blurs(dock), 1);
+          expect(picture(), isTrue, reason: 'frame $i');
+        }
+        debugOnRebuildDirtyWidget = null;
+        // Per frame: the frame's few own widgets, never the player's.
+        expect(most, lessThan(40), reason: '$rebuilt');
+        for (final name in const [
+          'OngakuNowPlayingPage',
+          'OndeaQueueView',
+          'SyncedLyricsView',
+          'ArtworkBackground',
+          'SongArtworkWidget',
+        ]) {
+          expect(rebuilt[name], isNull, reason: name);
+        }
+
+        await _pump(tester, frames: 8);
+        // Open: the player draws itself again, nothing ticks for the
+        // morph, and the dock under it no longer blurs the page.
+        expect(picture(), isFalse);
+        expect(OndeaPlayerRoute.hidesBars.value, isTrue);
+        expect(blurs(dock), 0);
+        expect(blurs(frame), 1);
+
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .popUntil((r) => r.isFirst);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        // On its way back the dock shows through again.
+        expect(OndeaPlayerRoute.hidesBars.value, isFalse);
+        expect(blurs(dock), 1);
+        await finish(tester);
+        expect(OndeaPlayerRoute.hidesBars.value, isFalse);
+        expect(OndeaPlayerRoute.covering.value, isFalse);
+      });
+    });
 
     testWidgets('phone: grows to full screen, the pill hidden, and back', (
       tester,

@@ -332,121 +332,124 @@ class _OndeaPillDockState extends State<OndeaPillDock>
   Widget build(BuildContext context) {
     final tabs = widget.tabs;
     final shown = _hover ?? _selectedIndex;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 480),
-      child: GlassSurface(
-        height: OndeaPillDock.height,
-        borderRadius: 31,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          // The labels follow the system text size, within the pill.
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.2,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _slot = constraints.maxWidth / math.max(1, tabs.length);
-                return RawGestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  gestures: {
-                    LongPressGestureRecognizer:
-                        GestureRecognizerFactoryWithHandlers<
-                          LongPressGestureRecognizer
-                        >(
-                          () => LongPressGestureRecognizer(
-                            duration: _hold,
-                            debugOwner: this,
-                          ),
-                          (recognizer) => recognizer
-                            ..onLongPressStart = (d) {
-                              _grab(d.localPosition, _clock(), follow: true);
-                            }
-                            ..onLongPressMoveUpdate = (d) {
-                              _move(d.localPosition, _clock());
-                            }
-                            ..onLongPressEnd = (d) {
-                              _release(velocity: d.velocity.pixelsPerSecond.dx);
-                            }
-                            ..onLongPressCancel = _release,
-                        ),
-                    HorizontalDragGestureRecognizer:
-                        GestureRecognizerFactoryWithHandlers<
-                          HorizontalDragGestureRecognizer
-                        >(
-                          () =>
-                              HorizontalDragGestureRecognizer(debugOwner: this),
-                          (recognizer) => recognizer
-                            // From where the finger came down: the lens
-                            // makes up the few points it took to tell a
-                            // slide from a tap.
-                            ..dragStartBehavior = DragStartBehavior.down
-                            ..onStart = (d) {
-                              _tracker =
-                                  VelocityTracker.withKind(
-                                    d.kind ?? PointerDeviceKind.touch,
-                                  )..addPosition(
-                                    _stamp(d.sourceTimeStamp),
-                                    d.localPosition,
-                                  );
-                              _grab(d.localPosition, _clock(), follow: false);
-                            }
-                            ..onUpdate = (d) {
-                              _tracker?.addPosition(
+    final bar = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      // The labels follow the system text size, within the pill.
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            _slot = constraints.maxWidth / math.max(1, tabs.length);
+            return RawGestureDetector(
+              behavior: HitTestBehavior.translucent,
+              gestures: {
+                LongPressGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      LongPressGestureRecognizer
+                    >(
+                      () => LongPressGestureRecognizer(
+                        duration: _hold,
+                        debugOwner: this,
+                      ),
+                      (recognizer) => recognizer
+                        ..onLongPressStart = (d) {
+                          _grab(d.localPosition, _clock(), follow: true);
+                        }
+                        ..onLongPressMoveUpdate = (d) {
+                          _move(d.localPosition, _clock());
+                        }
+                        ..onLongPressEnd = (d) {
+                          _release(velocity: d.velocity.pixelsPerSecond.dx);
+                        }
+                        ..onLongPressCancel = _release,
+                    ),
+                HorizontalDragGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      HorizontalDragGestureRecognizer
+                    >(
+                      () => HorizontalDragGestureRecognizer(debugOwner: this),
+                      (recognizer) => recognizer
+                        // From where the finger came down: the lens
+                        // makes up the few points it took to tell a
+                        // slide from a tap.
+                        ..dragStartBehavior = DragStartBehavior.down
+                        ..onStart = (d) {
+                          _tracker =
+                              VelocityTracker.withKind(
+                                d.kind ?? PointerDeviceKind.touch,
+                              )..addPosition(
                                 _stamp(d.sourceTimeStamp),
                                 d.localPosition,
                               );
-                              _move(d.localPosition, _clock());
-                            }
-                            ..onEnd = (d) {
-                              final fling = d.velocity.pixelsPerSecond.dx;
-                              _release(
-                                velocity: fling != 0
-                                    ? fling
-                                    : _tracker
-                                              ?.getVelocity()
-                                              .pixelsPerSecond
-                                              .dx ??
-                                          0,
-                              );
-                            }
-                            ..onCancel = _release,
+                          _grab(d.localPosition, _clock(), follow: false);
+                        }
+                        ..onUpdate = (d) {
+                          _tracker?.addPosition(
+                            _stamp(d.sourceTimeStamp),
+                            d.localPosition,
+                          );
+                          _move(d.localPosition, _clock());
+                        }
+                        ..onEnd = (d) {
+                          final fling = d.velocity.pixelsPerSecond.dx;
+                          _release(
+                            velocity: fling != 0
+                                ? fling
+                                : _tracker?.getVelocity().pixelsPerSecond.dx ??
+                                      0,
+                          );
+                        }
+                        ..onCancel = _release,
+                    ),
+              },
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (tabs.length > 1)
+                    AnimatedBuilder(
+                      animation: Listenable.merge([_x, _stretch, _lift]),
+                      builder: (context, _) => _GlassLens(
+                        position: _x.value,
+                        slot: _slot,
+                        height: constraints.maxHeight,
+                        stretch: math.max(
+                          _stretch.value,
+                          ondeaLensStretch(_x.velocity.abs()),
                         ),
-                  },
-                  child: Stack(
-                    clipBehavior: Clip.none,
+                        lift: OngakuMotion.glass.transform(_lift.value),
+                      ),
+                    ),
+                  Row(
                     children: [
-                      if (tabs.length > 1)
-                        AnimatedBuilder(
-                          animation: Listenable.merge([_x, _stretch, _lift]),
-                          builder: (context, _) => _GlassLens(
-                            position: _x.value,
-                            slot: _slot,
-                            height: constraints.maxHeight,
-                            stretch: math.max(
-                              _stretch.value,
-                              ondeaLensStretch(_x.velocity.abs()),
-                            ),
-                            lift: OngakuMotion.glass.transform(_lift.value),
+                      for (var i = 0; i < tabs.length; i++)
+                        Expanded(
+                          child: OndeaTabButton(
+                            tab: tabs[i],
+                            selected: i == shown,
+                            onTap: () => widget.onSelected(tabs[i].branch),
                           ),
                         ),
-                      Row(
-                        children: [
-                          for (var i = 0; i < tabs.length; i++)
-                            Expanded(
-                              child: OndeaTabButton(
-                                tab: tabs[i],
-                                selected: i == shown,
-                                onTap: () => widget.onSelected(tabs[i].branch),
-                              ),
-                            ),
-                        ],
-                      ),
                     ],
                   ),
-                );
-              },
-            ),
-          ),
+                ],
+              ),
+            );
+          },
         ),
+      ),
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      // Under the open player nobody sees through the dock: no blur then.
+      child: ValueListenableBuilder<bool>(
+        valueListenable: OndeaPlayerRoute.hidesBars,
+        builder: (context, hidden, child) => GlassSurface(
+          height: OndeaPillDock.height,
+          borderRadius: 31,
+          blur: !hidden,
+          child: child!,
+        ),
+        child: bar,
       ),
     );
   }
