@@ -130,6 +130,8 @@ class LightenDownloads {
     required this.readSong,
     required this.updateSong,
     this.playingId,
+    this.pendingMove,
+    this.afterPass,
     this.retryDelay = const Duration(seconds: 15),
   });
 
@@ -143,6 +145,8 @@ class LightenDownloads {
     },
     updateSong: _updateOfflineSong,
     playingId: () => OndeaStorage.instance.currentSongId?.call(),
+    pendingMove: () => OndeaStorage.instance.moving,
+    afterPass: () => OndeaStorage.instance.refresh(),
   );
 
   /// The lighter stream of a song, or null when there is none.
@@ -160,6 +164,13 @@ class LightenDownloads {
   updateSong;
 
   final String? Function()? playingId;
+
+  /// A move of the downloads to another place, to wait for.
+  final Future<void>? Function()? pendingMove;
+
+  /// Called when a pass stops (sizes measured again).
+  final Future<void> Function()? afterPass;
+
   final Duration retryDelay;
 
   final progress = ValueNotifier<LightenProgress>(const LightenProgress());
@@ -272,7 +283,7 @@ class LightenDownloads {
           await _waitForNetwork();
           continue;
         }
-        final moving = OndeaStorage.instance.moving;
+        final moving = pendingMove?.call();
         if (moving != null) await moving;
         _publish();
 
@@ -308,7 +319,10 @@ class LightenDownloads {
       logger.log('Lighten stopped', error: e, stackTrace: stackTrace);
     } finally {
       _running = false;
-      unawaited(OndeaStorage.instance.refresh().then((_) {}, onError: (_) {}));
+      final refresh = afterPass;
+      if (refresh != null) {
+        unawaited(Future(refresh).then((_) {}, onError: (Object _) {}));
+      }
     }
   }
 
