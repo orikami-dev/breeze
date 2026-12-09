@@ -152,6 +152,7 @@ Future<SongMix> buildSongMix(
   TasteProfile? profile,
   DateTime? now,
   int limit = songMixSize,
+  Duration timeout = songMixRequestTimeout,
 }) async {
   final from = source ?? songMixSource;
   final taste = profile ?? _profile();
@@ -163,7 +164,7 @@ Future<SongMix> buildSongMix(
     Future<List<Map<String, dynamic>>> Function() request,
   ) async {
     try {
-      return await request().timeout(songMixRequestTimeout);
+      return await request().timeout(timeout);
     } catch (e) {
       logger.log('Breeze mix: $what failed', error: e);
       return const [];
