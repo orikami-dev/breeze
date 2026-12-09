@@ -3,6 +3,7 @@
 // lens. The player tests build the app for real (router, shell, player)
 // with fake network sources.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
+import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/router_service.dart';
@@ -377,6 +379,105 @@ void main() {
         await _pump(tester, frames: 8);
         expect(find.byType(OngakuNowPlayingPage), findsNothing);
         expect(pillOpacity(tester), 1);
+        await finish(tester);
+      });
+    });
+
+    testWidgets('video full screen: cross-fade in and easy ways out', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(tester, const Size(390, 844));
+        final context = tester.element(find.byType(OndeaMiniPlayerPill));
+        // A live video that never loads: the page and its controls only.
+        Future<Uri> never() => Completer<Uri>().future;
+
+        Future<void> open() async {
+          unawaited(openLiveVideo(context, title: 'Radio Test', url: never));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+
+        bool videoShown() => find.text('Radio Test').evaluate().isNotEmpty;
+        double controlsOpacity() => tester
+            .widget<AnimatedOpacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey('ondea-video-close')),
+                    matching: find.byType(AnimatedOpacity),
+                  )
+                  .first,
+            )
+            .opacity;
+
+        // Halfway: both are on screen, the video fading in over the app.
+        await open();
+        final fade = tester.widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.text('Radio Test'),
+                matching: find.byType(FadeTransition),
+              )
+              .last,
+        );
+        expect(fade.opacity.value, inExclusiveRange(0, 1));
+        expect(find.text('Bonjour'), findsWidgets);
+        await _pump(tester, frames: 6);
+        // The way back shows at once, with a hint.
+        expect(
+          find.byKey(const ValueKey('ondea-video-close')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('ondea-video-exit')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Touchez ou glissez vers le bas pour revenir'),
+          findsOneWidget,
+        );
+
+        // Opened by mistake: a tap anywhere goes back, fading out.
+        await tester.tapAt(const Offset(195, 420));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(videoShown(), isTrue);
+        await _pump(tester, frames: 6);
+        expect(videoShown(), isFalse);
+
+        // Later, a tap shows the controls (they hide by themselves) and
+        // the close button goes back.
+        await open();
+        await _pump(tester, frames: 4);
+        await Future<void>.delayed(const Duration(milliseconds: 3200));
+        await _pump(tester, frames: 6);
+        expect(controlsOpacity(), 0);
+        expect(
+          find.text('Touchez ou glissez vers le bas pour revenir'),
+          findsNothing,
+        );
+        await tester.tapAt(const Offset(195, 420));
+        await _pump(tester, frames: 6);
+        expect(videoShown(), isTrue);
+        expect(controlsOpacity(), 1);
+        await tester.tap(find.byKey(const ValueKey('ondea-video-close')));
+        await _pump(tester, frames: 6);
+        expect(videoShown(), isFalse);
+
+        // Swiped down, it goes back too.
+        await open();
+        await _pump(tester, frames: 6);
+        await tester.dragFrom(const Offset(195, 300), const Offset(0, 260));
+        await _pump(tester, frames: 6);
+        expect(videoShown(), isFalse);
+
+        // And the system's back.
+        await open();
+        await _pump(tester, frames: 6);
+        await tester.binding.handlePopRoute();
+        await _pump(tester, frames: 6);
+        expect(videoShown(), isFalse);
+
         await finish(tester);
       });
     });

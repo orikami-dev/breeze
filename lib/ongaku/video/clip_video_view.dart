@@ -9,6 +9,7 @@
  */
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:audio_service/audio_service.dart';
@@ -17,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/clip_strings.dart';
+import 'package:musify/ongaku/l10n/motion_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_streams.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
@@ -395,20 +397,40 @@ Future<void> openClipFullScreen(BuildContext context) async {
   }
 }
 
-Future<void> _pushClipFullScreen(BuildContext context) {
-  return Navigator.of(context, rootNavigator: true).push(
-    PageRouteBuilder<void>(
-      reverseTransitionDuration: OngakuMotion.fast,
-      pageBuilder: (_, _, _) => const _ClipFullScreenPage(),
-      transitionsBuilder: (_, animation, _, child) => FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.92, end: 1).animate(
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-          ),
-          child: child,
-        ),
+Future<void> _pushClipFullScreen(BuildContext context) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(ondeaVideoRoute(context, (_) => const _ClipFullScreenPage()));
+
+/// Breeze 2.1: the player and the video cross-fade both ways (no cut), so
+/// what is on screen never jumps and the way back is the way in (Orikami).
+/// The picture settles from a touch smaller, like the app's glass.
+PageRoute<void> ondeaVideoRoute(BuildContext context, WidgetBuilder builder) {
+  final reduced = OngakuMotion.reduced(context);
+  return PageRouteBuilder<void>(
+    transitionDuration: reduced ? OngakuMotion.fast : OngakuMotion.slow,
+    reverseTransitionDuration: reduced
+        ? OngakuMotion.fast
+        : OngakuMotion.medium,
+    pageBuilder: (context, _, _) => builder(context),
+    transitionsBuilder: (_, animation, _, child) => FadeTransition(
+      opacity: CurvedAnimation(
+        parent: animation,
+        curve: OngakuMotion.curve,
+        reverseCurve: OngakuMotion.curveIn,
       ),
+      child: reduced
+          ? child
+          : ScaleTransition(
+              scale: Tween<double>(begin: 0.96, end: 1).animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: OngakuMotion.settle,
+                  reverseCurve: OngakuMotion.settleBack,
+                ),
+              ),
+              child: child,
+            ),
     ),
   );
 }
@@ -506,19 +528,36 @@ class _FullScreenShell extends StatefulWidget {
   State<_FullScreenShell> createState() => _FullScreenShellState();
 }
 
-class _FullScreenShellState extends State<_FullScreenShell> {
+class _FullScreenShellState extends State<_FullScreenShell>
+    with SingleTickerProviderStateMixin {
   bool _controls = true;
   Timer? _hide;
+
+  /// Right after the video opens, a tap anywhere goes back: it may have
+  /// opened by mistake (Orikami). Then a tap shows or hides the controls.
+  bool _justOpened = true;
+  Timer? _grace;
+
+  /// How far a finger pulled the video down, in points.
+  late final _pull = AnimationController.unbounded(vsync: this);
+
+  /// How long a tap goes back after the video opens.
+  static const grace = Duration(milliseconds: 2500);
 
   @override
   void initState() {
     super.initState();
     _scheduleHide();
+    _grace = Timer(grace, () {
+      if (mounted) setState(() => _justOpened = false);
+    });
   }
 
   @override
   void dispose() {
     _hide?.cancel();
+    _grace?.cancel();
+    _pull.dispose();
     super.dispose();
   }
 
@@ -530,109 +569,217 @@ class _FullScreenShellState extends State<_FullScreenShell> {
   }
 
   void _toggle() {
+    if (_justOpened) {
+      widget.onClose();
+      return;
+    }
     setState(() => _controls = !_controls);
     if (_controls) _scheduleHide();
+  }
+
+  void _pullBy(double dy) => _pull.value = math.max(0, _pull.value + dy);
+
+  void _letGo(double velocity) {
+    if (_pull.value > 120 || velocity > 700) {
+      HapticFeedback.selectionClick();
+      widget.onClose();
+    } else {
+      _pull.animateTo(
+        0,
+        duration: OngakuMotion.medium,
+        curve: OngakuMotion.settle,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = ClipStrings.of(context);
+    final height = MediaQuery.sizeOf(context).height;
+    final reduced = OngakuMotion.reduced(context);
+    final shown = _controls || _justOpened;
+    final controls = IgnorePointer(
+      ignoring: !shown,
+      child: AnimatedOpacity(
+        opacity: shown ? 1 : 0,
+        duration: OngakuMotion.of(context, OngakuMotion.medium),
+        curve: OngakuMotion.curve,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                AnimatedSlide(
+                  offset: shown || reduced
+                      ? Offset.zero
+                      : const Offset(0, -0.3),
+                  duration: OngakuMotion.medium,
+                  curve: OngakuMotion.settle,
+                  child: Row(
+                    children: [
+                      // Always there with the controls: the way back.
+                      OndeaGlassRoundButton(
+                        key: const ValueKey('ondea-video-close'),
+                        icon: Icons.keyboard_arrow_down_rounded,
+                        tooltip: strings.exitFullScreen,
+                        size: 44,
+                        onTap: widget.onClose,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              widget.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (widget.live) _LiveBadge(label: strings.live),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                AnimatedSwitcher(
+                  duration: OngakuMotion.of(context, OngakuMotion.medium),
+                  child: _justOpened
+                      ? _Hint(text: MotionStrings.of(context).tapToGoBack)
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(height: 14),
+                AnimatedSlide(
+                  offset: shown || reduced ? Offset.zero : const Offset(0, 0.3),
+                  duration: OngakuMotion.medium,
+                  curve: OngakuMotion.settle,
+                  child: Row(
+                    children: [
+                      StreamBuilder<bool>(
+                        stream: widget.playing,
+                        builder: (context, snapshot) {
+                          final playing = snapshot.data ?? false;
+                          return OndeaGlassRoundButton(
+                            size: 48,
+                            icon: playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            onTap: () {
+                              widget.onPlayPause(playing);
+                              _scheduleHide();
+                            },
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: widget.positions != null
+                            ? _Scrubber(
+                                positions: widget.positions!,
+                                onSeek: (d) {
+                                  widget.onSeek?.call(d);
+                                  _scheduleHide();
+                                },
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      const SizedBox(width: 14),
+                      OndeaGlassRoundButton(
+                        key: const ValueKey('ondea-video-exit'),
+                        icon: Icons.fullscreen_exit_rounded,
+                        tooltip: strings.exitFullScreen,
+                        onTap: widget.onClose,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _toggle,
-        child: Stack(
-          children: [
-            Positioned.fill(child: Center(child: widget.video)),
-            IgnorePointer(
-              ignoring: !_controls,
-              child: AnimatedOpacity(
-                opacity: _controls ? 1 : 0,
-                duration: OngakuMotion.medium,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            OndeaGlassRoundButton(
-                              icon: Icons.close_rounded,
-                              tooltip: strings.close,
-                              onTap: widget.onClose,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    widget.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    widget.subtitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.7,
-                                      ),
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (widget.live) _LiveBadge(label: strings.live),
-                          ],
-                        ),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            StreamBuilder<bool>(
-                              stream: widget.playing,
-                              builder: (context, snapshot) {
-                                final playing = snapshot.data ?? false;
-                                return OndeaGlassRoundButton(
-                                  size: 48,
-                                  icon: playing
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  onTap: () {
-                                    widget.onPlayPause(playing);
-                                    _scheduleHide();
-                                  },
-                                );
-                              },
-                            ),
-                            const SizedBox(width: 14),
-                            if (widget.positions != null)
-                              Expanded(
-                                child: _Scrubber(
-                                  positions: widget.positions!,
-                                  onSeek: (d) {
-                                    widget.onSeek?.call(d);
-                                    _scheduleHide();
-                                  },
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+        // Swipe down to go back: the picture follows the finger.
+        onVerticalDragUpdate: (d) => _pullBy(d.delta.dy),
+        onVerticalDragEnd: (d) => _letGo(d.primaryVelocity ?? 0),
+        child: AnimatedBuilder(
+          animation: _pull,
+          builder: (context, child) {
+            final share = (_pull.value / (height * 0.6)).clamp(0.0, 1.0);
+            return Opacity(
+              opacity: 1 - share * 0.5,
+              child: Transform.translate(
+                offset: Offset(0, _pull.value),
+                child: Transform.scale(scale: 1 - share * 0.12, child: child),
+              ),
+            );
+          },
+          child: Stack(
+            children: [
+              Positioned.fill(child: Center(child: widget.video)),
+              Positioned.fill(child: controls),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A short line on glass, for a moment.
+class _Hint extends StatelessWidget {
+  const _Hint({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: Colors.black.withValues(alpha: 0.4),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.24),
+              width: 0.8,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -720,11 +867,7 @@ Future<void> openLiveVideo(
   required Future<Uri> Function() url,
 }) {
   return Navigator.of(context, rootNavigator: true).push(
-    PageRouteBuilder<void>(
-      pageBuilder: (_, _, _) => _LiveVideoPage(title: title, url: url),
-      transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
-    ),
+    ondeaVideoRoute(context, (_) => _LiveVideoPage(title: title, url: url)),
   );
 }
 
