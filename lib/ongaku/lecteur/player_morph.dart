@@ -607,11 +607,16 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
         return _MorphScope(
           targets: _targets,
           flying: flying,
-          child: Stack(
-            children: [
-              Positioned.fromRect(rect: rect, child: frameBox),
-              if (flying) ..._flights(t),
-            ],
+          // The app's text style for the flying title (no Material above
+          // the player's route).
+          child: Material(
+            type: MaterialType.transparency,
+            child: Stack(
+              children: [
+                Positioned.fromRect(rect: rect, child: frameBox),
+                if (flying) ..._flights(t),
+              ],
+            ),
           ),
         );
       },

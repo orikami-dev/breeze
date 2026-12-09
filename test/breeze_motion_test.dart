@@ -3,7 +3,6 @@
 // lens. The player tests build the app for real (router, shell, player)
 // with fake network sources.
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
