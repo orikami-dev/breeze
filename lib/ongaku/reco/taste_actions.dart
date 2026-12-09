@@ -15,6 +15,7 @@ import 'package:musify/ongaku/l10n/reco_strings.dart';
 import 'package:musify/ongaku/mix/song_mix_actions.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/widgets/popup_menu_item.dart';
@@ -119,6 +120,7 @@ Future<void> showOndeaTasteActions(BuildContext context, Map song) async {
   final strings = RecoStrings.of(context);
   final artist = ondeaMainArtistName(song);
   await showModalBottomSheet<void>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     showDragHandle: true,

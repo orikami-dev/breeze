@@ -9,6 +9,7 @@
  */
 
 import 'package:flutter/animation.dart';
+import 'package:flutter/widgets.dart' show BuildContext, MediaQuery;
 
 /// Shared timings, so every part of the app moves at the same pace.
 abstract final class OngakuMotion {
@@ -33,6 +34,34 @@ abstract final class OngakuMotion {
 
   /// Glass panels: long enough to see them come into focus.
   static const glassPanel = Duration(milliseconds: 320);
+
+  /// Big surfaces (the player growing out of the mini player, a page of
+  /// the dock): they decelerate into place without going past it, so the
+  /// edge of the screen never wobbles.
+  static const settle = Cubic(0.2, 0.9, 0.3, 1);
+
+  /// The same, back: quick to leave, slowing down as it lands.
+  static final settleBack = settle.flipped;
+
+  /// The player growing out of the mini player, and back into it.
+  static const morph = Duration(milliseconds: 460);
+  static const morphBack = Duration(milliseconds: 380);
+
+  /// The spring of the dock's lens, which the pages of the tabs follow:
+  /// quick, with a small overshoot (settles in about a third of a second).
+  static const lensSpring = SpringDescription(
+    mass: 1,
+    stiffness: 420,
+    damping: 26,
+  );
+
+  /// The system's "remove animations": motion is cut down to a short fade.
+  static bool reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// [duration], or a short fade when animations are removed.
+  static Duration of(BuildContext context, Duration duration) =>
+      reduced(context) ? fast : duration;
 }
 
 /// Sheets rise like a pane of glass and settle (Ondéa Glass).
@@ -50,4 +79,27 @@ const ongakuToastAnimation = AnimationStyle(
   reverseDuration: Duration(milliseconds: 140),
   curve: OngakuMotion.glass,
   reverseCurve: OngakuMotion.curveIn,
+);
+
+/// Dialogs come into focus like the glass sheets: a fade, while the panel
+/// settles from a touch smaller (showOndeaDialog).
+const ondeaDialogAnimation = AnimationStyle(
+  duration: OngakuMotion.glassPanel,
+  reverseDuration: OngakuMotion.quick,
+  curve: OngakuMotion.curve,
+  reverseCurve: OngakuMotion.curveIn,
+);
+
+/// Menus grow out of their button and settle, like the popovers.
+const ondeaMenuAnimation = AnimationStyle(
+  duration: OngakuMotion.medium,
+  reverseDuration: OngakuMotion.quick,
+  curve: OngakuMotion.glass,
+  reverseCurve: OngakuMotion.curveIn,
+);
+
+/// Animations removed: everything is a short fade.
+const ondeaReducedAnimation = AnimationStyle(
+  duration: OngakuMotion.fast,
+  reverseDuration: OngakuMotion.fast,
 );

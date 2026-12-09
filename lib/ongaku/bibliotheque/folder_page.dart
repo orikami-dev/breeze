@@ -13,6 +13,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -169,6 +170,7 @@ class _FolderMenu extends StatelessWidget {
     final strings = BibliothequeStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     return PopupMenuButton<String>(
+      popUpAnimationStyle: ondeaMenuAnimation,
       tooltip: strings.moreActions,
       icon: Icon(Icons.more_horiz_rounded, color: colorScheme.primary),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -231,6 +233,7 @@ Future<void> showOndeaAddToFolderSheet(BuildContext context, Map folder) async {
     return;
   }
   final picked = await showModalBottomSheet<List<Map>>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     showDragHandle: true,

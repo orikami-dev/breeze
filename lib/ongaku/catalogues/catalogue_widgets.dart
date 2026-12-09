@@ -19,6 +19,7 @@ import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
 import 'package:musify/ongaku/explore/explore_widgets.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/app_utils.dart' show getItemBorderRadius;
@@ -154,6 +155,7 @@ Future<void> showCatalogueSongActions(BuildContext context, Map song) async {
   final page = song['sourceUrl']?.toString();
   final license = song['license']?.toString();
   await showModalBottomSheet<void>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     showDragHandle: true,

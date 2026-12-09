@@ -9,6 +9,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 
 /// The Ondéa Glass way of appearing: fading in and settling from a hair
 /// smaller, as if seen through glass. Only cheap layers (opacity and
@@ -42,6 +43,50 @@ class OndeaGlassReveal extends StatelessWidget {
         alignment: alignment,
         child: child,
       ),
+    );
+  }
+}
+
+/// [showDialog] the Ondéa Glass way (Breeze 2.1): the dialog fades in and
+/// settles from a touch smaller, with the timing of the glass sheets,
+/// instead of Material's plain quick fade. A short fade when animations are
+/// removed. Same arguments as [showDialog] where the app uses them.
+Future<T?> showOndeaDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
+}) {
+  final reduced = OngakuMotion.reduced(context);
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    useRootNavigator: useRootNavigator,
+    animationStyle: reduced ? ondeaReducedAnimation : ondeaDialogAnimation,
+    builder: reduced
+        ? builder
+        : (context) => _DialogSettle(child: Builder(builder: builder)),
+  );
+}
+
+class _DialogSettle extends StatelessWidget {
+  const _DialogSettle({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null) return child;
+    return ScaleTransition(
+      scale: Tween<double>(begin: 0.94, end: 1).animate(
+        CurvedAnimation(
+          parent: animation,
+          curve: OngakuMotion.glass,
+          reverseCurve: OngakuMotion.curveIn,
+        ),
+      ),
+      child: child,
     );
   }
 }

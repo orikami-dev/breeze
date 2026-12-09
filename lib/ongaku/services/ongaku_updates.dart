@@ -20,6 +20,7 @@ import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/reseau/net_guards.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/update_manager.dart';
@@ -275,7 +276,7 @@ Future<bool> _offerUpdate(
     return true;
   }
   if (!context.mounted) return true;
-  await showDialog<void>(
+  await showOndeaDialog<void>(
     context: context,
     builder: (dialogContext) => _UpdateReady(version: version, notes: notes),
   );

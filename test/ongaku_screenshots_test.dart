@@ -7,6 +7,7 @@
 // songs with generated artwork and lyrics, playlists, history) so every
 // screen has something to show.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -30,6 +31,7 @@ import 'package:musify/ongaku/sound/sound_math.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
+import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
@@ -645,6 +647,115 @@ void main() {
       print('ERROR: ${e.exceptionAsString()}\n${e.stack}');
     }
     expect(errors, isEmpty);
+  }, skip: !_enabled);
+
+  // Breeze 2.1 motion: the player growing out of the mini player and back
+  // (phone, and the open foldable's side panel), a tab change following
+  // the dock's lens. Run alone with --plain-name 'Breeze 2.1 motion'.
+  testWidgets('Breeze 2.1 motion', (tester) async {
+    Future<void> frames(String prefix, List<int> steps) async {
+      var elapsed = 0;
+      for (final ms in steps) {
+        await tester.pump(Duration(milliseconds: ms - elapsed));
+        elapsed = ms;
+        await _capture(tester, '$prefix-${ms}ms');
+      }
+    }
+
+    for (final (name, size, padding, mode) in const [
+      (
+        'phone',
+        Size(412, 915),
+        EdgeInsets.only(top: 32, bottom: 20),
+        ThemeMode.dark,
+      ),
+      (
+        'fold-open',
+        Size(1180, 824),
+        EdgeInsets.only(top: 24, bottom: 16),
+        ThemeMode.light,
+      ),
+      (
+        'fold-portrait',
+        Size(673, 841),
+        EdgeInsets.only(top: 32, bottom: 20),
+        ThemeMode.dark,
+      ),
+    ]) {
+      tester.view.physicalSize = size * 2;
+      tester.view.devicePixelRatio = 2;
+      tester.view.padding = FakeViewPadding(
+        top: padding.top * 2,
+        bottom: padding.bottom * 2,
+      );
+      addTearDown(tester.view.reset);
+      themes.themeMode = mode;
+      themes.brightness = mode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+      await tester.runAsync(() async {
+        await audioHandler.addPlaylistToQueue(songs, replace: true);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+        await tester.pumpWidget(_App(key: _rootKey, mode: mode));
+        NavigationManager.router.go('/home');
+        await _settle(tester);
+        await _capture(tester, 'motion-$name-0-home');
+
+        // The player grows out of the pill.
+        final context = tester.element(find.byType(OngakuShell));
+        // ignore: unawaited_futures
+        openOngakuNowPlaying(context);
+        await tester.pump();
+        await frames('motion-$name-1-open', [60, 140, 220, 320]);
+        await _settle(tester, frames: 10);
+        await _capture(tester, 'motion-$name-2-player');
+
+        // Dragged down by a finger, then let go: back into the pill.
+        final gesture = await tester.startGesture(
+          Offset(size.width - 60, padding.top + 40),
+        );
+        for (var i = 0; i < 12; i++) {
+          await gesture.moveBy(const Offset(0, 22));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await _capture(tester, 'motion-$name-3-dragged');
+        await gesture.up();
+        await tester.pump();
+        await frames('motion-$name-4-close', [80, 160]);
+        await _settle(tester, frames: 8);
+        await _capture(tester, 'motion-$name-5-closed');
+
+        // A tab change, the page following the lens.
+        await tester.tap(find.text('Bibliothèque').first);
+        await tester.pump();
+        await frames('motion-$name-6-tab', [50, 110]);
+        await _settle(tester);
+
+        if (name == 'phone') {
+          // The video full screen: a cross-fade in, its ways back shown at
+          // once, then a cross-fade out.
+          // ignore: unawaited_futures
+          openLiveVideo(
+            tester.element(find.byType(OngakuShell)),
+            title: 'Radio Kyoto',
+            url: () => Completer<Uri>().future,
+          );
+          await tester.pump();
+          await frames('motion-$name-7-video', [120, 240]);
+          await _settle(tester, frames: 6);
+          await _capture(tester, 'motion-$name-8-video-open');
+          await tester.tapAt(Offset(size.width / 2, size.height / 2));
+          await tester.pump();
+          await frames('motion-$name-9-video-back', [100]);
+          await _settle(tester, frames: 6);
+        }
+
+        await audioHandler.stop();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester, frames: 3);
+      });
+    }
   }, skip: !_enabled);
 }
 

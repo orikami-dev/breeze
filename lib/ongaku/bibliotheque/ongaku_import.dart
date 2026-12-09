@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/platform_utils.dart';
@@ -97,7 +98,7 @@ Future<void> breezeOfferOngakuImport(BuildContext context) async {
     await settings.put(_offeredKey, true);
     final strings = BibliothequeStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final go = await showDialog<bool>(
+    final go = await showOndeaDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         icon: Icon(

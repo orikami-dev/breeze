@@ -18,6 +18,7 @@ import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
     show CrossfadeControls;
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -152,7 +153,7 @@ class OndeaSoundPage extends StatelessWidget {
                           ),
                         ),
                         AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
+                          duration: OngakuMotion.quick,
                           opacity: fading ? 1 : 0.5,
                           child: OngakuSettingsRow(
                             title: strings.smartFade,

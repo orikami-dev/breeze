@@ -22,6 +22,7 @@ import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart' show foldSplitFrom;
 import 'package:musify/ongaku/lecteur/player_controls.dart';
+import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart' show fetchTimedLyrics;
 import 'package:musify/ongaku/navigation/ondea_links.dart';
@@ -31,6 +32,7 @@ import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/ongaku/video/radio_live_button.dart';
 import 'package:musify/ongaku/widgets/artwork_background.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
     show MiniPlayPauseButton;
 import 'package:musify/ongaku/widgets/swipe_to_skip.dart';
@@ -43,15 +45,14 @@ import 'package:musify/widgets/song_artwork.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
 
 /// Opens the player: full screen on phones, a panel on the right of open
-/// foldables and tablets (Apple Music on Android).
+/// foldables and tablets (Apple Music on Android). Breeze 2.1: it grows out
+/// of the mini player, which hides meanwhile (OndeaPlayerMorph).
 Future<void> openOngakuNowPlaying(BuildContext context) {
-  final panel = usesPlayerPanel(MediaQuery.sizeOf(context));
   HapticFeedback.lightImpact();
   return Navigator.of(context, rootNavigator: true).push(
-    PageRouteBuilder<void>(
-      opaque: false,
-      transitionDuration: Duration(milliseconds: panel ? 420 : 480),
-      pageBuilder: (context, animation, _) => const OngakuNowPlayingPage(),
+    OndeaPlayerRoute(
+      reduced: OngakuMotion.reduced(context),
+      builder: (_) => const OngakuNowPlayingPage(),
     ),
   );
 }
@@ -70,9 +71,6 @@ Rect? tabletopHinge(MediaQueryData media) {
 const _white = Colors.white;
 Color _whiteA(double a) => Colors.white.withValues(alpha: a);
 
-/// The artwork flies from the mini player into the player (Hero).
-const ondeaArtworkHeroTag = 'ondea-now-playing-artwork';
-
 enum _View { artwork, lyrics, queue }
 
 class OngakuNowPlayingPage extends StatefulWidget {
@@ -82,14 +80,10 @@ class OngakuNowPlayingPage extends StatefulWidget {
   State<OngakuNowPlayingPage> createState() => _OngakuNowPlayingPageState();
 }
 
-class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
-    with SingleTickerProviderStateMixin {
+class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
   _View _phoneView = _View.artwork;
   bool _panelLyrics = false;
   bool _panelQueue = true;
-
-  // Drag down to close on phones.
-  late final _drag = AnimationController(vsync: this, upperBound: 2000);
 
   // The lyrics card stays built once opened, so it reopens at once.
   bool _lyricsBuilt = false;
@@ -112,7 +106,6 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
   @override
   void dispose() {
     _prefetch?.cancel();
-    _drag.dispose();
     super.dispose();
   }
 
@@ -136,11 +129,6 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
   @override
   Widget build(BuildContext context) {
     final route = ModalRoute.of(context)!;
-    final animation = CurvedAnimation(
-      parent: route.animation!,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
 
     return StreamBuilder<MediaItem?>(
       stream: audioHandler.mediaItem,
@@ -157,14 +145,14 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
         // queue below it.
         final hinge = tabletopHinge(MediaQuery.of(context));
         if (hinge != null) {
-          return _buildTabletop(context, metadata, animation, hinge);
+          return _buildTabletop(context, metadata, hinge);
         }
         return LayoutBuilder(
           builder: (context, constraints) {
             final panel = usesPlayerPanel(constraints.biggest);
             return panel
-                ? _buildPanel(context, metadata, animation, constraints)
-                : _buildPhone(context, metadata, animation);
+                ? _buildPanel(context, metadata, constraints)
+                : _buildPhone(context, metadata);
           },
         );
       },
@@ -173,11 +161,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
 
   // ------------------------------------------------------------ phone
 
-  Widget _buildPhone(
-    BuildContext context,
-    MediaItem metadata,
-    Animation<double> animation,
-  ) {
+  Widget _buildPhone(BuildContext context, MediaItem metadata) {
     final padding = MediaQuery.paddingOf(context);
 
     final content = Column(
@@ -187,8 +171,8 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
         Expanded(
           child: AnimatedSwitcher(
             duration: OngakuMotion.slow,
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            switchInCurve: OngakuMotion.curve,
+            switchOutCurve: OngakuMotion.curveIn,
             // Lyrics and queue rise out of the controls, inside the
             // player; the artwork settles back in.
             transitionBuilder: (child, a) => FadeTransition(
@@ -265,58 +249,24 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
       ],
     );
 
-    return _pulledSheet(context, animation, content);
+    return _sheet(context, metadata, content);
   }
 
-  /// The full screen player sheet: pulled up from the bottom when it opens,
-  /// and down again with the finger to close it.
-  Widget _pulledSheet(
-    BuildContext context,
-    Animation<double> animation,
-    Widget content,
-  ) {
-    final height = MediaQuery.sizeOf(context).height;
-    return AnimatedBuilder(
-      animation: Listenable.merge([animation, _drag]),
-      builder: (context, child) {
-        final offset = (1 - animation.value) * height + _drag.value;
-        return Transform.translate(
-          offset: Offset(0, offset),
-          child: ClipRRect(
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(
-                _drag.value > 0 || animation.value < 1 ? 28 : 0,
-              ),
-            ),
-            child: child,
-          ),
-        );
-      },
-      child: GestureDetector(
-        onVerticalDragUpdate: (d) =>
-            _drag.value = (_drag.value + d.delta.dy).clamp(0, 2000),
-        onVerticalDragEnd: (d) {
-          final v = d.primaryVelocity ?? 0;
-          if (_drag.value > 140 || v > 800) {
-            Navigator.of(context).pop();
-          } else {
-            _drag.animateTo(
-              0,
-              duration: OngakuMotion.medium,
-              curve: Curves.easeOutCubic,
-            );
-          }
-        },
-        child: Material(
-          type: MaterialType.transparency,
-          child: ArtworkBackground(
-            translucent: true,
-            playing: _playing,
-            child: DefaultTextStyle.merge(
-              style: const TextStyle(color: _white),
-              child: content,
-            ),
-          ),
+  /// The full screen player: it grows out of the mini player when it
+  /// opens, and shrinks back into it, following the finger, to close.
+  Widget _sheet(BuildContext context, MediaItem metadata, Widget content) {
+    final size = MediaQuery.sizeOf(context);
+    return OndeaPlayerMorph(
+      metadata: metadata,
+      target: Offset.zero & size,
+      radius: BorderRadius.zero,
+      movingRadius: BorderRadius.circular(28),
+      background: ArtworkBackground(translucent: true, playing: _playing),
+      child: Material(
+        type: MaterialType.transparency,
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(color: _white),
+          child: content,
         ),
       ),
     );
@@ -324,20 +274,15 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
 
   // ------------------------------------------------------------ tabletop
 
-  Widget _buildTabletop(
-    BuildContext context,
-    MediaItem metadata,
-    Animation<double> animation,
-    Rect hinge,
-  ) {
+  Widget _buildTabletop(BuildContext context, MediaItem metadata, Rect hinge) {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
     final wide = size.width >= 600;
 
     final top = AnimatedSwitcher(
       duration: OngakuMotion.slow,
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      switchInCurve: OngakuMotion.curve,
+      switchOutCurve: OngakuMotion.curveIn,
       child: _panelLyrics
           ? SyncedLyricsView(
               key: const ValueKey('lyrics'),
@@ -381,7 +326,8 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
 
     final queue = AnimatedSwitcher(
       duration: OngakuMotion.medium,
-      transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
+      transitionBuilder: (child, a) =>
+          OndeaGlassReveal(animation: a, child: child),
       child: _panelQueue
           ? const Column(
               key: ValueKey('queue'),
@@ -456,7 +402,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
       ],
     );
 
-    return _pulledSheet(context, animation, content);
+    return _sheet(context, metadata, content);
   }
 
   // ------------------------------------------------------------ panel
@@ -464,7 +410,6 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
   Widget _buildPanel(
     BuildContext context,
     MediaItem metadata,
-    Animation<double> animation,
     BoxConstraints constraints,
   ) {
     final w = constraints.maxWidth;
@@ -474,106 +419,96 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
     final panelHeight = landscape ? h : (h * 0.68).clamp(520.0, h);
     final padding = MediaQuery.paddingOf(context);
 
-    final panel = ClipRRect(
-      borderRadius: landscape
-          ? BorderRadius.zero
-          : const BorderRadius.only(topLeft: Radius.circular(26)),
-      child: ArtworkBackground(
-        dim: 0.35,
-        translucent: true,
-        playing: _playing,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            22,
-            (landscape ? padding.top : 0) + 22,
-            22 + padding.right,
-            padding.bottom + 14,
-          ),
-          child: Column(
-            children: [
-              // Header and modes come with the queue; with the big artwork
-              // the title goes under it, so the artwork shows once.
-              AnimatedSize(
-                duration: OngakuMotion.medium,
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: _panelQueue
-                    ? Column(
-                        children: [
-                          _PanelHeader(metadata: metadata),
-                          const SizedBox(height: 16),
-                          const _ModeChips(),
-                          const SizedBox(height: 10),
-                        ],
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: OngakuMotion.medium,
-                  transitionBuilder: (child, a) =>
-                      FadeTransition(opacity: a, child: child),
-                  child: _panelQueue
-                      ? const OndeaQueueView(
-                          key: ValueKey('queue'),
-                          dense: true,
-                          showAutoplay: false,
-                        )
-                      : Column(
-                          key: const ValueKey('art'),
-                          children: [
-                            Expanded(
-                              child: Center(
-                                child: _BigArtwork(metadata: metadata),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _TitleArtist(
-                                    metadata: metadata,
-                                    large: true,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                _StarButton(metadata: metadata),
-                                const SizedBox(width: 8),
-                                _MoreButton(metadata: metadata),
-                              ],
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              const _ProgressBar(),
-              const SizedBox(height: 4),
-              const _TransportControls(size: 44),
-              const OndeaOutputCaption(),
-              const SizedBox(height: 12),
-              _BottomButtons(
-                metadata: metadata,
-                lyricsOn: _panelLyrics,
-                queueOn: _panelQueue,
-                onLyrics: () => _toggleLyrics(true),
-                onQueue: () => _toggleQueue(true),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final progress = OndeaPlayerRoute.progressOf(context);
+    // Breeze 2.1: the edge facing the middle of the screen is rounded, like
+    // a pane of glass laid over the app (Orikami).
+    final radius = landscape
+        ? const BorderRadius.horizontal(left: Radius.circular(34))
+        : const BorderRadius.only(topLeft: Radius.circular(34));
+    final panelRect = Rect.fromLTWH(
+      w - panelWidth,
+      h - panelHeight,
+      panelWidth,
+      panelHeight,
     );
 
-    // The panel and its lyrics move together: pulled up from the bottom
-    // when it opens, and down again with the finger to close it.
-    Widget pulled(Widget child) => AnimatedBuilder(
-      animation: Listenable.merge([animation, _drag]),
-      builder: (context, child) => Transform.translate(
-        offset: Offset(0, (1 - animation.value) * h + _drag.value),
-        child: child,
+    final panel = Padding(
+      padding: EdgeInsets.fromLTRB(
+        22,
+        (landscape ? padding.top : 0) + 22,
+        22 + padding.right,
+        padding.bottom + 14,
       ),
-      child: child,
+      child: Column(
+        children: [
+          // Header and modes come with the queue; with the big artwork
+          // the title goes under it, so the artwork shows once.
+          AnimatedSize(
+            duration: OngakuMotion.medium,
+            curve: OngakuMotion.curve,
+            alignment: Alignment.topCenter,
+            child: _panelQueue
+                ? Column(
+                    children: [
+                      _PanelHeader(metadata: metadata),
+                      const SizedBox(height: 16),
+                      const _ModeChips(),
+                      const SizedBox(height: 10),
+                    ],
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: OngakuMotion.medium,
+              transitionBuilder: (child, a) =>
+                  OndeaGlassReveal(animation: a, child: child),
+              child: _panelQueue
+                  ? const OndeaQueueView(
+                      key: ValueKey('queue'),
+                      dense: true,
+                      showAutoplay: false,
+                    )
+                  : Column(
+                      key: const ValueKey('art'),
+                      children: [
+                        Expanded(
+                          child: Center(child: _BigArtwork(metadata: metadata)),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _TitleArtist(
+                                metadata: metadata,
+                                large: true,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _StarButton(metadata: metadata),
+                            const SizedBox(width: 8),
+                            _MoreButton(metadata: metadata),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          const _ProgressBar(),
+          const SizedBox(height: 4),
+          const _TransportControls(size: 44),
+          const OndeaOutputCaption(),
+          const SizedBox(height: 12),
+          _BottomButtons(
+            metadata: metadata,
+            lyricsOn: _panelLyrics,
+            queueOn: _panelQueue,
+            onLyrics: () => _toggleLyrics(true),
+            onQueue: () => _toggleQueue(true),
+          ),
+        ],
+      ),
     );
 
     return Material(
@@ -587,13 +522,14 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
               child: GestureDetector(
                 onTap: () => Navigator.of(context).maybePop(),
                 child: FadeTransition(
-                  opacity: animation,
+                  opacity: progress,
                   child: const ColoredBox(color: Color(0x8C000000)),
                 ),
               ),
             ),
             // Lyrics slide out of the player into their own card beside
-            // it, the same height; the page behind stays visible.
+            // it, the same height; the page behind stays visible. The card
+            // comes and goes with the panel.
             Positioned(
               right: panelWidth + 12,
               bottom: landscape ? padding.bottom + 12 : 0,
@@ -604,21 +540,30 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                 0.0,
                 panelWidth * 1.15,
               ),
-              child: pulled(
-                IgnorePointer(
+              child: AnimatedBuilder(
+                animation: progress,
+                builder: (context, child) => Opacity(
+                  opacity: progress.value.clamp(0.0, 1.0),
+                  child: Transform.translate(
+                    offset: Offset(0, 40 * (1 - progress.value)),
+                    child: child,
+                  ),
+                ),
+                child: IgnorePointer(
                   ignoring: !_panelLyrics,
                   child: AnimatedSlide(
                     offset: _panelLyrics ? Offset.zero : const Offset(0.6, 0),
                     duration: OngakuMotion.slow,
-                    curve: Curves.easeOutCubic,
+                    curve: OngakuMotion.settle,
                     child: AnimatedOpacity(
                       opacity: _panelLyrics ? 1 : 0,
                       duration: OngakuMotion.medium,
+                      curve: OngakuMotion.curve,
                       child: AnimatedScale(
                         scale: _panelLyrics ? 1 : 0.9,
                         alignment: Alignment.centerRight,
                         duration: OngakuMotion.slow,
-                        curve: Curves.easeOutCubic,
+                        curve: OngakuMotion.settle,
                         child: ClipRSuperellipse(
                           borderRadius: BorderRadius.circular(26),
                           child: ArtworkBackground(
@@ -643,29 +588,18 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage>
                 ),
               ),
             ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              width: panelWidth,
-              height: panelHeight,
-              child: pulled(
-                GestureDetector(
-                  onVerticalDragUpdate: (d) =>
-                      _drag.value = (_drag.value + d.delta.dy).clamp(0, 2000),
-                  onVerticalDragEnd: (d) {
-                    final v = d.primaryVelocity ?? 0;
-                    if (_drag.value > 140 || v > 800) {
-                      Navigator.of(context).maybePop();
-                    } else {
-                      _drag.animateTo(
-                        0,
-                        duration: OngakuMotion.medium,
-                        curve: Curves.easeOutCubic,
-                      );
-                    }
-                  },
-                  child: panel,
+            Positioned.fill(
+              child: OndeaPlayerMorph(
+                metadata: metadata,
+                target: panelRect,
+                radius: radius,
+                panel: true,
+                background: ArtworkBackground(
+                  dim: 0.35,
+                  translucent: true,
+                  playing: _playing,
                 ),
+                child: panel,
               ),
             ),
           ],
@@ -694,12 +628,9 @@ class _Grabber extends StatelessWidget {
 
 /// Big artwork that eases smaller while paused, like Apple Music.
 class _BigArtwork extends StatelessWidget {
-  const _BigArtwork({required this.metadata, this.hero = false});
+  const _BigArtwork({required this.metadata});
 
   final MediaItem metadata;
-
-  /// Flies in from the mini player's artwork (phones).
-  final bool hero;
 
   @override
   Widget build(BuildContext context) {
@@ -714,7 +645,7 @@ class _BigArtwork extends StatelessWidget {
             return AnimatedScale(
               scale: playing ? 1 : 0.82,
               duration: OngakuMotion.slow,
-              curve: playing ? Curves.easeOutBack : Curves.easeOutCubic,
+              curve: playing ? OngakuMotion.glass : OngakuMotion.curve,
               child: AnimatedSwitcher(
                 duration: OngakuMotion.slow,
                 child: DecoratedBox(
@@ -760,7 +691,12 @@ class _BigArtwork extends StatelessWidget {
                 clip.toggle();
               }
             },
-            child: hero ? Hero(tag: ondeaArtworkHeroTag, child: art) : art,
+            // Breeze 2.1: the mini player's artwork lands here.
+            child: OndeaMorphTarget(
+              part: OndeaMorphPart.art,
+              radius: 12,
+              child: art,
+            ),
           ),
         );
       },
@@ -789,7 +725,7 @@ class _PhoneArtworkView extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: _BigArtwork(metadata: metadata, hero: true)),
+              child: Center(child: _BigArtwork(metadata: metadata)),
             ),
           ),
           Row(
@@ -820,6 +756,16 @@ class _TitleArtist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final links = ondeaCanOpenLinks(metadata);
+    final titleStyle = TextStyle(
+      color: _white,
+      fontSize: large ? 21 : 17,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.4,
+    );
+    final artistStyle = TextStyle(
+      color: _whiteA(0.62),
+      fontSize: large ? 19 : 16,
+    );
     return AnimatedSwitcher(
       duration: OngakuMotion.medium,
       layoutBuilder: (current, previous) => Stack(
@@ -836,20 +782,16 @@ class _TitleArtist extends StatelessWidget {
             enabled: links,
             label: LecteurStrings.of(context).goToAlbum,
             onTap: () => ondeaOpenAlbumWithBanner(context, metadata),
-            child: MarqueeWidget(
-              manualScrollEnabled: false,
-              animationDuration: const Duration(seconds: 8),
-              backDuration: const Duration(seconds: 2),
-              pauseDuration: const Duration(seconds: 2),
-              child: Text(
-                metadata.title,
-                maxLines: 1,
-                style: TextStyle(
-                  color: _white,
-                  fontSize: large ? 21 : 17,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                ),
+            child: OndeaMorphTarget(
+              part: OndeaMorphPart.title,
+              text: metadata.title,
+              style: titleStyle,
+              child: MarqueeWidget(
+                manualScrollEnabled: false,
+                animationDuration: const Duration(seconds: 8),
+                backDuration: const Duration(seconds: 2),
+                pauseDuration: const Duration(seconds: 2),
+                child: Text(metadata.title, maxLines: 1, style: titleStyle),
               ),
             ),
           ),
@@ -859,13 +801,15 @@ class _TitleArtist extends StatelessWidget {
                 enabled: links,
                 label: LecteurStrings.of(context).goToArtist,
                 onTap: () => ondeaOpenArtistOrChoose(anchor, metadata),
-                child: Text(
-                  metadata.artist!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _whiteA(0.62),
-                    fontSize: large ? 19 : 16,
+                child: OndeaMorphTarget(
+                  part: OndeaMorphPart.artist,
+                  text: metadata.artist,
+                  style: artistStyle,
+                  child: Text(
+                    metadata.artist!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: artistStyle,
                   ),
                 ),
               ),
@@ -948,21 +892,25 @@ class _PanelHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: SongArtworkWidget(
-            metadata: metadata,
-            size: 64,
-            borderRadius: 6,
+        OndeaMorphTarget(
+          part: OndeaMorphPart.art,
+          radius: 6,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: SongArtworkWidget(
+              metadata: metadata,
+              size: 64,
+              borderRadius: 6,
+            ),
           ),
         ),
         const SizedBox(width: 14),
@@ -1217,7 +1165,7 @@ class _Chip extends StatelessWidget {
               },
         child: AnimatedContainer(
           duration: OngakuMotion.quick,
-          curve: Curves.easeOutCubic,
+          curve: OngakuMotion.curve,
           height: 40,
           decoration: ShapeDecoration(
             shape: const StadiumBorder(),
@@ -1534,7 +1482,7 @@ class _VolumeBarState extends State<_VolumeBar> {
                         duration: held != null
                             ? const Duration(milliseconds: 60)
                             : const Duration(milliseconds: 260),
-                        curve: Curves.easeOutCubic,
+                        curve: OngakuMotion.curve,
                         builder: (context, volume, _) => Container(
                           height: 7,
                           decoration: BoxDecoration(

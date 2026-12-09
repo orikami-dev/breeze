@@ -17,6 +17,7 @@ import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -357,7 +358,7 @@ class _OndeaSongSelectionScopeState extends State<OndeaSongSelectionScope> {
 
   Future<bool> _confirm(String question, String action) async {
     final strings = BibliothequeStrings.of(context);
-    final result = await showDialog<bool>(
+    final result = await showOndeaDialog<bool>(
       context: context,
       builder: (context) {
         final colorScheme = Theme.of(context).colorScheme;

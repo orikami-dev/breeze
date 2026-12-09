@@ -41,6 +41,7 @@ import 'package:musify/ongaku/sound/ondea_sound_page.dart';
 import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_palette_picker.dart';
@@ -919,7 +920,7 @@ class _SettingsPageState extends State<SettingsPage> {
     required Widget content,
     double? height,
   }) {
-    showDialog<void>(
+    showOndeaDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(

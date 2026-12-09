@@ -27,6 +27,7 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/bibliotheque/playlists_page.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/ongaku/widgets/local_files_bar.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
@@ -528,7 +529,7 @@ class _LibraryPageState extends State<LibraryPage> {
     showRemoveOfflinePlaylistDialog(context, playlistId);
   }
 
-  void _showRemovePlaylistDialog(Map playlist) => showDialog(
+  void _showRemovePlaylistDialog(Map playlist) => showOndeaDialog(
     context: context,
     builder: (BuildContext context) {
       return ConfirmationDialog(
@@ -557,7 +558,7 @@ class _LibraryPageState extends State<LibraryPage> {
     },
   );
 
-  void _showCreateFolderDialog() => showDialog(
+  void _showCreateFolderDialog() => showOndeaDialog(
     context: context,
     builder: (BuildContext context) {
       var folderName = '';
@@ -630,7 +631,7 @@ class _LibraryPageState extends State<LibraryPage> {
     },
   );
 
-  void _showDeleteFolderDialog(Map folder) => showDialog(
+  void _showDeleteFolderDialog(Map folder) => showOndeaDialog(
     context: context,
     builder: (BuildContext context) {
       return ConfirmationDialog(

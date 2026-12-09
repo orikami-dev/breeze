@@ -12,6 +12,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
@@ -38,8 +39,8 @@ class OngakuMiniPlayer extends StatelessWidget {
         // Rises into place when a song starts, sinks when there is none.
         return AnimatedSwitcher(
           duration: OngakuMotion.medium,
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
+          switchInCurve: OngakuMotion.settle,
+          switchOutCurve: OngakuMotion.curveIn,
           transitionBuilder: (child, a) => FadeTransition(
             opacity: a,
             child: SlideTransition(
@@ -79,6 +80,19 @@ class _MiniPlayerBarState extends State<_MiniPlayerBar> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final metadata = widget.metadata;
+    final titleStyle = TextStyle(
+      color: colorScheme.onSurface,
+      fontSize: 15,
+      height: 1.2,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.3,
+    );
+    final artistStyle = TextStyle(
+      color: colorScheme.onSurface.withValues(alpha: 0.6),
+      fontSize: 13,
+      height: 1.2,
+      fontWeight: FontWeight.w500,
+    );
 
     return Semantics(
       button: true,
@@ -111,9 +125,10 @@ class _MiniPlayerBarState extends State<_MiniPlayerBar> {
           padding: const EdgeInsets.only(left: 16, right: 8),
           child: Row(
             children: [
-              // Ondéa: flies into the player's big artwork when it opens.
-              Hero(
-                tag: ondeaArtworkHeroTag,
+              // Breeze 2.1: flies into the player's artwork when it opens.
+              OndeaMorphAnchor(
+                part: OndeaMorphPart.art,
+                radius: 6,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(6),
@@ -163,35 +178,32 @@ class _MiniPlayerBarState extends State<_MiniPlayerBar> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        MarqueeWidget(
-                          manualScrollEnabled: false,
-                          animationDuration: const Duration(seconds: 8),
-                          backDuration: const Duration(seconds: 2),
-                          pauseDuration: const Duration(seconds: 2),
-                          child: Text(
-                            metadata.title,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: colorScheme.onSurface,
-                              fontSize: 15,
-                              height: 1.2,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.3,
+                        OndeaMorphAnchor(
+                          part: OndeaMorphPart.title,
+                          text: metadata.title,
+                          style: titleStyle,
+                          child: MarqueeWidget(
+                            manualScrollEnabled: false,
+                            animationDuration: const Duration(seconds: 8),
+                            backDuration: const Duration(seconds: 2),
+                            pauseDuration: const Duration(seconds: 2),
+                            child: Text(
+                              metadata.title,
+                              maxLines: 1,
+                              style: titleStyle,
                             ),
                           ),
                         ),
                         if ((metadata.artist ?? '').trim().isNotEmpty)
-                          Text(
-                            metadata.artist!.trim(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.6,
-                              ),
-                              fontSize: 13,
-                              height: 1.2,
-                              fontWeight: FontWeight.w500,
+                          OndeaMorphAnchor(
+                            part: OndeaMorphPart.artist,
+                            text: metadata.artist!.trim(),
+                            style: artistStyle,
+                            child: Text(
+                              metadata.artist!.trim(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: artistStyle,
                             ),
                           ),
                       ],

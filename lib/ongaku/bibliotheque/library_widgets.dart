@@ -17,6 +17,7 @@ import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -563,6 +564,7 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
       !isFolder && !own && id.isNotEmpty && isPlaylistAlreadyLiked(id);
 
   return showModalBottomSheet<void>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     showDragHandle: true,
@@ -679,7 +681,7 @@ Future<String?> showOndeaFolderNameDialog(
   required String title,
   required String action,
 }) async {
-  final name = await showDialog<String>(
+  final name = await showOndeaDialog<String>(
     context: context,
     builder: (_) =>
         _FolderNameDialog(initial: initial, title: title, action: action),
@@ -821,7 +823,7 @@ Future<bool> _confirmDestructive(
   required String action,
 }) async {
   final strings = BibliothequeStrings.of(context);
-  final result = await showDialog<bool>(
+  final result = await showOndeaDialog<bool>(
     context: context,
     builder: (dialogContext) {
       final colorScheme = Theme.of(dialogContext).colorScheme;
@@ -859,6 +861,7 @@ Future<void> showOndeaMoveToFolderSheet(
       .where((f) => f['id'] != current)
       .toList();
   final choice = await showModalBottomSheet<Object>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     showDragHandle: true,
@@ -949,6 +952,7 @@ Future<void> showOndeaMoveToFolderSheet(
 Future<void> showOndeaAddMenu(BuildContext context) {
   final strings = BibliothequeStrings.of(context);
   return showModalBottomSheet<void>(
+    sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
     useRootNavigator: true,
     showDragHandle: true,

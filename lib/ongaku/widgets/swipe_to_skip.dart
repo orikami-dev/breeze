@@ -64,7 +64,7 @@ class _OngakuSwipeToSkipState extends State<OngakuSwipeToSkip>
       await _dx.animateTo(
         0,
         duration: OngakuMotion.medium,
-        curve: Curves.easeOutBack,
+        curve: OngakuMotion.glass,
       );
       return;
     }
@@ -72,7 +72,7 @@ class _OngakuSwipeToSkipState extends State<OngakuSwipeToSkip>
     await _dx.animateTo(
       -direction * _width,
       duration: OngakuMotion.quick,
-      curve: Curves.easeInCubic,
+      curve: OngakuMotion.curveIn,
     );
     if (!mounted) return;
     direction > 0 ? widget.onNext() : widget.onPrevious();
@@ -80,7 +80,7 @@ class _OngakuSwipeToSkipState extends State<OngakuSwipeToSkip>
     await _dx.animateTo(
       0,
       duration: OngakuMotion.slow,
-      curve: Curves.easeOutCubic,
+      curve: OngakuMotion.curve,
     );
   }
 

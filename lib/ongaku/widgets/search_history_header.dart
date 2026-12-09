@@ -11,6 +11,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -19,7 +20,7 @@ import 'package:musify/widgets/confirmation_dialog.dart';
 /// Asks, then forgets every past search (moved here from the settings).
 Future<void> ongakuClearSearchHistory(BuildContext context) async {
   final l10n = context.l10n!;
-  await showDialog<void>(
+  await showOndeaDialog<void>(
     context: context,
     builder: (dialogContext) => ConfirmationDialog(
       confirmationMessage: l10n.clearSearchHistoryQuestion,

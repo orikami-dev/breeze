@@ -89,7 +89,7 @@ class OndeaSquareButton extends StatelessWidget {
               : null,
           child: AnimatedContainer(
             duration: OngakuMotion.quick,
-            curve: Curves.easeOutCubic,
+            curve: OngakuMotion.curve,
             constraints: const BoxConstraints(minWidth: 44, minHeight: 40),
             padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 7),
             alignment: Alignment.center,
@@ -182,7 +182,7 @@ class OndeaOutputCaption extends StatelessWidget {
         final name = outputLabel(OngakuStrings.of(context), route);
         return AnimatedSize(
           duration: OngakuMotion.medium,
-          curve: Curves.easeOutCubic,
+          curve: OngakuMotion.curve,
           alignment: Alignment.topCenter,
           child: !away
               ? const SizedBox(width: double.infinity)

@@ -10,10 +10,11 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/physics.dart' show SpringDescription, SpringSimulation;
+import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
+import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
@@ -66,13 +67,29 @@ List<OndeaTab> ondeaTabs(BuildContext context, {required bool offline}) {
   ];
 }
 
-/// The mini player as a floating rounded glass pill.
+/// The mini player as a floating rounded glass pill. Breeze 2.1: the player
+/// grows out of it, so it hides while the player is open (it is the player)
+/// and comes back when the player has shrunk into its place.
 class OndeaMiniPlayerPill extends StatelessWidget {
   const OndeaMiniPlayerPill({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const GlassSurface(borderRadius: 18, child: OngakuMiniPlayer());
+    return ValueListenableBuilder<bool>(
+      valueListenable: OndeaPlayerRoute.covering,
+      builder: (context, covered, child) => IgnorePointer(
+        ignoring: covered,
+        child: Opacity(opacity: covered ? 0 : 1, child: child),
+      ),
+      child: const OndeaMorphAnchor(
+        part: OndeaMorphPart.frame,
+        radius: ondeaPillRadius,
+        child: GlassSurface(
+          borderRadius: ondeaPillRadius,
+          child: OngakuMiniPlayer(),
+        ),
+      ),
+    );
   }
 }
 
@@ -140,6 +157,7 @@ class _OndeaPillDockState extends State<OndeaPillDock>
 
   @override
   void dispose() {
+    if (_held) ondeaLensLean.value = null;
     _x.dispose();
     _stretch.dispose();
     _lift.dispose();
@@ -175,8 +193,8 @@ class _OndeaPillDockState extends State<OndeaPillDock>
         ..value = ondeaLensStretch(speed)
         ..animateTo(
           0,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
+          duration: OngakuMotion.glassPanel,
+          curve: OngakuMotion.curve,
         );
     }
     _lastX = x;
@@ -184,12 +202,14 @@ class _OndeaPillDockState extends State<OndeaPillDock>
     _x
       ..stop()
       ..value = x;
+    ondeaLensLean.value = x - _selectedIndex;
     _setHover(x.round());
   }
 
   void _release({double velocity = 0}) {
     if (!_held) return;
     _held = false;
+    ondeaLensLean.value = null;
     _lift.reverse();
     final target = _x.value.round().clamp(0, widget.tabs.length - 1);
     setState(() => _hover = null);
@@ -250,7 +270,7 @@ class _OndeaPillDockState extends State<OndeaPillDock>
                               _stretch.value,
                               ondeaLensStretch(_x.velocity.abs()),
                             ),
-                            lift: Curves.easeOutBack.transform(_lift.value),
+                            lift: OngakuMotion.glass.transform(_lift.value),
                           ),
                         ),
                       Row(
@@ -280,8 +300,9 @@ class _OndeaPillDockState extends State<OndeaPillDock>
       Duration(microseconds: DateTime.now().microsecondsSinceEpoch);
 }
 
-/// The spring of the dock's lens: quick, with a small overshoot.
-const ondeaLensSpring = SpringDescription(mass: 1, stiffness: 420, damping: 26);
+/// The spring of the dock's lens: quick, with a small overshoot. The pages
+/// of the tabs follow it (OndeaBranchContainer).
+const ondeaLensSpring = OngakuMotion.lensSpring;
 
 /// How much longer than a tab the lens gets at [speed] tabs per second:
 /// none at rest, up to 45 % when flung.
@@ -563,7 +584,7 @@ class _OndeaTabButtonState extends State<OndeaTabButton>
                     tween: Tween<double>(
                       begin: 0.82,
                       end: 1,
-                    ).chain(CurveTween(curve: Curves.elasticOut)),
+                    ).chain(CurveTween(curve: OngakuMotion.glass)),
                     weight: 70,
                   ),
                 ]).animate(_bounce),
