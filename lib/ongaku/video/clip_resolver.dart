@@ -151,11 +151,10 @@ class OndeaClipResolver {
   }) {
     final known = _known[key];
     if (known != null) return Future.value(known);
-    return _pending[key] ??= _resolve(
-      key,
-      song,
-      maySearch,
-    ).whenComplete(() => _pending.remove(key));
+    return _pending[key] ??= _resolve(key, song, maySearch).whenComplete(() {
+      // A block: returning the removed future would wait on itself.
+      _pending.remove(key);
+    });
   }
 
   Future<ClipMatch?> _resolve(String key, ClipSong song, bool maySearch) async {
@@ -193,9 +192,7 @@ class OndeaClipResolver {
     final candidates = [...await search(query)];
     var ranked = rankClipCandidates(song, candidates);
     final own = song.ownVideoId;
-    if (ranked.isEmpty &&
-        own != null &&
-        !candidates.any((c) => c.id == own)) {
+    if (ranked.isEmpty && own != null && !candidates.any((c) => c.id == own)) {
       // The song's own video was not in the results: is it the clip?
       final video = await lookup(own);
       if (video != null) ranked = rankClipCandidates(song, [video]);
@@ -223,8 +220,7 @@ class OndeaClipResolver {
 
 /// Whether a search may be made now: not with the data saver on mobile
 /// data (a search page weighs several hundred kB).
-bool get clipSearchAllowed =>
-    !(ondeaDataSaver.value && ondeaOnMeteredNetwork);
+bool get clipSearchAllowed => !(ondeaDataSaver.value && ondeaOnMeteredNetwork);
 
 const _searchTimeout = Duration(seconds: 12);
 

@@ -81,7 +81,9 @@ const clipMaxLonger = 90;
 /// What is typed in YouTube's search for [song].
 String clipSearchQuery(ClipSong song) {
   final clean = cleanTrackTitle(song.title, artist: song.artist);
-  return '${clean.artist} ${clean.title}'.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return '${clean.artist} ${clean.title}'
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }
 
 /// Words that say a video is not the clip (or not this recording). A
@@ -108,19 +110,75 @@ const _notAClip = {
 /// Words that say which recording it is. When the song carries one, the
 /// clip must carry it too (and the other way round, through [_notAClip]).
 const _otherRecording = {
-  'live', 'vivo', 'concert', 'concierto', 'tour', 'festival', 'session',
-  'sessions', 'unplugged', 'acoustic', 'acoustique', 'acustico', 'acustica',
-  'remix', 'rmx', 'cover', 'covers', 'reprise', 'demo', 'piano', 'orchestral',
+  'live',
+  'vivo',
+  'concert',
+  'concierto',
+  'tour',
+  'festival',
+  'session',
+  'sessions',
+  'unplugged',
+  'acoustic',
+  'acoustique',
+  'acustico',
+  'acustica',
+  'remix',
+  'rmx',
+  'cover',
+  'covers',
+  'reprise',
+  'demo',
+  'piano',
+  'orchestral',
 };
 
 /// Words of a video title that say nothing about which song it is.
 const _titleNoise = {
-  'official', 'officiel', 'officielle', 'oficial', 'offizielles', 'ufficiale',
-  'video', 'videoclip', 'clip', 'music', 'musical', 'musique', 'mv', 'hd',
-  'hq', '4k', '8k', 'uhd', 'explicit', 'clean', 'remaster', 'remastered',
-  'remasterise', 'remasterisee', 'remasterizado', 'upgrade', 'upgraded',
-  'feat', 'ft', 'featuring', 'with', 'and', 'et', 'x', 'y', 'the', 'by',
-  'prod', 'new', 'single', 'version',
+  'official',
+  'officiel',
+  'officielle',
+  'oficial',
+  'offizielles',
+  'ufficiale',
+  'video',
+  'videoclip',
+  'clip',
+  'music',
+  'musical',
+  'musique',
+  'mv',
+  'hd',
+  'hq',
+  '4k',
+  '8k',
+  'uhd',
+  'explicit',
+  'clean',
+  'remaster',
+  'remastered',
+  'remasterise',
+  'remasterisee',
+  'remasterizado',
+  'upgrade',
+  'upgraded',
+  'feat',
+  'ft',
+  'featuring',
+  'with',
+  'and',
+  'et',
+  'x',
+  'y',
+  'the',
+  'by',
+  'prod',
+  'new',
+  'single',
+  'version',
+  'in',
+  'restored',
+  'restauree',
 };
 
 const _officialWords = {
@@ -273,9 +331,7 @@ int? scoreClipCandidate(ClipSong song, ClipCandidate candidate) {
       score += 10;
     }
   } else {
-    final named = artists.any(
-      (name) => _indexOfRun(words, _tokens(name)) >= 0,
-    );
+    final named = artists.any((name) => _indexOfRun(words, _tokens(name)) >= 0);
     if (!named || !official) return null;
     score += 10;
   }
@@ -287,10 +343,30 @@ int? scoreClipCandidate(ClipSong song, ClipCandidate candidate) {
 /// the same recording: "(Remastered 2011)", "- Radio Edit", "(Album
 /// Version)".
 const _editionWords = {
-  'remaster', 'remastered', 'remasterise', 'remasterisee', 'remasterizado',
-  'version', 'album', 'single', 'radio', 'edit', 'mono', 'stereo',
-  'explicit', 'clean', 'deluxe', 'edition', 'bonus', 'track', 'original',
-  'digital', 'anniversary', 'th', 'from', 'the',
+  'remaster',
+  'remastered',
+  'remasterise',
+  'remasterisee',
+  'remasterizado',
+  'version',
+  'album',
+  'single',
+  'radio',
+  'edit',
+  'mono',
+  'stereo',
+  'explicit',
+  'clean',
+  'deluxe',
+  'edition',
+  'bonus',
+  'track',
+  'original',
+  'digital',
+  'anniversary',
+  'th',
+  'from',
+  'the',
 };
 
 bool _onlyEdition(String text) {
@@ -379,7 +455,9 @@ class ClipTimeline {
         break;
       }
     }
-    return Duration(microseconds: (at * Duration.microsecondsPerSecond).round());
+    return Duration(
+      microseconds: (at * Duration.microsecondsPerSecond).round(),
+    );
   }
 }
 
