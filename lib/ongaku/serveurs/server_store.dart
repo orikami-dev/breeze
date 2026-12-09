@@ -82,8 +82,11 @@ class ServerStore {
   /// Reads the stored list (once; again with [force], after a restore).
   void load({bool force = false}) {
     if (_loaded && !force) return;
+    final box = _box(settingsBox);
+    // Not open yet (very early at start): read it on the next call.
+    if (box == null) return;
     _loaded = true;
-    final raw = _box(settingsBox)?.get(_listKey);
+    final raw = box.get(_listKey);
     final list = <MusicServer>[];
     if (raw is List) {
       for (final entry in raw.take(_maxServers)) {

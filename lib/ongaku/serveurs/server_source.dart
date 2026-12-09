@@ -10,6 +10,8 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/bibliotheque/backup_service.dart'
+    show addOndeaRestoreListener;
 import 'package:musify/ongaku/serveurs/server_art_proxy.dart';
 import 'package:musify/ongaku/serveurs/server_catalog.dart';
 import 'package:musify/ongaku/serveurs/server_models.dart';
@@ -80,6 +82,14 @@ class ServerSource extends OndeaSource {
 void registerServerSources() {
   registerOndeaSource(ServerSource(ServerKind.jellyfin));
   registerOndeaSource(ServerSource(ServerKind.subsonic));
+  // An imported backup brings its own list of servers (their passwords
+  // stay behind: each one asks to sign in again).
+  addOndeaRestoreListener(() {
+    ServerStore.instance.load(force: true);
+    unawaited(
+      ServerArtProxy.ensureStarted(ServerStore.instance).catchError((_) {}),
+    );
+  });
   try {
     unawaited(
       ServerArtProxy.ensureStarted(ServerStore.instance).catchError((_) {}),

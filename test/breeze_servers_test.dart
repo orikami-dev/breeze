@@ -22,7 +22,6 @@ import 'package:musify/ongaku/serveurs/subsonic_client.dart';
 const _info = ServerClientInfo(
   deviceId: '0123456789abcdef0123456789abcdef',
   device: 'Pixel, "Fold"',
-  version: '2.1',
 );
 
 const _jellyfinServer = MusicServer(
