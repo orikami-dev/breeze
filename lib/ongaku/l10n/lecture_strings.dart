@@ -61,6 +61,7 @@ class LectureStrings {
 
   // Recently played.
   String get recent => _t('recent');
+  String get recentTitle => _t('recentTitle');
   String get recentEmpty => _t('recentEmpty');
 
   static const _all = <String, Map<String, String>>{
@@ -90,7 +91,8 @@ class LectureStrings {
       'exportSaved': 'Playlist exported',
       'exportFailed': 'Export failed',
       'exportEmpty': 'This playlist is empty',
-      'recent': 'History',
+      'recent': 'Recent',
+      'recentTitle': 'Recently played',
       'recentEmpty': 'Nothing played yet',
     },
     'fr': {
@@ -120,6 +122,7 @@ class LectureStrings {
       'exportFailed': 'Export impossible',
       'exportEmpty': 'Cette playlist est vide',
       'recent': 'Historique',
+      'recentTitle': 'Récemment écoutés',
       'recentEmpty': 'Rien pour le moment',
     },
   };
