@@ -32,6 +32,7 @@ import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/ongaku/video/radio_live_button.dart';
 import 'package:musify/ongaku/widgets/artwork_background.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
     show MiniPlayPauseButton;
 import 'package:musify/ongaku/widgets/swipe_to_skip.dart';
@@ -325,7 +326,8 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
 
     final queue = AnimatedSwitcher(
       duration: OngakuMotion.medium,
-      transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
+      transitionBuilder: (child, a) =>
+          OndeaGlassReveal(animation: a, child: child),
       child: _panelQueue
           ? const Column(
               key: ValueKey('queue'),
@@ -460,7 +462,7 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
             child: AnimatedSwitcher(
               duration: OngakuMotion.medium,
               transitionBuilder: (child, a) =>
-                  FadeTransition(opacity: a, child: child),
+                  OndeaGlassReveal(animation: a, child: child),
               child: _panelQueue
                   ? const OndeaQueueView(
                       key: ValueKey('queue'),
