@@ -9,6 +9,7 @@
  */
 
 import 'package:musify/ongaku/catalogues/catalogue_sources.dart';
+import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/sources/ondea_source.dart';
 
 /// Registers every Breeze 2.1 source (one line each), at start.
@@ -16,4 +17,5 @@ void ondeaRegisterSources() {
   // Breeze 2.1: each source adds its registerOndeaSource(...) line here.
   registerOndeaSource(const AudiusSource()); // Musique libre: Audius
   registerOndeaSource(JamendoSource()); // Musique libre: Jamendo
+  registerOndeaSource(ondeaPodcastSource());
 }

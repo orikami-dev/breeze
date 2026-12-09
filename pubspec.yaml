@@ -58,6 +58,7 @@ dependencies:
   simple_icons: ^16.23.0 # Ongaku: brand logos for playlist import
   url_launcher: ^6.3.3
   video_player: ^2.14.0 # Ondéa: clips in the player, muted, following the audio
+  xml: ^6.6.1 # Breeze 2.1: podcast feeds (already in the lock file through other packages)
   youtube_explode_dart:
     path: ./packages/youtube_explode_dart
   youtube_music_explode_dart:

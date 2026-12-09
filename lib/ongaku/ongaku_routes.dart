@@ -11,6 +11,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPage;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/podcasts/podcast_page.dart';
 import 'package:musify/ongaku/screens/local_files_page.dart';
 import 'package:musify/ongaku/screens/ongaku_acoustic_test_page.dart';
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart';
@@ -36,6 +37,9 @@ Page<void> ongakuPushPage({
   required Widget child,
   required GoRouterState state,
 }) => CupertinoPage<void>(key: state.pageKey, child: child);
+
+/// Library > Podcasts (Breeze 2.1).
+const podcastsPath = '/library/podcasts';
 
 /// Path of the A to Z list of every song, under the Library tab.
 const allSongsPath = '/library/allSongs';
@@ -69,6 +73,12 @@ List<GoRoute> ongakuLibraryRoutes(PushPageBuilder pushPage) => [
       child: const OngakuCollectionPage(artists: false),
       state: state,
     ),
+  ),
+  // Breeze 2.1: Library > Podcasts.
+  GoRoute(
+    path: 'podcasts',
+    pageBuilder: (context, state) =>
+        pushPage(child: const PodcastsPage(), state: state),
   ),
 ];
 

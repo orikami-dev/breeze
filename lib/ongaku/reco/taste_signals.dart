@@ -191,7 +191,9 @@ String _cut(String text) =>
 final _safeId = RegExp(r'^[A-Za-z0-9_\-.:]{1,120}$');
 
 /// Whether [id] can name a song in the signals (YouTube ids, `local_...`).
-bool isSignalId(String id) => _safeId.hasMatch(id);
+bool isSignalId(String id) =>
+    // Breeze 2.1: podcast episodes say nothing about musical taste.
+    _safeId.hasMatch(id) && !id.startsWith('src:podcast:');
 
 /// One taste signal, stored as a small map of plain values.
 class TasteEvent {

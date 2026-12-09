@@ -24,6 +24,7 @@ import 'dart:async';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/sources/source_ids.dart' show ondeaSourceOf;
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/local_sync/sync_security.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -180,6 +181,8 @@ class ListeningStatsService {
 
     final ytid = song['ytid']?.toString();
     if (ytid == null || ytid.isEmpty) return;
+    // Breeze 2.1: podcast episodes stay out of the music statistics.
+    if (ondeaSourceOf(ytid) == 'podcast') return;
 
     _sessionSong = cloneMap(song);
     _sessionSongId = ytid;

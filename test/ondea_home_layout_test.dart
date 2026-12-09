@@ -42,8 +42,9 @@ void main() {
       layout = layout.moved(layout.order.indexOf(HomeSection.radios), 0);
       expect(layout.order.first, HomeSection.radios);
       expect(layout.isStandard, isFalse);
-      layout = layout.moved(0, HomeSection.values.length - 1);
-      expect(layout.order.last, HomeSection.radios);
+      // Back to its place (Breeze 2.1: Podcasts now comes after it).
+      layout = layout.moved(0, HomeSection.radios.index);
+      expect(layout.order[HomeSection.radios.index], HomeSection.radios);
       layout = layout.toggled(HomeSection.radios);
       expect(layout.isStandard, isTrue);
     });
