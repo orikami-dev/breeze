@@ -11,6 +11,47 @@ import 'package:musify/ongaku/scrobble/scrobble_rule.dart';
 import 'package:musify/ongaku/scrobble/scrobble_service.dart';
 import 'package:musify/ongaku/scrobble/scrobble_track.dart';
 
+// The user's own Last.fm API account (« Chacun entre ses clés »).
+const _userKey = '0123456789abcdef0123456789abcdef';
+const _userSecret = 'fedcba9876543210fedcba9876543210';
+const _otherKey = 'ffffffffffffffffffffffffffffffff';
+const _otherUserKey = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const _otherUserSecret = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+const _keys = LastFmKeys(_userKey, _userSecret);
+
+/// Last.fm as it checks the API account: error 10 for an unknown key, 13
+/// when the signature was not made with that key's secret.
+http.Client _userKeysServer(List<Map<String, String>> seen) =>
+    MockClient(_userKeysHandler(seen));
+
+MockClientHandler _userKeysHandler(List<Map<String, String>> seen) =>
+    (request) async {
+      final body = request.bodyFields;
+      seen.add(body);
+      const secrets = {_userKey: _userSecret, _otherUserKey: _otherUserSecret};
+      final secret = secrets[body['api_key']];
+      if (secret == null) {
+        return http.Response('{"error":10,"message":"Invalid API key"}', 403);
+      }
+      final signed = {...body}
+        ..remove('api_sig')
+        ..remove('format');
+      if (body['api_sig'] != lastFmSignature(signed, secret)) {
+        return http.Response('{"error":13,"message":"Invalid signature"}', 403);
+      }
+      return switch (body['method']) {
+        'auth.getToken' => http.Response('{"token":"cf45fe5a3e3cebe1"}', 200),
+        'auth.getMobileSession' => http.Response(
+          '{"session":{"name":"me","key":"abcdef0123456789abcdef0123456789"}}',
+          200,
+        ),
+        _ => http.Response(
+          '{"scrobbles":{"@attr":{"accepted":1,"ignored":0}}}',
+          200,
+        ),
+      };
+    };
+
 /// A clock the tests move by hand.
 class _Clock {
   DateTime now = DateTime.utc(2026, 12, 8, 20);
@@ -486,14 +527,53 @@ void main() {
         expect(await failure(11), ScrobbleFailure.retry);
         expect(await failure(16), ScrobbleFailure.retry);
         expect(await failure(6), ScrobbleFailure.rejected);
+        // The API account: invalid key, wrong secret, suspended key.
+        expect(await failure(10), ScrobbleFailure.keys);
+        expect(await failure(13), ScrobbleFailure.keys);
+        expect(await failure(26), ScrobbleFailure.keys);
       },
     );
 
-    test('keys come from --dart-define and are empty in tests', () {
+    test('no keys given at build time in tests: Last.fm needs the user\'s', () {
       expect(LastFmKeys.fromEnvironment.isSet, isFalse);
       expect(
         OndeaScrobbler(store: MemoryScrobbleStore()).lastFmAvailable,
         isFalse,
+      );
+    });
+
+    test('keys: 32 letters or digits each, trimmed', () {
+      expect(LastFmKeys.parse(' $_userKey ', _userSecret), _keys);
+      expect(LastFmKeys.parse(_userKey, ''), isNull);
+      expect(LastFmKeys.parse('${_userKey}0', _userSecret), isNull);
+      expect(
+        LastFmKeys.parse(_userKey.replaceFirst('a', '-'), _userSecret),
+        isNull,
+      );
+      expect('$_keys', 'LastFmKeys(set)');
+    });
+
+    test('key check: auth.getToken signed with the user\'s secret', () async {
+      late Map<String, String> body;
+      final client = LastFmClient(
+        keys: _keys,
+        client: MockClient((request) async {
+          body = request.bodyFields;
+          return http.Response(
+            '{"token":"cf45fe5a3e3cebe168480a086d7fe481"}',
+            200,
+          );
+        }),
+      );
+      await client.checkKeys();
+      expect(body['method'], 'auth.getToken');
+      expect(body['api_key'], _userKey);
+      expect(
+        body['api_sig'],
+        lastFmSignature({
+          'method': 'auth.getToken',
+          'api_key': _userKey,
+        }, _userSecret),
       );
     });
   });
@@ -720,9 +800,10 @@ void main() {
     test('Last.fm: batches of 50, the password is never stored', () async {
       final store = MemoryScrobbleStore();
       final batches = <int>[];
-      final lastFm = LastFmClient(
-        keys: const LastFmKeys('fakekey', 'fakesecret'),
-        client: MockClient((request) async {
+      final scrobbler = OndeaScrobbler(
+        store: store,
+        lastFmKeys: const LastFmKeys('fakekey', 'fakesecret'),
+        lastFmHttp: MockClient((request) async {
           final body = request.bodyFields;
           if (body['method'] == 'auth.getMobileSession') {
             return http.Response(
@@ -737,11 +818,6 @@ void main() {
             200,
           );
         }),
-      );
-      final scrobbler = OndeaScrobbler(
-        store: store,
-        lastFmKeys: const LastFmKeys('fakekey', 'fakesecret'),
-        lastFm: lastFm,
         wait: (_) async {},
       );
       addTearDown(scrobbler.dispose);
@@ -760,6 +836,157 @@ void main() {
       final saved = jsonEncode(store.values);
       expect(saved, isNot(contains('secret-password')));
       expect(saved, contains('abcdef0123456789abcdef0123456789'));
+    });
+
+    test('Last.fm with the user\'s own keys: checked, kept, every call '
+        'signed with them; changed keys need a new sign-in', () async {
+      final store = MemoryScrobbleStore();
+      final seen = <Map<String, String>>[];
+      final scrobbler = OndeaScrobbler(
+        store: store,
+        lastFmHttp: _userKeysServer(seen),
+        wait: (_) async {},
+      );
+      addTearDown(scrobbler.dispose);
+      var notified = 0;
+      scrobbler.changes.addListener(() => notified++);
+      expect(scrobbler.lastFmAvailable, isFalse);
+
+      // Badly shaped: refused before any request.
+      await expectLater(
+        scrobbler.saveLastFmKeys('short', _userSecret),
+        throwsA(
+          isA<ScrobbleException>()
+              .having((e) => e.failure, 'failure', ScrobbleFailure.keys)
+              .having((e) => e.reason, 'reason', 'format'),
+        ),
+      );
+      expect(seen, isEmpty);
+
+      // A wrong secret: Last.fm answers 13 (invalid signature).
+      await expectLater(
+        scrobbler.saveLastFmKeys(_userKey, _otherKey),
+        throwsA(
+          isA<ScrobbleException>().having(
+            (e) => e.failure,
+            'failure',
+            ScrobbleFailure.keys,
+          ),
+        ),
+      );
+      // A wrong key: 10 (invalid API key).
+      await expectLater(
+        scrobbler.checkLastFmKeys(_otherKey, _userSecret),
+        throwsA(
+          isA<ScrobbleException>().having(
+            (e) => e.failure,
+            'failure',
+            ScrobbleFailure.keys,
+          ),
+        ),
+      );
+      expect(scrobbler.lastFmAvailable, isFalse);
+      expect(store.values, isEmpty);
+
+      // The right ones, with spaces around: trimmed, checked with
+      // auth.getToken, kept; the page hears it.
+      await scrobbler.saveLastFmKeys(' $_userKey ', '$_userSecret\n');
+      expect(seen.last['method'], 'auth.getToken');
+      expect(scrobbler.lastFmAvailable, isTrue);
+      expect(scrobbler.lastFmOwnKeys.value, _keys);
+      expect(notified, greaterThan(0));
+
+      seen.clear();
+      await scrobbler.connectLastFm('me', 'secret-password');
+      await scrobbler.scrobble(_track(1));
+      await scrobbler.flush();
+      final methods = [for (final b in seen) b['method']];
+      expect(
+        methods,
+        containsAllInOrder(['auth.getMobileSession', 'track.scrobble']),
+      );
+      for (final body in seen) {
+        expect(body['api_key'], _userKey);
+      }
+      expect(scrobbler.pending.value, 0);
+
+      // Stored: the session key and the user's key and secret, never the
+      // password; and nothing of them in toString.
+      final accounts = store.values[OndeaScrobbler.accountsKey]! as Map;
+      expect(accounts['lfmApiKey'], _userKey);
+      expect(accounts['lfmSecret'], _userSecret);
+      expect(accounts['lfmKey'], 'abcdef0123456789abcdef0123456789');
+      expect(jsonEncode(store.values), isNot(contains('secret-password')));
+      expect('${scrobbler.lastFmOwnKeys.value}', isNot(contains(_userKey)));
+
+      // After a restart: read back.
+      final again = OndeaScrobbler(
+        store: store,
+        lastFmHttp: _userKeysServer(seen),
+        wait: (_) async {},
+      )..load();
+      addTearDown(again.dispose);
+      expect(again.lastFmOwnKeys.value, _keys);
+      expect(again.isConnected(ScrobbleService.lastFm), isTrue);
+
+      // Other keys: the session made with the old ones is dropped.
+      await again.queue.add(_track(2), {ScrobbleService.lastFm});
+      await again.saveLastFmKeys(_otherUserKey, _otherUserSecret);
+      expect(again.lastFmUser.value, isNull);
+      expect(again.isConnected(ScrobbleService.lastFm), isFalse);
+      expect(again.queue.countFor(ScrobbleService.lastFm), 1);
+
+      // Removed: keys, session and Last.fm's waiting listens gone.
+      await again.removeLastFmKeys();
+      expect(again.lastFmAvailable, isFalse);
+      expect(again.queue.countFor(ScrobbleService.lastFm), 0);
+      final left = jsonEncode(store.values);
+      expect(left, isNot(contains(_otherUserKey)));
+      expect(left, isNot(contains(_userSecret)));
+    });
+
+    test('the user\'s keys win over keys given at build time', () async {
+      final seen = <Map<String, String>>[];
+      final scrobbler = OndeaScrobbler(
+        store: MemoryScrobbleStore(),
+        lastFmKeys: const LastFmKeys('buildkey', 'buildsecret'),
+        lastFmHttp: _userKeysServer(seen),
+        wait: (_) async {},
+      );
+      addTearDown(scrobbler.dispose);
+      expect(scrobbler.lastFmKeys, const LastFmKeys('buildkey', 'buildsecret'));
+      expect(scrobbler.lastFmOwnKeys.value, isNull);
+      await scrobbler.saveLastFmKeys(_userKey, _userSecret);
+      expect(scrobbler.lastFmKeys, _keys);
+      await scrobbler.connectLastFm('me', 'pw');
+      expect(seen.last['api_key'], _userKey);
+      await scrobbler.removeLastFmKeys();
+      expect(scrobbler.lastFmKeys, const LastFmKeys('buildkey', 'buildsecret'));
+    });
+
+    test('keys refused while sending: listens kept, sign in again', () async {
+      final store = MemoryScrobbleStore();
+      var refuse = false;
+      final seen = <Map<String, String>>[];
+      final server = _userKeysHandler(seen);
+      final scrobbler = OndeaScrobbler(
+        store: store,
+        lastFmHttp: MockClient((request) async {
+          if (refuse && request.bodyFields['method'] == 'track.scrobble') {
+            return http.Response('{"error":26,"message":"Suspended"}', 403);
+          }
+          return server(request);
+        }),
+        wait: (_) async {},
+      );
+      addTearDown(scrobbler.dispose);
+      await scrobbler.saveLastFmKeys(_userKey, _userSecret);
+      await scrobbler.connectLastFm('me', 'pw');
+      refuse = true;
+      await scrobbler.scrobble(_track(3));
+      await scrobbler.flush();
+      expect(scrobbler.expired.value, {ScrobbleService.lastFm});
+      expect(scrobbler.queue.countFor(ScrobbleService.lastFm), 1);
     });
   });
 }

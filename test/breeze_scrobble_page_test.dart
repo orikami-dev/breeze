@@ -41,8 +41,25 @@ http.Client _listenBrainzServer() => MockClient((request) async {
   throw http.ClientException('offline');
 });
 
+const _apiKey = '0123456789abcdef0123456789abcdef';
+const _secret = 'fedcba9876543210fedcba9876543210';
+
+/// Last.fm: checks the API key (10) and the signature made with its
+/// secret (13), then the password.
 http.Client _lastFmServer() => MockClient((request) async {
   final body = request.bodyFields;
+  if (body['api_key'] != _apiKey) {
+    return http.Response('{"error":10,"message":"Invalid API key"}', 403);
+  }
+  final signed = {...body}
+    ..remove('api_sig')
+    ..remove('format');
+  if (body['api_sig'] != lastFmSignature(signed, _secret)) {
+    return http.Response('{"error":13,"message":"Invalid signature"}', 403);
+  }
+  if (body['method'] == 'auth.getToken') {
+    return http.Response('{"token":"cf45fe5a3e3cebe1"}', 200);
+  }
   if (body['password'] != 'right') {
     return http.Response('{"error":4,"message":"Authentication Failed"}', 403);
   }
@@ -52,13 +69,19 @@ http.Client _lastFmServer() => MockClient((request) async {
   );
 });
 
+/// [lastFm]: the user already saved their own Last.fm keys.
 OndeaScrobbler _scrobbler({bool lastFm = false, MemoryScrobbleStore? store}) {
-  const keys = LastFmKeys('fakekey', 'fakesecret');
+  final memory = store ?? MemoryScrobbleStore();
+  if (lastFm) {
+    memory.values[OndeaScrobbler.accountsKey] = {
+      'lfmApiKey': _apiKey,
+      'lfmSecret': _secret,
+    };
+  }
   return OndeaScrobbler(
-    store: store ?? MemoryScrobbleStore(),
+    store: memory,
     listenBrainz: ListenBrainzClient(client: _listenBrainzServer()),
-    lastFmKeys: lastFm ? keys : LastFmKeys.fromEnvironment,
-    lastFm: lastFm ? LastFmClient(keys: keys, client: _lastFmServer()) : null,
+    lastFmHttp: _lastFmServer(),
     wait: (_) async {},
   );
 }
@@ -69,9 +92,8 @@ Finder _inDialog(Finder finder) =>
 void main() {
   final s = ScrobbleStrings.forLanguage('fr');
 
-  testWidgets('without Last.fm keys: ListenBrainz only, connect and out', (
-    tester,
-  ) async {
+  testWidgets('without Last.fm keys: ListenBrainz connects, Last.fm asks '
+      'for keys', (tester) async {
     tester.view.physicalSize = const Size(390, 1400) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -83,7 +105,10 @@ void main() {
 
     expect(find.text('Scrobbling'), findsOneWidget);
     expect(find.text('ListenBrainz'), findsOneWidget);
-    expect(find.text('Last.fm'), findsNothing);
+    expect(find.text('Last.fm'), findsOneWidget);
+    expect(find.text(s.keysHint), findsOneWidget);
+    expect(find.byKey(const ValueKey('scrobbleKeysEditor')), findsOneWidget);
+    expect(find.text(s.lastFmHint), findsNothing);
     expect(find.text(s.listenBrainzHint), findsOneWidget);
     expect(find.text(s.pause), findsOneWidget);
     expect(find.text(s.pending), findsOneWidget);
@@ -196,6 +221,101 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Last.fm keys: format, refused, saved masked, sign-in, '
+      'Modifier and Supprimer', (tester) async {
+    tester.view.physicalSize = const Size(390, 1800) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = MemoryScrobbleStore();
+    final scrobbler = _scrobbler(store: store);
+    addTearDown(scrobbler.dispose);
+    await tester.pumpWidget(_app(OndeaScrobblePage(scrobbler: scrobbler)));
+    await tester.pump();
+
+    final key = find.byKey(const ValueKey('ondea-key-lastfm-key'));
+    final secret = find.byKey(const ValueKey('ondea-key-lastfm-secret'));
+    final test = find.byKey(const ValueKey('ondea-key-test'));
+    final save = find.byKey(const ValueKey('ondea-key-save'));
+    expect(find.text(s.apiKey), findsOneWidget);
+    expect(find.text(s.secret), findsOneWidget);
+    expect(find.text(s.keysLink), findsOneWidget);
+    // The secret is typed hidden.
+    expect(tester.widget<TextField>(secret).obscureText, isTrue);
+
+    Future<void> run(Finder button) async {
+      await tester.runAsync(() async {
+        await tester.tap(button);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(key, 'abc');
+    await tester.enterText(secret, _secret);
+    await run(test);
+    expect(find.text(s.keysFormat), findsOneWidget);
+
+    await tester.enterText(key, _apiKey);
+    await tester.enterText(secret, 'ffffffffffffffffffffffffffffffff');
+    await run(save);
+    expect(find.text(s.keysRefused), findsOneWidget);
+    expect(scrobbler.lastFmAvailable, isFalse);
+
+    await tester.enterText(secret, ' $_secret ');
+    await run(test);
+    expect(find.text(s.keysValid), findsOneWidget);
+    expect(scrobbler.lastFmAvailable, isFalse);
+    await run(save);
+
+    // Saved: masked, never in full; the sign-in comes next.
+    expect(find.byKey(const ValueKey('scrobbleKeysEditor')), findsNothing);
+    expect(find.text('•••• cdef'), findsOneWidget);
+    expect(find.textContaining(_apiKey), findsNothing);
+    expect(find.textContaining(_secret), findsNothing);
+    expect(find.text(s.keysEdit), findsOneWidget);
+    expect(find.text(s.keysRemove), findsOneWidget);
+    expect(find.text(s.lastFmHint), findsOneWidget);
+
+    await tester.tap(find.text(s.lastFmHint));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('scrobbleUser')), 'me');
+    await tester.enterText(
+      find.byKey(const ValueKey('scrobblePassword')),
+      'right',
+    );
+    await tester.runAsync(() async {
+      await tester.tap(_inDialog(find.text(s.connect)));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text(s.connectedAs('orikami_fm')), findsOneWidget);
+    final accounts = store.values[OndeaScrobbler.accountsKey]! as Map;
+    expect(accounts['lfmApiKey'], _apiKey);
+    expect(accounts['lfmSecret'], _secret);
+    expect(accounts['lfmKey'], isNotNull);
+    expect(store.values.toString(), isNot(contains('right')));
+
+    // Modifier opens the editor again, Annuler closes it.
+    await tester.tap(find.text(s.keysEdit));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('scrobbleKeysEditor')), findsOneWidget);
+    await tester.tap(find.text(s.cancel));
+    await tester.pumpAndSettle();
+    expect(find.text('•••• cdef'), findsOneWidget);
+
+    // Supprimer, confirmed: keys and session gone, the editor is back.
+    await tester.tap(find.text(s.keysRemove));
+    await tester.pumpAndSettle();
+    expect(find.text(s.keysRemoveQuestion), findsOneWidget);
+    await tester.tap(_inDialog(find.text(s.keysRemove)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('scrobbleKeysEditor')), findsOneWidget);
+    expect(scrobbler.lastFmUser.value, isNull);
+    expect(store.values.toString(), isNot(contains(_apiKey)));
+    expect(store.values.toString(), isNot(contains(_secret)));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('narrow cover screen and English: no overflow', (tester) async {
     tester.view.physicalSize = const Size(320, 900) * 3;
     tester.view.devicePixelRatio = 3;
@@ -208,6 +328,19 @@ void main() {
     await tester.pump();
     expect(find.text('Scrobbling'), findsOneWidget);
     expect(find.text('Connect'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+
+    // And with the keys editor open.
+    final bare = _scrobbler();
+    addTearDown(bare.dispose);
+    await tester.pumpWidget(
+      _app(
+        OndeaScrobblePage(key: const ValueKey(2), scrobbler: bare),
+        language: 'en',
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Create an API account'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -230,7 +230,7 @@ class _JamendoKeySettingsState extends State<JamendoKeySettings> {
                   OngakuKeyField(
                     label: strings.clientId,
                     id: 'jamendo',
-                    maxLength: 40,
+                    maxLength: 64,
                   ),
                 ],
                 labels: OngakuKeyEditorLabels(
