@@ -631,6 +631,9 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
                             playing: _playing,
                             child: _lyricsBuilt
                                 ? SyncedLyricsView(
+                                    // Breeze 2.4: nothing ticks while the
+                                    // card is kept built but hidden.
+                                    active: _panelLyrics,
                                     fontSize: w - panelWidth > 600 ? 30 : 25,
                                     padding: const EdgeInsets.fromLTRB(
                                       28,

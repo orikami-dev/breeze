@@ -263,6 +263,37 @@ class MusicClient {
     return isValidating ? null : fallback;
   }
 
+  // Breeze 2.4: the whole "Songs" shelf for [query], [limit] songs at
+  // most, for the search by lyrics (lib/ongaku/lyrics/lyrics_search.dart):
+  // YouTube Music also matches a phrase against the words of the songs.
+  Future<List<Video>> searchSongs(String query, {int limit = 20}) async {
+    final normalizedQuery = query.trim();
+    if (normalizedQuery.isEmpty || limit <= 0) return const [];
+
+    final root = await _httpClient.sendPost('search', {
+      'context': _remixContext,
+      'query': normalizedQuery,
+      'params': _songsSearchParams,
+    }, validate: true);
+
+    final results = <Video>[];
+    final seen = <String>{};
+    for (final item in _findRenderers(
+      root,
+      'musicResponsiveListItemRenderer',
+    )) {
+      final videoId = _trackVideoId(item);
+      if (videoId == null || !seen.add(videoId)) continue;
+      final title = _flexColumnText(item, 0);
+      if (title == null || title.isEmpty) continue;
+      final subtitleParts = _splitBullets(_flexColumnText(item, 1));
+      final artist = subtitleParts.isNotEmpty ? subtitleParts.first : '';
+      results.add(_trackVideo(item, videoId, title, artist, null));
+      if (results.length >= limit) break;
+    }
+    return results;
+  }
+
   /// Splits a `Song • Artist • Album` style subtitle line on its bullet
   /// separators.
   List<String> _splitBullets(String? text) {

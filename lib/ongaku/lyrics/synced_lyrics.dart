@@ -15,18 +15,30 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/lyrics/lyricsfile.dart';
 import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
+import 'package:musify/ongaku/lyrics/word_timing.dart';
 import 'package:musify/services/common_services.dart' show getSongLyricsResult;
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/lyrics/lyrics_models.dart' as musify;
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
+export 'package:musify/ongaku/lyrics/word_timing.dart'
+    show LyricWord, WordSpan, lyricPauseText;
+
 /// One line of lyrics and the moment it is sung.
 class LyricLine {
-  const LyricLine(this.time, this.text);
+  const LyricLine(this.time, this.text, {this.words, this.end});
 
   final Duration time;
   final String text;
+
+  /// Breeze 2.4: when each word is sung, for lyrics timed word by word
+  /// (enhanced LRC, LRCLIB's Lyricsfile); null otherwise.
+  final List<LyricWord>? words;
+
+  /// Breeze 2.4: when the line stops being sung, when the source says so.
+  final Duration? end;
 }
 
 /// Lyrics with a time for every line.
@@ -38,6 +50,9 @@ class TimedLyrics {
 
   final List<LyricLine> lines;
   final bool synced;
+
+  /// Breeze 2.4: whether some lines carry real word times.
+  bool get wordSynced => lines.any((line) => line.words != null);
 
   /// Index of the line being sung at [position], or -1 before the first one.
   int indexAt(Duration position) {
@@ -200,9 +215,8 @@ Future<String?> _fromLrclib(MediaItem item) async {
       if (artist.isNotEmpty) 'artist_name': artist,
       if (seconds != null) 'duration': seconds.toString(),
     });
-    if (exact is Map && exact['syncedLyrics'] is String) {
-      return exact['syncedLyrics'] as String;
-    }
+    final exactLrc = exact is Map ? lrclibRecordLrc(exact) : null;
+    if (exactLrc != null) return exactLrc;
 
     // 2. Looser searches, YouTube titles rarely match to the letter.
     final queries = <Map<String, String>>[
@@ -215,7 +229,7 @@ Future<String?> _fromLrclib(MediaItem item) async {
       if (found is! List) continue;
       final candidates = found
           .whereType<Map>()
-          .where((r) => r['syncedLyrics'] is String)
+          .where((r) => r['syncedLyrics'] is String || r['hasWordSync'] == true)
           .toList();
       if (candidates.isEmpty) continue;
       if (seconds != null) {
@@ -227,7 +241,12 @@ Future<String?> _fromLrclib(MediaItem item) async {
         );
         if (lrclibGap(candidates.first, seconds) > 8) continue;
       }
-      return candidates.first['syncedLyrics'] as String;
+      // Breeze 2.4: the first one that really has lines.
+      for (final candidate in candidates) {
+        if (seconds != null && lrclibGap(candidate, seconds) > 8) break;
+        final lrc = lrclibRecordLrc(candidate);
+        if (lrc != null) return lrc;
+      }
     }
   } on Exception {
     rethrow; // no network: not a miss (see lrclibLyrics)
@@ -235,6 +254,21 @@ Future<String?> _fromLrclib(MediaItem item) async {
     // A malformed answer: a miss.
   }
   return null;
+}
+
+/// Breeze 2.4: the synced lyrics of an LRCLIB record as LRC text. When
+/// the record is timed word by word (`hasWordSync`: its `lyricsfile` has
+/// `lines[].words`), the LRC is the enhanced kind, with a `<mm:ss.xxx>`
+/// tag before each word, so the times of the words are kept wherever the
+/// LRC goes (cache, downloads).
+String? lrclibRecordLrc(Map record) {
+  final file = record['lyricsfile'];
+  if (record['hasWordSync'] == true && file is String) {
+    final timed = parseLyricsfile(file);
+    if (timed != null && timed.wordSynced) return toLrc(timed);
+  }
+  final synced = record['syncedLyrics'];
+  return synced is String && synced.trim().isNotEmpty ? synced : null;
 }
 
 /// Seconds between an LRCLIB entry's length and the song's.
@@ -300,7 +334,23 @@ String _cleanArtist(String artist) => artist
 
 final _timeTag = RegExp(r'\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]');
 
+/// Breeze 2.4: a word time of enhanced LRC (the A2 extension):
+/// `[00:12.00]<00:12.00>Hello <00:12.50>world<00:13.20>`.
+final _wordTag = RegExp(r'<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>');
+
+Duration _tagTime(RegExpMatch tag) {
+  final fraction = tag.group(3) ?? '0';
+  return Duration(
+    minutes: int.parse(tag.group(1)!),
+    seconds: int.parse(tag.group(2)!),
+    milliseconds: int.parse(fraction.padRight(3, '0').substring(0, 3)),
+  );
+}
+
 /// Parses LRC text. Returns null when it has no time tags.
+///
+/// Breeze 2.4: enhanced LRC is read too; its lines carry the time of each
+/// word ([LyricLine.words]) and their text comes without the word tags.
 TimedLyrics? parseLrc(String lrc) {
   final lines = <LyricLine>[];
   var offset = Duration.zero;
@@ -317,26 +367,172 @@ TimedLyrics? parseLrc(String lrc) {
     }
     final tags = _timeTag.allMatches(raw).toList();
     if (tags.isEmpty) continue;
-    final text = raw.substring(tags.last.end).trim();
+    final rest = raw.substring(tags.last.end).trim();
+    final enhanced = _wordTag.hasMatch(rest)
+        ? _enhancedLine(rest, _tagTime(tags.first))
+        : null;
+    final text = enhanced?.text ?? rest;
+    // Word times are moments of the song: a line written once for several
+    // moments (a chorus) cannot use them.
+    final timed = tags.length == 1 ? enhanced : null;
     for (final tag in tags) {
-      final fraction = tag.group(3) ?? '0';
-      final millis = int.parse(fraction.padRight(3, '0').substring(0, 3));
-      lines.add(
-        LyricLine(
-          Duration(
-                minutes: int.parse(tag.group(1)!),
-                seconds: int.parse(tag.group(2)!),
-                milliseconds: millis,
-              ) -
-              offset,
-          text,
-        ),
-      );
+      final time = _tagTime(tag) - offset;
+      final words = timed == null || timed.words.isEmpty
+          ? null
+          : [
+              for (final word in timed.words)
+                LyricWord(
+                  offset: word.offset,
+                  length: word.length,
+                  start: word.start - offset,
+                  end: word.end == null ? null : word.end! - offset,
+                ),
+            ];
+      lines.add(LyricLine(time, text, words: words));
     }
   }
   if (lines.isEmpty) return null;
   lines.sort((a, b) => a.time.compareTo(b.time));
   return TimedLyrics(lines, synced: true);
+}
+
+/// The text of an enhanced LRC line without its word tags, and its words.
+/// Each tag starts the word after it and ends the one before; text before
+/// the first tag is sung from [lineStart].
+({String text, List<LyricWord> words}) _enhancedLine(
+  String rest,
+  Duration lineStart,
+) {
+  final text = StringBuffer();
+  final words = <LyricWord>[];
+  var spaced = false;
+
+  void add(String segment, Duration start) {
+    final word = segment.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (word.isEmpty) {
+      if (segment.isNotEmpty) spaced = true;
+      return;
+    }
+    if (text.isNotEmpty && (spaced || segment.startsWith(RegExp(r'\s')))) {
+      text.write(' ');
+    }
+    words.add(
+      LyricWord(offset: text.length, length: word.length, start: start),
+    );
+    text.write(word);
+    spaced = segment.endsWith(' ') || segment.endsWith('\t');
+  }
+
+  var cursor = 0;
+  var start = lineStart;
+  for (final tag in _wordTag.allMatches(rest)) {
+    add(rest.substring(cursor, tag.start), start);
+    final time = _tagTime(tag);
+    if (words.isNotEmpty && words.last.end == null) {
+      final last = words.last;
+      if (time >= last.start) {
+        words[words.length - 1] = LyricWord(
+          offset: last.offset,
+          length: last.length,
+          start: last.start,
+          end: time,
+        );
+      }
+    }
+    start = time;
+    cursor = tag.end;
+  }
+  add(rest.substring(cursor), start);
+  return (text: text.toString(), words: words);
+}
+
+/// Synced lyrics as LRC text. Breeze 2.4: lines timed word by word are
+/// written as enhanced LRC, read back by [parseLrc].
+String toLrc(TimedLyrics lyrics) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  String stamp(Duration t) =>
+      '${two(t.inMinutes)}:${two(t.inSeconds % 60)}.'
+      '${two((t.inMilliseconds % 1000) ~/ 10)}';
+  String fine(Duration t) =>
+      '${two(t.inMinutes)}:${two(t.inSeconds % 60)}.'
+      '${(t.inMilliseconds % 1000).toString().padLeft(3, '0')}';
+
+  String body(LyricLine line) {
+    final words = line.words;
+    final text = line.text;
+    if (words == null || words.isEmpty) return text;
+    final out = StringBuffer();
+    var cursor = 0;
+    Duration? end;
+    for (final word in words) {
+      if (word.offset < cursor || word.offset + word.length > text.length) {
+        return text; // not in reading order: written as a plain line
+      }
+      final between = text.substring(cursor, word.offset);
+      // A word that stops before the next one starts keeps its own end.
+      if (end != null && end < word.start) {
+        out.write('<${fine(end)}>');
+      }
+      out
+        ..write(between)
+        ..write('<${fine(word.start)}>')
+        ..write(text.substring(word.offset, word.offset + word.length));
+      cursor = word.offset + word.length;
+      end = word.end;
+    }
+    out.write(text.substring(cursor));
+    if (end != null) out.write('<${fine(end)}>');
+    return out.toString();
+  }
+
+  return [for (final line in lyrics.lines) '[${stamp(line.time)}]${body(line)}']
+      .join('\n');
+}
+
+/// Breeze 2.4: when each word of line [index] is sung, in milliseconds of
+/// the song: the source's own word times when it has them, otherwise the
+/// line's time spread over its words ([estimateWordSpans]). A pause line
+/// (no text) gives its three dots. Empty for lyrics without times.
+List<WordSpan> lyricWordSpans(TimedLyrics lyrics, int index) {
+  if (!lyrics.synced || index < 0 || index >= lyrics.lines.length) {
+    return const [];
+  }
+  final line = lyrics.lines[index];
+  final start = line.time.inMilliseconds;
+  int? next;
+  for (var i = index + 1; i < lyrics.lines.length; i++) {
+    final time = lyrics.lines[i].time.inMilliseconds;
+    if (time > start) {
+      next = time;
+      break;
+    }
+  }
+  if (line.text.trim().isEmpty) {
+    return pauseDotSpans(start, next ?? start + 3000);
+  }
+  final guessedEnd = estimateLineEndMs(line.text, start, next);
+  final declared = line.end?.inMilliseconds;
+  final end = declared != null && declared > start
+      ? (next == null ? declared : declared.clamp(start, next))
+      : guessedEnd;
+  final words = line.words;
+  if (words != null) {
+    // The last word, when its source gives it no end, gets the time a
+    // word of its size takes, not the whole silence after the line.
+    final lastStart = words.last.start.inMilliseconds;
+    final lastText = words.last.offset + words.last.length <= line.text.length
+        ? line.text.substring(
+            words.last.offset,
+            words.last.offset + words.last.length,
+          )
+        : '';
+    final lastEnd = declared != null && declared > lastStart
+        ? end
+        : estimateLineEndMs(lastText, lastStart, next);
+    final real = resolveWordSpans(words, line.text.length, lastEnd);
+    if (real != null) return real;
+  }
+  return estimateWordSpans(line.text, start, end);
 }
 
 /// Spreads plain lyrics over [duration], longer lines getting more time.

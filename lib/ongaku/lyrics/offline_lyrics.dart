@@ -21,6 +21,9 @@ import 'package:musify/services/lyrics_manager.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/mediaitem.dart' show mapToMediaItem;
 
+// Breeze 2.4: `toLrc` moved next to `parseLrc`.
+export 'package:musify/ongaku/lyrics/synced_lyrics.dart' show toLrc;
+
 /// Lyrics kept with downloaded songs, so they show without network.
 ///
 /// Stored in the `userNoBackup` box (never cleared with the cache, not in
@@ -84,16 +87,6 @@ bool needsLyrics(String ytid, {DateTime? now}) {
   if (entry['kind'] != 'none') return false;
   final at = DateTime.tryParse(entry['at']?.toString() ?? '');
   return at == null || (now ?? DateTime.now()).difference(at) > _retryMissAfter;
-}
-
-/// Synced lyrics as LRC text.
-String toLrc(TimedLyrics lyrics) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  String stamp(Duration t) =>
-      '${two(t.inMinutes)}:${two(t.inSeconds % 60)}.'
-      '${two((t.inMilliseconds % 1000) ~/ 10)}';
-  return [for (final line in lyrics.lines) '[${stamp(line.time)}]${line.text}']
-      .join('\n');
 }
 
 /// Fetches and keeps the lyrics of songs when they are downloaded (and,

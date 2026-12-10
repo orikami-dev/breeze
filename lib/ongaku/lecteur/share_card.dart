@@ -79,6 +79,22 @@ void paintShareCard(Canvas canvas, Size size, ShareCardData data) {
   final colors = data.colors.length >= 4
       ? data.colors
       : ArtworkPalette.fallback.colors;
+  paintShareCardBackdrop(canvas, size, colors);
+  final art = paintShareCardArtwork(
+    canvas,
+    Rect.fromLTWH((w - w * 0.74) / 2, h * 0.16, w * 0.74, w * 0.74),
+    data.artwork,
+    colors,
+  );
+  _paintShareCardTexts(canvas, size, data, art);
+  paintShareCardFooter(canvas, size, data.footer, data.logo);
+}
+
+/// The background of a share image: the artwork's colours ([colors], four
+/// at least, darkest first), lighter at the top. Breeze 2.4: shared with
+/// the lyrics card (`lib/ongaku/lyrics/lyrics_card.dart`).
+void paintShareCardBackdrop(Canvas canvas, Size size, List<Color> colors) {
+  final w = size.width, h = size.height;
   final rect = Offset.zero & size;
 
   // The artwork's colours, lighter at the top.
@@ -128,21 +144,29 @@ void paintShareCard(Canvas canvas, Size size, ShareCardData data) {
         Colors.black.withValues(alpha: 0.4),
       ]),
   );
+}
 
-  // The artwork, with a soft shadow.
-  final side = w * 0.74;
-  final art = Rect.fromLTWH((w - side) / 2, h * 0.16, side, side);
-  final rounded = RRect.fromRectAndRadius(art, const Radius.circular(40));
+/// The artwork in [art] (a square), rounded, with a soft shadow; a music
+/// note on the artwork's colour when there is none. Returns [art].
+Rect paintShareCardArtwork(
+  Canvas canvas,
+  Rect art,
+  ui.Image? artwork,
+  List<Color> colors,
+) {
+  final side = art.width;
+  // 40 px on the story's large artwork.
+  final scale = side / 800;
+  final rounded = RRect.fromRectAndRadius(art, Radius.circular(40 * scale));
   canvas
     ..drawRRect(
-      rounded.shift(const Offset(0, 34)),
+      rounded.shift(Offset(0, 34 * scale)),
       Paint()
         ..color = Colors.black.withValues(alpha: 0.42)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 48),
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 48 * scale),
     )
     ..save()
     ..clipRRect(rounded);
-  final artwork = data.artwork;
   if (artwork != null) {
     // Cover: the middle square of the picture.
     final iw = artwork.width.toDouble(), ih = artwork.height.toDouble();
@@ -170,7 +194,16 @@ void paintShareCard(Canvas canvas, Size size, ShareCardData data) {
     );
   }
   canvas.restore();
+  return art;
+}
 
+void _paintShareCardTexts(
+  Canvas canvas,
+  Size size,
+  ShareCardData data,
+  Rect art,
+) {
+  final w = size.width;
   // Title and artist.
   final textWidth = w * 0.82;
   final left = (w - textWidth) / 2;
@@ -207,11 +240,20 @@ void paintShareCard(Canvas canvas, Size size, ShareCardData data) {
       width: textWidth,
     );
   }
+}
 
-  // The logo, small, at the bottom.
+/// The small logo and [text] (« En écoute sur Breeze ») at the bottom.
+void paintShareCardFooter(
+  Canvas canvas,
+  Size size,
+  String text,
+  ui.Image? logo, {
+  double bottom = 150,
+}) {
+  final w = size.width, h = size.height;
   final footer = TextPainter(
     text: TextSpan(
-      text: data.footer,
+      text: text,
       style: TextStyle(
         fontFamily: 'Inter',
         fontSize: 32,
@@ -224,10 +266,9 @@ void paintShareCard(Canvas canvas, Size size, ShareCardData data) {
     ellipsis: '…',
   )..layout(maxWidth: w * 0.7);
   const logoSide = 68.0;
-  final logo = data.logo;
   final total = (logo == null ? 0 : logoSide + 20) + footer.width;
   final x = (w - total) / 2;
-  final baseline = h - 150.0;
+  final baseline = h - bottom;
   if (logo != null) {
     final box = Rect.fromLTWH(x, baseline - logoSide / 2, logoSide, logoSide);
     canvas
@@ -299,8 +340,8 @@ Future<void> shareNowPlayingCard(BuildContext context) async {
     }
   });
   try {
-    final artwork = await _loadArtwork(metadata);
-    final logo = await _loadLogo();
+    final artwork = await loadShareCardArtwork(metadata);
+    final logo = await loadShareCardLogo();
     final png = await renderShareCard(
       ShareCardData(
         title: metadata.title,
@@ -346,7 +387,7 @@ Future<void> shareNowPlayingCard(BuildContext context) async {
 
 /// The artwork, from the downloaded file or over HTTPS (usually already in
 /// the image cache); null when it cannot be read in time.
-Future<ui.Image?> _loadArtwork(MediaItem metadata) async {
+Future<ui.Image?> loadShareCardArtwork(MediaItem metadata) async {
   final uri = metadata.artUri;
   if (uri == null) return null;
   final ImageProvider provider;
@@ -376,7 +417,8 @@ Future<ui.Image?> _loadArtwork(MediaItem metadata) async {
   }
 }
 
-Future<ui.Image?> _loadLogo() async {
+/// The app's icon, small, for the bottom of a share image.
+Future<ui.Image?> loadShareCardLogo() async {
   try {
     final data = await rootBundle.load('assets/icons/ic_launcher.png');
     final codec = await ui.instantiateImageCodec(
