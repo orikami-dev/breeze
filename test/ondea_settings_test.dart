@@ -229,6 +229,17 @@ void main() {
     expect(find.text('LECTURE'), findsOneWidget);
     expect(find.text('Langue'), findsNothing);
 
+    // Breeze 2.3: one row per setting, found by its old names too.
+    await tester.enterText(find.byType(TextField), 'sponsorblock');
+    await tester.pumpAndSettle();
+    expect(find.text('Sauter les passages hors musique'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'qualité audio');
+    await tester.pumpAndSettle();
+    expect(find.text('Qualité en Wi-Fi'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'ancienne app');
+    await tester.pumpAndSettle();
+    expect(find.text('Sauvegarde et restauration'), findsOneWidget);
+
     await tester.enterText(find.byType(TextField), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byType(CustomBar), findsNothing);
