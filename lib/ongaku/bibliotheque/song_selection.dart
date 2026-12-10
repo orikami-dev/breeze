@@ -649,30 +649,43 @@ class _SelectionBar extends StatelessWidget {
                           color: colorScheme.onSurface,
                         ),
                       ),
+                      // On a narrow screen or with large fonts both
+                      // shrink a little rather than being cut.
                       Expanded(
+                        flex: 2,
                         child: Semantics(
                           liveRegion: true,
-                          child: Text(
-                            strings.selectedCount(count),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: colorScheme.onSurface,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              strings.selectedCount(count),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: colorScheme.onSurface,
+                              ),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      _SelectAllPill(
-                        label: everything
-                            ? strings.deselectAll
-                            : strings.selectAll,
-                        onTap: everything
-                            ? selection.clear
-                            : () => selection.selectAll(all),
+                      Flexible(
+                        flex: 3,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _SelectAllPill(
+                            label: everything
+                                ? strings.deselectAll
+                                : strings.selectAll,
+                            onTap: everything
+                                ? selection.clear
+                                : () => selection.selectAll(all),
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 2),
                     ],
@@ -721,15 +734,18 @@ class _SelectAllPill extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: colorScheme.primary,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.primary,
+                ),
               ),
             ),
           ),
