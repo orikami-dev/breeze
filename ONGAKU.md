@@ -1166,3 +1166,29 @@ Paramètres > Apparence (`visuel_settings.dart`).
   `batterySaver`).
 * Tests: `test/breeze_visuel_*_test.dart`; captures with
   `test/ongaku_screenshots_test.dart --plain-name 'visuel'`.
+
+## Breeze 2.5: commandes vocales et routines
+
+* Links (`lib/ongaku/routines/routine_links.dart`, pure Dart, tested): `breeze://play/favorites|mix|offline`,
+  `breeze://play/playlist/<name or id>`, `breeze://control/play|pause|next|previous`,
+  `breeze://sleep/<1-480>` (more is capped). Only playback actions. 300 characters at most; a user,
+  password or port, control characters, a bad escape or anything unknown is ignored.
+* Native side (`packages/ongaku_android`, `BreezeLinks.kt`): `BreezeLinkActivity` is exported (VIEW
+  `breeze://` and `MEDIA_PLAY_FROM_SEARCH`, never BROWSABLE, `Theme.NoDisplay`, finished at once).
+  `control/*` goes straight to the running player's media session (MediaBrowser); `play/*`,
+  `sleep/*` and the assistant's request are left as a launch action (`link:` / `search:` + JSON of
+  the known extras), the same `NowPlayingStore` path as the « Raccourcis » widget; the widget's
+  `WidgetLaunchActivity` stays private. Dart reads everything again (`routine_runner.dart`).
+* App shortcuts: four static ones in `res/xml/shortcuts.xml`; up to four dynamic ones for the
+  playlists heard most (`routine_shortcuts.dart`, the « Reprendre » ranking of the home page),
+  sent on channel `breeze/routines` at most every 30 s and only when the list changed; ids
+  `breeze_pl_<hash of the playlist id>` stay stable so a pinned one keeps working.
+* « Mets X sur Breeze » (`voice_best_result.dart`): when `resolveVoicePlan` finds no playlist,
+  album, artist or radio of the library, the unified search's sources (library and phone files,
+  servers, YouTube Music with its artist fallback) give the songs, the best match first; offline,
+  the library only. Used by Android Auto's voice search too.
+* Limits (checked in Dec 2026): Gemini does not hand « play X on <app> » to apps that are not its
+  partners; the classic Google Assistant and Android Auto do. Samsung « Modes et routines » lists
+  an app's shortcuts under its « app action »; Google's routines cannot open them.
+* Page: Paramètres > Lecture > « Commandes vocales et routines » (`routines_page.dart`). Tests:
+  `test/breeze_routines_test.dart` (captures: `--plain-name 'Breeze 2.5, routines captures'`).
