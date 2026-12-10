@@ -17,9 +17,9 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
-import 'package:musify/ongaku/filtres/offline_radio_card.dart';
 import 'package:musify/ongaku/decouverte/travel_page.dart'
     show breezeTravelPath;
+import 'package:musify/ongaku/filtres/offline_radio_card.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
