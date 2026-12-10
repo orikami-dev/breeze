@@ -21,6 +21,7 @@ import 'package:musify/ongaku/decouverte/daily_mix_page.dart'
 import 'package:musify/ongaku/decouverte/sorties_page.dart'
     show BreezeSortiesShelf;
 import 'package:musify/ongaku/filtres/offline_radio_card.dart';
+import 'package:musify/ongaku/home/greeting_title.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_layout.dart';
 import 'package:musify/ongaku/home/home_layout_page.dart'
@@ -159,8 +160,9 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                 slivers: [
                   SliverToBoxAdapter(child: SizedBox(height: topInset + 12)),
                   SliverToBoxAdapter(
+                    // Breeze 2.3: greetings that change with the day.
                     child: _GreetingTitle(
-                      title: greetingFor(DateTime.now(), strings),
+                      fallback: (now) => greetingFor(now, strings),
                     ),
                   ),
                   SliverToBoxAdapter(child: _announcement(context)),
@@ -732,9 +734,9 @@ class _CustomizeButton extends StatelessWidget {
 }
 
 class _GreetingTitle extends StatelessWidget {
-  const _GreetingTitle({required this.title});
+  const _GreetingTitle({required this.fallback});
 
-  final String title;
+  final String Function(DateTime now) fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -750,20 +752,15 @@ class _GreetingTitle extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: colorScheme.onSurface,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1.1,
-                        height: 1.1,
-                      ),
+                  child: BreezeGreetingText(
+                    fallback: fallback,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: colorScheme.onSurface,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1.1,
+                      height: 1.1,
                     ),
                   ),
                 ),
