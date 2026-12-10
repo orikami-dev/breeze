@@ -36,6 +36,7 @@ class OndeaSettingsItem {
     required this.id,
     required this.terms,
     required this.builder,
+    this.group,
   });
 
   /// Stable key, so a row keeps its state (an unfolded picker) while the
@@ -44,12 +45,16 @@ class OndeaSettingsItem {
   final List<String?> terms;
   final WidgetBuilder builder;
 
+  /// Breeze 2.3: caption of the small group this row sits in on its
+  /// category page ("Gestes"). Null: the first group of the category.
+  final String? group;
+
   /// Whether every word of [words] (already folded) appears in the row's
-  /// terms or in its section's title.
+  /// terms, its group or its section's title.
   bool matches(List<String> words, String sectionTitle) {
     if (words.isEmpty) return true;
     final haystack = ondeaFold(
-      [sectionTitle, ...terms.whereType<String>()].join(' '),
+      [sectionTitle, ?group, ...terms.whereType<String>()].join(' '),
     );
     return words.every(haystack.contains);
   }
@@ -62,11 +67,41 @@ class OndeaSettingsSection {
     required this.title,
     required this.tint,
     required this.items,
+    this.id,
   });
 
   final String title;
   final Color tint;
   final List<OndeaSettingsItem> items;
+
+  /// Breeze 2.3: stable name of the category, used in its page's link
+  /// (`/settings/section/<id>`). Defaults to the title.
+  final String? id;
+
+  String get key => id ?? title;
+
+  /// The rows in small titled groups, in the order of their first row; rows
+  /// without a group come first, captioned with the category's title only
+  /// when other groups follow.
+  List<(String, List<OndeaSettingsItem>)> groups([
+    List<String> words = const [],
+  ]) {
+    final first = <OndeaSettingsItem>[];
+    final named = <String, List<OndeaSettingsItem>>{};
+    for (final item in visibleItems(words)) {
+      final group = item.group;
+      if (group == null || group.isEmpty || group == title) {
+        first.add(item);
+      } else {
+        (named[group] ??= []).add(item);
+      }
+    }
+    if (named.isEmpty) return [if (first.isNotEmpty) ('', first)];
+    return [
+      if (first.isNotEmpty) (title, first),
+      for (final entry in named.entries) (entry.key, entry.value),
+    ];
+  }
 
   List<OndeaSettingsItem> visibleItems(List<String> words) =>
       items.where((item) => item.matches(words, title)).toList();

@@ -32,8 +32,11 @@ import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/l10n/reglages_strings.dart'; // Breeze 2.3: groups
 import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reco/taste_page.dart';
+import 'package:musify/ongaku/reglages/settings_browser.dart'; // Breeze 2.3
+import 'package:musify/ongaku/reglages/settings_routes.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reprise/resume_settings.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/scrobble/scrobble_page.dart';
@@ -45,7 +48,6 @@ import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
-import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_palette_picker.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/data_manager.dart';
@@ -60,11 +62,14 @@ import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/custom_bar.dart';
-import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.section});
+
+  /// Breeze 2.3: the page of one category (`/settings/section/<id>`);
+  /// null for the root, the list of categories.
+  final String? section;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -75,6 +80,8 @@ class SettingsPage extends StatefulWidget {
 // filters the rows (lib/ongaku/marque/settings_search.dart). The pages of
 // the other zones come in as OndeaSettingsItem rows, each with the words it
 // is found by (scripts/verify.sh checks they are all still here).
+// Breeze 2.3: the root lists the sections, each opens its own page (two
+// panes on wide screens): lib/ongaku/reglages/settings_browser.dart.
 class _SettingsPageState extends State<SettingsPage> {
   final _searchController = TextEditingController();
   String _query = '';
@@ -85,57 +92,50 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
+  void _openSection(String id) {
+    if (GoRouter.maybeOf(context) != null) {
+      context.push(ondeaSettingsSectionPath(id));
+      return;
+    }
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => SettingsPage(section: id)));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final content = ValueListenableBuilder<bool>(
-      valueListenable: offlineMode,
-      builder: (context, isOffline, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          OndeaSettingsSearchField(
-            controller: _searchController,
-            onChanged: (value) => setState(() => _query = value),
-          ),
-          const SizedBox(height: 22),
-          OndeaSettingsSections(
-            sections: _buildSections(context),
-            query: _query,
-          ),
-          if (!isOffline && _sponsorMatches(context))
-            _buildSponsorSection(context),
-          const SizedBox(height: 20),
-          const MiniPlayerBottomSpace(),
-        ],
-      ),
-    );
-
     return Scaffold(
-      body: Column(
-        children: [
-          // Ondéa: Settings is pushed from a button on Home (no longer a
-          // tab): a back chevron whenever there is a page below it.
-          OngakuLargeTitle(
+      body: ValueListenableBuilder<bool>(
+        valueListenable: offlineMode,
+        builder: (context, isOffline, _) {
+          final sections = _buildSections(context);
+          return OndeaSettingsBrowser(
             title: context.l10n!.settings,
+            // Ondéa: Settings is pushed from a button on Home (no longer a
+            // tab): a back chevron whenever there is a page below it.
             showBack: ModalRoute.of(context)?.canPop ?? false,
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.symmetric(
-                horizontal: ongakuPageMargin(context),
-                vertical: 20,
-              ),
-              child: isDesktopPlatform
-                  ? Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 880),
-                        child: content,
-                      ),
-                    )
-                  : content,
+            sections: sections,
+            sectionId: widget.section,
+            query: _query,
+            searchField: OndeaSettingsSearchField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value),
             ),
-          ),
-        ],
+            searchResults: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OndeaSettingsSections(sections: sections, query: _query),
+                if (!isOffline && _sponsorMatches(context))
+                  _buildSponsorSection(context),
+              ],
+            ),
+            footer: (context, id) => id == 'about' && !isOffline
+                ? _buildSponsorSection(context)
+                : null,
+            onOpenSection: _openSection,
+            maxContentWidth: isDesktopPlatform ? 880 : null,
+          );
+        },
       ),
     );
   }
@@ -144,16 +144,19 @@ class _SettingsPageState extends State<SettingsPage> {
     final l10n = context.l10n!;
     final strings = OngakuStrings.of(context);
     final marque = MarqueStrings.of(context);
+    final reglages = ReglagesStrings.of(context); // Breeze 2.3: groups
     final online = !offlineMode.value;
 
     return [
       OndeaSettingsSection(
         title: marque.catPlayback,
+        id: 'playback', // Breeze 2.3: /settings/section/playback
         tint: const Color(0xFFFF2D55),
         items: [
           // Ondéa: Tes goûts (personal recommendations).
           OndeaSettingsItem(
             id: 'taste',
+            group: reglages.groupRecommendations,
             terms: ondeaTasteSettingsTerms(context),
             builder: ondeaTasteSettingsEntry,
           ),
@@ -174,12 +177,14 @@ class _SettingsPageState extends State<SettingsPage> {
           // Breeze 2.2: Gestes (double tap to like, shake to skip).
           OndeaSettingsItem(
             id: 'doubleTapLike',
+            group: reglages.groupGestures,
             terms: ondeaDoubleTapSettingsTerms(context),
             builder: ondeaDoubleTapSettingsEntry,
           ),
           if (isMobilePlatform) // Breeze 2.2: shake to skip.
             OndeaSettingsItem(
               id: 'shakeToSkip',
+              group: reglages.groupGestures,
               terms: ondeaShakeSettingsTerms(context),
               builder: ondeaShakeSettingsEntry,
             ),
@@ -238,6 +243,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       OndeaSettingsSection(
         title: marque.catSound,
+        id: 'sound', // Breeze 2.3: /settings/section/sound
         tint: const Color(0xFF5856D6),
         items: [
           OndeaSettingsItem(
@@ -292,6 +298,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       OndeaSettingsSection(
         title: marque.catStorage,
+        id: 'storage', // Breeze 2.3: /settings/section/storage
         tint: const Color(0xFFFF9500),
         items: [
           // Ondéa: Stockage page (space, cache size, downloads, data saver).
@@ -350,6 +357,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       OndeaSettingsSection(
         title: marque.catAppearance,
+        id: 'appearance', // Breeze 2.3: /settings/section/appearance
         tint: const Color(0xFFAF52DE),
         items: [
           // Ongaku: the Thème row (shared with Kamishibai) replaces Couleur.
@@ -421,6 +429,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       OndeaSettingsSection(
         title: marque.catSources,
+        id: 'sources', // Breeze 2.3: /settings/section/sources
         tint: const Color(0xFF007AFF),
         items: [
           // Ondéa: Transférer ta musique (assistant).
@@ -443,6 +452,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           OndeaSettingsItem(
             id: 'offlineMode',
+            group: reglages.groupConnection,
             terms: [
               l10n.offlineMode,
               l10n.offlineModeDescription,
@@ -476,6 +486,7 @@ class _SettingsPageState extends State<SettingsPage> {
           // stay routed for that button and old links.
           OndeaSettingsItem(
             id: 'useProxy',
+            group: reglages.groupConnection,
             terms: [l10n.useProxy, l10n.useProxyDescription, 'proxy'],
             builder: (context) => ValueListenableBuilder<bool>(
               valueListenable: useProxy,
@@ -499,6 +510,7 @@ class _SettingsPageState extends State<SettingsPage> {
           if (online)
             OndeaSettingsItem(
               id: 'externalRecommendations',
+              group: reglages.groupConnection,
               terms: [
                 l10n.externalRecommendations,
                 l10n.externalRecommendationsDescription,
@@ -525,6 +537,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       OndeaSettingsSection(
         title: marque.catAboutHelp,
+        id: 'about', // Breeze 2.3: /settings/section/about
         tint: const Color(0xFF8E8E93),
         items: [
           if (online && !isFdroidBuild && isMobilePlatform)
