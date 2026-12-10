@@ -600,12 +600,26 @@ void main() {
         },
         {'play', 'control', 'sleep'},
       );
-      // No new permission comes with it.
+      // No new permission comes with it: only those of the floating lyrics
+      // (2.4), the music alarm and the audio devices (2.5).
       expect(
         manifest
             .findAllElements('uses-permission')
-            .map((p) => p.getAttribute('name', namespace: _android)),
-        ['android.permission.SYSTEM_ALERT_WINDOW'],
+            .map((p) => p.getAttribute('name', namespace: _android))
+            .toSet(),
+        {
+          'android.permission.SYSTEM_ALERT_WINDOW',
+          'android.permission.USE_EXACT_ALARM',
+          'android.permission.SCHEDULE_EXACT_ALARM',
+          'android.permission.RECEIVE_BOOT_COMPLETED',
+          'android.permission.USE_FULL_SCREEN_INTENT',
+          'android.permission.FOREGROUND_SERVICE',
+          'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+          'android.permission.WAKE_LOCK',
+          'android.permission.POST_NOTIFICATIONS',
+          'android.permission.BLUETOOTH_CONNECT',
+          'android.permission.BLUETOOTH',
+        },
       );
     });
 
