@@ -81,7 +81,8 @@ void _expectReadable(WidgetGlassColors glass, String reason) {
     expect(
       widgetWorstContrast(_c(content), surface, glass.surfaceAlpha),
       greaterThanOrEqualTo(widgetMinContrast),
-      reason: '$reason: ${content.toRadixString(16)} on '
+      reason:
+          '$reason: ${content.toRadixString(16)} on '
           '${glass.surface.toRadixString(16)} at ${glass.surfaceAlpha}',
     );
   }
@@ -282,7 +283,10 @@ void main() {
         accentSetting: ongakuAccent,
       );
       expect(breeze.day.surface, 0xFFFFFFFF);
-      expect(breeze.night.surface, OngakuPalette.ongaku.night.grouped.toARGB32());
+      expect(
+        breeze.night.surface,
+        OngakuPalette.ongaku.night.grouped.toARGB32(),
+      );
     });
 
     test('the artwork tints the glass: its colour, deep by night and pale '
@@ -311,7 +315,10 @@ void main() {
       expect(blueNight.hue, inInclusiveRange(200, 250));
       expect(redNight.hue % 360, anyOf(lessThan(20), greaterThan(340)));
       expect(blueNight.lightness, lessThan(0.2));
-      expect(HSLColor.fromColor(_c(of(blue).day.surface)).lightness, greaterThan(0.85));
+      expect(
+        HSLColor.fromColor(_c(of(blue).day.surface)).lightness,
+        greaterThan(0.85),
+      );
       expect(of(blue).night.surface, isNot(of(red).night.surface));
       // The play button takes the text colour on a tinted glass, and its
       // glyph the glass colour.
@@ -344,14 +351,20 @@ void main() {
       );
       String hex(int argb) =>
           '#${argb.toRadixString(16).padLeft(8, '0').toUpperCase()}';
-      for (final (name, glass) in [('day', style.day), ('night', style.night)]) {
+      for (final (name, glass) in [
+        ('day', style.day),
+        ('night', style.night),
+      ]) {
         expect(
           colors['breeze_w_surface_$name'],
           hex((glass.surface & 0x00FFFFFF) | (glass.surfaceAlpha << 24)),
           reason: 'surface $name',
         );
         expect(colors['breeze_w_text_$name'], hex(glass.text));
-        expect(colors['breeze_w_text_secondary_$name'], hex(glass.textSecondary));
+        expect(
+          colors['breeze_w_text_secondary_$name'],
+          hex(glass.textSecondary),
+        );
         expect(colors['breeze_w_accent_$name'], hex(glass.accent));
         expect(colors['breeze_w_on_accent_$name'], hex(glass.onAccent));
       }
@@ -442,7 +455,10 @@ void main() {
       );
       expect(
         snapshot(
-          playback: state(position: const Duration(seconds: -3), playing: false),
+          playback: state(
+            position: const Duration(seconds: -3),
+            playing: false,
+          ),
         ).positionMs,
         0,
       );
@@ -461,7 +477,11 @@ void main() {
       expect(sent.live, isTrue);
       expect(sent.positionMs, 0);
       expect(sent.durationMs, 0);
-      const station = MediaItem(id: 'r', title: 'FIP', extras: {'isLive': true});
+      const station = MediaItem(
+        id: 'r',
+        title: 'FIP',
+        extras: {'isLive': true},
+      );
       expect(snapshot(media: station).live, isTrue);
     });
 
@@ -476,7 +496,7 @@ void main() {
       expect(idle.active, isFalse);
       expect(idle.resumable, isTrue);
       expect(idle.title, '');
-      expect(snapshot(media: null, resumable: false).resumable, isFalse);
+      expect(snapshot(media: null).resumable, isFalse);
       // With a song loaded the play button is a plain play.
       expect(snapshot(resumable: true).resumable, isFalse);
     });
@@ -576,7 +596,10 @@ void main() {
 
   group('« Raccourcis »', () {
     test('the chips ask for what the app knows', () {
-      expect(BreezeWidgetShortcut.fromAction('mix'), BreezeWidgetShortcut.dailyMix);
+      expect(
+        BreezeWidgetShortcut.fromAction('mix'),
+        BreezeWidgetShortcut.dailyMix,
+      );
       expect(
         BreezeWidgetShortcut.fromAction('favorites'),
         BreezeWidgetShortcut.favorites,
@@ -594,7 +617,11 @@ void main() {
         'platform/NowPlayingWidgets.kt',
       ).readAsStringSync();
       for (final shortcut in BreezeWidgetShortcut.values) {
-        expect(kotlin, contains('= "${shortcut.action}"'), reason: shortcut.name);
+        expect(
+          kotlin,
+          contains('= "${shortcut.action}"'),
+          reason: shortcut.name,
+        );
       }
     });
 
@@ -662,11 +689,15 @@ void main() {
         expect(breezeWidgetTint.value, isFalse);
         expect(Hive.box('settings').get('breezeWidgetTint'), isFalse);
 
-        await tester.tap(find.byKey(const ValueKey('breeze-widget-transparency-0')));
+        await tester.tap(
+          find.byKey(const ValueKey('breeze-widget-transparency-0')),
+        );
         await tester.pump();
         expect(breezeWidgetTransparency.value, 0);
         expect(Hive.box('settings').get('breezeWidgetTransparency'), 0);
-        await tester.tap(find.byKey(const ValueKey('breeze-widget-transparency-2')));
+        await tester.tap(
+          find.byKey(const ValueKey('breeze-widget-transparency-2')),
+        );
         await tester.pump();
         expect(breezeWidgetTransparency.value, 2);
         expect(tester.takeException(), isNull);
@@ -739,7 +770,8 @@ void main() {
       final seen = <String>{};
       for (final file in _layouts()) {
         for (final element in _xml(file.path).descendantElements) {
-          final id = element.getAttribute('id', namespace: _android)
+          final id = element
+              .getAttribute('id', namespace: _android)
               ?.replaceFirst('@+id/', '');
           final description = element.getAttribute(
             'contentDescription',
@@ -802,7 +834,11 @@ void main() {
           (sp('breeze_w_text_title') + sp('breeze_w_text_body')) * 1.3 * 1.2 +
           2;
       expect(lines, lessThanOrEqualTo(48));
-      final tall = _values('values-h480dp', 'breeze_widget_dimens.xml', 'dimen');
+      final tall = _values(
+        'values-h480dp',
+        'breeze_widget_dimens.xml',
+        'dimen',
+      );
       expect(tall['breeze_w_pill_height'], '64dp');
       expect(tall['breeze_w_pill_art'], '48dp');
     });
@@ -884,7 +920,10 @@ void main() {
         'breeze_w_progress',
         'breeze_w_brand',
       };
-      expect(byLayout['breeze_widget_pill'], containsAll({...player, ...skips}));
+      expect(
+        byLayout['breeze_widget_pill'],
+        containsAll({...player, ...skips}),
+      );
       expect(
         byLayout['breeze_widget_square'],
         containsAll({...player, 'breeze_w_scrim'}),
@@ -931,16 +970,18 @@ void main() {
       expect(fr['breeze_w_sc_offline_long'], 'Radio hors ligne');
       expect(fr['breeze_w_resume'], 'Reprendre');
       expect(fr['breeze_w_open'], 'Ouvrir Breeze');
-      final tu = RegExp(r"\b(tu|toi|ton|ta|tes|te)\b|\bt'", caseSensitive: false);
+      final tu = RegExp(
+        r"\b(tu|toi|ton|ta|tes|te)\b|\bt'",
+        caseSensitive: false,
+      );
       for (final entry in fr.entries) {
         expect(tu.hasMatch(entry.value), isFalse, reason: entry.key);
       }
       // Every string a layout, the manifest or the code uses exists.
       final sources = [
         for (final file in _layouts()) file.readAsStringSync(),
-        File(
-          'packages/ongaku_android/android/src/main/AndroidManifest.xml',
-        ).readAsStringSync(),
+        File('packages/ongaku_android/android/src/main/AndroidManifest.xml')
+            .readAsStringSync(),
         for (final file in Directory('$_res/xml').listSync().whereType<File>())
           file.readAsStringSync(),
         for (final file in Directory(
@@ -954,10 +995,16 @@ void main() {
         ).allMatches(sources))
           match.group(1)!,
       };
-      expect(en.keys.toSet().containsAll(used), isTrue,
-          reason: '${used.difference(en.keys.toSet())}');
-      expect(used.containsAll(en.keys), isTrue,
-          reason: 'unused: ${en.keys.toSet().difference(used)}');
+      expect(
+        en.keys.toSet().containsAll(used),
+        isTrue,
+        reason: '${used.difference(en.keys.toSet())}',
+      );
+      expect(
+        used.containsAll(en.keys),
+        isTrue,
+        reason: 'unused: ${en.keys.toSet().difference(used)}',
+      );
     });
 
     test('the three widgets are declared: never on a timer, a preview, a '
@@ -980,7 +1027,10 @@ void main() {
       for (final entry in providers.entries) {
         final receiver = receivers[entry.key];
         expect(receiver, isNotNull, reason: entry.key);
-        expect(receiver!.getAttribute('exported', namespace: _android), 'false');
+        expect(
+          receiver!.getAttribute('exported', namespace: _android),
+          'false',
+        );
         expect(
           receiver.getAttribute('label', namespace: _android),
           startsWith('@string/breeze_w_name_'),
@@ -997,7 +1047,8 @@ void main() {
         expect(attribute('description'), startsWith('@string/breeze_w_desc_'));
         expect(attribute('previewLayout'), attribute('initialLayout'));
         expect(attribute('targetCellWidth'), '4');
-        final preview = attribute('previewImage')!.replaceFirst('@drawable/', '');
+        final preview = attribute('previewImage')!
+            .replaceFirst('@drawable/', '');
         expect(
           File('$_res/drawable-nodpi/$preview.webp').existsSync(),
           isTrue,
@@ -1033,9 +1084,8 @@ void main() {
       final everything = [
         for (final path in files)
           if (path.endsWith('.xml')) File(path).readAsStringSync(),
-        File(
-          'packages/ongaku_android/android/src/main/AndroidManifest.xml',
-        ).readAsStringSync(),
+        File('packages/ongaku_android/android/src/main/AndroidManifest.xml')
+            .readAsStringSync(),
         for (final file in Directory(
           'packages/ongaku_android/android/src/main/kotlin',
         ).listSync(recursive: true).whereType<File>())
@@ -1107,8 +1157,7 @@ void main() {
       },
       'art_sakura_oled': style(artwork: artworks['sakura'], oled: true),
     };
-    File(target).writeAsStringSync(
-      const JsonEncoder.withIndent(' ').convert(styles),
-    );
+    File(target)
+        .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(styles));
   });
 }

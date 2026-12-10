@@ -129,6 +129,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/widgets/popup_menu_item.dart` (2.3 harmonie) | Breeze 2.3: the label of `buildPopupMenuItem` is `Flexible(` (two lines at most, ellipsis) instead of overflowing |
 | `lib/screens/settings_page.dart` (2.3 one home per setting) | Breeze 2.3 « reglages2 »: Son lists `ondeaSoundSettingsItems(context)` (`lib/ongaku/sound/ondea_sound_page.dart`: Qualité from `lib/ongaku/storage/quality_settings.dart`, Timbre, Volume, Transitions, Clips; the Son page shows the same list), in place of the « Qualité audio », « Son calibré » and « Son » rows; SponsorBlock row removed from Lecture (Son > Clips); « Recommandations externes » moved to Lecture > Recommandations as « Suggestions YouTube »; « Mode de thème » shown as « Clair ou sombre » with its value (`ondeaThemeModeName`), « Mises à jour auto » as « Vérifier au démarrage »; `_showAudioQualityPicker` and `_toggleSponsorBlock` kept unused; `cardValue: ondeaSettingsCardValue` for the root's cards |
 | `lib/screens/time_machine_page.dart` (2.3 names) | Breeze 2.3: the shared recap images are named `breeze-<month>-recap.png` / `breeze-<year>-recap.png` (were `musify-...`) |
+| `lib/screens/settings_page.dart` (Apparence: Widgets) | Breeze 2.3: one `OndeaSettingsItem` (`id: 'widgets'`, Android only, `breezeWidgetSettingsEntry`, `lib/ongaku/android/widget_settings.dart`) before « Langue »: a glass sheet with « Teinte de la pochette » (Hive `breezeWidgetTint`, on) and « Transparence » (Hive `breezeWidgetTransparency`, 0 to 2); one import line |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -219,16 +220,43 @@ The video mode. (Android Auto is on: see "Android integrations (2.0)".)
   0.18 leaves custom actions out of the notification on Android 12 and
   older, which only shows previous / play / next.
 * Widgets and tile: `packages/ongaku_android` (Kotlin, RemoteViews, no
-  extra dependency). Small widget (artwork, play/pause, next), large widget
-  (artwork, title, artist, previous/play/next, J'aime), Quick Settings tile
-  (play/pause, song as subtitle). Fed by `lib/ongaku/android/android_bridge.dart`
-  (started by `ongakuWatchNotificationState`); buttons talk to the media
-  session through a `MediaBrowser`. With nothing loaded, the tile opens the
-  app and asks it to play (no foreground service start from a tile).
+  extra dependency). Breeze 2.3 redraws the home screen widgets as a glass
+  family (`NowPlayingWidgets.kt`, layouts `breeze_widget_*`, drawables
+  `breeze_w_*`): « Breeze · Lecteur compact » (the mini player pill, class
+  `NowPlayingWidgetSmall` kept from 2.0), « Breeze · Lecteur » (2 x 2 to
+  5 x 3, `NowPlayingWidgetLarge` kept) and « Breeze · Raccourcis »
+  (`ShortcutsWidget`: Mix du jour, Favoris, Hors ligne, Reprendre).
+  * Glass without blur: three tinted images (fill, top sheen, thin rim).
+    The colours come from Dart (`lib/ongaku/android/widget_glass.dart`):
+    the song's artwork while « Teinte de la pochette » is on, else the
+    theme; a day and a night set, « Noir pur » honoured; the scrim rule
+    raises the opacity until texts keep a contrast of 4.5 over a white and
+    a black wallpaper. With « Clair ou sombre » on Système, Android 12+
+    switches day and night by itself (`RemoteViews.setColorInt`).
+  * Sizes: `WidgetLogic.kt` (no android import) lists the variants; on
+    Android 12+ they go to the launcher as a size map (16 at most), before
+    that `WidgetLogic.pick` applies the same rule. `bash
+    scripts/test_widget_logic.sh` runs `WidgetLogicTest.kt` on a plain JVM.
+  * Time row: a Chronometer while playing at normal speed, the exact
+    position and a bar while paused, « EN DIRECT » for a radio; nothing is
+    redrawn on a timer (`updatePeriodMillis` 0, updates on state changes).
+  * Buttons go through `MediaCommandReceiver` to the media session
+    (`MediaBrowser`), so they work with the app closed; the chips of
+    Raccourcis open the app with a launch action
+    (`WidgetLaunchActivity`, `lib/ongaku/android/widget_shortcuts.dart`).
+  * Icons: `scripts/make_widget_icons.py` (Material rounded glyphs out of
+    Flutter's icon font, needs fontTools). Mock-ups and the picker's
+    preview images: `scripts/widget_mocks.py` reads the same XML as
+    Android and draws it with headless Chrome (not device screenshots).
+  * Quick Settings tile (play/pause, song as subtitle). Fed by
+    `lib/ongaku/android/android_bridge.dart` (started by
+    `ongakuWatchNotificationState`). With nothing loaded, the tile opens
+    the app and asks it to play (no foreground service start from a tile).
 * "Reprendre la lecture au branchement" (off by default, Hive
   `ondeaResumeOnCar`): `androidAutoSettingsEntry(context)` /
   `androidAutoSettingsGroup(context)` in `lib/ongaku/android/android_settings.dart`.
-* Tests: `test/ongaku_auto_browser_test.dart`, `test/ondea_android_test.dart`.
+* Tests: `test/ongaku_auto_browser_test.dart`, `test/ondea_android_test.dart`,
+  `test/breeze_widgets_test.dart`.
 
 ## Changing the name
 
