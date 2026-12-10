@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/ensemble/ensemble_routes.dart'; // Breeze 3.0
 import 'package:musify/ongaku/filtres/hidden_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/lecteur/lecteur_routes.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart';
@@ -280,6 +281,7 @@ class NavigationManager {
               ongakuAllSongsRoute(_pushPage),
               // Ongaku: Library > Playlists, Artists, Albums.
               ...ongakuLibraryRoutes(_pushPage),
+              ...breezeEnsembleRoutes(_pushPage), // Breeze 3.0: Ensemble
             ],
           ),
         ],

@@ -55,6 +55,9 @@ class BreezeEnsemble {
 
   final role = ValueNotifier<EnsembleRole>(EnsembleRole.none);
 
+  /// How the last guest session ended, until a new one starts.
+  final lastEnding = ValueNotifier<GuestEnding?>(null);
+
   EnsembleHostSession? get hostSession => _host;
   EnsembleGuestSession? get guestSession => _guest;
 
@@ -91,9 +94,12 @@ class BreezeEnsemble {
   Future<void> join(EnsembleJoinTarget target) async {
     await stopHosting();
     await _guest?._end(restore: false);
-    final session = EnsembleGuestSession._(player, target, () {
-      if (_guest != null) {
+    lastEnding.value = null;
+    late final EnsembleGuestSession session;
+    session = EnsembleGuestSession._(player, target, () {
+      if (_guest == session) {
         _guest = null;
+        lastEnding.value = session.state.value.ending ?? GuestEnding.left;
         role.value = EnsembleRole.none;
       }
     });

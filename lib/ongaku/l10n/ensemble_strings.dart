@@ -96,6 +96,16 @@ class EnsembleStrings {
   String get save => _t('save');
   String get cancel => _t('cancel');
   String get permissionTitle => _t('permissionTitle');
+  String get heldHere => _t('heldHere');
+  String get resume => _t('resume');
+  String get latency => _t('latency');
+  String get latencyInfo => _t('latencyInfo');
+  String get startFailed => _t('startFailed');
+  String get options => _t('options');
+  String get back => _t('back');
+  String get requests => _t('requests');
+  String get linkError => _t('linkError');
+  String get alreadyIn => _t('alreadyIn');
 
   String guestCount(int n) =>
       n == 1 ? _t('guestsOne') : _t('guestsMany').replaceAll('{n}', '$n');
@@ -118,6 +128,7 @@ class EnsembleStrings {
       _t('collabImported').replaceAll('{title}', title);
   String ending(GuestEnding why) => _t('end_${why.name}');
   List<String> get terms => _t('terms').split(',');
+  String gap(int n) => _t('gap').replaceAll('{n}', '$n');
 
   static const Map<String, Map<String, String>> _all = {
     'en': {
@@ -222,6 +233,17 @@ class EnsembleStrings {
       'web_noResults': 'No results.',
       'web_nothing': 'Nothing yet.',
       'web_by': 'by {name}',
+      'heldHere': 'Paused on this phone',
+      'resume': 'Resume',
+      'latency': 'Sound Delay',
+      'latencyInfo': 'For Bluetooth earbuds or speakers.',
+      'startFailed': 'The session could not start.',
+      'options': 'Options',
+      'back': 'Back',
+      'requests': 'Waiting',
+      'linkError': 'This link cannot be opened.',
+      'alreadyIn': 'Leave the current session first.',
+      'gap': 'Gap {n} ms',
     },
     'fr': {
       'title': 'Ensemble',
@@ -326,6 +348,17 @@ class EnsembleStrings {
       'web_noResults': 'Aucun résultat.',
       'web_nothing': 'Rien pour l\'instant.',
       'web_by': 'par {name}',
+      'heldHere': 'En pause sur ce téléphone',
+      'resume': 'Reprendre',
+      'latency': 'Décalage du son',
+      'latencyInfo': 'Pour des écouteurs ou une enceinte Bluetooth.',
+      'startFailed': 'La session n\'a pas pu démarrer.',
+      'options': 'Options',
+      'back': 'Retour',
+      'requests': 'En attente',
+      'linkError': 'Ce lien ne peut pas être ouvert.',
+      'alreadyIn': 'Quittez d\'abord la session en cours.',
+      'gap': 'Écart {n} ms',
     },
   };
 }

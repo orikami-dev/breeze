@@ -32,6 +32,7 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/bulle/bulle_settings_rows.dart'; // Breeze 2.4: lyrics outside the app
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
 import 'package:musify/ongaku/decouverte/sorties_page.dart'; // Breeze 2.3
+import 'package:musify/ongaku/ensemble/ensemble_widgets.dart'; // Breeze 3.0
 import 'package:musify/ongaku/filtres/hidden_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
 import 'package:musify/ongaku/invite/guest_widgets.dart'; // Breeze 2.5
@@ -308,6 +309,12 @@ class _SettingsPageState extends State<SettingsPage> {
             id: 'reveil',
             terms: breezeReveilSettingsTerms(context),
             builder: breezeReveilSettingsEntry,
+          ),
+          // Breeze 3.0: « Écouter ensemble » (lib/ongaku/ensemble/).
+          OndeaSettingsItem(
+            id: 'ensemble',
+            terms: breezeEnsembleSettingsTerms(context),
+            builder: breezeEnsembleSettingsEntry,
           ),
         ],
       ),
