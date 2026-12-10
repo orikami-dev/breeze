@@ -100,7 +100,12 @@ class BreezeGuestSession {
   static Timer? _timer;
   static AppLifecycleListener? _lifecycle;
 
+  /// Widget tests: nothing written (no file work inside a fake clock).
+  @visibleForTesting
+  static bool memoryOnly = false;
+
   static Future<Box?> _box() async {
+    if (memoryOnly) return null;
     try {
       return Hive.isBoxOpen(_boxName)
           ? Hive.box(_boxName)
@@ -239,6 +244,7 @@ class BreezeGuestSession {
     clock = DateTime.now;
     keepers = const [];
     onEnded = null;
+    memoryOnly = false;
     until.value = null;
     length.value = GuestLength.sixHours;
     OndeaGuestMode.active.value = false;
