@@ -327,7 +327,10 @@ class BreezeCast {
         _setStatus(_status.copyWith(volume: incoming.volume));
         return;
       case CastPlayerState.finished:
-        if (_ending || loading) return;
+        // Once per song: devices repeat their last status.
+        if (_ending || loading || _status.state == CastPlayerState.finished) {
+          return;
+        }
         _setStatus(
           incoming.copyWith(position: incoming.duration ?? _status.duration),
         );
@@ -336,7 +339,7 @@ class BreezeCast {
         unawaited(host.songEnded().whenComplete(() => _ending = false));
         return;
       case CastPlayerState.failed:
-        if (_ending) return;
+        if (_ending || _status.state == CastPlayerState.failed) return;
         _setStatus(incoming);
         _ending = true;
         if (++_failures >= 3) {
