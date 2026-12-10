@@ -242,7 +242,8 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
     if (mounted) showToast(context, strings.restoreDone);
   }
 
-  /// One Ondéa file, or Musify's `.hive` files (picked together).
+  /// One backup file (`.breeze` or `.ondea`), or Musify's `.hive` files
+  /// (picked together).
   Future<OndeaBackup> _read(List<PlatformFile> files) async {
     var total = 0;
     final contents = <String, Uint8List>{};
@@ -253,10 +254,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
       }
       contents[file.name] = await file.readAsBytes();
     }
-    if (contents.length == 1 && isOndeaBackup(contents.values.single)) {
-      return readOndeaBackup(contents.values.single);
-    }
-    return readMusifyBackup(contents);
+    return readPickedOndeaBackup(contents);
   }
 
   Future<bool> _confirmRestore(OndeaBackup backup) {

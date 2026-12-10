@@ -6,12 +6,12 @@ binary="$bundle_dir/musify"
 icon="$bundle_dir/data/flutter_assets/assets/icons/ic_launcher.png"
 
 if [ ! -x "$binary" ]; then
-  printf 'Ondéa executable not found: %s\n' "$binary" >&2
+  printf 'Breeze executable not found: %s\n' "$binary" >&2
   exit 1
 fi
 
 if [ ! -f "$icon" ]; then
-  printf 'Ondéa icon not found: %s\n' "$icon" >&2
+  printf 'Breeze icon not found: %s\n' "$icon" >&2
   exit 1
 fi
 
@@ -28,7 +28,7 @@ escaped_binary=$(printf '%s' "$binary" | sed 's/[\\"]/\\&/g; s/%/%%/g')
 trap 'rm -f "$temporary_desktop_file"' 0 HUP INT TERM
 {
   printf '[Desktop Entry]\n'
-  printf 'Name=Ondéa\n' # Ondéa: app name
+  printf 'Name=Breeze\n' # Breeze: app name
   printf 'Comment=Music Streaming app\n'
   printf 'Exec="%s"\n' "$escaped_binary"
   printf 'Icon=musify\n'
@@ -40,4 +40,4 @@ trap 'rm -f "$temporary_desktop_file"' 0 HUP INT TERM
 chmod 644 "$temporary_desktop_file"
 mv -f "$temporary_desktop_file" "$desktop_file"
 
-printf 'Installed Ondéa desktop entry: %s\n' "$desktop_file"
+printf 'Installed Breeze desktop entry: %s\n' "$desktop_file"

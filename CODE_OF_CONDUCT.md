@@ -1,4 +1,4 @@
-# Code of Conduct for Musify
+# Code of Conduct for Breeze
 
 This project and its community are dedicated to providing a harassment-free experience for everyone, regardless of gender, gender identity and expression, sexual orientation, disability, physical appearance, body size, race, age, or religion. We do not tolerate harassment of participants in any form.
 
@@ -18,7 +18,7 @@ This project and its community are dedicated to providing a harassment-free expe
 
 ## Reporting Harassment
 
-If you experience or witness harassment, please report it immediately to the project maintainers. Reports can be made anonymously, if desired.
+If you experience or witness harassment, please report it to the project maintainer through GitHub (a private security advisory or a message from the repository page).
 
 ## Consequences
 

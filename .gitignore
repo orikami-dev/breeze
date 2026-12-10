@@ -50,3 +50,10 @@ lib/localization/app_*.dart
 
 # Generated untranslated messages file
 lib/localization/untranslated.json
+
+# Breeze: private files that must never be published
+.env
+.env.*
+*.keystore
+PASSATION.md
+NOTES-DE-VERSION.md

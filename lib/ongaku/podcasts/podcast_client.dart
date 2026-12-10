@@ -13,11 +13,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/podcasts/podcast_feed_parser.dart';
 import 'package:musify/ongaku/podcasts/podcast_models.dart';
 import 'package:musify/ongaku/reseau/net_guards.dart' show ondeaSafeCoverUrl;
 
-const podcastUserAgent = 'Breeze/2.1 (podcasts)';
+const podcastUserAgent = '$appName/$ongakuVersion (podcasts)';
 
 enum PodcastError {
   /// No answer (offline, timeout, server down, refused by the platform).

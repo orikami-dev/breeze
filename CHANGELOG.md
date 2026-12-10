@@ -2,6 +2,55 @@
 
 Studio: ORIKAMI.
 
+## 2.3.0 ⭐
+
+First public release of Breeze (formerly Ongaku). New since Ongaku 1.3:
+
+**Sources**
+- Your own Jellyfin or Navidrome/Subsonic server
+- Podcasts: search, subscriptions, new episodes, downloads
+- Free music from Audius and Jamendo
+- World radios in Explore, with favourites
+
+**Player**
+- Music videos, full screen, without ads
+- Lyrics: translation, kept offline
+- "Seamless mix" crossfade, sleep timer, speed and pitch, output switch
+- Gestures: double tap to like, shake to skip
+- Your last song comes back, paused, when you reopen
+- Sound page: equalizer, even loudness, silence skipping
+
+**Library**
+- Smart playlists that update themselves, and playlists from a phrase
+- Playlist folders, filters, multi-select
+- Playlist transfer from eight music apps, or from a text or CSV file
+- Export a playlist as M3U or CSV
+- Full backup and restore (`.breeze` files)
+- Hide songs or artists, and explicit songs
+
+**Discovery**
+- Taste profile learned on your phone, with a "Your taste" page
+- Daily Mix, and mixes made from any song
+- New releases from the artists you follow, with an optional notification
+- Monthly recap, yearly recap, Last.fm history import
+- Scrobbling to ListenBrainz or Last.fm
+
+**Storage**
+- Storage page: space used, listening cache, downloads on an SD card
+- Optimiser: duplicates, never played, lighter downloads
+- Travel mode: music downloaded for a trip
+- Offline radio, endless, from your downloads
+
+**Everywhere**
+- Four tabs: Home, Explore, Library, Search; glass design and smoother motion
+- Regrouped settings with a search field
+- Android Auto: tabs, radios, voice search
+- Home screen widgets and a Quick Settings tile
+- Foldables and tablets
+
+**Installing**
+- New app id: Breeze installs next to Ongaku or an older Breeze. Import your library at first launch (Settings > Import from Old App). Downloads are not carried over.
+
 ## 2.0 ⭐
 
 - Ongaku becomes Ondéa: new name, new icon (the wave), Ondéa theme

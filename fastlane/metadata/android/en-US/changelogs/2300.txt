@@ -1,0 +1,7 @@
+First public release of Breeze (formerly Ongaku).
+* Sources: Jellyfin and Navidrome servers, podcasts, radios, free music
+* Player: music videos, translated lyrics, crossfade, gestures
+* Library: smart playlists, playlists from a phrase, M3U/CSV export, .breeze backups
+* Discovery: taste profile on the phone, Daily Mix, new releases, monthly recap
+* Storage: optimiser, travel mode, offline radio
+* New app id: installs next to the old app; import your library at first launch
