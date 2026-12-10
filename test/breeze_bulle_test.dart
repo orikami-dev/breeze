@@ -35,9 +35,8 @@ class _Clock {
   void advance(Duration by) {
     final end = now.add(by);
     while (true) {
-      final due =
-          timers.where((t) => t.isActive && !t.at.isAfter(end)).toList()
-            ..sort((a, b) => a.at.compareTo(b.at));
+      final due = timers.where((t) => t.isActive && !t.at.isAfter(end)).toList()
+        ..sort((a, b) => a.at.compareTo(b.at));
       if (due.isEmpty) break;
       final first = due.first;
       now = first.at;
@@ -199,16 +198,18 @@ void main() {
     });
 
     test('the same position again sends nothing', () {
-      follower.follow(_lyrics, at(12));
-      follower.update(at(12));
-      follower.update(at(13));
+      follower
+        ..follow(_lyrics, at(12))
+        ..update(at(12))
+        ..update(at(13));
       expect(lines, ['One']);
       expect(clock.active, 1);
     });
 
     test('a seek sends the new line at once', () {
-      follower.follow(_lyrics, at(12));
-      follower.update(at(31));
+      follower
+        ..follow(_lyrics, at(12))
+        ..update(at(31));
       expect(lines, ['One', 'Three']);
       follower.update(at(11));
       expect(lines, ['One', 'Three', 'One']);
