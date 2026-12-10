@@ -194,16 +194,16 @@ class _SectionLabel extends StatelessWidget {
           ),
           ValueListenableBuilder<bool>(
             valueListenable: discovery.searching,
-            builder: (context, searching, _) => AnimatedOpacity(
-              opacity: searching ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: SizedBox.square(
-                dimension: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.8,
-                  color: colorScheme.onSurface.withValues(alpha: 0.5),
-                ),
-              ),
+            // Built only while searching: a hidden spinner would keep
+            // drawing frames.
+            builder: (context, searching, _) => SizedBox.square(
+              dimension: 14,
+              child: searching
+                  ? CircularProgressIndicator(
+                      strokeWidth: 1.8,
+                      color: colorScheme.onSurface.withValues(alpha: 0.5),
+                    )
+                  : null,
             ),
           ),
         ],
