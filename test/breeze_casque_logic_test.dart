@@ -2,6 +2,10 @@
 // return (fake clock, focus events), what a connection asks for, the
 // devices the app remembers, and the controller with a fake player and a
 // fake Android.
+//
+// Events are sent one per line, as they happen.
+// ignore_for_file: cascade_invocations
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musify/ongaku/casque/audio_device.dart';
@@ -404,7 +408,7 @@ void main() {
           'gains': [for (var i = 0; i < 10; i++) 99],
           'preamp': 5,
         })!.gains,
-        List.filled(10, 12.0),
+        List.filled(10, 12),
       );
       expect(
         DeviceProfile.fromMap({
@@ -488,7 +492,7 @@ void main() {
       );
       expect(
         appliedGains(calibrated: false, profile: profile, layer: layer),
-        List.filled(10, 0.0),
+        List.filled(10, 0),
       );
     });
 
@@ -513,11 +517,11 @@ void main() {
       );
       final deep = appliedGains(
         calibrated: true,
-        profile: List.filled(10, -6.0),
-        layer: List.filled(10, 0.0),
-        model: List.filled(10, -11.0),
+        profile: List.filled(10, -6),
+        layer: List.filled(10, 0),
+        model: List.filled(10, -11),
       );
-      expect(deep, List.filled(10, -12.0));
+      expect(deep, List.filled(10, -12));
     });
   });
 

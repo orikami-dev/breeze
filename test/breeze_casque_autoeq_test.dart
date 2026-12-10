@@ -214,7 +214,7 @@ Filter 6: ON PK Fc NaN Hz Gain 3 dB Q 1
     test('a flat or empty curve changes nothing', () {
       final bands = autoEqToBands(const AutoEqCurve(), bandCentres);
       expect(bands.preamp, 0);
-      expect(bands.gains, List.filled(10, 0.0));
+      expect(bands.gains, List.filled(10, 0));
     });
   });
 
