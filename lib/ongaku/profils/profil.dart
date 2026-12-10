@@ -154,7 +154,10 @@ const profilEmojis = <String>[
 /// Trims, folds spaces and control characters, and cuts a name.
 String cleanProfilName(String raw) {
   final folded = raw
-      .replaceAll(RegExp(r'[\u0000-\u001F\u007F​-‏ -‮]'), '')
+      .replaceAll(
+        RegExp('[\\u0000-\\u001F\\u007F\\u200B-\\u200F\\u2028-\\u202E]'),
+        '',
+      )
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   final runes = folded.runes.toList();

@@ -52,8 +52,13 @@ class OndeaResume {
     // screen: a start by the system (media controls asking for the recent
     // song, a headphone button) does not fetch anything before a play.
     unawaited(controller.start(loadNow: _onScreen()));
-    AppLifecycleListener(
+    _handler = handler;
+    // Breeze 3.0: one listener for the app's life; it follows the
+    // controller of the moment (a new one after a profile switch).
+    _lifecycle ??= AppLifecycleListener(
       onStateChange: (state) {
+        final controller = _controller;
+        if (controller == null) return;
         switch (state) {
           case AppLifecycleState.resumed:
             unawaited(controller.ready.then((_) => controller.prepare()));
@@ -66,6 +71,29 @@ class OndeaResume {
         }
       },
     );
+  }
+
+  static MusifyAudioHandler? _handler;
+  static AppLifecycleListener? _lifecycle;
+
+  /// Breeze 3.0 « Profils »: before a switch, the session of the profile
+  /// in use is written and the controller stops following the player
+  /// (clearing the queue must not become that profile's resume point).
+  static Future<void> detachForSwitch() async {
+    final controller = _controller;
+    if (controller == null) return;
+    try {
+      await controller.flush();
+    } catch (_) {}
+    controller.dispose();
+    _controller = null;
+  }
+
+  /// Breeze 3.0 « Profils »: after a switch, the next profile's last
+  /// session is put back (paused), as at the app's start.
+  static void reattachAfterSwitch() {
+    final handler = _handler;
+    if (handler != null && _controller == null) attach(handler);
   }
 
   static bool _onScreen() =>

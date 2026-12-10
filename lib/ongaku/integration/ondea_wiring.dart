@@ -25,11 +25,13 @@ import 'package:musify/ongaku/invite/guest_start.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart'
     show startBreezePlaylists;
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
+import 'package:musify/ongaku/profils/profils_service.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/reveil/reveil_ring_page.dart';
 import 'package:musify/ongaku/reveil/reveil_service.dart';
 import 'package:musify/ongaku/sauvegarde/sauvegarde_start.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/synchro/synchro_service.dart';
 import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
 import 'package:musify/services/common_services.dart'
@@ -97,4 +99,8 @@ void ondeaWireZones() {
   BreezeFocus.start();
   AndroidSortiesNotifier.payloadActions[AndroidFocusNotifier.payload] = () =>
       unawaited(NavigationManager.router.push<void>(breezeFocusPath));
+  // Breeze 3.0: « Profils » follow a backup import; « Synchro entre
+  // appareils » runs at start and when the app leaves the screen.
+  BreezeProfils.wire();
+  BreezeSynchro.start();
 }

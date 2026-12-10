@@ -174,10 +174,11 @@ class ProfilsEngine {
       await _replace(await _openBox(name), next);
     }
     final rawSettings = snapshot?['settings'];
-    final settings = rawSettings is Map
-        ? Map<dynamic, dynamic>.of(rawSettings)
-        : <dynamic, dynamic>{};
-    settings.removeWhere((key, _) => !profilSettingKeys.contains(key));
+    final settings =
+        (rawSettings is Map
+              ? Map<dynamic, dynamic>.of(rawSettings)
+              : <dynamic, dynamic>{})
+          ..removeWhere((key, _) => !profilSettingKeys.contains(key));
     ondeaDropUnreadableValues('settings', settings);
     await _replace(
       await _openBox(settingsBox),
@@ -187,10 +188,11 @@ class ProfilsEngine {
   }
 
   Future<void> applyDevice(Map? snapshot) async {
-    final next = snapshot == null
-        ? <dynamic, dynamic>{}
-        : Map<dynamic, dynamic>.of(snapshot);
-    next.removeWhere((key, _) => !profilDeviceKeys.contains(key));
+    final next =
+        (snapshot == null
+              ? <dynamic, dynamic>{}
+              : Map<dynamic, dynamic>.of(snapshot))
+          ..removeWhere((key, _) => !profilDeviceKeys.contains(key));
     await _replace(await _openBox(deviceBox), next, only: profilDeviceKeys);
   }
 

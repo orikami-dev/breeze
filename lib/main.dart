@@ -35,6 +35,7 @@ import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/integration/ondea_wiring.dart';
 import 'package:musify/ongaku/maj/update_service.dart'; // Breeze 2.3: updates
+import 'package:musify/ongaku/profils/profils_service.dart'; // Breeze 3.0
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/sound_start.dart';
@@ -342,6 +343,9 @@ Future<void> initialisation() async {
     if (movedOngakuData) {
       await ondeaFixMovedPaths(documents, applicationDirPath);
     }
+    // Breeze 3.0: « Profils »: a switch cut short ends, the first profile
+    // is created, before anything reads the boxes (lib/ongaku/profils/).
+    await BreezeProfils.start();
 
     // Nothing else removes cache entries nobody asks for again.
     unawaited(cleanupOldCacheEntries());

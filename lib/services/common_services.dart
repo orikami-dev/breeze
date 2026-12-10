@@ -32,6 +32,7 @@ import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
 import 'package:musify/ongaku/invite/guest_mode.dart'; // Breeze 2.5
 import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/profils/profils_service.dart'; // Breeze 3.0
 import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
 import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
@@ -950,6 +951,9 @@ Future<bool> _makeSongOffline(dynamic song) async {
         return true;
       }
     }
+    // Breeze 3.0: a file another profile downloaded is shared, not
+    // downloaded twice (lib/ongaku/profils/).
+    if (await BreezeProfils.adoptSharedDownload(ytid)) return true;
 
     final offlineSong = Map<String, dynamic>.from(song as Map);
 
@@ -1070,10 +1074,13 @@ Future<bool> removeSongFromOffline(dynamic songId) async {
     final audioPath = FilePaths.getAudioPath(songId);
     final artworkPath = FilePaths.getArtworkPath(songId);
 
-    await Future.wait([
-      _deleteFileIfExists(File(audioPath), 'audio file'),
-      _deleteFileIfExists(File(artworkPath), 'artwork file'),
-    ]);
+    // Breeze 3.0: a file another profile keeps stays (lib/ongaku/profils/).
+    if (!await BreezeProfils.keptByAnotherProfile(songId.toString())) {
+      await Future.wait([
+        _deleteFileIfExists(File(audioPath), 'audio file'),
+        _deleteFileIfExists(File(artworkPath), 'artwork file'),
+      ]);
+    }
 
     try {
       userOfflineSongs.value = List.from(userOfflineSongs.value)
