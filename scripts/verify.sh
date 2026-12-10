@@ -154,6 +154,9 @@ check lib/ongaku/reco/reco_recorder.dart "ondeaWatchFiltres(handler)"
 check lib/screens/settings_page.dart "breezeSortiesSettingsEntry"
 check pubspec.yaml "flutter_local_notifications"
 check android/app/build.gradle.kts "isCoreLibraryDesugaringEnabled = true"
+check android/app/build.gradle.kts "localeFilters"
+check android/app/build.gradle.kts "isShrinkResources = true"
+check android/app/src/main/res/raw/keep.xml "@drawable/\*"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
