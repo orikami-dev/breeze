@@ -17,7 +17,11 @@ import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/playlist_export_sheet.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
+import 'package:musify/ongaku/l10n/playlists_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart';
+import 'package:musify/ongaku/playlists/phrase_page.dart';
+import 'package:musify/ongaku/playlists/playlists_store.dart';
+import 'package:musify/ongaku/playlists/smart_playlist_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -35,6 +39,11 @@ String ondeaFolderLocation(Map folder) =>
 
 /// Opens a folder, playlist, album or artist of the library.
 void ondeaOpenLibraryItem(BuildContext context, Map item) {
+  // Breeze 2.3: smart playlists open their own page.
+  if (isSmartLibraryItem(item)) {
+    openSmartPlaylist(context, smartIdOfItem(item));
+    return;
+  }
   if (PlaylistUtils.isFolder(item)) {
     context.push(ondeaFolderLocation(item));
     return;
@@ -52,6 +61,8 @@ void ondeaOpenLibraryItem(BuildContext context, Map item) {
 Map? ondeaFolderOf(Map playlist) {
   final id = playlist['ytid']?.toString();
   if (id == null || id.isEmpty) return null;
+  // Breeze 2.3: smart and followed playlists sit in folders by reference.
+  if (isFolderReferenceItem(playlist)) return folderOfKey(id);
   for (final folder in userPlaylistFolders.value) {
     final playlists = folder['playlists'] as List? ?? const [];
     if (playlists.any((p) => p is Map && p['ytid']?.toString() == id)) {
@@ -72,7 +83,10 @@ String ondeaItemSubtitle(BuildContext context, Map item) {
   final l10n = context.l10n!;
   final strings = BibliothequeStrings.of(context);
   if (PlaylistUtils.isFolder(item)) {
-    return strings.playlistCount((item['playlists'] as List? ?? []).length);
+    return strings.playlistCount(folderPlaylistCount(item));
+  }
+  if (isSmartLibraryItem(item)) {
+    return PlaylistsStrings.of(context).smartPlaylist;
   }
   if (isArtistPlaylist(item)) return l10n.artist;
   if (item['isAlbum'] == true) {
@@ -306,6 +320,9 @@ class OndeaItemArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (PlaylistUtils.isFolder(item)) return _FolderMosaic(folder: item);
+    if (isSmartLibraryItem(item)) {
+      return SmartPlaylistArtwork(id: smartIdOfItem(item));
+    }
     final cover = OngakuCoverImage(item['image']?.toString());
     return isArtistPlaylist(item) ? ClipOval(child: cover) : cover;
   }
@@ -320,7 +337,11 @@ class _FolderMosaic extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final images = [
-      for (final p in folder['playlists'] as List? ?? const [])
+      for (final p in [
+        ...folder['playlists'] as List? ?? const [],
+        // Breeze 2.3: followed playlists placed in the folder.
+        ...extraItemsInFolder(folder['id']?.toString() ?? ''),
+      ])
         if (p is Map && (p['image']?.toString() ?? '').isNotEmpty)
           p['image'].toString(),
     ].take(4).toList();
@@ -560,7 +581,13 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
   final isFolder = PlaylistUtils.isFolder(item);
   final id = item['ytid']?.toString() ?? '';
   final own = ondeaIsOwnPlaylist(item);
-  final inFolder = folder ?? (own ? ondeaFolderOf(item) : null);
+  // Breeze 2.3: smart playlists, and followed playlists into folders.
+  final smart = isSmartLibraryItem(item)
+      ? smartPlaylistById(smartIdOfItem(item))
+      : null;
+  final reference = !isFolder && isFolderReferenceItem(item);
+  final movable = own || reference;
+  final inFolder = folder ?? (movable ? ondeaFolderOf(item) : null);
   final pinned = id.isNotEmpty && isPlaylistPinned(id);
   final liked =
       !isFolder && !own && id.isNotEmpty && isPlaylistAlreadyLiked(id);
@@ -627,7 +654,19 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
                   destructive: true,
                 ),
               ] else ...[
-                if (id.isNotEmpty)
+                if (smart != null) ...[
+                  tile(
+                    Icons.tune_rounded,
+                    PlaylistsStrings.of(sheetContext).editRules,
+                    () => editSmartPlaylist(context, smart),
+                  ),
+                  tile(
+                    Icons.ac_unit_rounded,
+                    PlaylistsStrings.of(sheetContext).freeze,
+                    () => freezeSmartPlaylist(context, smart),
+                  ),
+                ],
+                if (id.isNotEmpty && smart == null)
                   tile(
                     pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded,
                     pinned ? strings.unpin : strings.pin,
@@ -641,29 +680,34 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
                       }
                     },
                   ),
-                if (own)
+                if (movable)
                   tile(
                     Icons.drive_file_move_outline,
-                    strings.moveToFolder,
+                    PlaylistsStrings.of(sheetContext).moveTo,
                     () => showOndeaMoveToFolderSheet(context, item),
                   ),
-                if (own && inFolder != null)
+                if (movable && inFolder != null)
                   tile(
                     Icons.folder_off_outlined,
                     strings.removeFromFolder,
-                    () => movePlaylistToFolder(item, null, context),
+                    () => reference
+                        ? moveItemToFolder(id, null)
+                        : movePlaylistToFolder(item, null, context),
                   ),
                 // Breeze 2.2: « Exporter » (M3U or CSV), saved mixes too.
-                if (own)
+                if (own || smart != null)
                   tile(
                     Icons.ios_share_rounded,
                     LectureStrings.of(sheetContext).export,
                     () => showOndeaExportSheet(
                       context,
                       title: _title(item),
-                      songs: List<Map>.from(
-                        (item['list'] as List? ?? const []).whereType<Map>(),
-                      ),
+                      songs: smart != null
+                          ? librarySongMaps(smartPlaylistSongs(smart))
+                          : List<Map>.from(
+                              (item['list'] as List? ?? const [])
+                                  .whereType<Map>(),
+                            ),
                     ),
                   ),
                 if (liked)
@@ -677,6 +721,13 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
                     Icons.delete_outline_rounded,
                     strings.deletePlaylist,
                     () => ondeaDeletePlaylist(context, item),
+                    destructive: true,
+                  ),
+                if (smart != null)
+                  tile(
+                    Icons.delete_outline_rounded,
+                    strings.deletePlaylist,
+                    () => confirmDeleteSmartPlaylist(context, smart),
                     destructive: true,
                   ),
               ],
@@ -894,7 +945,7 @@ Future<void> showOndeaMoveToFolderSheet(
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
-                  strings.moveToFolder,
+                  PlaylistsStrings.of(sheetContext).moveTo,
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 20,
@@ -954,6 +1005,12 @@ Future<void> showOndeaMoveToFolderSheet(
     folderName = choice['name']?.toString();
   }
   if (folderId == null || !context.mounted) return;
+  // Breeze 2.3: smart and followed playlists move by reference.
+  if (isFolderReferenceItem(playlist)) {
+    moveItemToFolder(playlist['ytid']?.toString() ?? '', folderId);
+    showToast(context, strings.movedTo(folderName ?? ''));
+    return;
+  }
   final message = movePlaylistToFolder(playlist, folderId, context);
   showToast(
     context,
@@ -963,9 +1020,11 @@ Future<void> showOndeaMoveToFolderSheet(
   );
 }
 
-/// "+" of the library: a new playlist or a new folder.
+/// "+" of the library: an empty playlist, a smart playlist (Breeze 2.3),
+/// a playlist from a phrase (Breeze 2.3) or a new folder.
 Future<void> showOndeaAddMenu(BuildContext context) {
   final strings = BibliothequeStrings.of(context);
+  final more = PlaylistsStrings.of(context);
   return showModalBottomSheet<void>(
     sheetAnimationStyle: ondeaSheetAnimation,
     context: context,
@@ -973,31 +1032,53 @@ Future<void> showOndeaAddMenu(BuildContext context) {
     showDragHandle: true,
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
+      Widget row(
+        Key key,
+        IconData icon,
+        String title,
+        String subtitle,
+        void Function() onTap,
+      ) => ListTile(
+        key: key,
+        leading: Icon(icon, color: colorScheme.primary),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        onTap: () {
+          Navigator.of(sheetContext).pop();
+          onTap();
+        },
+      );
       return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: Icon(
-                Icons.playlist_add_rounded,
-                color: colorScheme.primary,
-              ),
-              title: Text(strings.newPlaylist),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                showCreatePlaylistDialog(context);
-              },
+            row(
+              const ValueKey('breeze-add-empty'),
+              Icons.playlist_add_rounded,
+              more.emptyPlaylist,
+              more.emptyPlaylistBody,
+              () => showCreatePlaylistDialog(context),
             ),
-            ListTile(
-              leading: Icon(
-                Icons.create_new_folder_outlined,
-                color: colorScheme.primary,
-              ),
-              title: Text(strings.newFolder),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                ondeaCreateFolder(context);
-              },
+            row(
+              const ValueKey('breeze-add-smart'),
+              smartPlaylistIcon,
+              more.smartPlaylist,
+              more.smartPlaylistBody,
+              () => createSmartPlaylist(context),
+            ),
+            row(
+              const ValueKey('breeze-add-phrase'),
+              Icons.auto_awesome_rounded,
+              more.fromPhrase,
+              more.fromPhraseBody,
+              () => openPhrasePlaylist(context),
+            ),
+            row(
+              const ValueKey('breeze-add-folder'),
+              Icons.create_new_folder_outlined,
+              strings.newFolder,
+              more.newFolderBody,
+              () => ondeaCreateFolder(context),
             ),
             const SizedBox(height: 8),
           ],

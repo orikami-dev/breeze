@@ -13,6 +13,8 @@ import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/gestes/shake_to_skip.dart';
+import 'package:musify/ongaku/playlists/playlists_store.dart'
+    show startBreezePlaylists;
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
@@ -49,4 +51,8 @@ void ondeaWireZones() {
 
   // Breeze 2.2: shake to skip (off by default, foreground only).
   if (isMobilePlatform) ondeaStartShakeToSkip();
+
+  // Breeze 2.3: smart playlists follow the library; folder places and
+  // smart playlists come back with a restored backup.
+  startBreezePlaylists();
 }

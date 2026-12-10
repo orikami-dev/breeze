@@ -13,6 +13,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/playlists/playlists_store.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -65,6 +66,10 @@ class _OndeaPlaylistsPageState extends State<OndeaPlaylistsPage> {
           offlinePlaylistService.offlinePlaylists,
           ondeaCollectionLayout,
           pinnedPlaylistIds,
+          // Breeze 2.3: smart playlists and folder places.
+          smartPlaylists,
+          folderItems,
+          libraryPoolVersion,
         ]),
         builder: (context, _) {
           final offline = offlineMode.value;
@@ -81,11 +86,16 @@ class _OndeaPlaylistsPageState extends State<OndeaPlaylistsPage> {
                       .toList(),
                   folders,
                 ).whereType<Map>().toList()
-              : getPlaylistsNotInFolders();
+              : [...smartItemsAtRoot(), ...getPlaylistsNotInFolders()];
+          final inFolders = keysInSomeFolder();
           final liked = offline
               ? const <Map>[]
               : getLikedPlaylistItems()
-                    .where((p) => p['isAlbum'] != true)
+                    .where(
+                      (p) =>
+                          p['isAlbum'] != true &&
+                          !inFolders.contains(p['ytid']?.toString()),
+                    )
                     .toList();
           final hasAdded = !offline && userPlaylists.value.isNotEmpty;
           final empty =

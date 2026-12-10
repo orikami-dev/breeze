@@ -13,6 +13,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/playlists/playlists_store.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -52,6 +53,11 @@ class OndeaFolderPage extends StatelessWidget {
           offlineMode,
           ondeaCollectionLayout,
           pinnedPlaylistIds,
+          // Breeze 2.3: smart and followed playlists in the folder.
+          smartPlaylists,
+          folderItems,
+          userLikedPlaylists,
+          libraryPoolVersion,
         ]),
         builder: (context, _) {
           final folder = userPlaylistFolders.value
@@ -60,7 +66,10 @@ class OndeaFolderPage extends StatelessWidget {
           final offline = offlineMode.value;
           final all = folder == null
               ? const <Map>[]
-              : getPlaylistsInFolder(folderId);
+              : [
+                  ...getPlaylistsInFolder(folderId),
+                  ...extraItemsInFolder(folderId),
+                ];
           final playlists = offline
               ? all.where(PlaylistUtils.isPlaylistOffline).toList()
               : all;
@@ -222,10 +231,16 @@ class _FolderMenu extends StatelessWidget {
 /// into [folder].
 Future<void> showOndeaAddToFolderSheet(BuildContext context, Map folder) async {
   final strings = BibliothequeStrings.of(context);
+  final inFolders = keysInSomeFolder();
   final candidates = <Map>[
+    // Breeze 2.3: smart and followed playlists too.
+    ...smartItemsAtRoot(),
     ...getPlaylistsNotInFolders(),
     if (userPlaylists.value.isNotEmpty)
       ...(await getUserPlaylistsNotInFolders()).whereType<Map>(),
+    ...getLikedPlaylistItems().where(
+      (p) => p['isAlbum'] != true && !inFolders.contains(p['ytid']?.toString()),
+    ),
   ];
   if (!context.mounted) return;
   if (candidates.isEmpty) {
@@ -242,7 +257,14 @@ Future<void> showOndeaAddToFolderSheet(BuildContext context, Map folder) async {
   );
   if (picked == null || picked.isEmpty || !context.mounted) return;
   for (final playlist in picked) {
-    movePlaylistToFolder(playlist, folder['id']?.toString(), context);
+    if (isFolderReferenceItem(playlist)) {
+      moveItemToFolder(
+        playlist['ytid']?.toString() ?? '',
+        folder['id']?.toString(),
+      );
+    } else {
+      movePlaylistToFolder(playlist, folder['id']?.toString(), context);
+    }
   }
   showToast(context, strings.movedTo(folder['name']?.toString() ?? ''));
 }
