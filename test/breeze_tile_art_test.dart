@@ -438,6 +438,48 @@ void main() {
       expect(find.text('Énergie'), findsOneWidget);
     });
 
+    testWidgets('Explore grid in a page: only tiles near the screen ask', (
+      tester,
+    ) async {
+      final asked = <int>{};
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: OndeaTileGrid(
+                    itemCount: 120,
+                    itemBuilder: (context, i) => OndeaGradientTile(
+                      title: 'Tile $i',
+                      colors: gradientForColor(null, seed: i),
+                      art: TileArtRequest(
+                        id: 'test:grid:$i',
+                        remote: () async {
+                          asked.add(i);
+                          return const [];
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(asked, isNotEmpty);
+      expect(asked.length, lessThan(40));
+      expect(asked.contains(119), isFalse);
+      // Scrolling down asks for the next ones.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+      await tester.pump();
+      await tester.pump();
+      expect(asked.any((i) => i > 40), isTrue);
+    });
+
     testWidgets('only tiles near the screen ask', (tester) async {
       final asked = <int>{};
       await tester.pumpWidget(

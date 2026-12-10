@@ -234,8 +234,20 @@ class _BreezeTileArtBackgroundState extends State<BreezeTileArtBackground> {
   }
 
   void _detach() {
-    _position?.removeListener(_check);
+    _position?.removeListener(_onScroll);
     _position = null;
+  }
+
+  bool _checkPending = false;
+
+  /// The tile moves with the next layout: look once that frame is done.
+  void _onScroll() {
+    if (_checkPending) return;
+    _checkPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkPending = false;
+      _check();
+    });
   }
 
   void _scheduleCheck() {
@@ -244,13 +256,29 @@ class _BreezeTileArtBackgroundState extends State<BreezeTileArtBackground> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (!_check()) {
-        final position = Scrollable.maybeOf(context)?.position;
+        final position = _scrollable()?.position;
         if (position != null && _position != position) {
           _detach();
-          _position = position..addListener(_check);
+          _position = position..addListener(_onScroll);
         }
       }
     });
+  }
+
+  /// The page's scrollable: the outermost vertical one (Explore's grids
+  /// are shrink-wrapped scroll views inside the page, as tall as all their
+  /// tiles).
+  ScrollableState? _scrollable() {
+    ScrollableState? found;
+    var scrollable = Scrollable.maybeOf(context);
+    while (scrollable != null) {
+      if (scrollable.axisDirection == AxisDirection.down ||
+          scrollable.axisDirection == AxisDirection.up) {
+        found = scrollable;
+      }
+      scrollable = Scrollable.maybeOf(scrollable.context);
+    }
+    return found;
   }
 
   /// Asks for the pictures when the tile is within a screen of the
@@ -258,7 +286,7 @@ class _BreezeTileArtBackgroundState extends State<BreezeTileArtBackground> {
   bool _check() {
     final request = widget.request;
     if (!mounted || request == null) return true;
-    final scrollable = Scrollable.maybeOf(context);
+    final scrollable = _scrollable();
     final box = context.findRenderObject();
     final viewport = scrollable?.context.findRenderObject();
     var near = true;
@@ -385,7 +413,11 @@ class _FadeInImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sized = sizedTileImage(url, cacheWidth);
+    // While nothing may be fetched, the URL as saved (the one the
+    // category's page showed, already in the artwork cache).
+    final sized = BreezeTileArt.allowed()
+        ? sizedTileImage(url, cacheWidth)
+        : url;
     return Image(
       image: ResizeImage.resizeIfNeeded(
         cacheWidth,
