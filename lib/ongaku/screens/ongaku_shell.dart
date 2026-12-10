@@ -135,6 +135,10 @@ class _OngakuShellState extends State<OngakuShell> {
     );
   }
 
+  /// Breeze 2.2.1: Settings and its pages are full pages: no dock and no
+  /// mini player over them.
+  bool get _fullPage => _current == OndeaBranch.settings;
+
   Widget _phone(List<OndeaTab> tabs, bool hasMiniPlayer) {
     return Scaffold(
       // The pages run under the floating glass pills, in every theme. The
@@ -142,12 +146,14 @@ class _OngakuShellState extends State<OngakuShell> {
       // at its end (OndeaBottomInset, or Musify's MiniPlayerBottomSpace).
       extendBody: true,
       body: widget.child,
-      bottomNavigationBar: OndeaPhoneBar(
-        tabs: tabs,
-        selected: _selectedTab,
-        onSelected: _goToBranch,
-        hasMiniPlayer: hasMiniPlayer,
-      ),
+      bottomNavigationBar: _fullPage
+          ? null
+          : OndeaPhoneBar(
+              tabs: tabs,
+              selected: _selectedTab,
+              onSelected: _goToBranch,
+              hasMiniPlayer: hasMiniPlayer,
+            ),
     );
   }
 
@@ -156,7 +162,13 @@ class _OngakuShellState extends State<OngakuShell> {
   Widget _landscape(List<OndeaTab> tabs, bool hasMiniPlayer) {
     final media = MediaQuery.of(context);
     final padding = media.padding;
-    final top = padding.top + 8 + OndeaPillDock.height + 4;
+    // Breeze 2.2.1: with the keyboard up there is too little height left in
+    // landscape, so the dock and the mini player step aside and the field
+    // being typed in stays in view. The page keeps its place in the tree
+    // (first child of the stack), so it keeps its state and its focus.
+    final bare = _fullPage || media.viewInsets.bottom > 0;
+    hasMiniPlayer = hasMiniPlayer && !bare;
+    final top = bare ? padding.top : padding.top + 8 + OndeaPillDock.height + 4;
     final bottom = hasMiniPlayer
         ? 6 + OngakuMiniPlayer.height + 10 + padding.bottom
         : padding.bottom;
@@ -174,25 +186,27 @@ class _OngakuShellState extends State<OngakuShell> {
               child: widget.child,
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: top + 20,
-            child: const OndeaGlassScrim(atTop: true),
-          ),
-          Positioned(
-            left: 20 + padding.left,
-            right: 20 + padding.right,
-            top: padding.top + 8,
-            child: Center(
-              child: OndeaPillDock(
-                tabs: tabs,
-                selected: _selectedTab,
-                onSelected: _goToBranch,
+          if (!bare)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: top + 20,
+              child: const OndeaGlassScrim(atTop: true),
+            ),
+          if (!bare)
+            Positioned(
+              left: 20 + padding.left,
+              right: 20 + padding.right,
+              top: padding.top + 8,
+              child: Center(
+                child: OndeaPillDock(
+                  tabs: tabs,
+                  selected: _selectedTab,
+                  onSelected: _goToBranch,
+                ),
               ),
             ),
-          ),
           Positioned(
             left: 0,
             right: 0,
