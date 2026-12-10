@@ -102,6 +102,7 @@ class BreezeUpdateFlow extends ValueNotifier<BreezeFlowStatus> {
       sha = info.expectedSha256(arm64: arm64);
       if (url == null) throw StateError('no download link');
       file = await updateFile();
+      _forgetOtherVersion(file);
       await downloader.download(
         url,
         file,
@@ -150,6 +151,18 @@ class BreezeUpdateFlow extends ValueNotifier<BreezeFlowStatus> {
     value = const BreezeFlowStatus(BreezeFlowPhase.ready);
     onReady?.call(info.version, sha);
     await notifier?.done(info.version, ready: true);
+  }
+
+  /// A part left by another version's download is not continued: the
+  /// version a part belongs to is written next to it.
+  void _forgetOtherVersion(File file) {
+    try {
+      final mark = File('${file.path}.version');
+      final part = File('${file.path}.part');
+      final owner = mark.existsSync() ? mark.readAsStringSync() : null;
+      if (owner != info.version && part.existsSync()) part.deleteSync();
+      mark.writeAsStringSync(info.version);
+    } catch (_) {}
   }
 
   /// Stops the download; the part already received is kept.

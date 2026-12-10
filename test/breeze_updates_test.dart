@@ -694,6 +694,29 @@ void main() {
       expect(fake.calls, 2);
     });
 
+    test('a part of another version is not continued', () async {
+      final dir = Directory.systemTemp.createTempSync('breeze_flow_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/u.apk');
+      File('${file.path}.part').writeAsBytesSync([7, 7]);
+      File('${file.path}.version').writeAsStringSync('2.3.9');
+      final fake = _FakeDownloader()..hold = Completer<void>();
+      final flow = BreezeUpdateFlow(
+        info: _info(),
+        downloader: fake,
+        updateFile: () async => file,
+        verify: (file, sha) async => null,
+        isArm64: () async => false,
+      );
+      final done = flow.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(File('${file.path}.part').existsSync(), isFalse);
+      expect(File('${file.path}.version').readAsStringSync(), '2.4.0');
+      fake.hold!.complete();
+      await done;
+      expect(flow.value.phase, BreezeFlowPhase.ready);
+    });
+
     test('a file that fails the checks is refused and deleted', () async {
       final dir = Directory.systemTemp.createTempSync('breeze_flow_');
       addTearDown(() => dir.deleteSync(recursive: true));
