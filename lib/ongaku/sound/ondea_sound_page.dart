@@ -16,10 +16,12 @@ import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/lecteur/player_fader.dart' show ondeaPauseFades;
+import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
     show CrossfadeControls;
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/storage/quality_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -40,20 +42,217 @@ const _calibratedPath = '/settings/sound';
 
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-/// The row of Réglages > Lecture that opens the Son page. For the
-/// integration: put it where the "Son calibré" row is today.
-Widget ondeaSoundSettingsEntry(BuildContext context) {
+/// Tint of the Son category (Settings) and of its page.
+const ondeaSoundTint = Color(0xFF5856D6);
+
+/// Breeze 2.3: the rows of Settings > Son, in their small groups: Qualité,
+/// Timbre (calibrated sound, equalizer), Volume, Transitions, Clips. The
+/// Son category of the Settings shows them, and so does [OndeaSoundPage]
+/// (opened from the player): one list, so a setting has one home.
+List<OndeaSettingsItem> ondeaSoundSettingsItems(BuildContext context) {
   final strings = LecteurStrings.of(context);
-  return OngakuSettingsRow(
-    title: strings.soundTitle,
-    icon: Icons.graphic_eq_rounded,
-    description: strings.soundEntryDesc,
-    onTap: () => context.push(ondeaSoundPath),
-  );
+  final clips = ClipStrings.of(context);
+  final lecture = LectureStrings.of(context);
+  return [
+    ...ondeaQualitySettingsItems(context),
+    if (_android)
+      OndeaSettingsItem(
+        id: 'calibratedSound',
+        group: strings.groupTone,
+        terms: [
+          strings.calibrated,
+          strings.calibratedDesc,
+          OngakuStrings.of(context).soundRowDesc,
+          'casque',
+          'headphones',
+          'mode doux',
+        ],
+        builder: (context) => ListenableBuilder(
+          listenable: Listenable.merge([
+            soundEnabled,
+            OngakuSoundEngine.supported,
+          ]),
+          builder: (context, _) => OngakuSettingsRow(
+            title: strings.calibrated,
+            icon: Icons.hearing_rounded,
+            description: strings.calibratedDesc,
+            trailing: _State(
+              on: soundEnabled.value && OngakuSoundEngine.supported.value,
+            ),
+            onTap: () => context.push(_calibratedPath),
+          ),
+        ),
+      ),
+    OndeaSettingsItem(
+      id: 'equalizer',
+      group: strings.groupTone,
+      terms: [strings.equalizer, strings.equalizerDesc, 'equalizer', 'EQ'],
+      builder: (context) => ValueListenableBuilder<bool>(
+        valueListenable: equalizerEnabled,
+        builder: (context, on, _) => OngakuSettingsRow(
+          title: strings.equalizer,
+          icon: Icons.tune_rounded,
+          description: strings.equalizerDesc,
+          trailing: _State(on: on),
+          onTap: () => context.push(ondeaEqualizerPath),
+        ),
+      ),
+    ),
+    OndeaSettingsItem(
+      id: 'evenVolume',
+      group: strings.groupVolume,
+      terms: [
+        strings.normalize,
+        strings.normalizeDesc,
+        'normalisation',
+        'volume',
+      ],
+      builder: (context) => ValueListenableBuilder<bool>(
+        valueListenable: evenVolume,
+        builder: (context, on, _) => OngakuSettingsRow(
+          title: strings.normalize,
+          icon: Icons.equalizer_rounded,
+          description: _android ? strings.normalizeDesc : strings.androidOnly,
+          trailing: Switch(
+            value: on,
+            onChanged: _android ? (v) => evenVolume.value = v : null,
+          ),
+        ),
+      ),
+    ),
+    OndeaSettingsItem(
+      id: 'crossfade',
+      group: strings.groupTransitions,
+      terms: [
+        OngakuStrings.of(context).crossfade,
+        'fondu',
+        'crossfade',
+        'enchaînement',
+      ],
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              OngakuStrings.of(context).crossfade,
+              style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 10),
+            const CrossfadeControls(),
+          ],
+        ),
+      ),
+    ),
+    OndeaSettingsItem(
+      id: 'smartFade',
+      group: strings.groupTransitions,
+      terms: [strings.smartFade, strings.smartFadeDesc],
+      builder: (context) => ListenableBuilder(
+        listenable: Listenable.merge([smartTransitions, crossfadeMode]),
+        builder: (context, _) => AnimatedOpacity(
+          duration: OngakuMotion.quick,
+          opacity: crossfadeMode.value != CrossfadeMode.off ? 1 : 0.5,
+          child: OngakuSettingsRow(
+            title: strings.smartFade,
+            icon: Icons.auto_awesome_rounded,
+            description: strings.smartFadeDesc,
+            trailing: Switch(
+              value: smartTransitions.value,
+              onChanged: (v) => smartTransitions.value = v,
+            ),
+          ),
+        ),
+      ),
+    ),
+    // Breeze 2.2: « Fondu pause/reprise ».
+    OndeaSettingsItem(
+      id: 'pauseFades',
+      group: strings.groupTransitions,
+      terms: [lecture.pauseFades, lecture.pauseFadesDescription, 'pause'],
+      builder: (context) => ValueListenableBuilder<bool>(
+        valueListenable: ondeaPauseFades,
+        builder: (context, on, _) => OngakuSettingsRow(
+          title: lecture.pauseFades,
+          icon: Icons.volume_down_rounded,
+          description: lecture.pauseFadesDescription,
+          trailing: Switch(
+            value: on,
+            onChanged: (v) => ondeaPauseFades.value = v,
+          ),
+        ),
+      ),
+    ),
+    OndeaSettingsItem(
+      id: 'skipSilence',
+      group: strings.groupTransitions,
+      terms: [strings.skipSilence, strings.skipSilenceDesc, 'silences'],
+      builder: (context) => ValueListenableBuilder<bool>(
+        valueListenable: skipSilence,
+        builder: (context, on, _) => OngakuSettingsRow(
+          title: strings.skipSilence,
+          icon: Icons.fast_forward_rounded,
+          description: _android ? strings.skipSilenceDesc : strings.androidOnly,
+          trailing: Switch(
+            value: on,
+            onChanged: _android ? (v) => skipSilence.value = v : null,
+          ),
+        ),
+      ),
+    ),
+    // Ondéa: music videos and SponsorBlock (Orikami). Breeze 2.3: the only
+    // SponsorBlock switch (Lecture had a second one).
+    OndeaSettingsItem(
+      id: 'clipVideos',
+      group: clips.groupClips,
+      terms: [clips.clipVideos, clips.clipVideosDesc, 'vidéo', 'video'],
+      builder: (context) => ValueListenableBuilder<bool>(
+        valueListenable: ondeaClipVideos,
+        builder: (context, on, _) => OngakuSettingsRow(
+          title: clips.clipVideos,
+          icon: Icons.smart_display_rounded,
+          description: clips.clipVideosDesc,
+          trailing: Switch(
+            value: on,
+            onChanged: (v) {
+              ondeaClipVideos.value = v;
+              if (!v) OndeaClipVideo.instance.stop();
+            },
+          ),
+        ),
+      ),
+    ),
+    OndeaSettingsItem(
+      id: 'sponsorBlock',
+      group: clips.groupClips,
+      terms: [
+        clips.skipSegments,
+        clips.skipSegmentsDesc,
+        'SponsorBlock',
+        'sponsor',
+        'pub',
+      ],
+      builder: (context) => ValueListenableBuilder<bool>(
+        valueListenable: sponsorBlockSupport,
+        builder: (context, on, _) => OngakuSettingsRow(
+          title: clips.skipSegments,
+          icon: Icons.content_cut_rounded,
+          description: clips.skipSegmentsDesc,
+          trailing: Switch(
+            value: on,
+            onChanged: (v) {
+              sponsorBlockSupport.value = v;
+              addOrUpdateData<bool>('settings', 'sponsorBlockSupport', v);
+            },
+          ),
+        ),
+      ),
+    ),
+  ];
 }
 
-/// Réglages > Son: calibrated sound, equalizer, even volume, smooth and
-/// smart transitions, skipped silences.
+/// Settings > Son, as a page of its own (opened from the player): the same
+/// rows as the Son category of the Settings.
 class OndeaSoundPage extends StatelessWidget {
   const OndeaSoundPage({super.key});
 
@@ -61,182 +260,42 @@ class OndeaSoundPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = LecteurStrings.of(context);
     final margin = ongakuPageMargin(context);
+    final section = OndeaSettingsSection(
+      title: strings.soundTitle,
+      tint: ondeaSoundTint,
+      items: ondeaSoundSettingsItems(context),
+    );
     return Scaffold(
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          OngakuSoundEngine.supported,
-          soundEnabled,
-          equalizerEnabled,
-          evenVolume,
-          skipSilence,
-          smartTransitions,
-          crossfadeMode,
-          ondeaClipVideos,
-          sponsorBlockSupport,
-          ondeaPauseFades,
-        ]),
-        builder: (context, _) {
-          final fading = crossfadeMode.value != CrossfadeMode.off;
-          final clips = ClipStrings.of(context);
-          final lecture = LectureStrings.of(context);
-          return CustomScrollView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        slivers: [
+          SliverToBoxAdapter(
+            child: OngakuLargeTitle(title: strings.soundTitle, showBack: true),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(margin, 16, margin, 0),
+            sliver: SliverList.list(
+              children: [
+                for (final (caption, items) in section.groups())
+                  OngakuSettingsGroup(
+                    title: caption,
+                    tint: section.tint,
+                    children: [
+                      for (final item in items)
+                        KeyedSubtree(
+                          key: ValueKey(item.id),
+                          child: item.builder(context),
+                        ),
+                    ],
+                  ),
+              ],
             ),
-            slivers: [
-              SliverToBoxAdapter(
-                child: OngakuLargeTitle(
-                  title: strings.soundTitle,
-                  showBack: true,
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(margin, 16, margin, 0),
-                sliver: SliverList.list(
-                  children: [
-                    OngakuSettingsGroup(
-                      title: strings.groupTone,
-                      tint: const Color(0xFFFF2D55),
-                      children: [
-                        if (_android)
-                          OngakuSettingsRow(
-                            title: strings.calibrated,
-                            icon: Icons.hearing_rounded,
-                            description: strings.calibratedDesc,
-                            trailing: _State(
-                              on:
-                                  soundEnabled.value &&
-                                  OngakuSoundEngine.supported.value,
-                            ),
-                            onTap: () => context.push(_calibratedPath),
-                          ),
-                        OngakuSettingsRow(
-                          title: strings.equalizer,
-                          icon: Icons.tune_rounded,
-                          description: strings.equalizerDesc,
-                          trailing: _State(on: equalizerEnabled.value),
-                          onTap: () => context.push(ondeaEqualizerPath),
-                        ),
-                      ],
-                    ),
-                    OngakuSettingsGroup(
-                      title: strings.groupVolume,
-                      tint: const Color(0xFFFF9500),
-                      children: [
-                        OngakuSettingsRow(
-                          title: strings.normalize,
-                          icon: Icons.equalizer_rounded,
-                          description: _android
-                              ? strings.normalizeDesc
-                              : strings.androidOnly,
-                          trailing: Switch(
-                            value: evenVolume.value,
-                            onChanged: _android
-                                ? (v) => evenVolume.value = v
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                    OngakuSettingsGroup(
-                      title: strings.groupTransitions,
-                      tint: const Color(0xFF5856D6),
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                OngakuStrings.of(context).crossfade,
-                                style: const TextStyle(fontSize: 16),
-                              ),
-                              const SizedBox(height: 10),
-                              const CrossfadeControls(),
-                            ],
-                          ),
-                        ),
-                        AnimatedOpacity(
-                          duration: OngakuMotion.quick,
-                          opacity: fading ? 1 : 0.5,
-                          child: OngakuSettingsRow(
-                            title: strings.smartFade,
-                            icon: Icons.auto_awesome_rounded,
-                            description: strings.smartFadeDesc,
-                            trailing: Switch(
-                              value: smartTransitions.value,
-                              onChanged: (v) => smartTransitions.value = v,
-                            ),
-                          ),
-                        ),
-                        // Breeze 2.2: « Fondu pause/reprise ».
-                        OngakuSettingsRow(
-                          title: lecture.pauseFades,
-                          icon: Icons.volume_down_rounded,
-                          description: lecture.pauseFadesDescription,
-                          trailing: Switch(
-                            value: ondeaPauseFades.value,
-                            onChanged: (v) => ondeaPauseFades.value = v,
-                          ),
-                        ),
-                        OngakuSettingsRow(
-                          title: strings.skipSilence,
-                          icon: Icons.fast_forward_rounded,
-                          description: _android
-                              ? strings.skipSilenceDesc
-                              : strings.androidOnly,
-                          trailing: Switch(
-                            value: skipSilence.value,
-                            onChanged: _android
-                                ? (v) => skipSilence.value = v
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                    // Ondéa: music videos and SponsorBlock (Orikami).
-                    OngakuSettingsGroup(
-                      title: clips.groupClips,
-                      tint: const Color(0xFF30B0C7),
-                      children: [
-                        OngakuSettingsRow(
-                          title: clips.clipVideos,
-                          icon: Icons.smart_display_rounded,
-                          description: clips.clipVideosDesc,
-                          trailing: Switch(
-                            value: ondeaClipVideos.value,
-                            onChanged: (v) {
-                              ondeaClipVideos.value = v;
-                              if (!v) OndeaClipVideo.instance.stop();
-                            },
-                          ),
-                        ),
-                        OngakuSettingsRow(
-                          title: clips.skipSegments,
-                          icon: Icons.content_cut_rounded,
-                          description: clips.skipSegmentsDesc,
-                          trailing: Switch(
-                            value: sponsorBlockSupport.value,
-                            onChanged: (v) {
-                              sponsorBlockSupport.value = v;
-                              addOrUpdateData<bool>(
-                                'settings',
-                                'sponsorBlockSupport',
-                                v,
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              const SliverMiniPlayerBottomSpace(),
-            ],
-          );
-        },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          const SliverMiniPlayerBottomSpace(),
+        ],
       ),
     );
   }

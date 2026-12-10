@@ -60,8 +60,6 @@ class OngakuSoundPage extends StatelessWidget {
           soundLayer,
           soundWidening,
           soundProfiles,
-          crossfadeMode,
-          crossfadeSeconds,
         ]),
         builder: (context, _) {
           final route = OngakuSoundEngine.route.value;
@@ -119,11 +117,7 @@ class OngakuSoundPage extends StatelessWidget {
                     // rebuild with them (the layer chosen showed only after
                     // leaving the page).
                     _Layers(key: ValueKey(soundLayer.value)),
-                    _Transitions(
-                      key: ValueKey(
-                        '${crossfadeMode.value}${crossfadeSeconds.value}',
-                      ),
-                    ),
+                    // Breeze 2.3: the transitions live on the Son page only.
                     _SavedProfiles(key: ValueKey(soundProfiles.value)),
                   ],
                 ),
@@ -337,23 +331,6 @@ class _Layers extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Mode doux: off, automatic, or a fixed length.
-class _Transitions extends StatelessWidget {
-  const _Transitions({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = OngakuStrings.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [_GroupTitle(strings.transitions), const CrossfadeControls()],
       ),
     );
   }

@@ -76,7 +76,9 @@ void main() {
     }
     expect(find.text(strings.clear), findsNWidgets(5));
     expect(find.byType(StorageBar), findsOneWidget);
-    expect(find.text(strings.dataSaver), findsOneWidget);
+    // Breeze 2.3: « Économiser les données » is in Settings > Son.
+    expect(find.text(strings.dataSaver), findsNothing);
+    expect(find.text(strings.qualityDownload), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Nothing in the listening cache: its button is off.

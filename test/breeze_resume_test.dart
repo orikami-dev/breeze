@@ -602,7 +602,7 @@ void main() {
         home: Scaffold(body: Builder(builder: ondeaResumeSettingsEntry)),
       ),
     );
-    expect(find.text('Resume playback'), findsOneWidget);
+    expect(find.text('Resume on open'), findsOneWidget);
     expect(
       find.text('Your last song comes back, paused, when you reopen.'),
       findsOneWidget,
@@ -610,7 +610,7 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pump();
     expect(ondeaResumeEnabled.value, isFalse);
-    await tester.tap(find.text('Resume playback'));
+    await tester.tap(find.text('Resume on open'));
     await tester.pump();
     expect(ondeaResumeEnabled.value, isTrue);
   });
@@ -618,8 +618,8 @@ void main() {
   test('strings are short, French says vous', () {
     final fr = RepriseStrings.forLanguage('fr');
     final en = RepriseStrings.forLanguage('en');
-    expect(fr.title, 'Reprendre la lecture');
-    expect(en.title, 'Resume playback');
+    expect(fr.title, 'Reprise à l’ouverture');
+    expect(en.title, 'Resume on open');
     expect(RepriseStrings.forLanguage('de').title, en.title);
     expect(fr.terms, contains('reprise'));
     for (final text in [fr.title, fr.description]) {

@@ -12,7 +12,10 @@ import 'dart:math' as math;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/filtres/hidden_page.dart' show ondeaHiddenPath;
+import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
+import 'package:musify/ongaku/l10n/reglages_strings.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
@@ -258,18 +261,21 @@ class OndeaTastePage extends StatelessWidget {
       title: strings.groupHidden,
       tint: const Color(0xFF8E8E93),
       children: [
+        // Breeze 2.3: the artists set aside are listed once, on « Titres et
+        // artistes masqués » (the same list); this row leads there.
+        if (blocked.isNotEmpty)
+          OngakuSettingsRow(
+            key: const ValueKey('ondea-hidden-artists-link'),
+            title: FiltresStrings.of(context).hiddenTitle,
+            description: ReglagesStrings.of(context)
+                .hiddenArtists(blocked.length),
+            icon: Icons.person_off_outlined,
+            onTap: () => context.push(ondeaHiddenPath),
+          ),
         if (blocked.isEmpty && less.isEmpty)
           OngakuSettingsRow(
             title: strings.nothingHidden,
             icon: Icons.check_circle_outline_rounded,
-          ),
-        for (final entry in blocked)
-          OngakuSettingsRow(
-            key: ValueKey('ondea-blocked-${entry.key}'),
-            title: entry.value,
-            description: strings.hiddenArtists,
-            icon: Icons.person_off_outlined,
-            trailing: restore(() => OndeaReco.unblockArtist(entry.key)),
           ),
         for (final song in less)
           OngakuSettingsRow(

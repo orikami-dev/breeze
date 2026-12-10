@@ -35,14 +35,14 @@ class RepriseStrings {
 
   static const _all = <String, Map<String, String>>{
     'en': {
-      'title': 'Resume playback',
+      'title': 'Resume on open',
       'description': 'Your last song comes back, paused, when you reopen.',
-      'terms': 'resume|last song|restore|queue',
+      'terms': 'resume|resume playback|last song|restore|queue',
     },
     'fr': {
-      'title': 'Reprendre la lecture',
+      'title': 'Reprise à l’ouverture',
       'description': 'Le dernier titre revient, en pause, à la réouverture.',
-      'terms': 'reprise|reprendre|dernier titre|file d’attente',
+      'terms': 'reprise|reprendre la lecture|dernier titre|file d’attente',
     },
   };
 }
