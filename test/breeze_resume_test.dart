@@ -319,6 +319,35 @@ void main() {
       OndeaGuestMode.active.value = false;
     });
 
+    test('after the guest leaves, the point put back stays until the next '
+        'song', () async {
+      await make().start();
+      host
+        ..setQueue([_song('a'), _song('b')], 0)
+        ..holds = true;
+      await settle();
+      OndeaGuestMode.active.value = true;
+      addTearDown(() => OndeaGuestMode.active.value = false);
+      host.setQueue([_song('x'), _song('y'), _song('z')], 1);
+      await settle();
+      OndeaGuestMode.active.value = false;
+      // The guest's song goes on: nothing written over the owner's point.
+      host
+        ..moveTo(const Duration(seconds: 50))
+        ..pause();
+      await settle();
+      await controller!.flush();
+      expect(
+        ResumeSession.fromRecords(store.queue, store.spot)!.current['ytid'],
+        'a',
+      );
+      // The next song: the queue as it is now is kept, whole and coherent.
+      host.select(2);
+      await settle();
+      final session = ResumeSession.fromRecords(store.queue, store.spot)!;
+      expect(session.current['ytid'], 'z');
+    });
+
     test('a song change writes the small record only', () async {
       await make().start();
       host

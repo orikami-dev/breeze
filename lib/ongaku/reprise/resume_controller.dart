@@ -104,6 +104,11 @@ class ResumeController {
   bool _live = false;
   bool _disposed = false;
 
+  // Breeze 2.5: the song playing was started during « Mode invité ». After
+  // the guest leaves, the music goes on but the resume point put back at
+  // exit stays until the next song.
+  bool _guestHold = false;
+
   /// Done once the stored session was read (and put back, if any).
   Future<void> get ready => _ready ?? Future.value();
 
@@ -243,7 +248,12 @@ class ResumeController {
   void _follow() {
     if (_disposed) return;
     _subscriptions
-      ..add(_host.queueChanges.listen((_) => _scheduleQueue()))
+      ..add(
+        _host.queueChanges.listen((_) {
+          if (OndeaGuestMode.isGuest) _guestHold = true; // Breeze 2.5
+          _scheduleQueue();
+        }),
+      )
       ..add(_host.itemChanges.listen(_onItem))
       ..add(
         _host.playingChanges.listen((playing) {
@@ -264,6 +274,14 @@ class ResumeController {
   }
 
   void _onItem(MediaItem? item) {
+    // Breeze 2.5: a song begun by a guest is held; the first one after the
+    // guest left saves the queue as it is now (it changed unseen).
+    if (OndeaGuestMode.isGuest) {
+      _guestHold = true;
+    } else if (_guestHold) {
+      _guestHold = false;
+      _scheduleQueue();
+    }
     if (item?.extras?['isLive'] == true) {
       // A radio is not kept: nothing comes back after it.
       if (!_live) {
@@ -318,7 +336,8 @@ class ResumeController {
       enabled &&
       !_live &&
       _ready != null &&
-      !OndeaGuestMode.isGuest;
+      !OndeaGuestMode.isGuest &&
+      !_guestHold;
 
   Future<void> _saveQueue() async {
     if (!_canSave) return;
