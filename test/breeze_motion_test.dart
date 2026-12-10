@@ -16,6 +16,7 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_page.dart';
+import 'package:musify/ongaku/home/greeting_title.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart';
@@ -409,9 +410,8 @@ void main() {
           'the pages, the nearest tab opens on release', (tester) async {
         await tester.runAsync(() async {
           await start(tester, size);
-          final greeting = find.textContaining(
-            RegExp('Bonjour|Bon après-midi|Bonsoir'),
-          );
+          // The greeting changes with the time of day: found by its widget.
+          final greeting = find.byType(BreezeGreetingText);
           final home = find.byKey(const ValueKey('ondea-tab-0'));
           final explore = find.byKey(const ValueKey('ondea-tab-4'));
           final dock = tester.getCenter(find.byType(OndeaPillDock));
@@ -691,8 +691,10 @@ void main() {
           const BorderRadius.horizontal(left: Radius.circular(34)),
         );
 
-        // A tap on the dimmed app closes it back into the pill.
-        await tester.tapAt(const Offset(100, 400));
+        // A tap on the dimmed app closes it back into the pill (Breeze
+        // 2.4: the lyrics and queue cards fill the left, the margin around
+        // them is still the dimmed app).
+        await tester.tapAt(const Offset(4, 400));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 150));
         final closing = frameRect(tester);
@@ -743,10 +745,7 @@ void main() {
               .last,
         );
         expect(fade.opacity.value, inExclusiveRange(0, 1));
-        expect(
-          find.textContaining(RegExp('Bonjour|Bon après-midi|Bonsoir')),
-          findsWidgets,
-        );
+        expect(find.byType(BreezeGreetingText), findsWidgets);
         await _pump(tester, frames: 6);
         // The way back shows at once, with a hint.
         expect(

@@ -739,6 +739,8 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
       playing: _playing,
       child: _foldLyricsBuilt
           ? SyncedLyricsView(
+              // Nothing ticks while the card is hidden.
+              active: initial.showLyrics,
               fontSize: geometry.arrangement == FoldArrangement.columns
                   ? 28
                   : 25,

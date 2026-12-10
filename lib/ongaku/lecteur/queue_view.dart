@@ -378,25 +378,41 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Expanded(child: _Title(strings.upNext)),
-                      // Breeze 2.2: songs played before, to go back to one
-                      // skipped by mistake.
-                      if (widget.showRecent)
-                        Builder(
-                          builder: (anchor) => OndeaTextAction(
-                            label: LectureStrings.of(context).recent,
-                            onTap: () => showOndeaRecentSheet(
-                              anchor,
-                              artworkBuilder: _artwork,
+                      _Title(strings.upNext),
+                      // Breeze 2.4: in a narrow card (open Fold) or with
+                      // large text, the actions shrink rather than overflow.
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Breeze 2.2: songs played before, to go
+                                // back to one skipped by mistake.
+                                if (widget.showRecent)
+                                  Builder(
+                                    builder: (anchor) => OndeaTextAction(
+                                      label: LectureStrings.of(context).recent,
+                                      onTap: () => showOndeaRecentSheet(
+                                        anchor,
+                                        artworkBuilder: _artwork,
+                                      ),
+                                    ),
+                                  ),
+                                AnimatedOpacity(
+                                  opacity: upcoming.isEmpty ? 0 : 1,
+                                  duration: OngakuMotion.quick,
+                                  child: OndeaTextAction(
+                                    label: strings.clear,
+                                    onTap: upcoming.isEmpty ? null : _clear,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      AnimatedOpacity(
-                        opacity: upcoming.isEmpty ? 0 : 1,
-                        duration: OngakuMotion.quick,
-                        child: OndeaTextAction(
-                          label: strings.clear,
-                          onTap: upcoming.isEmpty ? null : _clear,
                         ),
                       ),
                     ],
