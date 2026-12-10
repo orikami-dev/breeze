@@ -17,7 +17,9 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
+import 'package:musify/ongaku/l10n/credits_strings.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
@@ -849,6 +851,19 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
                     run(() => ondeaOpenArtistOrChoose(anchor, metadata)),
               ),
             ],
+            // Breeze 2.4: « Crédits » (lib/ongaku/credits/).
+            if (!isRadio)
+              _MenuRow(
+                icon: ondeaCreditsIcon,
+                label: CreditsStrings.of(anchor).credits,
+                onTap: () => run(
+                  () => openOndeaCredits(
+                    anchor,
+                    mediaItemToMap(metadata),
+                    anchor: anchor,
+                  ),
+                ),
+              ),
             // Breeze 2.1: « Créer un mix » (lib/ongaku/mix/).
             if (!isRadio)
               _MenuRow(

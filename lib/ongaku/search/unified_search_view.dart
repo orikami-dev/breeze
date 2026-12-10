@@ -17,6 +17,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_search.dart';
+import 'package:musify/ongaku/credits/search_request.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart'
     show breezeTileTitleStyle;
 import 'package:musify/ongaku/explore/tile_art.dart';
@@ -90,6 +91,9 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     super.initState();
     _focus.addListener(_refresh);
     offlineMode.addListener(_refresh);
+    // Breeze 2.4: a name tapped in « Crédits » is searched here.
+    ondeaSearchRequest.addListener(_searchRequested);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _searchRequested());
     unawaited(
       OndeaVoiceSearch.isAvailable().then((available) {
         if (mounted && available) setState(() => _voice = true);
@@ -101,9 +105,17 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     if (mounted) setState(() {});
   }
 
+  void _searchRequested() {
+    final query = ondeaSearchRequest.value;
+    if (query == null || !mounted) return;
+    ondeaSearchRequest.value = null;
+    unawaited(_submit(query));
+  }
+
   @override
   void dispose() {
     offlineMode.removeListener(_refresh);
+    ondeaSearchRequest.removeListener(_searchRequested);
     _debounce?.cancel();
     _controller.dispose();
     _focus.dispose();
