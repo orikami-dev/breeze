@@ -10,6 +10,90 @@
 
 import 'package:flutter/services.dart';
 
+/// Colours of the widgets' glass for one mode (day or night), as ARGB
+/// integers. Computed in Dart (lib/ongaku/android/widget_glass.dart), where
+/// the contrast rule is tested; Android only applies them.
+class WidgetGlassColors {
+  const WidgetGlassColors({
+    required this.surface,
+    required this.surfaceAlpha,
+    required this.text,
+    required this.textSecondary,
+    required this.accent,
+    required this.onAccent,
+  });
+
+  /// The glass colour, opaque (0xFFRRGGBB).
+  final int surface;
+
+  /// Opacity of the glass over the wallpaper, 0 to 255.
+  final int surfaceAlpha;
+
+  /// Titles and icons.
+  final int text;
+
+  /// Artist line and times.
+  final int textSecondary;
+
+  /// Fill of the play button, and its glyph.
+  final int accent;
+  final int onAccent;
+
+  Map<String, Object> toMap() => {
+    'surface': surface,
+    'surfaceAlpha': surfaceAlpha,
+    'text': text,
+    'textSecondary': textSecondary,
+    'accent': accent,
+    'onAccent': onAccent,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetGlassColors &&
+      other.surface == surface &&
+      other.surfaceAlpha == surfaceAlpha &&
+      other.text == text &&
+      other.textSecondary == textSecondary &&
+      other.accent == accent &&
+      other.onAccent == onAccent;
+
+  @override
+  int get hashCode =>
+      Object.hash(surface, surfaceAlpha, text, textSecondary, accent, onAccent);
+}
+
+/// The look of the widgets: the app's day or night choice and the glass
+/// colours of both, so « Système » can follow the phone with the app closed.
+class WidgetStyle {
+  const WidgetStyle({
+    required this.mode,
+    required this.day,
+    required this.night,
+  });
+
+  /// `system`, `light` or `dark` (the app's « Clair ou sombre »).
+  final String mode;
+  final WidgetGlassColors day;
+  final WidgetGlassColors night;
+
+  Map<String, Object> toMap() => {
+    'mode': mode,
+    'day': day.toMap(),
+    'night': night.toMap(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is WidgetStyle &&
+      other.mode == mode &&
+      other.day == day &&
+      other.night == night;
+
+  @override
+  int get hashCode => Object.hash(mode, day, night);
+}
+
 /// What the home screen widgets and the Quick Settings tile show.
 class NowPlayingSnapshot {
   const NowPlayingSnapshot({
@@ -21,6 +105,12 @@ class NowPlayingSnapshot {
     required this.liked,
     required this.live,
     required this.active,
+    this.resumable = false,
+    this.positionMs = 0,
+    this.durationMs = 0,
+    this.speed = 1,
+    this.sentAtMs = 0,
+    this.style,
   });
 
   const NowPlayingSnapshot.empty()
@@ -31,7 +121,13 @@ class NowPlayingSnapshot {
       playing = false,
       liked = false,
       live = false,
-      active = false;
+      active = false,
+      resumable = false,
+      positionMs = 0,
+      durationMs = 0,
+      speed = 1,
+      sentAtMs = 0,
+      style = null;
 
   final bool hasItem;
   final String title;
@@ -50,6 +146,20 @@ class NowPlayingSnapshot {
   /// the tile can play / pause without opening the app.
   final bool active;
 
+  /// Nothing is loaded but a play would start something (« Reprendre »).
+  final bool resumable;
+
+  /// Position at [sentAtMs] (wall clock), and the song's length (0 when
+  /// unknown). The widgets count on from there by themselves while it
+  /// plays: no update per second.
+  final int positionMs;
+  final int durationMs;
+  final double speed;
+  final int sentAtMs;
+
+  /// Glass colours; null keeps the ones the widgets already have.
+  final WidgetStyle? style;
+
   Map<String, Object> toMap() => {
     'hasItem': hasItem,
     'title': title,
@@ -59,11 +169,32 @@ class NowPlayingSnapshot {
     'liked': liked,
     'live': live,
     'active': active,
+    'resumable': resumable,
+    'positionMs': positionMs,
+    'durationMs': durationMs,
+    'speed': speed,
+    'sentAtMs': sentAtMs,
+    if (style != null) 'style': style!.toMap(),
   };
 
-  @override
-  bool operator ==(Object other) =>
-      other is NowPlayingSnapshot &&
+  /// Where the song is at [nowMs], counting on from [positionMs] while it
+  /// plays.
+  int positionAt(int nowMs) {
+    if (!playing) return positionMs;
+    final elapsed = ((nowMs - sentAtMs) * speed).round();
+    return positionMs + (elapsed < 0 ? 0 : elapsed);
+  }
+
+  /// Whether [other] shows the same thing: the same song, state and
+  /// colours, and a position that follows from this one (no seek). Used to
+  /// skip redraws.
+  bool showsSameAs(NowPlayingSnapshot other, {int toleranceMs = 1500}) {
+    if (!_sameState(other)) return false;
+    final expected = positionAt(other.sentAtMs);
+    return (expected - other.positionMs).abs() <= toleranceMs;
+  }
+
+  bool _sameState(NowPlayingSnapshot other) =>
       other.hasItem == hasItem &&
       other.title == title &&
       other.artist == artist &&
@@ -71,7 +202,18 @@ class NowPlayingSnapshot {
       other.playing == playing &&
       other.liked == liked &&
       other.live == live &&
-      other.active == active;
+      other.active == active &&
+      other.resumable == resumable &&
+      other.durationMs == durationMs &&
+      other.speed == speed &&
+      other.style == style;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NowPlayingSnapshot &&
+      _sameState(other) &&
+      other.positionMs == positionMs &&
+      other.sentAtMs == sentAtMs;
 
   @override
   int get hashCode => Object.hash(
@@ -83,6 +225,12 @@ class NowPlayingSnapshot {
     liked,
     live,
     active,
+    resumable,
+    positionMs,
+    durationMs,
+    speed,
+    sentAtMs,
+    style,
   );
 }
 
@@ -106,12 +254,14 @@ class OngakuAndroid {
   static Future<void> updateNowPlaying(NowPlayingSnapshot snapshot) =>
       _methods.invokeMethod<void>('updateNowPlaying', snapshot.toMap());
 
-  /// What the tile asked when it opened the app ("play"), once. Requests
-  /// older than a minute are dropped.
+  /// What the tile or the « Raccourcis » widget asked when it opened the
+  /// app ("play", "mix", "favorites", "offlineRadio"), once. Requests older
+  /// than a minute are dropped.
   static Future<String?> takeLaunchAction() =>
       _methods.invokeMethod<String>('takeLaunchAction');
 
-  /// Called when the tile left a launch action while the app runs.
+  /// Called when the tile or a widget left a launch action while the app
+  /// runs.
   static void onLaunchAction(void Function() handler) {
     _methods.setMethodCallHandler((call) async {
       if (call.method == 'launchAction') handler();

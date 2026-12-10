@@ -26,6 +26,7 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/android/android_settings.dart';
+import 'package:musify/ongaku/android/widget_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
@@ -406,6 +407,13 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
+          // Breeze 2.3: « Widgets » (artwork tint, transparency).
+          if (isAndroidPlatform)
+            OndeaSettingsItem(
+              id: 'widgets',
+              terms: breezeWidgetSettingsTerms(context),
+              builder: breezeWidgetSettingsEntry,
+            ),
           // Ongaku: no dynamic colour switch, the themes set the colours.
           OndeaSettingsItem(
             id: 'language',
