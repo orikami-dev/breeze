@@ -325,10 +325,8 @@ class _InfoRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 42),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 12,
-            runSpacing: 2,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 label,
@@ -338,14 +336,17 @@ class _InfoRow extends StatelessWidget {
                   color: onSurface.withValues(alpha: 0.62),
                 ),
               ),
-              Text(
-                value,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: onSurface,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: onSurface,
+                  ),
                 ),
               ),
             ],
