@@ -69,7 +69,7 @@ void main() {
     await fillLibrary();
     final before = Map.of(Hive.box('user').toMap());
 
-    final registry = await engine.recover(firstName: 'Moi');
+    final registry = await engine.recover();
 
     expect(registry.active, BreezeProfil.mainId);
     expect(registry.profiles.single.name, 'Moi');

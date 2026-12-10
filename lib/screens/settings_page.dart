@@ -41,6 +41,7 @@ import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/reglages_strings.dart'; // Breeze 2.3: groups
 import 'package:musify/ongaku/maj/update_widgets.dart'; // Breeze 2.3
 import 'package:musify/ongaku/marque/settings_search.dart';
+import 'package:musify/ongaku/profils/profils_sheet.dart'; // Breeze 3.0
 import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/reglages/settings_browser.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reglages/settings_routes.dart'; // Breeze 2.3
@@ -55,6 +56,7 @@ import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
 import 'package:musify/ongaku/storage/quality_settings.dart'; // Breeze 2.3
 import 'package:musify/ongaku/storage/storage_page.dart';
+import 'package:musify/ongaku/synchro/synchro_page.dart'; // Breeze 3.0
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/visuel/visuel_settings.dart'; // Breeze 2.4
@@ -383,6 +385,19 @@ class _SettingsPageState extends State<SettingsPage> {
                   onTap: () => context.push('/settings/local-sync'),
                 ),
               ),
+            ),
+          // Breeze 3.0: « Profils » and « Synchro entre appareils »
+          // (lib/ongaku/profils/, lib/ongaku/synchro/).
+          OndeaSettingsItem(
+            id: 'profiles',
+            terms: breezeProfilsSettingsTerms(context),
+            builder: breezeProfilsSettingsEntry,
+          ),
+          if (isAndroidPlatform)
+            OndeaSettingsItem(
+              id: 'driveSync',
+              terms: breezeSynchroSettingsTerms(context),
+              builder: breezeSynchroSettingsEntry,
             ),
         ],
       ),
