@@ -125,7 +125,7 @@ void main() {
               null,
               {'a': 1},
               'x' * 1000,
-              'a‮b\u0000c',
+              'a\u202Eb\u0000c',
               ...List.filled(40, 'ok'),
             ],
             'not a language': ['x'],
@@ -418,6 +418,59 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('a start remembers the version; the sheet comes once', () {
+      // Fresh install of 2.4: nothing.
+      var start = breezeStateAtStart(
+        const BreezeUpdateState(),
+        currentVersion: '2.4',
+        notesVersion: '2.4.0',
+      );
+      expect(start.whatsNew, isFalse);
+      expect(start.state.lastRunVersion, '2.4');
+      // Next start of the same version: nothing.
+      start = breezeStateAtStart(
+        start.state,
+        currentVersion: '2.4',
+        notesVersion: '2.4.0',
+      );
+      expect(start.whatsNew, isFalse);
+      // 2.4 → 2.5 with the 2.5 file downloaded: the sheet once, the file
+      // dropped.
+      start = breezeStateAtStart(
+        start.state.copyWith(readyVersion: '2.5', readySha256: 'x'),
+        currentVersion: '2.5',
+        notesVersion: '2.5',
+      );
+      expect(start.whatsNew, isTrue);
+      expect(start.dropFile, isTrue);
+      expect(start.state.readyVersion, isNull);
+      start = breezeStateAtStart(
+        start.state,
+        currentVersion: '2.5',
+        notesVersion: '2.5',
+      );
+      expect(start.whatsNew, isFalse);
+    });
+
+    testWidgets('the sheet in French', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('fr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: Scaffold(
+            body: SingleChildScrollView(child: BreezeWhatsNew(version: '2.3')),
+          ),
+        ),
+      );
+      expect(find.text('Quoi de neuf dans la 2.3'), findsOneWidget);
+      expect(find.text(breezeBundledNotes['fr']!.last), findsOneWidget);
+      expect(find.text('OK'), findsOneWidget);
     });
 
     test('the bundled notes are this version\'s, in both languages', () {

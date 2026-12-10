@@ -271,3 +271,27 @@ bool breezeShouldShowWhatsNew({
   if (lastRunVersion == null || !hasNotes) return false;
   return breezeVersionIsNewer(lastRunVersion, currentVersion);
 }
+
+/// What a start changes: the version that runs now is remembered, a
+/// downloaded file of this version or older is dropped (`dropFile`), and
+/// « Quoi de neuf » shows when the app was just updated and the bundled
+/// notes ([notesVersion]) are this version's.
+({BreezeUpdateState state, bool whatsNew, bool dropFile}) breezeStateAtStart(
+  BreezeUpdateState state, {
+  required String currentVersion,
+  required String notesVersion,
+}) {
+  final whatsNew = breezeShouldShowWhatsNew(
+    lastRunVersion: state.lastRunVersion,
+    currentVersion: currentVersion,
+    hasNotes: breezeCompareVersions(notesVersion, currentVersion) == 0,
+  );
+  final ready = state.readyVersion;
+  final dropFile =
+      ready != null && !breezeVersionIsNewer(currentVersion, ready);
+  return (
+    state: state.copyWith(lastRunVersion: currentVersion, clearReady: dropFile),
+    whatsNew: whatsNew,
+    dropFile: dropFile,
+  );
+}

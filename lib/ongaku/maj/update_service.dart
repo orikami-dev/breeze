@@ -274,22 +274,16 @@ class BreezeUpdates {
 
   static Future<void> _start({required bool mayCheck}) async {
     BreezeUpdateNotifications.onTap(() => unawaited(showPending()));
-    var s = state;
-
     // « Quoi de neuf »: once after an update, never on a fresh install.
-    final whatsNew = breezeShouldShowWhatsNew(
-      lastRunVersion: s.lastRunVersion,
+    final begin = breezeStateAtStart(
+      state,
       currentVersion: ongakuVersion,
-      hasNotes:
-          breezeCompareVersions(breezeBundledNotesVersion, ongakuVersion) == 0,
+      notesVersion: breezeBundledNotesVersion,
     );
-    // A downloaded file of this version or older is of no use now.
-    final ready = s.readyVersion;
-    final readyStale =
-        ready != null && !breezeVersionIsNewer(ongakuVersion, ready);
-    s = s.copyWith(lastRunVersion: ongakuVersion, clearReady: readyStale);
-    if (readyStale) await _deleteFile();
+    var s = begin.state;
+    if (begin.dropFile) await _deleteFile();
     state = s;
+    final whatsNew = begin.whatsNew;
     if (whatsNew) {
       _enqueue((context) => showBreezeWhatsNew(context, ongakuVersion));
     }
