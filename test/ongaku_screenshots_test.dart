@@ -46,6 +46,7 @@ import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
+import 'package:musify/widgets/song_bar.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
 
 const _enabled = bool.fromEnvironment('ONGAKU_SHOTS');
@@ -599,35 +600,87 @@ void main() {
       await _settle(tester);
     }
 
+    // Long press: the selection bar in place of the dock and mini player.
+    Future<void> selection(String prefix) async {
+      // Timers are real in runAsync: hold the finger for real.
+      final press = await tester.startGesture(
+        tester.getCenter(find.byType(SongBar).first),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await tester.pump();
+      await press.up();
+      await _settle(tester, frames: 14);
+      await _capture(tester, '$prefix-selection');
+      await tester.tap(find.byType(SongBar).last, warnIfMissed: false);
+      await _settle(tester, frames: 6);
+      await _capture(tester, '$prefix-selection-2');
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      await _settle(tester, frames: 10);
+    }
+
+    // A swipe to the left held half way, then past the threshold.
+    Future<void> swipe(String prefix) async {
+      final row = tester.getCenter(find.byType(SongBar).first);
+      final gesture = await tester.startGesture(row);
+      for (var i = 0; i < 6; i++) {
+        await gesture.moveBy(const Offset(-12, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await _settle(tester, frames: 4);
+      await _capture(tester, '$prefix-swipe-remove-1');
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(const Offset(-12, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await _settle(tester, frames: 4);
+      await _capture(tester, '$prefix-swipe-remove-2');
+      await gesture.up();
+      await _settle(tester, frames: 12);
+      await _capture(tester, '$prefix-swipe-removed');
+    }
+
+    const liked = '/library/userSongs/liked';
     await boot(
       const Size(390, 844),
       const EdgeInsets.only(top: 44, bottom: 24),
       ThemeMode.dark,
       () async {
-        await songMenu('harmonie-phone-dark', '/library/userSongs/liked');
+        await songMenu('harmonie-phone-dark', liked);
+        await selection('harmonie-phone-dark');
+        await swipe('harmonie-phone-dark');
         await songMenu(
           'harmonie-phone-dark-playlist',
           '/home/playlist/customId-1',
         );
+        await swipe('harmonie-phone-dark-playlist');
       },
     );
     await boot(
       const Size(390, 844),
       const EdgeInsets.only(top: 44, bottom: 24),
       ThemeMode.light,
-      () => songMenu('harmonie-phone-light', '/library/userSongs/liked'),
+      () async {
+        await songMenu('harmonie-phone-light', liked);
+        await selection('harmonie-phone-light');
+      },
     );
     await boot(
       const Size(673, 841),
       const EdgeInsets.only(top: 32, bottom: 20),
       ThemeMode.dark,
-      () => songMenu('harmonie-fold-open-dark', '/library/userSongs/liked'),
+      () async {
+        await songMenu('harmonie-fold-open-dark', liked);
+        await selection('harmonie-fold-open-dark');
+      },
     );
     await boot(
       const Size(344, 882),
       const EdgeInsets.only(top: 32, bottom: 20),
       ThemeMode.dark,
-      () => songMenu('harmonie-fold-closed-dark', '/library/userSongs/liked'),
+      () async {
+        await songMenu('harmonie-fold-closed-dark', liked);
+        await selection('harmonie-fold-closed-dark');
+      },
     );
     close;
   }, skip: !_enabled);

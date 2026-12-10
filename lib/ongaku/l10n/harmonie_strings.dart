@@ -51,7 +51,6 @@ class HarmonieStrings {
   String get rename => _t('rename');
   String get removeFromPlaylist => _t('removeFromPlaylist');
   String get removeFromHistory => _t('removeFromHistory');
-  String get removeFromQueue => _t('removeFromQueue');
   String get lessLikeThis => _t('lessLikeThis');
   String get songAdded => _t('songAdded');
   String get addedToFavourites => _t('addedToFavourites');
@@ -103,7 +102,6 @@ class HarmonieStrings {
       'rename': 'Rename',
       'removeFromPlaylist': 'Remove from playlist',
       'removeFromHistory': 'Remove from history',
-      'removeFromQueue': 'Remove from queue',
       'lessLikeThis': 'Less like this',
       'songAdded': 'Added to queue',
       'addedToFavourites': 'Added to favourites',
@@ -148,7 +146,6 @@ class HarmonieStrings {
       'rename': 'Renommer',
       'removeFromPlaylist': 'Retirer de la playlist',
       'removeFromHistory': 'Retirer de l\'historique',
-      'removeFromQueue': 'Retirer de la file',
       'lessLikeThis': 'Moins comme ça',
       'songAdded': 'Ajouté à la file',
       'addedToFavourites': 'Ajouté aux favoris',

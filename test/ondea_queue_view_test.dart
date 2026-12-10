@@ -58,6 +58,15 @@ class _FakeQueue implements OndeaQueueSource {
     _emit();
   }
 
+  final restored = <(String, int)>[];
+
+  @override
+  Future<void> restore(Map song, int index) async {
+    restored.add((song['title'] as String, index));
+    _songs.insert(index.clamp(0, _songs.length), song);
+    _emit();
+  }
+
   @override
   Future<void> clearUpNext() async {
     clears++;
@@ -77,8 +86,11 @@ class _FakeQueue implements OndeaQueueSource {
   @override
   bool isLiked(Map song) => false;
 
+  final likes = <String>[];
+
   @override
-  Future<void> toggleLike(BuildContext context, Map song) async {}
+  Future<void> toggleLike(BuildContext context, Map song) async =>
+      likes.add(song['title'] as String);
 }
 
 Future<void> _show(WidgetTester tester, _FakeQueue source) async {
@@ -170,6 +182,42 @@ void main() {
     expect(source.removed, [2]);
     expect(find.text('C'), findsNothing);
     expect(_visibleOrder(tester, ['B', 'D']), ['B', 'D']);
+
+    // Breeze 2.3: « Annuler » puts the song back where it was.
+    expect(find.text('Removed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(source.restored, [('C', 2)]);
+    expect(source.titles, ['A', 'B', 'C', 'D']);
+    expect(_visibleOrder(tester, ['B', 'C', 'D']), ['B', 'C', 'D']);
+    expect(find.text('Removed'), findsNothing);
+  });
+
+  testWidgets('a short swipe left springs back, nothing removed', (
+    tester,
+  ) async {
+    final source = _FakeQueue(['A', 'B', 'C', 'D'], 0);
+    await _show(tester, source);
+
+    await tester.drag(find.text('C'), const Offset(-60, 0));
+    await tester.pumpAndSettle();
+
+    expect(source.removed, isEmpty);
+    expect(_visibleOrder(tester, ['B', 'C', 'D']), ['B', 'C', 'D']);
+  });
+
+  testWidgets('swiping right likes and keeps the song in the queue', (
+    tester,
+  ) async {
+    final source = _FakeQueue(['A', 'B', 'C', 'D'], 0);
+    await _show(tester, source);
+
+    await tester.drag(find.text('C'), const Offset(300, 0));
+    await tester.pumpAndSettle();
+
+    expect(source.likes, ['C']);
+    expect(source.removed, isEmpty);
+    expect(_visibleOrder(tester, ['B', 'C', 'D']), ['B', 'C', 'D']);
   });
 
   testWidgets('Clear empties Up Next and keeps the history', (tester) async {

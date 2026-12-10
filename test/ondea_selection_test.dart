@@ -127,18 +127,18 @@ void main() {
     expect(find.text('3 selected'), findsOneWidget);
     expect(find.text('Deselect All'), findsOneWidget);
 
-    await tester.tap(find.text('Play Next'));
+    await tester.tap(find.text('Play next'));
     await tester.pumpAndSettle();
     expect(actions.calls, ['next:a,b,local_c']);
     expect(actions.toasts, ['3 songs will play next']);
-    expect(find.text('Play Next'), findsNothing);
+    expect(find.text('Play next'), findsNothing);
   });
 
   testWidgets('add to queue and to a playlist', (tester) async {
     await pump(tester);
     await tester.longPress(find.text('Bravo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add to Queue'));
+    await tester.tap(find.text('Queue'));
     await tester.pumpAndSettle();
     expect(actions.calls, ['queue:b']);
 
@@ -146,7 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bravo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add to Playlist'));
+    await tester.tap(find.text('Playlist'));
     await tester.pumpAndSettle();
     expect(actions.calls.last, 'playlist:a,b');
   });
@@ -158,7 +158,7 @@ void main() {
     await tester.tap(find.text('Select All'));
     await tester.pumpAndSettle();
     // 'b' is downloaded: both actions are offered.
-    expect(find.text('Remove Download'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
     await tester.tap(find.text('Download'));
     await tester.pumpAndSettle();
     expect(actions.calls, ['download:a']);
@@ -171,10 +171,11 @@ void main() {
     await pump(tester);
     await tester.longPress(find.text('Bravo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove Download'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Delete the download'), findsOneWidget);
-    await tester.tap(find.text('Delete'));
+    // The dialog's button, above the bar's chip of the same name.
+    await tester.tap(find.text('Delete').last);
     await tester.pumpAndSettle();
     expect(actions.calls, ['undownload:b']);
 
@@ -182,7 +183,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Charlie'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove from Playlist'));
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(find.text('Remove 2 songs from the playlist?'), findsOneWidget);
     // Cancel keeps everything.
@@ -191,9 +192,9 @@ void main() {
     expect(removed, isEmpty);
     expect(find.text('2 selected'), findsOneWidget);
 
-    await tester.tap(find.text('Remove from Playlist'));
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Remove').last);
     await tester.pumpAndSettle();
     expect(removed.single.map((s) => s['ytid']), ['a', 'local_c']);
     expect(actions.toasts.last, '2 songs removed');
@@ -203,8 +204,8 @@ void main() {
     await pump(tester, removable: false);
     await tester.longPress(find.text('Alpha'));
     await tester.pumpAndSettle();
-    expect(find.text('Remove from Playlist'), findsNothing);
-    expect(find.text('Play Next'), findsOneWidget);
+    expect(find.text('Remove'), findsNothing);
+    expect(find.text('Play next'), findsOneWidget);
   });
 
   testWidgets('back leaves the selection, not the page', (tester) async {

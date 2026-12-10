@@ -536,6 +536,7 @@ class _SongBarState extends State<SongBar> {
     return OngakuSwipeToLike(
       song: widget.song,
       borderRadius: widget.borderRadius,
+      onRemove: widget.onRemove, // Breeze 2.3: swipe left removes
       // Breeze 2.3: explicit songs greyed while they are hidden.
       child: ondeaIsLocked(widget.song)
           ? Opacity(opacity: 0.4, child: bar)

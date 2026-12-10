@@ -47,7 +47,7 @@ import 'package:musify/utilities/playlist_dialogs.dart';
 import 'package:musify/widgets/song_artwork.dart';
 
 /// Breeze 2.3 « harmonie »: the one menu of a song, everywhere (⋯ of a
-/// song row, long press on Home, catalogue songs, the queue). A glass
+/// song row, long press on Home, catalogue songs). A glass
 /// sheet in the look of the player's menus, in the colours of the song's
 /// artwork: the song, its main actions as chips, the others as rows. A
 /// popover of bounded width on wide screens.
@@ -75,7 +75,6 @@ abstract final class OndeaSongAction {
   static const goToAlbum = 'ondea_go_to_album';
   static const catalogueSite = 'ondea_catalogue_site';
   static const catalogueLicense = 'ondea_catalogue_license';
-  static const removeFromQueue = 'ondea_remove_from_queue';
 
   /// The main actions, shown as chips, in this order.
   static const chips = [
@@ -94,7 +93,6 @@ abstract final class OndeaSongAction {
     rename,
     remove,
     removeFromRecents,
-    removeFromQueue,
     catalogueSite,
     catalogueLicense,
     offlineRadio,
@@ -113,7 +111,6 @@ class OndeaSongMenuContext {
     this.isRecentSong = false,
     this.canRename = false,
     this.canRemove = false,
-    this.inQueue = false,
   });
 
   /// « Lire ensuite » and « Ajouter à la file ».
@@ -127,9 +124,6 @@ class OndeaSongMenuContext {
 
   /// A user's playlist: « Retirer de la playlist ».
   final bool canRemove;
-
-  /// The player's queue: « Retirer de la file ».
-  final bool inQueue;
 }
 
 /// The values the menu of [song] offers, as Musify's popup decided them
@@ -155,7 +149,6 @@ List<String> ondeaSongMenuValues(
     if (context.canRemove) OndeaSongAction.remove,
     if (!offline) OndeaSongAction.addToPlaylist,
     if (context.isRecentSong) OndeaSongAction.removeFromRecents,
-    if (context.inQueue) OndeaSongAction.removeFromQueue,
     // Songs of another source (server, catalogue) and phone files can't
     // be downloaded.
     if ((!offline || downloaded) && !isNotYoutubeSongId(id))
@@ -299,12 +292,6 @@ OndeaSongMenuItem ondeaSongMenuItem(
       return item(
         Icons.history_toggle_off_rounded,
         s.removeFromHistory,
-        destructive: true,
-      );
-    case OndeaSongAction.removeFromQueue:
-      return item(
-        Icons.playlist_remove_rounded,
-        s.removeFromQueue,
         destructive: true,
       );
     case OndeaSongAction.catalogueSite:
@@ -479,7 +466,7 @@ void _openAlbum(BuildContext context, Map song) {
 
 /// Runs a value of the menu for [song], the way Musify's song row does
 /// (`_handleSongMenuAction`): for the menus opened from elsewhere (Home,
-/// catalogues, the queue).
+/// catalogues).
 Future<void> ondeaRunSongAction(
   BuildContext context,
   String value,

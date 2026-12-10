@@ -113,6 +113,7 @@ class _UserSongsPageState extends State<UserSongsPage> {
         _getDisplayList(ondeaUserSongs(widget.page)).whereType<Map>(),
       ),
       removal: ondeaUserSongsRemoval(widget.page),
+      page: widget.page, // Breeze 2.3: swipe left removes
     );
   }
 
