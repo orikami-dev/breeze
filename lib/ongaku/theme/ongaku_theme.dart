@@ -12,6 +12,8 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/visuel/artwork_accent.dart';
+import 'package:musify/ongaku/visuel/artwork_colors.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart';
 
@@ -47,16 +49,25 @@ ColorScheme getOngakuColorScheme(
   // Without system colors, use the accent exactly as picked instead of the
   // darker tone Material derives from it. The ORIKAMI palettes bring their
   // own accent.
-  final accent =
+  final own =
       palette.accent(isDark) ??
       (useSystemColor.value ? scheme.primary : primaryColorSetting);
-  final onAccent = accent.computeLuminance() > 0.5
-      ? Colors.black
-      : Colors.white;
-  final accentSoft = Color.alphaBlend(
-    accent.withValues(alpha: isDark ? 0.22 : 0.12),
-    grays.grouped,
+  // Breeze 2.4 « Couleurs de la pochette »: the cover of the song playing
+  // gives the accent (already readable on this theme's day or night);
+  // null: the theme's own.
+  final cover = ondeaArtworkColors.accentFor(
+    dark: isDark,
+    neutrals: grays,
+    own: ArtworkAccent(
+      own,
+      own.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+    ),
   );
+  final accent = cover?.accent ?? own;
+  final onAccent =
+      cover?.onAccent ??
+      (accent.computeLuminance() > 0.5 ? Colors.black : Colors.white);
+  final accentSoft = artworkAccentSoft(accent, grays, isDark);
 
   // Breeze 2.3: the red of what removes or deletes is Apple's, on every
   // palette (Material's night red is a pale salmon).

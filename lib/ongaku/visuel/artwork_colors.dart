@@ -70,6 +70,7 @@ class OndeaArtworkColors extends ChangeNotifier {
 
   ValueListenable<ArtworkPalette>? _source;
   Color? _seed;
+  Color? _previous;
   Color? _pending;
   Timer? _timer;
   Duration _waited = Duration.zero;
@@ -78,18 +79,49 @@ class OndeaArtworkColors extends ChangeNotifier {
   /// The seed in use, or null: the theme's own accent.
   Color? get seed => _seed;
 
+  /// The seed in use before the last change.
+  Color? get previousSeed => _previous;
+
+  /// Where the theme is between [previousSeed] (0) and [seed] (1). Moved,
+  /// in a few steps, by `OndeaArtworkTheme` at the app's root; 1 at rest.
+  double blend = 1;
+
+  /// Whether a cover gives the accent now (or still does, fading out).
+  bool get active => _seed != null || (blend < 1 && _previous != null);
+
   /// How many times the theme was asked to change (tests).
   int changes = 0;
 
   /// The accent of the cover on a theme's day or night, or null: the
-  /// theme's own.
+  /// theme's [own]. Between two covers (see [blend]) a colour on the way
+  /// from one accent to the other, with black or white on it, whichever
+  /// reads best.
   ArtworkAccent? accentFor({
     required bool dark,
     required OngakuNeutrals neutrals,
+    required ArtworkAccent own,
   }) {
-    final seed = _seed;
+    final to = _accentOf(_seed, dark, neutrals);
+    if (blend >= 1) return to;
+    final from = _accentOf(_previous, dark, neutrals);
+    final accent = Color.lerp(
+      (from ?? own).accent,
+      (to ?? own).accent,
+      blend.clamp(0, 1),
+    )!;
+    return ArtworkAccent(accent, readableOn(accent));
+  }
+
+  // The last accents worked out: a theme build asks for the same again.
+  final _memo = <(Color, bool, OngakuNeutrals), ArtworkAccent>{};
+
+  ArtworkAccent? _accentOf(Color? seed, bool dark, OngakuNeutrals neutrals) {
     if (seed == null) return null;
-    return artworkAccent(seed, dark: dark, neutrals: neutrals);
+    final key = (seed, dark, neutrals);
+    final known = _memo[key];
+    if (known != null) return known;
+    if (_memo.length >= 8) _memo.remove(_memo.keys.first);
+    return _memo[key] = artworkAccent(seed, dark: dark, neutrals: neutrals);
   }
 
   void _onEnabled() {
@@ -150,7 +182,9 @@ class OndeaArtworkColors extends ChangeNotifier {
 
   void _apply(Color? seed) {
     if (sameArtworkSeed(seed, _seed)) return;
+    _previous = _seed;
     _seed = seed;
+    blend = 1;
     changes++;
     notifyListeners();
   }
