@@ -10,6 +10,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/explore/tile_art.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 
 /// The six moods of the Home chips. Each opens YouTube Music's matching
@@ -136,6 +137,18 @@ List<Color> gradientForColor(int? argb, {int seed = 0}) {
   return [start.toColor(), end.toColor()];
 }
 
+/// The title of a genre or mood tile: bold white, with a faint shadow
+/// that only shows on a picture.
+const breezeTileTitleStyle = TextStyle(
+  fontFamily: 'Inter',
+  color: Colors.white,
+  fontSize: 17,
+  height: 1.15,
+  fontWeight: FontWeight.w800,
+  letterSpacing: -0.3,
+  shadows: [Shadow(color: Color(0x40000000), blurRadius: 6)],
+);
+
 /// A large coloured tile of a genre or a mood: a diagonal gradient, rounded
 /// corners, the name in bold white and a soft disc in the corner.
 class OndeaGradientTile extends StatelessWidget {
@@ -147,6 +160,8 @@ class OndeaGradientTile extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.radius = 18,
+    this.art,
+    this.artLayout = TileArtLayout.single,
   });
 
   final String title;
@@ -155,6 +170,11 @@ class OndeaGradientTile extends StatelessWidget {
   final IconData? icon;
   final VoidCallback? onTap;
   final double radius;
+
+  /// Breeze 2.3: where the tile's picture comes from (none: the gradient
+  /// and its soft disc only).
+  final TileArtRequest? art;
+  final TileArtLayout artLayout;
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +197,9 @@ class OndeaGradientTile extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final h = constraints.maxHeight;
-                return Stack(
+                // The soft disc and the icon: only while there is no
+                // picture.
+                final motif = Stack(
                   children: [
                     Positioned(
                       right: -h * 0.28,
@@ -201,6 +223,18 @@ class OndeaGradientTile extends StatelessWidget {
                           color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
+                  ],
+                );
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: BreezeTileArtBackground(
+                        request: art,
+                        tint: colors.first,
+                        layout: artLayout,
+                        fallback: motif,
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                       child: Column(
@@ -210,14 +244,7 @@ class OndeaGradientTile extends StatelessWidget {
                             title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              color: Colors.white,
-                              fontSize: 17,
-                              height: 1.15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                            ),
+                            style: breezeTileTitleStyle,
                           ),
                           if (subtitle != null)
                             Text(
