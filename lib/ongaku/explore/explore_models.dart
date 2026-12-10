@@ -20,6 +20,7 @@ class ExploreItem {
     required this.title,
     this.subtitle,
     this.image,
+    this.explicit = false,
   });
 
   final ExploreKind kind;
@@ -33,12 +34,16 @@ class ExploreItem {
   /// An https artwork URL, when YouTube Music gives one.
   final String? image;
 
+  /// Breeze 2.3: YouTube Music shows its « E » badge (explicit).
+  final bool explicit;
+
   Map<String, dynamic> toJson() => {
     'kind': kind.name,
     'id': id,
     'title': title,
     'subtitle': ?subtitle,
     'image': ?image,
+    if (explicit) 'explicit': true,
   };
 
   static ExploreItem? fromJson(Object? raw) {
@@ -58,6 +63,7 @@ class ExploreItem {
       title: title,
       subtitle: subtitle is String ? subtitle : null,
       image: image is String && isSafeImageUrl(image) ? image : null,
+      explicit: raw['explicit'] == true,
     );
   }
 
@@ -81,6 +87,7 @@ class ExploreItem {
     'lowResImage': image ?? '',
     'highResImage': image ?? '',
     'isLive': false,
+    if (explicit) 'explicit': true, // Breeze 2.3
   };
 }
 

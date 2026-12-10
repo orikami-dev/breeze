@@ -29,6 +29,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/filtres/explicit_badge.dart'; // Breeze 2.3
+import 'package:musify/ongaku/filtres/filtres_actions.dart'; // Breeze 2.3
 import 'package:musify/ongaku/mix/song_mix_actions.dart'; // Breeze 2.1: mix
 import 'package:musify/ongaku/reco/taste_actions.dart';
 import 'package:musify/ongaku/sources/source_ids.dart'; // Breeze 2.1
@@ -492,6 +494,7 @@ class _SongBarState extends State<SongBar> {
                   artist: _songArtist,
                   plays: plays,
                   colorScheme: colorScheme,
+                  song: widget.song, // Breeze 2.3: « E » badge
                 ),
               ),
 
@@ -530,7 +533,10 @@ class _SongBarState extends State<SongBar> {
     return OngakuSwipeToLike(
       song: widget.song,
       borderRadius: widget.borderRadius,
-      child: bar,
+      // Breeze 2.3: explicit songs greyed while they are hidden.
+      child: ondeaIsLocked(widget.song)
+          ? Opacity(opacity: 0.4, child: bar)
+          : bar,
     );
   }
 
@@ -543,6 +549,8 @@ class _SongBarState extends State<SongBar> {
   }
 
   void _handleSongTap() {
+    // Breeze 2.3: an explicit song is not played while they are hidden.
+    if (ondeaIsLocked(widget.song)) return ondeaExplainLocked(context);
     if (widget.onPlay != null) {
       widget.onPlay!();
       return;
@@ -698,12 +706,14 @@ class _SongInfo extends StatelessWidget {
     required this.artist,
     this.plays,
     required this.colorScheme,
+    this.song,
   });
 
   final String title;
   final String artist;
   final String? plays;
   final ColorScheme colorScheme;
+  final Object? song; // Breeze 2.3
 
   @override
   Widget build(BuildContext context) {
@@ -722,6 +732,7 @@ class _SongInfo extends StatelessWidget {
         const SizedBox(height: 2),
         Row(
           children: [
+            ...ondeaExplicitMark(song), // Breeze 2.3: « E »
             Flexible(
               child: Text(
                 ondeaDisplayArtist(artist, title), // Ondéa

@@ -106,6 +106,7 @@ ExploreItem? _parseTwoRow(Map item) {
     image: _thumbnail(
       _path(item, ['thumbnailRenderer', 'musicThumbnailRenderer']),
     ),
+    explicit: hasExplicitBadge(item),
   );
 }
 
@@ -147,7 +148,29 @@ ExploreItem? _parseListRow(Map item) {
     title: _clean(title, 200),
     subtitle: _subtitle(column(1)),
     image: _thumbnail(_path(item, ['thumbnail', 'musicThumbnailRenderer'])),
+    explicit: hasExplicitBadge(item),
   );
+}
+
+/// Breeze 2.3: YouTube Music's « E » badge on a list row (`badges`) or a
+/// card (`subtitleBadges`): a `musicInlineBadgeRenderer` whose icon is
+/// `MUSIC_EXPLICIT_BADGE`. The icon type is read, not the label, which is
+/// translated.
+bool hasExplicitBadge(Object? renderer) {
+  if (renderer is! Map) return false;
+  for (final key in const ['badges', 'subtitleBadges']) {
+    final badges = renderer[key];
+    if (badges is! List) continue;
+    for (final badge in badges.take(8)) {
+      final type = _path(badge, [
+        'musicInlineBadgeRenderer',
+        'icon',
+        'iconType',
+      ]);
+      if (type == 'MUSIC_EXPLICIT_BADGE') return true;
+    }
+  }
+  return false;
 }
 
 /// What a navigation endpoint opens: a release, a playlist, an artist or a

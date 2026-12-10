@@ -94,7 +94,8 @@ class FiltresStrings {
       'undo': 'Annuler',
       'hiddenTitle': 'Titres et artistes masqués',
       'hiddenEntry': 'Jamais proposés par l’app',
-      'hiddenInfo': 'Ils restent dans la recherche, les albums et vos playlists.',
+      'hiddenInfo':
+          'Ils restent dans la recherche, les albums et vos playlists.',
       'songs': 'Titres',
       'artists': 'Artistes',
       'nothingHidden': 'Rien de masqué.',
