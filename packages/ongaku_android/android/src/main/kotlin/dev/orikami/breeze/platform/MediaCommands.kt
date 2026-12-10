@@ -36,6 +36,10 @@ enum class MediaCommand(val action: String, val requestCode: Int) {
 class MediaCommandReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val command = MediaCommand.from(intent.action) ?: return
+        // Breeze 2.3: the app was closed (the widgets may still show the
+        // song as playing): draw what is true now; the player sends the
+        // rest once it runs.
+        if (!NowPlayingStore.playerAlive) NowPlayingWidgets.updateAll(context)
         MediaCommands.send(context.applicationContext, command)
     }
 }

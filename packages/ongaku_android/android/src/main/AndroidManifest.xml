@@ -7,29 +7,53 @@
     </queries>
 
     <application>
-        <!-- Home screen widgets (Ondéa). -->
+        <!-- Home screen widgets (Breeze 2.3: the glass family). The two
+             player widgets keep the class names of the 2.0 widgets, so a
+             widget already placed is redrawn in the new look. -->
         <receiver
             android:name="dev.orikami.breeze.platform.NowPlayingWidgetSmall"
             android:exported="false"
-            android:label="@string/ongaku_widget_name">
+            android:label="@string/breeze_w_name_compact">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/ongaku_widget_small_info" />
+                android:resource="@xml/breeze_widget_compact_info" />
         </receiver>
         <receiver
             android:name="dev.orikami.breeze.platform.NowPlayingWidgetLarge"
             android:exported="false"
-            android:label="@string/ongaku_widget_name">
+            android:label="@string/breeze_w_name_player">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/ongaku_widget_large_info" />
+                android:resource="@xml/breeze_widget_player_info" />
         </receiver>
+        <receiver
+            android:name="dev.orikami.breeze.platform.ShortcutsWidget"
+            android:exported="false"
+            android:label="@string/breeze_w_name_shortcuts">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/breeze_widget_shortcuts_info" />
+        </receiver>
+
+        <!-- Chips of the Raccourcis widget: leaves what was asked for the
+             player, then shows the app. Never on screen itself; only the
+             widget's own PendingIntents reach it. -->
+        <activity
+            android:name="dev.orikami.breeze.platform.WidgetLaunchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- Widget buttons: only the app's own PendingIntents reach it. -->
         <receiver

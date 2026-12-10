@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widget glass, the pill (Lecteur compact): the colour layer. White: the widget tints it
+     with the glass colour and its opacity (NowPlayingWidgets.kt). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="@dimen/breeze_w_pill_radius" />
+</shape>

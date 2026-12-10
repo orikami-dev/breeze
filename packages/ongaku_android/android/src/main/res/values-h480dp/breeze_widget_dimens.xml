@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widgets: the usual sizes (screens at least 480dp tall). -->
+<resources>
+    <dimen name="breeze_w_pill_height">64dp</dimen>
+    <dimen name="breeze_w_pill_radius">32dp</dimen>
+    <dimen name="breeze_w_pill_padding">8dp</dimen>
+    <dimen name="breeze_w_pill_art">48dp</dimen>
+    <dimen name="breeze_w_pill_art_radius">12dp</dimen>
+    <dimen name="breeze_w_pill_button">44dp</dimen>
+    <dimen name="breeze_w_pill_play">40dp</dimen>
+    <dimen name="breeze_w_pill_icon">24dp</dimen>
+</resources>

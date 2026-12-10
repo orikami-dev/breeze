@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widget: a rounded tile (behind the logo, the chips of the
+     Raccourcis grid). White: tinted by the widget. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="@dimen/breeze_w_inner_radius" />
+</shape>

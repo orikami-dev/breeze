@@ -16,10 +16,18 @@ import 'package:flutter/widgets.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/android/car_art.dart';
+import 'package:musify/ongaku/android/widget_glass.dart';
+import 'package:musify/ongaku/android/widget_settings.dart';
+import 'package:musify/ongaku/android/widget_shortcuts.dart';
 import 'package:musify/ongaku/services/ongaku_notification.dart'
     show ongakuIsLiked;
+import 'package:musify/ongaku/theme/artwork_palette.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations, userLikedSongsList;
+import 'package:musify/services/settings_manager.dart'
+    show primaryColorSetting, usePureBlackColor;
+import 'package:musify/theme/app_themes.dart' show themeMode;
 import 'package:ongaku_android/ongaku_android.dart';
 
 const _resumeOnCarKey = 'ondeaResumeOnCar';
@@ -50,8 +58,8 @@ bool _started = false;
 
 /// Starts the Android integrations once the audio service runs: the home
 /// screen widgets and the Quick Settings tile follow the player, the car
-/// connection can resume playback, and a play asked by the tile while the
-/// app was closed is honoured.
+/// connection can resume playback, and what the tile or the « Raccourcis »
+/// widget asked while the app was closed is honoured.
 Future<void> ongakuStartAndroidBridge() async {
   if (_started || !Platform.isAndroid) return;
   _started = true;
@@ -73,11 +81,15 @@ Future<void> ongakuStartAndroidBridge() async {
 Future<void> _takeLaunchAction() async {
   try {
     final action = await OngakuAndroid.takeLaunchAction();
-    if (action == 'play' && !audioHandler.playbackState.value.playing) {
-      await audioHandler.play();
+    if (action == null) return;
+    if (action == 'play') {
+      if (!audioHandler.playbackState.value.playing) await audioHandler.play();
+      return;
     }
+    // Breeze 2.3: the « Raccourcis » widget.
+    await breezeRunWidgetShortcut(action);
   } catch (error) {
-    logger.log('Tile action failed', error: error);
+    logger.log('Launch action failed', error: error);
   }
 }
 
@@ -110,8 +122,64 @@ Future<void> _resumeInCar() async {
   }
 }
 
-/// Sends the current song, artwork file, play state and like to the
-/// widgets and the tile.
+/// What the widgets show of the player at one moment. Pure, so the
+/// payload is tested without a player (test/breeze_widgets_test.dart).
+NowPlayingSnapshot breezeWidgetSnapshot({
+  required MediaItem? item,
+  required PlaybackState? state,
+  required Map? song,
+  required String artPath,
+  required bool liked,
+  required bool resumable,
+  required WidgetStyle? style,
+  required DateTime now,
+}) {
+  final live = song?['isLive'] == true || item?.extras?['isLive'] == true;
+  final playing = state?.playing ?? false;
+  var position = state?.updatePosition ?? Duration.zero;
+  if (state != null && playing) {
+    // audio_service's own rule: the position goes on from its update time.
+    final since = now.difference(state.updateTime);
+    if (!since.isNegative) position += since * state.speed;
+  }
+  final duration = live ? Duration.zero : (item?.duration ?? Duration.zero);
+  var positionMs = position.inMilliseconds;
+  if (positionMs < 0 || live) positionMs = 0;
+  if (duration > Duration.zero && positionMs > duration.inMilliseconds) {
+    positionMs = duration.inMilliseconds;
+  }
+  return NowPlayingSnapshot(
+    hasItem: item != null,
+    title: item?.title ?? '',
+    artist: item?.artist ?? '',
+    artPath: artPath,
+    playing: playing,
+    liked: liked,
+    live: live,
+    active: state != null && state.processingState != AudioProcessingState.idle,
+    resumable: item == null && resumable,
+    positionMs: positionMs,
+    durationMs: duration.inMilliseconds,
+    speed: state?.speed ?? 1,
+    sentAtMs: now.millisecondsSinceEpoch,
+    style: style,
+  );
+}
+
+/// The widgets' colours for the app's settings and the song's artwork
+/// ([artwork]: null when nothing plays).
+WidgetStyle breezeWidgetStyleNow(ArtworkPalette? artwork) => widgetStyle(
+  palette: ongakuPalette.value,
+  mode: themeMode,
+  accentSetting: primaryColorSetting,
+  oled: usePureBlackColor.value,
+  artwork: breezeWidgetTint.value ? artwork : null,
+  transparency: breezeWidgetTransparency.value,
+);
+
+/// Sends the current song, artwork file and colours, play state, position
+/// and like to the widgets and the tile. Only when something changes: a
+/// new song, play or pause, a seek, a like, the theme; never on a timer.
 class _NowPlayingPublisher {
   Timer? _debounce;
   NowPlayingSnapshot? _last;
@@ -122,12 +190,38 @@ class _NowPlayingPublisher {
   void start() {
     audioHandler.mediaItem.listen((_) => _schedule());
     audioHandler.playbackState
-        .map((state) => (state.playing, state.processingState))
+        .map((state) => (state.playing, state.processingState, state.speed))
         .distinct()
         .listen((_) => _schedule());
-    Listenable.merge([userLikedSongsList, userLikedRadioStations])
-        .addListener(_schedule);
+    // A seek: the position no longer follows from the last one sent.
+    audioHandler.playbackState.listen(_onPosition);
+    Listenable.merge([
+      userLikedSongsList,
+      userLikedRadioStations,
+      // Breeze 2.3: the widgets' colours follow the theme and their
+      // settings.
+      ongakuPalette,
+      usePureBlackColor,
+      breezeWidgetTint,
+      breezeWidgetTransparency,
+    ]).addListener(_schedule);
+    // Clair ou sombre, Couleur: read again when the app leaves the screen
+    // (when the home screen shows).
+    AppLifecycleListener(onHide: _schedule);
     _schedule();
+  }
+
+  void _onPosition(PlaybackState state) {
+    final last = _last;
+    if (last == null || !last.hasItem || last.live) return;
+    final now = DateTime.now();
+    var position = state.updatePosition;
+    if (state.playing) {
+      final since = now.difference(state.updateTime);
+      if (!since.isNegative) position += since * state.speed;
+    }
+    final expected = last.positionAt(now.millisecondsSinceEpoch);
+    if ((expected - position.inMilliseconds).abs() > 1500) _schedule();
   }
 
   void _schedule() {
@@ -142,19 +236,30 @@ class _NowPlayingPublisher {
     final song = audioHandler.currentSong;
     final artPath = await _artworkFile(item?.artUri);
     if (generation != _generation) return;
+    final artUri = item?.artUri;
+    final palette = artUri == null || !breezeWidgetTint.value
+        ? null
+        : await paletteForArtwork(artUri);
+    if (generation != _generation) return;
 
-    final snapshot = NowPlayingSnapshot(
-      hasItem: item != null,
-      title: item?.title ?? '',
-      artist: item?.artist ?? '',
+    var resumable = false;
+    if (item == null) {
+      try {
+        resumable = audioHandler.latestResumableSong() != null;
+      } catch (_) {}
+    }
+    final snapshot = breezeWidgetSnapshot(
+      item: item,
+      state: state,
+      song: song,
       artPath: artPath,
-      playing: state?.playing ?? false,
       liked: ongakuIsLiked(song),
-      live: song?['isLive'] == true || item?.extras?['isLive'] == true,
-      active:
-          state != null && state.processingState != AudioProcessingState.idle,
+      resumable: resumable,
+      style: breezeWidgetStyleNow(item == null ? null : palette),
+      now: DateTime.now(),
     );
-    if (snapshot == _last) return;
+    final last = _last;
+    if (last != null && last.showsSameAs(snapshot)) return;
     _last = snapshot;
     try {
       await OngakuAndroid.updateNowPlaying(snapshot);

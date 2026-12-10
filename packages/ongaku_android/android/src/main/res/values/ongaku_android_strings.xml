@@ -1,16 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Quick Settings tile, and the title of an idle widget. -->
     <string name="ongaku_widget_name" translatable="false">Breeze</string>
-    <string name="ongaku_widget_small_description">Artwork, play and next</string>
-    <string name="ongaku_widget_large_description">Now playing, with previous, play, next and like</string>
     <string name="ongaku_widget_nothing">Nothing playing</string>
-    <string name="ongaku_widget_open">Open Breeze</string>
-    <string name="ongaku_widget_play">Play</string>
-    <string name="ongaku_widget_pause">Pause</string>
-    <string name="ongaku_widget_next">Next</string>
-    <string name="ongaku_widget_previous">Previous</string>
-    <string name="ongaku_widget_like">Like</string>
-    <string name="ongaku_widget_unlike">Remove from Liked</string>
     <string name="ongaku_widget_playing">Playing</string>
     <string name="ongaku_widget_paused">Paused</string>
+
+    <!-- Home screen widgets (Breeze 2.3): names in the widget picker. -->
+    <string name="breeze_w_name_compact">Breeze · Compact player</string>
+    <string name="breeze_w_name_player">Breeze · Player</string>
+    <string name="breeze_w_name_shortcuts">Breeze · Shortcuts</string>
+    <string name="breeze_w_desc_compact">The song playing, in a pill: play and next.</string>
+    <string name="breeze_w_desc_player">Artwork, song, previous, play, next and favourite. Resizable.</string>
+    <string name="breeze_w_desc_shortcuts">Daily mix, favourites, offline radio and resume, in one tap.</string>
+
+    <!-- Buttons (read by TalkBack). -->
+    <string name="breeze_w_open">Open Breeze</string>
+    <string name="breeze_w_resume">Resume</string>
+    <string name="breeze_w_play">Play</string>
+    <string name="breeze_w_pause">Pause</string>
+    <string name="breeze_w_next">Next</string>
+    <string name="breeze_w_previous">Previous</string>
+    <string name="breeze_w_like">Add to favourites</string>
+    <string name="breeze_w_unlike">Remove from favourites</string>
+    <string name="breeze_w_live">LIVE</string>
+
+    <!-- Shortcuts: the label under the chip, and what TalkBack reads. -->
+    <string name="breeze_w_sc_mix">Daily mix</string>
+    <string name="breeze_w_sc_mix_short">Mix</string>
+    <string name="breeze_w_sc_favorites">Favourites</string>
+    <string name="breeze_w_sc_favorites_long">Favourites, shuffled</string>
+    <string name="breeze_w_sc_offline">Offline</string>
+    <string name="breeze_w_sc_offline_long">Offline radio</string>
 </resources>

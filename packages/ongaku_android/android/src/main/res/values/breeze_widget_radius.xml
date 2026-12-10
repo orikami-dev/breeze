@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widgets: corners before Android 12. From Android 12 on they are
+     the launcher's own (values-v31), so the card follows One UI's or the
+     Pixel's rounding. -->
+<resources>
+    <dimen name="breeze_w_radius">24dp</dimen>
+    <dimen name="breeze_w_inner_radius">14dp</dimen>
+</resources>

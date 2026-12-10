@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze · Lecteur: where the song is. No update per second: while it
+     plays, the elapsed time is a Chronometer that counts by itself; while
+     paused, a plain text and the bar, both exact. « EN DIRECT » for a
+     radio. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/breeze_w_times"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <Chronometer
+        android:id="@+id/breeze_w_elapsed"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/breeze_w_text_secondary"
+        android:textSize="@dimen/breeze_w_text_small" />
+
+    <TextView
+        android:id="@+id/breeze_w_elapsed_still"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/breeze_w_text_secondary"
+        android:textSize="@dimen/breeze_w_text_small"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/breeze_w_live"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.06"
+        android:maxLines="1"
+        android:text="@string/breeze_w_live"
+        android:textColor="@color/breeze_w_text_secondary"
+        android:textSize="@dimen/breeze_w_text_small"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/breeze_w_progress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="0dp"
+        android:layout_height="4dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no"
+        android:max="1000"
+        android:progress="0"
+        android:progressDrawable="@drawable/breeze_w_progress"
+        android:visibility="invisible" />
+
+    <TextView
+        android:id="@+id/breeze_w_duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/breeze_w_text_secondary"
+        android:textSize="@dimen/breeze_w_text_small" />
+</LinearLayout>
