@@ -76,6 +76,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 carWatcher = null
             }
         })
+        BreezeTagsPlugin.register(binding) // Breeze 2.5: « Modifier les infos » (BreezeTags.kt)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {

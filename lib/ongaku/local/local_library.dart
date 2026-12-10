@@ -173,6 +173,51 @@ Future<int> rescanLocalLibrary() async {
   });
 }
 
+/// Breeze 2.5: reads the tags of [paths] again (after « Modifier les
+/// infos ») and updates their songs in place: same id (it comes from the
+/// path, which does not change), same date added. Returns the new songs
+/// by id.
+Future<Map<String, Map>> refreshLocalSongs(Iterable<String> paths) async {
+  final wanted = paths.toSet();
+  final current = localSongs.value;
+  final old = {
+    for (final song in current)
+      if (wanted.contains(song['audioPath']?.toString()))
+        song['audioPath'].toString(): song,
+  };
+  if (old.isEmpty) return const {};
+  final artworkDir = _artworkDir;
+  final fresh = await Isolate.run(
+    () => {
+      for (final entry in old.entries)
+        entry.key: _buildSong(
+          entry.key,
+          artworkDir,
+          (entry.value['dateAdded'] as int?) ?? 0,
+        ),
+    },
+  );
+  final updated = <String, Map>{};
+  final songs = <Map>[];
+  for (final song in current) {
+    final next = fresh[song['audioPath']?.toString()];
+    if (next != null) updated[next['ytid'].toString()] = next;
+    songs.add(next ?? song);
+  }
+  await _saveSongs(songs);
+  // The previous cover file, when it is no longer used.
+  for (final entry in old.entries) {
+    final before = entry.value['artworkPath']?.toString();
+    final after = fresh[entry.key]?['artworkPath']?.toString();
+    if (before != null &&
+        before != after &&
+        ondeaIsInside(before, _artworkDir)) {
+      await _deleteQuietly(before);
+    }
+  }
+  return updated;
+}
+
 Future<void> removeLocalSong(Map song) async {
   final id = song['ytid']?.toString();
   await _saveSongs(
@@ -313,12 +358,23 @@ Map<String, dynamic> _buildSong(String path, String artworkDir, int now) {
     artist = _clean(tags.artist) ?? _clean(tags.albumArtist);
     album = _clean(tags.album);
     duration = tags.duration?.inSeconds;
+    // Breeze 2.5: an MP3's own artist is TPE1; the package's common view
+    // gives the album artist (TPE2) first.
+    if (_startsWithId3(path)) {
+      final all = readAllMetadata(File(path), getImage: false);
+      if (all is Mp3Metadata) {
+        artist = _clean(all.leadPerformer) ?? artist;
+      }
+    }
     if (tags.pictures.isNotEmpty) {
       final picture = tags.pictures.first;
       final ext = picture.mimetype.contains('png') ? 'png' : 'jpg';
-      final file = File('$artworkDir/$id.$ext');
+      // Breeze 2.5: named after the image too, so a new cover (« Modifier
+      // les infos ») is a new file and no list shows the old one cached.
+      final stamp = sha1.convert(picture.bytes).toString().substring(0, 8);
+      final file = File('$artworkDir/$id-$stamp.$ext');
       file.parent.createSync(recursive: true);
-      file.writeAsBytesSync(picture.bytes);
+      if (!file.existsSync()) file.writeAsBytesSync(picture.bytes);
       artworkPath = file.path;
     }
   } catch (_) {
@@ -353,6 +409,24 @@ Map<String, dynamic> _buildSong(String path, String artworkDir, int now) {
     'dateAdded': now,
     if (duration != null && duration > 0) 'duration': duration,
   };
+}
+
+bool _startsWithId3(String path) {
+  try {
+    final reader = File(path).openSync();
+    try {
+      final head = reader.readSync(3);
+      return head.length == 3 &&
+          head[0] == 0x49 &&
+          head[1] == 0x44 &&
+          head[2] == 0x33 &&
+          !path.toLowerCase().endsWith('.flac');
+    } finally {
+      reader.closeSync();
+    }
+  } catch (_) {
+    return false;
+  }
 }
 
 String? _clean(String? value) {
