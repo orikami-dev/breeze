@@ -97,6 +97,51 @@ const _momentGradients = <OndeaPartOfDay, List<Color>>{
   ],
 };
 
+/// The text styles of the recap cards (white text on the gradients).
+abstract final class OndeaRecapStyles {
+  static const title = TextStyle(
+    fontSize: 38,
+    height: 1.08,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.2,
+  );
+  static const huge = TextStyle(
+    fontSize: 84,
+    height: 1,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -3.5,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+  static const lead = TextStyle(
+    fontSize: 22,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
+  );
+  static final body = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w500,
+    color: Colors.white.withValues(alpha: 0.85),
+  );
+}
+
+/// The small capitals above a card's big number.
+Widget ondeaRecapLabel(String text) => Text(
+  text.toUpperCase(),
+  style: TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.2,
+    color: Colors.white.withValues(alpha: 0.8),
+  ),
+);
+
+/// The background of [card] (and of the moment card at [part]).
+List<Color> ondeaRecapColors(OndeaRecapCard card, {OndeaPartOfDay? part}) =>
+    card == OndeaRecapCard.moment
+    ? _momentGradients[part ?? OndeaPartOfDay.evening]!
+    : _gradients[card]!;
+
 /// One card of the recap, at [ondeaRecapCardSize]. [reveal] runs from 0
 /// to 1 as the card comes in: its lines fade and rise one after the other
 /// and the big numbers count up.
@@ -129,6 +174,31 @@ class OndeaRecapCardView extends StatelessWidget {
       locale: locale,
       statsEnabled: statsEnabled,
     );
+    return OndeaRecapFrame(
+      colors: colors,
+      brand: '${appName.toUpperCase()}  ·  ${recap.year}',
+      child: content,
+    );
+  }
+}
+
+/// The look of a recap card, at [ondeaRecapCardSize]: [colors] as a
+/// diagonal gradient with two soft discs, [brand] at the top (so a shared
+/// image says where it comes from), [child] centred in the text column.
+class OndeaRecapFrame extends StatelessWidget {
+  const OndeaRecapFrame({
+    super.key,
+    required this.colors,
+    required this.brand,
+    required this.child,
+  });
+
+  final List<Color> colors;
+  final String brand;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     return SizedBox.fromSize(
       size: ondeaRecapCardSize,
       child: DecoratedBox(
@@ -166,12 +236,12 @@ class OndeaRecapCardView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Brand(year: recap.year),
+                    _Brand(text: brand),
                     Expanded(
                       child: Center(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: SizedBox(width: _contentWidth, child: content),
+                          child: SizedBox(width: _contentWidth, child: child),
                         ),
                       ),
                     ),
@@ -206,14 +276,14 @@ class _Disc extends StatelessWidget {
 /// "ONDÉA · 2026" at the top of each card, so a shared image says where
 /// it comes from.
 class _Brand extends StatelessWidget {
-  const _Brand({required this.year});
+  const _Brand({required this.text});
 
-  final int year;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     return Text(
-      '${appName.toUpperCase()}  ·  $year',
+      text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
@@ -243,36 +313,16 @@ class _CardContent extends StatelessWidget {
   final String locale;
   final bool statsEnabled;
 
-  static const _title = TextStyle(
-    fontSize: 38,
-    height: 1.08,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -1.2,
-  );
-  static const _huge = TextStyle(
-    fontSize: 84,
-    height: 1,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -3.5,
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
-  static const _lead = TextStyle(
-    fontSize: 22,
-    height: 1.2,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.4,
-  );
-  static final _body = TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w500,
-    color: Colors.white.withValues(alpha: 0.85),
-  );
+  static const _title = OndeaRecapStyles.title;
+  static const _huge = OndeaRecapStyles.huge;
+  static const _lead = OndeaRecapStyles.lead;
+  static final _body = OndeaRecapStyles.body;
 
   NumberFormat get _number => _format(NumberFormat.decimalPattern, locale);
 
   /// Line [order] of the card, coming in after the ones before it.
   Widget _in(int order, Widget child) =>
-      _Reveal(animation: reveal, order: order, child: child);
+      OndeaRecapReveal(animation: reveal, order: order, child: child);
 
   @override
   Widget build(BuildContext context) {
@@ -297,15 +347,7 @@ class _CardContent extends StatelessWidget {
     );
   }
 
-  Widget _label(String text) => Text(
-    text.toUpperCase(),
-    style: TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 1.2,
-      color: Colors.white.withValues(alpha: 0.8),
-    ),
-  );
+  Widget _label(String text) => ondeaRecapLabel(text);
 
   List<Widget> _intro() => [
     _in(0, const Icon(FluentIcons.sparkle_48_filled, size: 44)),
@@ -315,7 +357,7 @@ class _CardContent extends StatelessWidget {
     _in(2, Text(strings.recapIntroBody, style: _body)),
     if (recap.yearRunning) ...[
       const SizedBox(height: 24),
-      _in(3, _Pill(strings.recapSoFar)),
+      _in(3, OndeaRecapPill(strings.recapSoFar)),
     ],
   ];
 
@@ -329,7 +371,7 @@ class _CardContent extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
-          child: _CountUp(
+          child: OndeaRecapCountUp(
             value: recap.minutes,
             animation: reveal,
             format: _number,
@@ -413,7 +455,7 @@ class _CardContent extends StatelessWidget {
       ),
       if (plays > 0) ...[
         const SizedBox(height: 18),
-        _in(3, _Pill(strings.recapPlayedTimes(plays))),
+        _in(3, OndeaRecapPill(strings.recapPlayedTimes(plays))),
       ],
     ];
   }
@@ -425,7 +467,7 @@ class _CardContent extends StatelessWidget {
       if (i > 0) const SizedBox(height: 12),
       _in(
         1 + i,
-        _RankRow(
+        OndeaRecapRankRow(
           rank: i + 1,
           image: song['image']?.toString(),
           title: _text(song['title']),
@@ -442,7 +484,7 @@ class _CardContent extends StatelessWidget {
       if (i > 0) const SizedBox(height: 12),
       _in(
         1 + i,
-        _RankRow(
+        OndeaRecapRankRow(
           rank: i + 1,
           image: artist.song['image']?.toString(),
           round: true,
@@ -540,13 +582,13 @@ class _CardContent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _Stat(
+              child: OndeaRecapStat(
                 _number.format(recap.minutes),
                 strings.recapStatMinutes,
               ),
             ),
             Expanded(
-              child: _Stat(
+              child: OndeaRecapStat(
                 _number.format(recap.distinctSongs),
                 strings.recapStatSongs,
               ),
@@ -561,7 +603,7 @@ class _CardContent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _Stat(
+              child: OndeaRecapStat(
                 _number.format(recap.distinctArtists),
                 strings.recapStatArtists,
               ),
@@ -569,7 +611,7 @@ class _CardContent extends StatelessWidget {
             Expanded(
               child: top == null
                   ? const SizedBox.shrink()
-                  : _Stat(
+                  : OndeaRecapStat(
                       _text(top['title']),
                       strings.recapStatTopSong,
                       small: true,
@@ -612,8 +654,9 @@ class _CardContent extends StatelessWidget {
 }
 
 /// Fades and lifts a line in, after the lines before it.
-class _Reveal extends StatelessWidget {
-  const _Reveal({
+class OndeaRecapReveal extends StatelessWidget {
+  const OndeaRecapReveal({
+    super.key,
     required this.animation,
     required this.order,
     required this.child,
@@ -643,8 +686,9 @@ class _Reveal extends StatelessWidget {
   }
 }
 
-class _CountUp extends StatelessWidget {
-  const _CountUp({
+class OndeaRecapCountUp extends StatelessWidget {
+  const OndeaRecapCountUp({
+    super.key,
     required this.value,
     required this.animation,
     required this.format,
@@ -675,8 +719,8 @@ class _CountUp extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill(this.text);
+class OndeaRecapPill extends StatelessWidget {
+  const OndeaRecapPill(this.text, {super.key});
 
   final String text;
 
@@ -698,8 +742,9 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _RankRow extends StatelessWidget {
-  const _RankRow({
+class OndeaRecapRankRow extends StatelessWidget {
+  const OndeaRecapRankRow({
+    super.key,
     required this.rank,
     required this.image,
     required this.title,
@@ -769,8 +814,8 @@ class _RankRow extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.label, {this.small = false});
+class OndeaRecapStat extends StatelessWidget {
+  const OndeaRecapStat(this.value, this.label, {super.key, this.small = false});
 
   final String value;
   final String label;

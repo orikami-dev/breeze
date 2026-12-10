@@ -29,7 +29,7 @@ import 'package:share_plus/share_plus.dart';
 /// stories. Tap on the right (or swipe) for the next card, on the left for
 /// the previous one, hold to pause. Each card can be shared as a 9:16
 /// image (1080 x 1920).
-class OndeaRecapPage extends StatefulWidget {
+class OndeaRecapPage extends StatelessWidget {
   const OndeaRecapPage({
     super.key,
     this.recap,
@@ -47,17 +47,101 @@ class OndeaRecapPage extends StatefulWidget {
   final Duration? autoAdvance;
 
   @override
-  State<OndeaRecapPage> createState() => _OndeaRecapPageState();
+  Widget build(BuildContext context) => _YearStories(
+    recap: recap ?? OndeaYearRecap.load(),
+    statsEnabled: statsEnabled,
+    autoAdvance: autoAdvance,
+  );
 }
 
-class _OndeaRecapPageState extends State<OndeaRecapPage>
-    with TickerProviderStateMixin {
-  late final OndeaYearRecap _recap = widget.recap ?? OndeaYearRecap.load();
-  late final List<OndeaRecapCard> _cards = ondeaRecapCards(_recap);
-  late final List<GlobalKey> _keys = [for (final _ in _cards) GlobalKey()];
+class _YearStories extends StatefulWidget {
+  const _YearStories({
+    required this.recap,
+    required this.statsEnabled,
+    required this.autoAdvance,
+  });
+
+  final OndeaYearRecap recap;
+  final bool? statsEnabled;
+  final Duration? autoAdvance;
+
+  @override
+  State<_YearStories> createState() => _YearStoriesState();
+}
+
+class _YearStoriesState extends State<_YearStories> {
+  late final List<OndeaRecapCard> _cards = ondeaRecapCards(widget.recap);
 
   /// Only read for the "not enough listening" card.
   bool get _statsEnabled => widget.statsEnabled ?? wrappedEnabled.value;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = BibliothequeStrings.of(context);
+    final year = widget.recap.year;
+    return OndeaStoryPage(
+      count: _cards.length,
+      autoAdvance: widget.autoAdvance,
+      canShare: (i) => _cards[i] != OndeaRecapCard.notEnough,
+      shareName: (i) => 'year-in-music-$year-${i + 1}.png',
+      shareText: strings.recapShareText(year),
+      cardBuilder: (context, i, reveal) => OndeaRecapCardView(
+        card: _cards[i],
+        recap: widget.recap,
+        reveal: reveal,
+        statsEnabled: _cards[i] != OndeaRecapCard.notEnough || _statsEnabled,
+      ),
+    );
+  }
+}
+
+/// Builds card [index] of a story page; [reveal] runs from 0 to 1 as it
+/// comes in.
+typedef OndeaStoryCardBuilder = Widget Function(
+  BuildContext context,
+  int index,
+  Animation<double> reveal,
+);
+
+/// Full-screen cards at [ondeaRecapCardSize] that follow each other like
+/// stories, with Previous / Partager / Next under them (beside them on a
+/// wide screen). Used by the year recap and the month recap.
+class OndeaStoryPage extends StatefulWidget {
+  const OndeaStoryPage({
+    super.key,
+    required this.count,
+    required this.cardBuilder,
+    required this.shareName,
+    required this.shareText,
+    this.canShare,
+    this.autoAdvance = const Duration(seconds: 7),
+  });
+
+  final int count;
+  final OndeaStoryCardBuilder cardBuilder;
+
+  /// File name of the shared image of card i.
+  final String Function(int index) shareName;
+
+  /// Text sent with a shared card.
+  final String shareText;
+
+  /// Whether card i can be shared (all when null).
+  final bool Function(int index)? canShare;
+
+  /// Time on each card before the next one; null to never move alone.
+  final Duration? autoAdvance;
+
+  @override
+  State<OndeaStoryPage> createState() => _OndeaStoryPageState();
+}
+
+class _OndeaStoryPageState extends State<OndeaStoryPage>
+    with TickerProviderStateMixin {
+  late final List<GlobalKey> _keys = [
+    for (var i = 0; i < widget.count; i++) GlobalKey(),
+  ];
+
   final _pages = PageController();
   late final AnimationController _reveal = AnimationController(
     vsync: this,
@@ -78,7 +162,7 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
   bool get _auto =>
       widget.autoAdvance != null && !MediaQuery.accessibleNavigationOf(context);
 
-  bool get _canShare => _cards[_index] != OndeaRecapCard.notEnough;
+  bool get _canShare => widget.canShare?.call(_index) ?? true;
 
   @override
   void didChangeDependencies() {
@@ -108,7 +192,7 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
   }
 
   void _resumeTimer() {
-    if (_auto && !_held && !_sharing && _index < _cards.length - 1) {
+    if (_auto && !_held && !_sharing && _index < widget.count - 1) {
       _timer.forward();
     }
   }
@@ -118,7 +202,7 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
   }
 
   void _go(int index) {
-    if (index < 0 || index >= _cards.length || index == _index) return;
+    if (index < 0 || index >= widget.count || index == _index) return;
     if (!_pages.hasClients) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       _pages.jumpToPage(index);
@@ -176,10 +260,10 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
       if (bytes == null) throw StateError('Image not encoded');
 
       final directory = await getTemporaryDirectory();
-      final name = 'year-in-music-${_recap.year}-${index + 1}.png';
+      final name = widget.shareName(index);
       final file = File('${directory.path}/$name');
       await file.writeAsBytes(bytes, flush: true);
-      final text = strings.recapShareText(_recap.year);
+      final text = widget.shareText;
       final result = await SharePlus.instance.share(
         ShareParams(
           title: text,
@@ -193,11 +277,7 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
         showToast(context, strings.recapShareFailed);
       }
     } catch (e, stackTrace) {
-      logger.log(
-        'Year recap: sharing failed',
-        error: e,
-        stackTrace: stackTrace,
-      );
+      logger.log('Recap: sharing failed', error: e, stackTrace: stackTrace);
       if (mounted) showToast(context, strings.recapShareFailed);
     } finally {
       if (mounted) {
@@ -274,20 +354,15 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
               onLongPressCancel: () => _hold(false),
               child: PageView.builder(
                 controller: _pages,
-                itemCount: _cards.length,
+                itemCount: widget.count,
                 onPageChanged: _onPageChanged,
                 itemBuilder: (context, i) => FittedBox(
                   child: RepaintBoundary(
                     key: _keys[i],
-                    child: OndeaRecapCardView(
-                      card: _cards[i],
-                      recap: _recap,
-                      reveal: i == _index
-                          ? _reveal
-                          : const AlwaysStoppedAnimation(1),
-                      statsEnabled:
-                          _cards[i] != OndeaRecapCard.notEnough ||
-                          _statsEnabled,
+                    child: widget.cardBuilder(
+                      context,
+                      i,
+                      i == _index ? _reveal : const AlwaysStoppedAnimation(1),
                     ),
                   ),
                 ),
@@ -307,7 +382,7 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
                     child: Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: _Segments(
-                        count: _cards.length,
+                        count: widget.count,
                         index: _index,
                         progress: _timer,
                         timed: _auto,
@@ -344,7 +419,7 @@ class _OndeaRecapPageState extends State<OndeaRecapPage>
       color: iconColor,
       disabledColor: Colors.white24,
       icon: const Icon(FluentIcons.chevron_right_24_regular),
-      onPressed: _index < _cards.length - 1 ? () => _go(_index + 1) : null,
+      onPressed: _index < widget.count - 1 ? () => _go(_index + 1) : null,
     );
     final share = FilledButton.icon(
       style: FilledButton.styleFrom(
