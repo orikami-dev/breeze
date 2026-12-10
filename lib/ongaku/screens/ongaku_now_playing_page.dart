@@ -10,6 +10,7 @@
 
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:ui' show ImageFilter;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -20,10 +21,12 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/gestes/double_tap_like.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
+import 'package:musify/ongaku/l10n/fold_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart' show foldSplitFrom;
+import 'package:musify/ongaku/lecteur/fold_layout.dart';
 import 'package:musify/ongaku/lecteur/player_controls.dart';
 import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
@@ -96,6 +99,14 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
   // The lyrics card stays built once opened, so it reopens at once.
   bool _lyricsBuilt = false;
 
+  // Breeze 2.4: open foldables and tablets show the lyrics and the queue
+  // in cards of their own beside the player (lecteur/fold_layout.dart);
+  // what shows is remembered.
+  FoldPlayerPrefs _fold = FoldPlayerPrefs.load();
+  late final _foldSplit = ValueNotifier<double>(_fold.split);
+  bool _foldDragging = false;
+  late bool _foldLyricsBuilt = _fold.lyrics;
+
   // The background rests while the music is paused.
   late final Stream<bool> _playing = audioHandler.playbackState
       .map((s) => s.playing)
@@ -114,7 +125,33 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
   @override
   void dispose() {
     _prefetch?.cancel();
+    _foldSplit.dispose();
     super.dispose();
+  }
+
+  void _setFold(FoldPlayerPrefs prefs) {
+    setState(() {
+      _fold = prefs;
+      if (prefs.lyrics) _foldLyricsBuilt = true;
+    });
+    unawaited(prefs.save());
+  }
+
+  /// The lyrics or queue button of the wide player: hides its card when it
+  /// shows, else shows it (and brings its tab to the front).
+  void _toggleFoldCard(FoldTab card, {required bool visible}) {
+    final lyrics = card == FoldTab.lyrics;
+    if (visible) {
+      _setFold(
+        lyrics ? _fold.copyWith(lyrics: false) : _fold.copyWith(queue: false),
+      );
+    } else {
+      _setFold(
+        lyrics
+            ? _fold.copyWith(lyrics: true, tab: card)
+            : _fold.copyWith(queue: true, tab: card),
+      );
+    }
   }
 
   void _toggleLyrics(bool panel) => setState(() {
@@ -426,6 +463,15 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
     MediaItem metadata,
     BoxConstraints constraints,
   ) {
+    // Breeze 2.4: room enough for the lyrics and the queue beside the
+    // player: each gets its own card.
+    final geometry = foldPlayerGeometry(
+      constraints.biggest,
+      padding: MediaQuery.paddingOf(context),
+      textScale: MediaQuery.textScalerOf(context).scale(10) / 10,
+    );
+    if (geometry.split) return _buildFold(context, metadata, geometry);
+
     final w = constraints.maxWidth;
     final h = constraints.maxHeight;
     final landscape = w > h;
@@ -619,6 +665,396 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+  // ------------------------------------------------------------ fold
+
+  /// Breeze 2.4: the player panel, and the lyrics and queue in glass cards
+  /// of their own on its left ([FoldArrangement]).
+  Widget _buildFold(
+    BuildContext context,
+    MediaItem metadata,
+    FoldPlayerGeometry geometry,
+  ) {
+    final padding = MediaQuery.paddingOf(context);
+    final progress = OndeaPlayerRoute.progressOf(context);
+    final room = geometry.companion;
+    final initial = foldCardRects(
+      geometry,
+      lyrics: _fold.lyrics,
+      queue: _fold.queue,
+      split: _foldSplit.value,
+      tab: _fold.tab,
+    );
+
+    final panel = Padding(
+      padding: EdgeInsets.fromLTRB(
+        22,
+        padding.top + 22,
+        22 + padding.right,
+        padding.bottom + 14,
+      ),
+      child: Column(
+        children: [
+          Expanded(
+            child: Center(child: _BigArtwork(metadata: metadata)),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: _TitleArtist(metadata: metadata, large: true)),
+              const SizedBox(width: 8),
+              _StarButton(metadata: metadata),
+              const SizedBox(width: 8),
+              _MoreButton(metadata: metadata),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _ProgressBar(),
+          const SizedBox(height: 4),
+          const _TransportControls(size: 44),
+          const OndeaOutputCaption(),
+          const SizedBox(height: 12),
+          _BottomButtons(
+            metadata: metadata,
+            lyricsOn: initial.showLyrics,
+            queueOn: initial.showQueue,
+            onLyrics: () =>
+                _toggleFoldCard(FoldTab.lyrics, visible: initial.showLyrics),
+            onQueue: () =>
+                _toggleFoldCard(FoldTab.queue, visible: initial.showQueue),
+          ),
+        ],
+      ),
+    );
+
+    // Built once per page build: moving the split only moves them.
+    final lyricsCard = _FoldGlassCard(
+      playing: _playing,
+      child: _foldLyricsBuilt
+          ? SyncedLyricsView(
+              fontSize: geometry.arrangement == FoldArrangement.columns
+                  ? 28
+                  : 25,
+              padding: const EdgeInsets.fromLTRB(26, 20, 22, 0),
+            )
+          : const SizedBox.shrink(),
+    );
+    final queueCard = _FoldGlassCard(
+      playing: _playing,
+      child: const Padding(
+        padding: EdgeInsets.fromLTRB(14, 16, 14, 0),
+        child: Column(
+          children: [
+            _ModeChips(),
+            SizedBox(height: 10),
+            Expanded(child: OndeaQueueView(dense: true, showAutoplay: false)),
+          ],
+        ),
+      ),
+    );
+    final tabs = _FoldTabs(
+      tab: _fold.tab,
+      onTab: (tab) => _setFold(_fold.copyWith(tab: tab)),
+    );
+
+    final cards = ValueListenableBuilder<double>(
+      valueListenable: _foldSplit,
+      builder: (context, split, _) {
+        final rects = foldCardRects(
+          geometry,
+          lyrics: _fold.lyrics,
+          queue: _fold.queue,
+          split: split,
+          tab: _fold.tab,
+        );
+        final duration = _foldDragging ? Duration.zero : OngakuMotion.slow;
+        final divider = rects.divider;
+        return Stack(
+          children: [
+            _FoldCardSlot(
+              key: const ValueKey('fold-lyrics'),
+              rect: rects.lyrics,
+              visible: rects.showLyrics,
+              duration: duration,
+              child: lyricsCard,
+            ),
+            _FoldCardSlot(
+              key: const ValueKey('fold-queue'),
+              rect: rects.queue,
+              visible: rects.showQueue,
+              duration: duration,
+              child: queueCard,
+            ),
+            _FoldCardSlot(
+              key: const ValueKey('fold-tabs'),
+              rect:
+                  rects.tabs ??
+                  Rect.fromLTWH(
+                    room.left,
+                    room.top,
+                    room.width,
+                    foldTabsHeight,
+                  ),
+              visible: rects.tabs != null,
+              duration: duration,
+              child: tabs,
+            ),
+            if (divider != null)
+              Positioned.fromRect(
+                rect: divider,
+                child: _FoldDivider(
+                  onDrag: (dy) {
+                    _foldDragging = true;
+                    _foldSplit.value = foldClampSplit(
+                      _foldSplit.value + dy / (room.height - foldGap),
+                    );
+                  },
+                  onEnd: () {
+                    _foldDragging = false;
+                    _fold = _fold.copyWith(split: _foldSplit.value);
+                    unawaited(_fold.save());
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+
+    return Material(
+      type: MaterialType.transparency,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: _white),
+        child: Stack(
+          children: [
+            // The app dims behind the player; tap it to close.
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).maybePop(),
+                child: FadeTransition(
+                  opacity: progress,
+                  child: const ColoredBox(color: Color(0x8C000000)),
+                ),
+              ),
+            ),
+            // The cards come and go with the player.
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: progress,
+                builder: (context, child) => Opacity(
+                  opacity: progress.value.clamp(0.0, 1.0),
+                  child: Transform.translate(
+                    offset: Offset(0, 40 * (1 - progress.value)),
+                    child: child,
+                  ),
+                ),
+                child: cards,
+              ),
+            ),
+            Positioned.fill(
+              child: OndeaPlayerMorph(
+                metadata: metadata,
+                target: geometry.panel,
+                // The edge facing the middle of the screen is rounded.
+                radius: const BorderRadius.horizontal(
+                  left: Radius.circular(34),
+                ),
+                panel: true,
+                backdropBlur: 28,
+                background: ArtworkBackground(
+                  dim: 0.35,
+                  translucent: true,
+                  blur: false,
+                  playing: _playing,
+                ),
+                child: panel,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ================================================================ fold
+
+/// Breeze 2.4: a glass card beside the wide player (lyrics, queue), like
+/// the lyrics card of 2.1: the artwork's colours over the blurred app.
+/// The blur shares the app's backdrop with the other cards (BackdropGroup).
+class _FoldGlassCard extends StatelessWidget {
+  const _FoldGlassCard({required this.child, this.playing});
+
+  final Widget child;
+  final Stream<bool>? playing;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(26),
+        child: BackdropFilter.grouped(
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: ArtworkBackground(
+            translucent: true,
+            blur: false,
+            playing: playing,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Where a card of the wide player sits; it glides to a new place and
+/// fades and shrinks a little when hidden (still built, so it comes back
+/// at once). Its [child] is the same widget from build to build: moving
+/// it does not rebuild it.
+class _FoldCardSlot extends StatelessWidget {
+  const _FoldCardSlot({
+    super.key,
+    required this.rect,
+    required this.visible,
+    required this.duration,
+    required this.child,
+  });
+
+  final Rect rect;
+  final bool visible;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = OngakuMotion.reduced(context);
+    return AnimatedPositioned.fromRect(
+      rect: rect,
+      duration: reduced ? Duration.zero : duration,
+      curve: OngakuMotion.settle,
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: OngakuMotion.of(context, OngakuMotion.medium),
+            curve: OngakuMotion.curve,
+            child: AnimatedScale(
+              scale: visible || reduced ? 1 : 0.94,
+              duration: OngakuMotion.slow,
+              curve: OngakuMotion.settle,
+              child: TickerMode(enabled: visible, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// « Paroles | File d'attente »: one card for both when the column is too
+/// short for two.
+class _FoldTabs extends StatelessWidget {
+  const _FoldTabs({required this.tab, required this.onTab});
+
+  final FoldTab tab;
+  final ValueChanged<FoldTab> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = LecteurStrings.of(context);
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: const StadiumBorder(),
+          color: _whiteA(0.14),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Row(
+            children: [
+              for (final (value, label) in [
+                (FoldTab.lyrics, strings.lyrics),
+                (FoldTab.queue, strings.queue),
+              ])
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: tab == value,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (tab == value) return;
+                        HapticFeedback.selectionClick();
+                        onTab(value);
+                      },
+                      child: AnimatedContainer(
+                        duration: OngakuMotion.quick,
+                        curve: OngakuMotion.curve,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: ShapeDecoration(
+                          shape: const StadiumBorder(),
+                          color: tab == value
+                              ? _whiteA(0.78)
+                              : Colors.transparent,
+                        ),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: tab == value
+                                ? Colors.black.withValues(alpha: 0.78)
+                                : _white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The handle between the lyrics and the queue: drag it to give one more
+/// room than the other.
+class _FoldDivider extends StatelessWidget {
+  const _FoldDivider({required this.onDrag, required this.onEnd});
+
+  final ValueChanged<double> onDrag;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: FoldStrings.of(context).resize,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (d) => onDrag(d.delta.dy),
+        onVerticalDragEnd: (_) => onEnd(),
+        onVerticalDragCancel: onEnd,
+        child: Center(
+          child: Container(
+            width: 44,
+            height: 5,
+            decoration: BoxDecoration(
+              color: _whiteA(0.5),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
         ),
       ),
     );

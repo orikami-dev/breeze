@@ -1016,6 +1016,108 @@ void main() {
     );
   }, skip: !_enabled);
 
+  // Breeze 2.4 « fold »: the wide player with the lyrics and the queue in
+  // cards of their own (lecteur/fold_layout.dart). Run alone with
+  // --plain-name 'Breeze 2.4 fold'.
+  testWidgets('Breeze 2.4 fold', (tester) async {
+    const formats = <(String, Size, EdgeInsets, ThemeMode)>[
+      (
+        'fold-portrait-dark',
+        Size(700, 840),
+        EdgeInsets.only(top: 32, bottom: 20),
+        ThemeMode.dark,
+      ),
+      (
+        'fold-landscape-dark',
+        Size(880, 700),
+        EdgeInsets.only(top: 24, bottom: 16),
+        ThemeMode.dark,
+      ),
+      (
+        'fold-portrait-light',
+        Size(700, 840),
+        EdgeInsets.only(top: 32, bottom: 20),
+        ThemeMode.light,
+      ),
+      (
+        'tablet-light',
+        Size(1280, 800),
+        EdgeInsets.only(top: 24, bottom: 16),
+        ThemeMode.light,
+      ),
+      (
+        'tablet-dark',
+        Size(1280, 800),
+        EdgeInsets.only(top: 24, bottom: 16),
+        ThemeMode.dark,
+      ),
+      (
+        'small-tablet-dark',
+        Size(600, 960),
+        EdgeInsets.only(top: 24, bottom: 16),
+        ThemeMode.dark,
+      ),
+    ];
+    const only = String.fromEnvironment('ONGAKU_SHOTS_ONLY');
+    for (final (name, size, padding, mode) in formats) {
+      if (only.isNotEmpty && !name.startsWith(only)) continue;
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = FakeViewPadding(
+        top: padding.top * 3,
+        bottom: padding.bottom * 3,
+      );
+      addTearDown(tester.view.reset);
+      themes.themeMode = mode;
+      themes.brightness = mode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+      await Hive.box('settings').delete('breezeFoldPlayer');
+      await tester.runAsync(() async {
+        await audioHandler.addPlaylistToQueue(songs, replace: true);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+        await tester.pumpWidget(_App(key: _rootKey, mode: mode));
+        await _settle(tester);
+        NavigationManager.router.go('/home');
+        await _settle(tester);
+        final context = tester.element(find.byType(OngakuShell));
+        // ignore: unawaited_futures
+        openOngakuNowPlaying(context);
+        await _settle(tester, frames: 25);
+        await _capture(tester, 'fold-$name-both');
+        // The lyrics hidden, then the queue hidden (lyrics back).
+        await tester.tap(find.byIcon(Icons.format_quote_rounded).first);
+        await _settle(tester, frames: 15);
+        await _capture(tester, 'fold-$name-queue');
+        await tester.tap(find.byIcon(Icons.format_quote_rounded).first);
+        await _settle(tester, frames: 8);
+        await tester.tap(find.byIcon(Icons.format_list_bulleted_rounded).first);
+        await _settle(tester, frames: 15);
+        await _capture(tester, 'fold-$name-lyrics');
+        await tester.tap(find.byIcon(Icons.format_list_bulleted_rounded).first);
+        await _settle(tester, frames: 15);
+        if (name.startsWith('fold-portrait-dark')) {
+          // Credits, from the player's ⋯.
+          await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+          await _settle(tester, frames: 15);
+          final entry = find.text('Crédits');
+          if (entry.evaluate().isNotEmpty) {
+            await tester.tap(entry.first);
+            await _settle(tester, frames: 25);
+            await _capture(tester, 'fold-$name-credits');
+            Navigator.of(context, rootNavigator: true).pop();
+            await _settle(tester);
+          }
+        }
+        Navigator.of(context, rootNavigator: true).pop();
+        await _settle(tester);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester, frames: 3);
+      });
+    }
+  }, skip: !_enabled);
+
   // Ondéa 2.0: the main screens on five screen formats, dark then light
   // (phones stay in portrait: OngakuShell locks them under 600 dp).
   // Run alone with --plain-name 'six formats'.
