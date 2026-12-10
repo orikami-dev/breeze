@@ -22,6 +22,7 @@ import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
@@ -543,6 +544,92 @@ void main() {
       player: false,
       routes: ['/settings/section/playback'],
     );
+  }, skip: !_enabled);
+
+  // Breeze 2.3 « harmonie »: the glass song menu (phone dark and light,
+  // open foldable), the selection bar, a swipe to remove held half way, a
+  // dialog and a picker. Run alone with --plain-name 'harmonie'.
+  testWidgets('Breeze 2.3, harmonie', (tester) async {
+    Future<void> boot(
+      Size size,
+      EdgeInsets padding,
+      ThemeMode mode,
+      Future<void> Function() body,
+    ) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = FakeViewPadding(
+        top: padding.top * 3,
+        bottom: padding.bottom * 3,
+      );
+      addTearDown(tester.view.reset);
+      themes.themeMode = mode;
+      themes.brightness = mode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+      await tester.runAsync(() async {
+        await audioHandler.addPlaylistToQueue(songs, replace: true);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+        await tester.pumpWidget(_App(key: _rootKey, mode: mode));
+        await _settle(tester);
+        await body();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester, frames: 3);
+      });
+    }
+
+    void close() =>
+        Navigator.of(_rootKey.currentContext!, rootNavigator: true).pop();
+    NavigatorState root() =>
+        tester.state<NavigatorState>(find.byType(Navigator).first);
+
+    Future<void> songMenu(String prefix, String route) async {
+      NavigationManager.router.go(route);
+      await _settle(tester);
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -330),
+      );
+      await _settle(tester);
+      await tester.tap(find.byType(OndeaSongMenuButton).first);
+      await _settle(tester, frames: 18);
+      await _capture(tester, '$prefix-song-menu');
+      root().pop();
+      await _settle(tester);
+    }
+
+    await boot(
+      const Size(390, 844),
+      const EdgeInsets.only(top: 44, bottom: 24),
+      ThemeMode.dark,
+      () async {
+        await songMenu('harmonie-phone-dark', '/library/userSongs/liked');
+        await songMenu(
+          'harmonie-phone-dark-playlist',
+          '/home/playlist/customId-1',
+        );
+      },
+    );
+    await boot(
+      const Size(390, 844),
+      const EdgeInsets.only(top: 44, bottom: 24),
+      ThemeMode.light,
+      () => songMenu('harmonie-phone-light', '/library/userSongs/liked'),
+    );
+    await boot(
+      const Size(673, 841),
+      const EdgeInsets.only(top: 32, bottom: 20),
+      ThemeMode.dark,
+      () => songMenu('harmonie-fold-open-dark', '/library/userSongs/liked'),
+    );
+    await boot(
+      const Size(344, 882),
+      const EdgeInsets.only(top: 32, bottom: 20),
+      ThemeMode.dark,
+      () => songMenu('harmonie-fold-closed-dark', '/library/userSongs/liked'),
+    );
+    close;
   }, skip: !_enabled);
 
   testWidgets('half folded foldables, dark', (tester) async {

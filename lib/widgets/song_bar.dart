@@ -31,6 +31,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/filtres/explicit_badge.dart'; // Breeze 2.3
 import 'package:musify/ongaku/filtres/filtres_actions.dart'; // Breeze 2.3
+import 'package:musify/ongaku/harmonie/song_menu.dart'; // Breeze 2.3: glass menu
 import 'package:musify/ongaku/mix/song_mix_actions.dart'; // Breeze 2.1: mix
 import 'package:musify/ongaku/reco/taste_actions.dart';
 import 'package:musify/ongaku/sources/source_ids.dart'; // Breeze 2.1
@@ -47,7 +48,6 @@ import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
 import 'package:musify/utilities/playlist_dialogs.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
-import 'package:musify/widgets/overflow_menu_button.dart';
 import 'package:musify/widgets/popup_menu_item.dart';
 import 'package:musify/widgets/rename_song_dialog.dart';
 
@@ -509,7 +509,10 @@ class _SongBarState extends State<SongBar> {
                   onPressed: widget.onAdd,
                 )
               else
-                OverflowMenuButton<String>(
+                // Breeze 2.3: the entries below in the glass song menu
+                // (lib/ongaku/harmonie/song_menu.dart), not a popup.
+                OndeaSongMenuButton(
+                  song: widget.song,
                   onSelected: (value) => _handleSongMenuAction(
                     context: context,
                     value: value,
