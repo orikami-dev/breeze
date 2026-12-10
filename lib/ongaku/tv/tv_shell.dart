@@ -50,7 +50,7 @@ class BreezeTvShell extends StatefulWidget {
   final ValueChanged<int> onSelected;
   final bool hasMiniPlayer;
 
-  static const double railWidth = 196;
+  static const double railWidth = 212;
 
   @override
   State<BreezeTvShell> createState() => _BreezeTvShellState();

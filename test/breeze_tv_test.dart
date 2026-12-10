@@ -3,7 +3,7 @@
 // rail instead of the phone dock, the remote's arrows through the main
 // pages and back to the rail (no focus trap), OK, Back and the search key.
 //
-// Captures (TV Home, player, Search, dark and light, 1920 x 1080):
+// Captures (TV Home, player, Search, dark and light, 1920 x 1080 pixels):
 //   flutter test test/breeze_tv_test.dart \
 //     --dart-define=ONGAKU_SHOTS=true --dart-define=ONGAKU_SHOTS_DIR=/tmp/tv
 import 'dart:convert';
@@ -24,6 +24,7 @@ import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
+import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
@@ -204,6 +205,47 @@ void main() {
     });
   });
 
+  testWidgets('the player: the remote reaches its buttons, Back closes it', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      audioHandler.mediaItem.add(
+        const MediaItem(id: 'tv-test', title: 'Titre', artist: 'Artiste'),
+      );
+      await start(tester);
+      expect(find.byKey(const ValueKey('breeze-tv-now-playing')), findsOne);
+      await tester.tap(find.byKey(const ValueKey('breeze-tv-now-playing')));
+      await _pump(tester, frames: 16);
+      expect(find.byType(OngakuNowPlayingPage), findsOneWidget);
+      final seen = <FocusNode>{};
+      for (final arrow in [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.arrowLeft,
+      ]) {
+        await key(tester, arrow);
+        final node = focused();
+        expect(node, isNotNull);
+        // Inside the player, never on the shell under it.
+        expect(
+          node!.context?.findAncestorWidgetOfExactType<OngakuNowPlayingPage>(),
+          isNotNull,
+        );
+        seen.add(node);
+      }
+      expect(seen.length, greaterThanOrEqualTo(3));
+      await tester.binding.handlePopRoute();
+      await _pump(tester, frames: 16);
+      expect(find.byType(OngakuNowPlayingPage), findsNothing);
+      audioHandler.mediaItem.add(null);
+      await _pump(tester);
+    });
+  });
+
   testWidgets('Settings from the rail, Back closes it', (tester) async {
     await tester.runAsync(() async {
       await start(tester);
@@ -284,7 +326,8 @@ void main() {
               duration: Duration(minutes: 3, seconds: 42),
             ),
           );
-          await start(tester, size: const Size(1920, 1080), mode: mode);
+          // A 1080p TV: 960 x 540 dp, captured at 1920 x 1080 pixels.
+          await start(tester, mode: mode);
           await _capture(tester, 'tv-home-${mode.name}');
           // The remote moves into the page: the ring shows.
           await key(tester, LogicalKeyboardKey.arrowRight);
@@ -370,7 +413,7 @@ Future<void> _capture(WidgetTester tester, String name) async {
   final boundary = tester.firstRenderObject<RenderRepaintBoundary>(
     find.byType(RepaintBoundary).first,
   );
-  final image = await boundary.toImage();
+  final image = await boundary.toImage(pixelRatio: 2);
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   await File('$_shotsDir/$name.png').writeAsBytes(bytes!.buffer.asUint8List());

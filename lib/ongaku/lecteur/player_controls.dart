@@ -41,6 +41,7 @@ import 'package:musify/ongaku/sound/player_bridge.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_focus.dart';
 import 'package:musify/ongaku/widgets/ongaku_popover.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -87,43 +88,47 @@ class OndeaSquareButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip ?? '',
         excludeFromSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled
-              ? () {
-                  HapticFeedback.selectionClick();
-                  onTap!();
-                }
-              : null,
-          child: AnimatedContainer(
-            duration: OngakuMotion.quick,
-            curve: OngakuMotion.curve,
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 40),
-            padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 7),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: on ? _whiteA(0.85) : Colors.transparent,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: AnimatedSwitcher(
+        // Breeze 3.0: reachable with a TV remote.
+        child: BreezeTvFocusable(
+          onTap: onTap,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled
+                ? () {
+                    HapticFeedback.selectionClick();
+                    onTap!();
+                  }
+                : null,
+            child: AnimatedContainer(
               duration: OngakuMotion.quick,
-              child: label == null
-                  ? Icon(icon, key: ValueKey(icon), size: 26, color: color)
-                  : FittedBox(
-                      key: ValueKey(label),
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.2,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+              curve: OngakuMotion.curve,
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 40),
+              padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 7),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? _whiteA(0.85) : Colors.transparent,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: AnimatedSwitcher(
+                duration: OngakuMotion.quick,
+                child: label == null
+                    ? Icon(icon, key: ValueKey(icon), size: 26, color: color)
+                    : FittedBox(
+                        key: ValueKey(label),
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
-                    ),
+              ),
             ),
           ),
         ),
