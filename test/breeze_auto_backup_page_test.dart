@@ -97,7 +97,7 @@ void main() {
     await pumpPage(tester);
     expect(find.text('Sauvegarde automatique'), findsWidgets);
     expect(
-      find.text('Chaque semaine, dans le dossier choisi.'),
+      find.text("Chaque semaine, quand l'app est ouverte ou joue."),
       findsOneWidget,
     );
     expect(find.text('Fréquence'), findsNothing);

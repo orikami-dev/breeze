@@ -71,7 +71,7 @@ class SauvegardeStrings {
     'en': {
       'section': 'Automatic Backup',
       'automatic': 'Automatic Backup',
-      'automaticBody': '{when}, in the folder you choose.',
+      'automaticBody': '{when}, while the app is open or playing.',
       'folder': 'Folder',
       'chooseFolder': 'Choose a folder',
       'frequency': 'Frequency',
@@ -106,7 +106,7 @@ class SauvegardeStrings {
     'fr': {
       'section': 'Sauvegarde automatique',
       'automatic': 'Sauvegarde automatique',
-      'automaticBody': '{when}, dans le dossier choisi.',
+      'automaticBody': "{when}, quand l'app est ouverte ou joue.",
       'folder': 'Dossier',
       'chooseFolder': 'Choisir un dossier',
       'frequency': 'Fréquence',
