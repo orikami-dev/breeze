@@ -122,10 +122,6 @@ Future<bool> _playPlaylist(String ref) async {
         Map.of(song),
   ];
   if (playable.isEmpty) return false;
-  await audioHandler.addPlaylistToQueue(
-    playable,
-    replace: true,
-    startIndex: 0,
-  );
+  await audioHandler.addPlaylistToQueue(playable, replace: true, startIndex: 0);
   return true;
 }

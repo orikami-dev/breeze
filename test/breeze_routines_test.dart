@@ -23,6 +23,8 @@ import 'package:musify/ongaku/routines/routine_links.dart';
 import 'package:musify/ongaku/routines/routine_runner.dart';
 import 'package:musify/ongaku/routines/routine_shortcuts.dart';
 import 'package:musify/ongaku/routines/routines_page.dart';
+import 'package:musify/ongaku/routines/voice_best_result.dart';
+import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/theme/app_themes.dart' as themes;
 import 'package:xml/xml.dart';
@@ -179,7 +181,9 @@ void main() {
       final long = 'breeze://play/playlist/${'a' * 300}';
       expect(parseBreezeLink(long), isNull);
       expect(
-        parseBreezeLink('breeze://play/playlist/${'a' * (breezeLinkMaxRef + 1)}'),
+        parseBreezeLink(
+          'breeze://play/playlist/${'a' * (breezeLinkMaxRef + 1)}',
+        ),
         isNull,
       );
       expect(
@@ -320,6 +324,151 @@ void main() {
     });
   });
 
+  group('« Mets X sur Breeze »: the unified search', () {
+    Map<String, String> song(String id, String title, String artist) => {
+      'ytid': id,
+      'title': title,
+      'artist': artist,
+    };
+    late List<String> asked;
+    OndeaSearchSources sources({
+      List<Map> online = const [],
+      List<Map> phone = const [],
+      List<Map>? servers,
+      bool failOnline = false,
+    }) => OndeaSearchSources(
+      songs: (q) async {
+        asked.add('songs:$q');
+        if (failOnline) throw const SocketException('offline');
+        return online;
+      },
+      artists: (_) async => const [],
+      albums: (_) async => const [],
+      playlists: (_) async => const [],
+      radios: (_, {online = true}) async => const [],
+      phone: (_) => phone,
+      suggestions: (_) async => const [],
+      servers: servers == null
+          ? null
+          : (q) async {
+              asked.add('servers:$q');
+              return servers;
+            },
+      serversAvailable: () => servers != null,
+    );
+
+    setUp(() => asked = []);
+
+    test('the exact song of the library plays without asking online', () async {
+      final library = [
+        song('l1', 'Get Lucky', 'Daft Punk'),
+        song('l2', 'Lose Yourself to Dance', 'Daft Punk'),
+      ];
+      final songs = await breezeVoiceSongs(
+        'get lucky',
+        library: library,
+        online: true,
+        sources: sources(online: [song('y1', 'Get Lucky (Remix)', 'X')]),
+      );
+      expect(songs.first['ytid'], 'l1');
+      expect(asked, isEmpty);
+    });
+
+    test('online songs when they match better; the best first', () async {
+      final songs = await breezeVoiceSongs(
+        'one more time',
+        library: [song('l1', 'One', 'Metallica')],
+        online: true,
+        sources: sources(
+          online: [
+            song('y1', 'One More Time', 'Daft Punk'),
+            song('y2', 'Aerodynamic', 'Daft Punk'),
+            song('y1', 'One More Time', 'Daft Punk'),
+          ],
+        ),
+      );
+      expect(songs.map((s) => s['ytid']), ['y1', 'y2']);
+      expect(asked, ['songs:one more time']);
+    });
+
+    test(
+      '"artist title" matches; servers and files of the phone count',
+      () async {
+        final songs = await breezeVoiceSongs(
+          'daft punk around the world',
+          library: const [],
+          online: true,
+          sources: sources(
+            online: [song('y1', 'Around the World (Live)', 'Daft Punk')],
+            servers: [song('s1', 'Around the World', 'Daft Punk')],
+          ),
+        );
+        expect(songs.first['ytid'], 's1');
+        expect(asked, contains('servers:daft punk around the world'));
+
+        final phone = await breezeVoiceSongs(
+          'kaze',
+          library: const [],
+          online: false,
+          sources: sources(phone: [song('p1', 'Kaze', 'Ame')]),
+        );
+        expect(phone.single['ytid'], 'p1');
+      },
+    );
+
+    test(
+      'offline or failing sources: the library only, never a throw',
+      () async {
+        final library = [song('l1', 'Yume no Kaze', 'Ame')];
+        expect(
+          (await breezeVoiceSongs(
+            'kaze',
+            library: library,
+            online: false,
+            sources: sources(online: [song('y1', 'Kaze', 'X')]),
+          )).single['ytid'],
+          'l1',
+        );
+        expect(asked, isEmpty);
+        expect(
+          (await breezeVoiceSongs(
+            'kaze',
+            library: library,
+            online: true,
+            sources: sources(failOnline: true),
+          )).single['ytid'],
+          'l1',
+        );
+        expect(
+          await breezeVoiceSongs(
+            'nothing here',
+            library: library,
+            online: true,
+            sources: sources(),
+          ),
+          isEmpty,
+        );
+        expect(
+          await breezeVoiceSongs('  ', library: library, online: true),
+          isEmpty,
+        );
+      },
+    );
+
+    test('no good match: the online order, capped', () async {
+      final songs = await breezeVoiceSongs(
+        'chill',
+        library: const [],
+        online: true,
+        sources: sources(
+          online: [for (var i = 0; i < 80; i++) song('y$i', 'Song $i', 'X')],
+        ),
+      );
+      expect(songs.first['ytid'], 'y0');
+      expect(songs, hasLength(breezeVoiceMaxSongs));
+    });
+  });
+
   group('playlist shortcuts', () {
     final recent = [
       for (final id in ['c1', 'c2', 'b1', 'c3', 'a1']) {'ytid': id},
@@ -420,10 +569,10 @@ void main() {
       expect(filters, hasLength(2));
       final actions = [
         for (final f in filters)
-          f.findElements('action').single.getAttribute(
-            'name',
-            namespace: _android,
-          ),
+          f
+              .findElements('action')
+              .single
+              .getAttribute('name', namespace: _android),
       ];
       expect(actions, [
         'android.intent.action.VIEW',
@@ -453,9 +602,9 @@ void main() {
       );
       // No new permission comes with it.
       expect(
-        manifest.findAllElements('uses-permission').map(
-          (p) => p.getAttribute('name', namespace: _android),
-        ),
+        manifest
+            .findAllElements('uses-permission')
+            .map((p) => p.getAttribute('name', namespace: _android)),
         ['android.permission.SYSTEM_ALERT_WINDOW'],
       );
     });
@@ -520,7 +669,9 @@ void main() {
         final uri = intent.getAttribute('data', namespace: _android);
         expect(parseBreezeLink(uri), isNotNull, reason: uri);
         uris.add(uri);
-        labels.add(fr[attr('shortcutShortLabel')!.replaceFirst('@string/', '')]);
+        labels.add(
+          fr[attr('shortcutShortLabel')!.replaceFirst('@string/', '')],
+        );
         final icon = attr('icon')!.replaceFirst('@drawable/', '');
         for (final dir in ['drawable', 'drawable-anydpi-v26']) {
           expect(
@@ -634,10 +785,7 @@ void main() {
           ('fold', const Size(884, 1104)),
         ]) {
           await show(tester, size: size, dark: dark);
-          await _capture(
-            tester,
-            'routines-$device-${dark ? 'dark' : 'light'}',
-          );
+          await _capture(tester, 'routines-$device-${dark ? 'dark' : 'light'}');
           if (device == 'phone') {
             await tester.drag(
               find.byType(Scrollable).first,

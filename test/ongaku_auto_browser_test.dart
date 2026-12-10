@@ -8,6 +8,8 @@ import 'package:musify/database/radio_stations.db.dart';
 import 'package:musify/models/radio_model.dart';
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/routines/voice_best_result.dart';
+import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/services/ongaku_auto_browser.dart';
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
@@ -331,6 +333,32 @@ void main() {
       userLikedSongsList.value = [_song('a', 'Aoi Sora', artist: 'Kaze')];
       await browser.playFromSearch('aoi sora');
       expect(host.played?.map((s) => s['ytid']), ['a']);
+    });
+
+    // Breeze 2.5: « Mets X sur Breeze » plays the unified search's best
+    // song (lib/ongaku/routines/voice_best_result.dart).
+    test('a song not in the library plays the best online result', () async {
+      final saved = breezeVoiceSources;
+      breezeVoiceSources = OndeaSearchSources(
+        songs: (q) async => [
+          _song('y2', 'Harder Better Faster Stronger', artist: 'Daft Punk'),
+          _song('y1', 'Get Lucky', artist: 'Daft Punk'),
+        ],
+        artists: (_) async => const [],
+        albums: (_) async => const [],
+        playlists: (_) async => const [],
+        radios: (_, {online = true}) async => const [],
+        phone: (_) => const [],
+        suggestions: (_) async => const [],
+      );
+      offlineMode.value = false;
+      addTearDown(() {
+        breezeVoiceSources = saved;
+        offlineMode.value = true;
+      });
+      await browser.playFromSearch('harder better faster stronger sur Breeze');
+      expect(host.played?.first['ytid'], 'y2');
+      expect(host.playedIndex, 0);
     });
 
     test('an empty request resumes', () async {
