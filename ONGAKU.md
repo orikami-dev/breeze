@@ -150,6 +150,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/settings_page.dart` (2.5 routines) | Breeze 2.5: one `OndeaSettingsItem` (`id: 'routines'`, Android only, `breezeRoutinesEntry`) in Lecture after Android Auto: « Commandes vocales et routines » (`lib/ongaku/routines/routines_page.dart`) |
 | `lib/services/router_service.dart` (2.5 routines) | Breeze 2.5: `...breezeRoutinesRoutes(_pushPage)` under `/settings` (`/settings/routines`) |
 | `android/app/src/main/res/xml/shortcuts.xml` (2.5 routines) | Breeze 2.5: four static app shortcuts (Favoris, Mix du jour, Hors ligne, Reprendre) opening `breeze://play/...` and `breeze://control/play` (VIEW, no package: it changes with the flavour), icons `drawable/breeze_sc_*.xml` (+ `drawable-anydpi-v26`); handled by `BreezeLinkActivity` (`packages/ongaku_android`, `BreezeLinks.kt`), read again in Dart by `lib/ongaku/routines/routine_links.dart` |
+| `lib/services/audio_service.dart` (3.0 diffuser) | Breeze 3.0: « Diffuser » (`lib/ongaku/cast/`, `cast_binding.dart`): while a TV or speaker plays, `play`/`pause`/`seek`/`playAgain` go to it (`breezeCastPlay`, `breezeCastPause`, `breezeCastSeek`, `breezeCastRestart`, `null` when not casting), `stop()` pauses it, `playSong` sends the song to it after the optimistic loading state (`breezeCastLoad`), `_updatePlaybackState` wraps its `PlaybackState` in `breezeCastState` (the receiver's position and playing state), `positionDataStream`/`currentPositionData` give the receiver's position (`breezeCastPositions`, `breezeCastPositionData`, also used by `skipToPrevious`'s 3 s test), `androidSetRemoteVolume`/`androidAdjustRemoteVolume` (volume keys), `ondeaRefreshState` and `ondeaCastEnded` (the receiver's end of song runs the normal completed path); one import line |
+| `packages/ongaku_android` (3.0 diffuser) | Breeze 3.0: `BreezeCastLocks.kt` (channel `ongaku_android/diffuser`: Wi-Fi multicast lock while searching, partial wake lock + Wi-Fi lock while casting, 6 h at most); two lines in `OngakuAndroidPlugin.kt` (`attach` / `detach`); Dart side `packages/ongaku_android/lib/diffuser.dart` |
+| `lib/ongaku/lecteur/player_controls.dart`, `screens/ongaku_now_playing_page.dart`, `widgets/ongaku_mini_player.dart` (3.0 diffuser) | Breeze 3.0: the output button opens « Diffuser » (`showBreezeCastSwitcher`: Sur ce téléphone, Bluetooth et autres → Android's output picker, TVs and speakers found on the Wi-Fi), its icon and caption say « Sur Salon »; the volume bar drives the receiver (`breezeCastVolumes`, `breezeCastSetVolume`); the mini player's artist line becomes « Salon · Artiste » (`BreezeCastArtistLine`) |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1203,3 +1206,26 @@ Paramètres > Apparence (`visuel_settings.dart`).
   an app's shortcuts under its « app action »; Google's routines cannot open them.
 * Page: Paramètres > Lecture > « Commandes vocales et routines » (`routines_page.dart`). Tests:
   `test/breeze_routines_test.dart` (captures: `--plain-name 'Breeze 2.5, routines captures'`).
+
+## Breeze 3.0: diffuser (Google Cast et DLNA)
+
+* Pure Dart, no Google Cast SDK (proprietary, needs Play services, the fdroid flavour has none), no
+  new package, no new permission (targetSdk 36: local network access comes with `INTERNET`;
+  `WAKE_LOCK` and `CHANGE_WIFI_MULTICAST_STATE` were already declared). `lib/ongaku/cast/`:
+  `mdns_protocol.dart` (`_googlecast._tcp`, legacy unicast query + port 5353), `dlna_protocol.dart`
+  (SSDP `MediaRenderer:1`, description, SOAP AVTransport/RenderingControl, DIDL-Lite),
+  `castv2_protocol.dart` (CASTV2 frames written by hand, Default Media Receiver `CC1AD845`).
+  Answers are size-capped, LAN senders only, the description's control URLs stay on its host.
+* Every song goes through the phone's relay (`cast_proxy.dart`): YouTube addresses need the app's
+  client headers and are signed for the phone, a TV cannot open them. The relay listens on the
+  Wi-Fi address only while casting, behind a fresh 128-bit key (`http://<phone>:<port>/<key>/<n>`),
+  GET/HEAD only, 8 items, 6 connections, Range forwarded; a 403/410 from YouTube asks a fresh
+  address once. Phone files go through it too. DLNA gets an MP4 stream when YouTube's is WebM.
+* `cast_controller.dart` (`BreezeCast`): connecting pauses the phone and starts the song at its
+  position on the receiver; the phone stays the remote and keeps the queue (the receiver's end of
+  song runs the handler's normal "completed" path). Receiver lost: back to the phone, paused, with
+  a banner; three songs refused in a row: back to the phone. Volume keys drive the receiver
+  (`RemoteAndroidPlaybackInfo`, 20 steps). Searching (multicast lock) only while « Diffuser » is
+  open; while casting a partial wake lock (`BreezeCastLocks.kt`) keeps the relay alive.
+* Tests: `test/breeze_cast_*_test.dart` (captures: `test/breeze_cast_switcher_test.dart
+  --plain-name 'Breeze 3.0, cast captures' --dart-define=ONGAKU_SHOTS=true`).
