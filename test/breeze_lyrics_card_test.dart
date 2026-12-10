@@ -54,7 +54,7 @@ void main() {
   });
 
   test('pickable lines leave pauses out and keep their place', () {
-    final lyrics = TimedLyrics(const [
+    const lyrics = TimedLyrics([
       LyricLine(Duration(seconds: 1), 'One'),
       LyricLine(Duration(seconds: 2), ''),
       LyricLine(Duration(seconds: 3), '  Two  '),

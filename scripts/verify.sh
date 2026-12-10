@@ -171,6 +171,9 @@ check lib/widgets/bottom_sheet_bar.dart "ondeaGlassFill(context)"
 check lib/screens/time_machine_page.dart "showOndeaModalSheet"
 check lib/widgets/overflow_menu_button.dart "OndeaGlassMenuButton"
 check lib/widgets/popup_menu_item.dart "Flexible("
+# Breeze 2.4, karaoke (word-by-word lyrics, lyrics card, search by lyrics)
+check packages/youtube_music_explode_dart/lib/src/music_client.dart "Future<List<Video>> searchSongs("
+check pubspec.yaml "yaml: ^3"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

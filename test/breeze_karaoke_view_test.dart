@@ -83,7 +83,6 @@ Widget _app(
   TimedLyrics? lyrics,
   bool active = true,
   bool reduce = false,
-  Size size = const Size(400, 800),
 }) {
   return MaterialApp(
     locale: const Locale('fr'),

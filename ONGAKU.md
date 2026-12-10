@@ -130,6 +130,8 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/settings_page.dart` (2.3 one home per setting) | Breeze 2.3 « reglages2 »: Son lists `ondeaSoundSettingsItems(context)` (`lib/ongaku/sound/ondea_sound_page.dart`: Qualité from `lib/ongaku/storage/quality_settings.dart`, Timbre, Volume, Transitions, Clips; the Son page shows the same list), in place of the « Qualité audio », « Son calibré » and « Son » rows; SponsorBlock row removed from Lecture (Son > Clips); « Recommandations externes » moved to Lecture > Recommandations as « Suggestions YouTube »; « Mode de thème » shown as « Clair ou sombre » with its value (`ondeaThemeModeName`), « Mises à jour auto » as « Vérifier au démarrage »; `_showAudioQualityPicker` and `_toggleSponsorBlock` kept unused; `cardValue: ondeaSettingsCardValue` for the root's cards |
 | `lib/screens/time_machine_page.dart` (2.3 names) | Breeze 2.3: the shared recap images are named `breeze-<month>-recap.png` / `breeze-<year>-recap.png` (were `musify-...`) |
 | `lib/screens/settings_page.dart` (Apparence: Widgets) | Breeze 2.3: one `OndeaSettingsItem` (`id: 'widgets'`, Android only, `breezeWidgetSettingsEntry`, `lib/ongaku/android/widget_settings.dart`) before « Langue »: a glass sheet with « Teinte de la pochette » (Hive `breezeWidgetTint`, on) and « Transparence » (Hive `breezeWidgetTransparency`, 0 to 2); one import line |
+| `packages/youtube_music_explode_dart/lib/src/music_client.dart` (2.4 karaoke) | Breeze 2.4: `searchSongs(query, {limit})`, the whole « Songs » shelf of a YouTube Music search (upstream's `searchSong` only gives the first one), for the search by lyrics (`lib/ongaku/lyrics/lyrics_search.dart`) |
+| `pubspec.yaml` (2.4 karaoke) | Breeze 2.4: `yaml` (pure Dart, already in the lock file through other packages): reads LRCLIB's Lyricsfile, the YAML document that carries the word times of lyrics (`lib/ongaku/lyrics/lyricsfile.dart`) |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1072,3 +1074,42 @@ higher versionCode, same signing key, SHA-256).
 * Notification taps share the « Sorties » plugin instance: `AndroidSortiesNotifier.payloadActions`
   routes the payload `breeze:update` to the pop-up.
 * Tests: `test/breeze_updates_test.dart`.
+
+## Breeze 2.4: karaoke (paroles mot à mot, carte de paroles, recherche par paroles)
+
+Code: `lib/ongaku/lyrics/` and `lib/ongaku/widgets/synced_lyrics_view.dart`; strings
+`lib/ongaku/l10n/karaoke_strings.dart`.
+
+* **Mot à mot.** The line being sung lights up word by word (`KaraokeText`,
+  `lyrics/karaoke_text.dart`): sung words bright, coming ones dim, a soft edge through the word
+  being sung. Word times (`LyricLine.words`, `lyricWordSpans`):
+  * real ones from enhanced LRC (A2 tags `<mm:ss.xx>`, read by `parseLrc`, written by `toLrc`, so
+    they survive the cache and downloads) and from LRCLIB's Lyricsfile (`lyricsfile.dart`: the
+    record's `lyricsfile` YAML when `hasWordSync` is true, see https://lrclib.net/docs);
+  * otherwise estimated (`word_timing.dart`: syllable-ish weights, short holds after punctuation,
+    a line before a long gap is not stretched over it). Pause lines light their three dots.
+  * Lyrics without times (plain text spread over the song) keep the whole-line highlight.
+* **Frame budget.** One `Ticker` in `OndeaLyricsLinesState` moves `_playhead` (a
+  `ValueNotifier<int>`, evened out by `SmoothPlayhead`, playback speed included); only the current
+  line's `KaraokeText` listens, and only repaints (its own `RepaintBoundary`; the text is laid out
+  once). No `setState` between two lines. The ticker stops when playback is paused, when the view
+  is hidden (`SyncedLyricsView.active`, the open Fold's kept lyrics card) and with the app in the
+  background. « Animations réduites »: the whole line lights up, as before.
+* **One setting**: « Mot à mot » (on by default, Hive `settings` key `breezeLyricsWordByWord`), in
+  the ⋯ pill of the lyrics view, next to « Partager des paroles ». Not in Paramètres.
+* **Carte de paroles** (`lyrics_card.dart`, `lyrics_card_sheet.dart`): a long press on a line, or
+  ⋯ > « Partager des paroles », opens a glass sheet to pick 1 to 5 lines in a row
+  (`tapLyricLine`), « Carré » (1080×1080) or « Story » (1080×1920), then the system share sheet.
+  Drawn off screen with the story card's pieces (`lecteur/share_card.dart`:
+  `paintShareCardBackdrop`, `paintShareCardArtwork`, `paintShareCardFooter`).
+* **Recherche par paroles** (`lyrics_search.dart`, `lyrics_search_view.dart`): the Search tab shows
+  a « Paroles » chip after « Tout » when the query has three words or more. LRCLIB cannot search
+  inside lyrics (its `q` matches title, artist and album only), so the candidates are YouTube
+  Music's « Songs » for the phrase (`searchSongs`, which matches lyrics) and LRCLIB confirms the
+  first six, one request at a time (`/api/get`): confirmed songs come first with the line found
+  (« Avec ces paroles »), the others stay under « Peut-être ». Nothing is asked before the chip is
+  chosen.
+* Tests: `test/breeze_karaoke_timing_test.dart`, `breeze_karaoke_view_test.dart`,
+  `breeze_lyrics_card_test.dart`, `breeze_lyrics_search_test.dart`; captures with
+  `test/breeze_karaoke_screenshots_test.dart` (`--plain-name 'Breeze 2.4, karaoke'`,
+  `--dart-define=ONGAKU_SHOTS=true`).

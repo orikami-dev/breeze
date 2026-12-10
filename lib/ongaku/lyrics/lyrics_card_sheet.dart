@@ -240,22 +240,26 @@ class _LyricsCardPickerState extends State<LyricsCardPicker> {
           ),
         ),
         const SizedBox(height: 12),
-        OndeaChipGrid(
-          maxColumns: 2,
+        Row(
           children: [
-            OndeaActionChip(
-              key: const ValueKey('breeze-lyrics-card-square'),
-              icon: Icons.crop_square_rounded,
-              label: strings.formatSquare,
-              selected: _format == LyricsCardFormat.square,
-              onTap: () => setState(() => _format = LyricsCardFormat.square),
+            Expanded(
+              child: _FormatChip(
+                key: const ValueKey('breeze-lyrics-card-square'),
+                icon: Icons.crop_square_rounded,
+                label: strings.formatSquare,
+                selected: _format == LyricsCardFormat.square,
+                onTap: () => setState(() => _format = LyricsCardFormat.square),
+              ),
             ),
-            OndeaActionChip(
-              key: const ValueKey('breeze-lyrics-card-story'),
-              icon: Icons.crop_portrait_rounded,
-              label: strings.formatStory,
-              selected: _format == LyricsCardFormat.story,
-              onTap: () => setState(() => _format = LyricsCardFormat.story),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _FormatChip(
+                key: const ValueKey('breeze-lyrics-card-story'),
+                icon: Icons.crop_portrait_rounded,
+                label: strings.formatStory,
+                selected: _format == LyricsCardFormat.story,
+                onTap: () => setState(() => _format = LyricsCardFormat.story),
+              ),
             ),
           ],
         ),
@@ -266,6 +270,12 @@ class _LyricsCardPickerState extends State<LyricsCardPicker> {
           icon: const Icon(Icons.ios_share_rounded, size: 19),
           label: Text(strings.share),
           style: FilledButton.styleFrom(
+            backgroundColor: colorScheme.primary,
+            foregroundColor: colorScheme.onPrimary,
+            disabledBackgroundColor: ondeaGlassFill(context),
+            disabledForegroundColor: colorScheme.onSurface.withValues(
+              alpha: 0.38,
+            ),
             minimumSize: const Size.fromHeight(48),
             shape: const StadiumBorder(),
             textStyle: const TextStyle(
@@ -276,6 +286,89 @@ class _LyricsCardPickerState extends State<LyricsCardPicker> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The shape of the image, as a quiet choice: the chosen one takes the
+/// tint of the picked lines, « Partager » stays the one strong button.
+class _FormatChip extends StatelessWidget {
+  const _FormatChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final color = selected
+        ? colorScheme.primary
+        : colorScheme.onSurface.withValues(alpha: 0.8);
+    final shape = BorderRadius.circular(14);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          borderRadius: shape,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: shape,
+              color: selected
+                  ? colorScheme.primary.withValues(alpha: 0.18)
+                  : ondeaGlassFill(context),
+              border: Border.all(
+                color: selected
+                    ? colorScheme.primary.withValues(alpha: 0.7)
+                    : Colors.transparent,
+                width: 1.2,
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 18, color: color),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          color: color,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
