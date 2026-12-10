@@ -1,4 +1,4 @@
-# Ondéa
+# Breeze
 
 Apple Music style edition of [Musify](https://github.com/gokadzev/Musify) (GPL-3.0).
 Same features and library as Musify, new interface, plus local file playback.
@@ -178,10 +178,9 @@ scripts/sync_upstream.sh   # fetch + merge Musify, then verify
 scripts/verify.sh          # analyze + tests + checks that every hook is still present
 ```
 
-`.github/workflows/ongaku_sync.yml` does the same every day and opens a pull
-request when Musify changed (or an issue if a hook conflicts). Merge it when green.
-Upstream's own release workflows are left as they are to avoid merge conflicts:
-disable them in the GitHub Actions settings of the repository.
+Breeze 2.3: the repository has no GitHub Actions workflow (the daily sync and
+Musify's release, F-Droid and desktop workflows were removed before the
+repository went public). Run the two scripts by hand.
 
 ## Local files
 
