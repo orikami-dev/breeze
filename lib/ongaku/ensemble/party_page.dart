@@ -55,12 +55,15 @@ h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;c
 -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
 .row{display:flex;align-items:center;gap:12px;padding:6px 2px}
 .row+.row{border-top:1px solid rgba(255,255,255,.08)}
-.art{width:48px;height:48px;border-radius:10px;background:rgba(255,255,255,.1);object-fit:cover;flex:none}
+.art{width:48px;height:48px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden;flex:none}
+.art img{display:block;width:100%;height:100%;object-fit:cover}
 .big .art{width:64px;height:64px;border-radius:12px}
 .txt{flex:1;min-width:0}
 .t{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 form{display:flex;gap:8px}
+#name{display:block;width:100%;margin-top:8px}
+#results:not(:empty){margin-top:8px}
 input{flex:1;min-width:0;font:inherit;color:var(--text);background:rgba(255,255,255,.1);border:1px solid var(--rim);
 border-radius:12px;padding:11px 12px;outline:none}
 input:focus{border-color:var(--accent)}
@@ -68,6 +71,7 @@ button{font:inherit;font-weight:700;color:#fff;background:var(--accent);border:0
 button[disabled]{background:rgba(255,255,255,.16);color:var(--dim)}
 .note{color:var(--dim);font-size:14px;padding:2px 4px}
 .msg{min-height:20px;font-size:14px;color:#ffd1e2;padding:0 4px}
+.msg:empty{min-height:0;margin-bottom:-14px}
 .app{display:block;text-align:center;color:var(--dim);font-size:14px;padding:8px;text-decoration:underline}
 .hidden{display:none}
 </style>
@@ -81,9 +85,9 @@ button[disabled]{background:rgba(255,255,255,.16);color:var(--dim)}
 <h2 id="searchLabel"></h2>
 <div class="card">
 <form id="form"><input id="q" type="search" maxlength="100" autocomplete="off" enterkeyhint="search"><button id="go" type="submit"></button></form>
+<input id="name" maxlength="30" autocomplete="nickname">
 <div id="results"></div>
 </div>
-<input id="name" maxlength="30" autocomplete="nickname">
 </div>
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
 <h2 id="nextLabel"></h2>
@@ -101,14 +105,14 @@ function $(id){return document.getElementById(id)}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function fmt(t,k,v){return t.split("{"+k+"}").join(v)}
 function say(t){$("msg").textContent=t||""}
-function art(url){var i=el("img","art");i.alt="";i.loading="lazy";i.referrerPolicy="no-referrer";
-if(url&&/^https:\/\/i\.ytimg\.com\//.test(url))i.src=url;return i}
+function art(url){var b=el("div","art");if(url&&/^https:\/\/i\.ytimg\.com\//.test(url)){var i=el("img");i.alt="";i.loading="lazy";
+i.referrerPolicy="no-referrer";i.addEventListener("error",function(){i.remove()});i.src=url;b.appendChild(i)}return b}
 function songRow(song,extra){var r=el("div","row");r.appendChild(art(song.image));var x=el("div","txt");
 x.appendChild(el("div","t",song.title||""));var sub=song.artist||"";if(song.by)sub=(sub?sub+" · ":"")+fmt(s.by,"name",song.by);
 x.appendChild(el("div","a",sub));r.appendChild(x);if(extra)r.appendChild(extra);return r}
 $("title").textContent=fmt(s.title,"host",cfg.host);
 $("nowLabel").textContent=s.now;$("nextLabel").textContent=s.next;$("searchLabel").textContent=s.search;
-$("q").placeholder=s.search;$("go").textContent=s.go;$("name").placeholder=s.name;
+$("q").placeholder=s.hint;$("go").textContent=s.go;$("name").placeholder=s.name;
 try{$("name").value=localStorage.getItem("breezeName")||""}catch(e){}
 $("name").addEventListener("change",function(){try{localStorage.setItem("breezeName",$("name").value)}catch(e){}});
 if(cfg.app){$("app").textContent=s.app;$("app").href=cfg.app;$("app").classList.remove("hidden")}
@@ -118,7 +122,9 @@ if(r.status===404||r.status===410){end();throw 0}
 if(r.status===429){say(s.slow);throw 0}
 if(!r.ok){throw 1}
 fails=0;return r.json()})}
+var shown="";
 function render(st){
+var key=JSON.stringify(st);if(key===shown)return;shown=key;
 $("party").classList.toggle("hidden",!st.party);
 var now=$("now");now.textContent="";
 if(st.now)now.appendChild(songRow(st.now));else now.appendChild(el("p","note",s.nothing));
