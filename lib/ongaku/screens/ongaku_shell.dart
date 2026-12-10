@@ -19,6 +19,8 @@ import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_shell.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
     show OngakuMiniPlayer;
 import 'package:musify/services/settings_manager.dart';
@@ -73,7 +75,9 @@ class _OngakuShellState extends State<OngakuShell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // The folded cover screen is too small for landscape; open, anything goes.
-    final portraitOnly = MediaQuery.sizeOf(context).shortestSide < 600;
+    // Breeze 3.0: a TV (960 x 540) is never locked in portrait.
+    final portraitOnly =
+        MediaQuery.sizeOf(context).shortestSide < 600 && !BreezeTv.active.value;
     if (portraitOnly != _portraitOnly) {
       _portraitOnly = portraitOnly;
       SystemChrome.setPreferredOrientations(
@@ -94,6 +98,40 @@ class _OngakuShellState extends State<OngakuShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Breeze 3.0: on a TV, the 10-foot shell (lib/ongaku/tv/).
+    return ValueListenableBuilder<bool>(
+      valueListenable: BreezeTv.active,
+      builder: (context, tv, _) => tv ? _tv() : _touch(),
+    );
+  }
+
+  Widget _tv() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: offlineMode,
+      builder: (context, isOfflineMode, _) {
+        if (_previousOfflineMode != null &&
+            _previousOfflineMode != isOfflineMode) {
+          SchedulerBinding.instance.addPostFrameCallback((_) {
+            _handleOfflineModeChange(isOfflineMode);
+          });
+        }
+        _previousOfflineMode = isOfflineMode;
+        return StreamBuilder<bool>(
+          stream: _miniPlayerVisibility,
+          initialData: audioHandler.mediaItem.valueOrNull != null,
+          builder: (context, snapshot) => BreezeTvShell(
+            shell: widget.child,
+            tabs: ondeaTabs(context, offline: isOfflineMode),
+            selected: _selectedTab,
+            onSelected: _goToBranch,
+            hasMiniPlayer: snapshot.data ?? false,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _touch() {
     return PopScope(
       canPop: _current == OndeaBranch.home,
       onPopInvokedWithResult: (didPop, _) {

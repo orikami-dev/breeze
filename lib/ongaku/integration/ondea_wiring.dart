@@ -30,6 +30,7 @@ import 'package:musify/ongaku/reveil/reveil_ring_page.dart';
 import 'package:musify/ongaku/reveil/reveil_service.dart';
 import 'package:musify/ongaku/sauvegarde/sauvegarde_start.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
 import 'package:musify/services/common_services.dart'
@@ -97,4 +98,6 @@ void ondeaWireZones() {
   BreezeFocus.start();
   AndroidSortiesNotifier.payloadActions[AndroidFocusNotifier.payload] = () =>
       unawaited(NavigationManager.router.push<void>(breezeFocusPath));
+  // Breeze 3.0: on a TV, the 10-foot layout (lib/ongaku/tv/).
+  unawaited(BreezeTv.detect());
 }

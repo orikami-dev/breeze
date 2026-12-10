@@ -44,6 +44,7 @@ import 'package:musify/ongaku/storage/storage_start.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
+import 'package:musify/ongaku/tv/tv_focus.dart'; // Breeze 3.0: TV
 import 'package:musify/ongaku/visuel/artwork_theme.dart';
 import 'package:musify/ongaku/widgets/ongaku_system_bars.dart';
 import 'package:musify/screens/local_sync_page.dart';
@@ -304,8 +305,10 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
             routerConfig: NavigationManager.router,
             // Ongaku: the system bars follow the app's theme. Ondéa: the
             // music transfer's card above the app, and shared playlists.
-            builder: (context, child) =>
-                OngakuSystemBars(child: OndeaTransferHost(child: child!)),
+            builder: (context, child) => OngakuSystemBars(
+              // Breeze 3.0: TV text size, remote focus ring, search key.
+              child: BreezeTvLayer(child: OndeaTransferHost(child: child!)),
+            ),
           ),
         );
       },

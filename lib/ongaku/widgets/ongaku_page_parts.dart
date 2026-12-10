@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/theme/artwork_palette.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_focus.dart';
 import 'package:musify/utilities/artwork_provider.dart';
 
 /// Side margin of Apple Music pages, wider on open screens.
@@ -207,33 +208,37 @@ class OngakuSectionTitle extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(margin, 26, margin, 12),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      // Breeze 3.0: reachable with a TV remote.
+      child: BreezeTvFocusable(
         onTap: onTap,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: shrinkToFit
-                  ? FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(title, style: style, maxLines: 1),
-                    )
-                  : Text(
-                      title,
-                      style: style,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-            ),
-            if (onTap != null)
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 28,
-                color: colorScheme.onSurface.withValues(alpha: 0.45),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: shrinkToFit
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(title, style: style, maxLines: 1),
+                      )
+                    : Text(
+                        title,
+                        style: style,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
               ),
-          ],
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 28,
+                  color: colorScheme.onSurface.withValues(alpha: 0.45),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -262,54 +267,58 @@ class OngakuArtistSectionTitle extends StatelessWidget {
     final margin = ongakuPageMargin(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(margin, 26, margin, 12),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      // Breeze 3.0: reachable with a TV remote.
+      child: BreezeTvFocusable(
         onTap: onTap,
-        child: Row(
-          children: [
-            ClipOval(
-              child: SizedBox.square(
-                dimension: 44,
-                child: OngakuCoverImage(image),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Row(
+            children: [
+              ClipOval(
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: OngakuCoverImage(image),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: colorScheme.onSurface.withValues(alpha: 0.55),
-                      fontSize: 14,
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: colorScheme.onSurface.withValues(alpha: 0.55),
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: colorScheme.onSurface,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
-                      height: 1.1,
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: colorScheme.onSurface,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                        height: 1.1,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (onTap != null)
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 28,
-                color: colorScheme.onSurface.withValues(alpha: 0.45),
-              ),
-          ],
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 28,
+                  color: colorScheme.onSurface.withValues(alpha: 0.45),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -385,17 +394,21 @@ class _OngakuPressableState extends State<OngakuPressable> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    // Breeze 3.0: reachable with a TV remote (a no-op elsewhere).
+    return BreezeTvFocusable(
       onTap: widget.onTap,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1,
-        duration: OngakuMotion.fast,
-        curve: OngakuMotion.curve,
-        child: widget.child,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: (_) => _set(true),
+        onTapUp: (_) => _set(false),
+        onTapCancel: () => _set(false),
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1,
+          duration: OngakuMotion.fast,
+          curve: OngakuMotion.curve,
+          child: widget.child,
+        ),
       ),
     );
   }
