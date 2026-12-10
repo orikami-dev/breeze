@@ -150,6 +150,10 @@ check lib/widgets/song_bar.dart "ondeaIsLocked(widget.song)"
 check lib/screens/settings_page.dart "ondeaExplicitSettingsEntry"
 check lib/services/router_service.dart "ondeaFiltresRoutes(_pushPage)"
 check lib/ongaku/reco/reco_recorder.dart "ondeaWatchFiltres(handler)"
+# Breeze 2.3, découverte
+check lib/screens/settings_page.dart "breezeSortiesSettingsEntry"
+check pubspec.yaml "flutter_local_notifications"
+check android/app/build.gradle.kts "isCoreLibraryDesugaringEnabled = true"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

@@ -14,6 +14,9 @@ import 'dart:math' as math;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/decouverte/travel_page.dart'
+    show breezeOpenTravel;
+import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/l10n/optimiser_strings.dart';
 import 'package:musify/ongaku/l10n/stockage_strings.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
@@ -395,6 +398,14 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
             value: ondeaSmartDownloads.value,
             onChanged: (v) => ondeaSmartDownloads.value = v,
           ),
+        ),
+        // Breeze 2.3: Mode voyage.
+        OngakuSettingsRow(
+          key: const ValueKey('breeze-travel-entry'),
+          title: DecouverteStrings.of(context).travel,
+          description: DecouverteStrings.of(context).travelDescription,
+          icon: Icons.luggage_rounded,
+          onTap: () => breezeOpenTravel(context),
         ),
         if (waiting > 0)
           OngakuSettingsRow(

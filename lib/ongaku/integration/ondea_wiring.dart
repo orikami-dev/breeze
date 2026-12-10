@@ -11,6 +11,7 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
+import 'package:musify/ongaku/decouverte/decouverte_start.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/gestes/shake_to_skip.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart'
@@ -55,4 +56,6 @@ void ondeaWireZones() {
   // Breeze 2.3: smart playlists follow the library; folder places and
   // smart playlists come back with a restored backup.
   startBreezePlaylists();
+  // Breeze 2.3: Sorties (check at start), Mix du jour, Mode voyage.
+  breezeStartDecouverte();
 }

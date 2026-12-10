@@ -28,6 +28,8 @@ android {
     ndkVersion = "28.2.13676358"
 
     compileOptions {
+        // Breeze 2.3: flutter_local_notifications needs desugaring.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -109,6 +111,11 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// Breeze 2.3: desugaring library for flutter_local_notifications.
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {
