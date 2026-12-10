@@ -118,16 +118,11 @@ void main() {
       await _pump(tester);
       expect(find.byType(SettingsPage), findsOneWidget);
       expect(find.byType(OndeaSettingsHost), findsOneWidget);
-      // The tab Settings was opened from stays lit.
-      final home = tester.widget<Semantics>(
-        find
-            .ancestor(
-              of: find.byKey(const ValueKey('ondea-tab-${OndeaBranch.home}')),
-              matching: find.byType(Semantics),
-            )
-            .first,
+      // Settings is a full page: no dock (nor mini player) over it.
+      expect(
+        find.byKey(const ValueKey('ondea-tab-${OndeaBranch.home}')),
+        findsNothing,
       );
-      expect(home.properties.selected, isTrue);
 
       // Its back chevron goes back to Home.
       await tester.tap(find.byTooltip('Retour'));
