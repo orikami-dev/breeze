@@ -9,6 +9,7 @@
  */
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -105,10 +106,18 @@ abstract final class BreezeTileArt {
 
   static String cacheKey(String id) => 'breeze_tile_art_v1_${stableHash(id)}';
 
-  static bool _allowed() => mayFetchTileArt(
-    offline: offlineMode.value || ondeaNetwork.value?.kind == NetworkKind.none,
-    savingData: ondeaDataMode.saving,
+  /// Widget tests never reach the network (they set [allowed] themselves).
+  static final bool _underTest = Platform.environment.containsKey(
+    'FLUTTER_TEST',
   );
+
+  static bool _allowed() =>
+      !_underTest &&
+      mayFetchTileArt(
+        offline:
+            offlineMode.value || ondeaNetwork.value?.kind == NetworkKind.none,
+        savingData: ondeaDataMode.saving,
+      );
 
   static Future<List<String?>> _radioStations(String tag) async => [
     for (final station in await RadioBrowserClient.shared.byTag(tag, limit: 12))
