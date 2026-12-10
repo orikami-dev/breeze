@@ -13,6 +13,8 @@ package dev.orikami.breeze.platform
 import android.annotation.SuppressLint
 import android.content.Context
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware // Breeze 2.5: Réveil
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding // Breeze 2.5: Réveil
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -26,7 +28,7 @@ import io.flutter.plugin.common.MethodChannel
  * app, the audio service creates the Flutter engine without any activity,
  * and plugins are the only code attached to every engine.
  */
-class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
     companion object {
         /** The plugin of the running engine, if any (the player's). It only
          *  holds the application context. */
@@ -54,6 +56,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var car: EventChannel
     private var carWatcher: CarConnectionWatcher? = null
     private lateinit var bubble: MethodChannel // Breeze 2.4: LyricsBubble
+    private lateinit var reveil: MethodChannel // Breeze 2.5: ReveilChannel
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -62,6 +65,8 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         attached = this
         bubble = MethodChannel(binding.binaryMessenger, "ongaku_android/bulle")
         LyricsBubble.attach(context, bubble)
+        reveil = MethodChannel(binding.binaryMessenger, "ongaku_android/reveil") // Breeze 2.5
+        ReveilChannel.attach(context, reveil)
         car = EventChannel(binding.binaryMessenger, "ongaku_android/car")
         car.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -82,6 +87,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (attached === this) attached = null
         methods.setMethodCallHandler(null)
         LyricsBubble.detach(bubble)
+        ReveilChannel.detach(reveil) // Breeze 2.5
         car.setStreamHandler(null)
         carWatcher?.stop()
         carWatcher = null
@@ -106,4 +112,16 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             result.error("ongaku_android", error.message, null)
         }
     }
+
+    // Breeze 2.5: « Réveil » shows the ringing screen over the lock screen
+    // (ReveilChannel), which needs the activity.
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) =
+        ReveilChannel.setActivity(binding.activity)
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =
+        ReveilChannel.setActivity(binding.activity)
+
+    override fun onDetachedFromActivityForConfigChanges() = ReveilChannel.setActivity(null)
+
+    override fun onDetachedFromActivity() = ReveilChannel.setActivity(null)
 }
