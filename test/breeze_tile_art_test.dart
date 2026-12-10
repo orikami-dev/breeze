@@ -290,7 +290,7 @@ void main() {
             final behind = blend(scrim, tileScrimOpacity, picture);
             expect(
               contrastRatio(white, behind),
-              greaterThanOrEqualTo(4.5),
+              greaterThanOrEqualTo(tileTitleContrast),
               reason: '$color over $picture',
             );
           }

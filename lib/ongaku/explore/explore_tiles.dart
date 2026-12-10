@@ -161,7 +161,7 @@ class OndeaGradientTile extends StatelessWidget {
     this.onTap,
     this.radius = 18,
     this.art,
-    this.artLayout = TileArtLayout.single,
+    this.artLayout,
   });
 
   final String title;
@@ -174,7 +174,7 @@ class OndeaGradientTile extends StatelessWidget {
   /// Breeze 2.3: where the tile's picture comes from (none: the gradient
   /// and its soft disc only).
   final TileArtRequest? art;
-  final TileArtLayout artLayout;
+  final TileArtLayout? artLayout;
 
   @override
   Widget build(BuildContext context) {

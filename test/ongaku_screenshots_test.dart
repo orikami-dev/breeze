@@ -24,7 +24,9 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/explore/tile_art.dart';
 import 'package:musify/ongaku/harmonie/song_menu.dart';
+import 'package:musify/ongaku/home/greetings.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
@@ -506,6 +508,205 @@ void main() {
       player: false,
     );
     await tester.runAsync(() => Hive.box('cache').delete(HomeFeedCache.key));
+  }, skip: !_enabled);
+
+  // Breeze 2.3: pictures on the genre and mood tiles (Explore and Search,
+  // phone and open Fold, dark and light) and two boards of Home greetings.
+  // Covers are drawn here (no network in tests). Run alone with
+  // --plain-name 'accueil'.
+  testWidgets('Breeze 2.3, accueil tiles and greetings', (tester) async {
+    final covers = <Uint8List>[];
+    await tester.runAsync(() async {
+      for (var i = 0; i < 18; i++) {
+        covers.add(await _shotCover(i));
+      }
+      final box = Hive.box('cache');
+      await box.delete(ExploreKeys.moods('fr'));
+      await box.delete('${ExploreKeys.moods('fr')}_date');
+    });
+    final previousExplore = ondeaExploreSource;
+    ondeaExploreSource = _TileShotExplore();
+    BreezeTileArt.resetForTests();
+    BreezeTileArt.allowed = () => true;
+    BreezeTileArt.provider = (url) {
+      final base = url.split('=').first;
+      final index =
+          base.codeUnits.fold(0, (a, b) => a * 31 + b) % covers.length;
+      return MemoryImage(covers[index.abs()]);
+    };
+    BreezeTileArt.radioStations = (tag) async => [
+      for (var i = 0; i < 4; i++) 'https://radio.example/$tag-logo-$i.png',
+    ];
+    addTearDown(() {
+      ondeaExploreSource = previousExplore;
+      BreezeTileArt.layout = TileArtLayout.single;
+    });
+
+    Future<void> boot(
+      String prefix,
+      Size size,
+      EdgeInsets padding,
+      ThemeMode mode,
+    ) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = FakeViewPadding(
+        top: padding.top * 3,
+        bottom: padding.bottom * 3,
+      );
+      addTearDown(tester.view.reset);
+      themes.themeMode = mode;
+      themes.brightness = mode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+      await tester.runAsync(() async {
+        await tester.pumpWidget(_App(key: _rootKey, mode: mode));
+        await _settle(tester);
+        NavigationManager.router.go('/explore');
+        await _settle(tester);
+        final header = find.text('Humeurs et moments');
+        for (var i = 0; i < 8 && header.evaluate().isEmpty; i++) {
+          await tester.drag(
+            find.byType(CustomScrollView).first,
+            Offset(0, -size.height * 0.6),
+          );
+          await _settle(tester, frames: 4);
+        }
+        if (header.evaluate().isNotEmpty) {
+          await tester.ensureVisible(header);
+          await _settle(tester, frames: 4);
+          await tester.drag(
+            find.byType(CustomScrollView).first,
+            Offset(0, size.height * 0.5 - tester.getTopLeft(header).dy),
+          );
+        }
+        await _settle(tester, frames: 25);
+        await _capture(tester, '$prefix-explore-moods');
+        NavigationManager.router.go('/search');
+        await _settle(tester, frames: 25);
+        await _capture(tester, '$prefix-search-browse');
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester, frames: 3);
+      });
+    }
+
+    const phone = Size(390, 844);
+    const phonePadding = EdgeInsets.only(top: 47, bottom: 34);
+    const fold = Size(673, 841);
+    const foldPadding = EdgeInsets.only(top: 32, bottom: 20);
+    for (final layout in TileArtLayout.values) {
+      BreezeTileArt.layout = layout;
+      await boot(
+        'tiles-${layout.name}-phone-dark',
+        phone,
+        phonePadding,
+        ThemeMode.dark,
+      );
+    }
+    BreezeTileArt.layout = TileArtLayout.single;
+    await boot('tiles-phone-light', phone, phonePadding, ThemeMode.light);
+    await boot('tiles-fold-dark', fold, foldPadding, ThemeMode.dark);
+    await boot('tiles-fold-light', fold, foldPadding, ThemeMode.light);
+    // Before the pictures arrive: the plain gradients, without the disc.
+    BreezeTileArt.resetForTests();
+    BreezeTileArt.allowed = () => false;
+    await tester.runAsync(() async {
+      final box = Hive.box('cache');
+      for (final key in box.keys.toList()) {
+        final name = key.toString();
+        if (name.startsWith('breeze_tile_art') ||
+            name.startsWith('ondea_explore_category') ||
+            name.startsWith('ondea_explore_search')) {
+          await box.delete(key);
+        }
+      }
+    });
+    await boot(
+      'tiles-fallback-phone-dark',
+      phone,
+      phonePadding,
+      ThemeMode.dark,
+    );
+
+    // Greeting boards: Home's title row at the cover-screen width.
+    for (final language in ['fr', 'en']) {
+      final pool = greetingPool(language)!;
+      final ids = language == 'fr'
+          ? [
+              'fr.bonjour',
+              'fr.deja_debout',
+              'fr.bien_dormi',
+              'fr.bon_appetit',
+              'fr.pause_musique',
+              'fr.bel_apres_midi',
+              'fr.enfin_vendredi',
+              'fr.bon_dimanche',
+              'fr.longtemps',
+              'fr.fidele',
+              'fr.fete_musique',
+              'fr.douce_nuit',
+            ]
+          : [
+              'en.good_morning',
+              'en.up_early',
+              'en.coffee_song',
+              'en.enjoy_lunch',
+              'en.tea_tune',
+              'en.good_afternoon',
+              'en.friday_last',
+              'en.slow_sunday',
+              'en.long_time',
+              'en.keeping_beat',
+              'en.music_day',
+              'en.still_up',
+            ];
+      final greetings = [
+        for (final id in ids) pool.firstWhere((g) => g.id == id),
+      ];
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        tester.view.physicalSize = const Size(344, 12 * 74 + 24) * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            RepaintBoundary(
+              child: MaterialApp(
+                theme: mode == ThemeMode.dark
+                    ? ThemeData.dark()
+                    : ThemeData.light(),
+                home: Builder(
+                  builder: (context) {
+                    final scheme = mode == ThemeMode.dark
+                        ? const ColorScheme.dark()
+                        : const ColorScheme.light();
+                    return Material(
+                      color: mode == ThemeMode.dark
+                          ? const Color(0xFF121414)
+                          : const Color(0xFFF7F7F7),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Column(
+                          children: [
+                            for (final (i, g) in greetings.indexed)
+                              _GreetingBoardRow(
+                                greeting: g,
+                                scheme: scheme,
+                                caption: _greetingCaptions[i],
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+          await _settle(tester, frames: 3);
+          await _capture(tester, 'greetings-$language-${mode.name}');
+        });
+      }
+    }
   }, skip: !_enabled);
 
   // Breeze 2.3: Settings grouped by category, on a phone and two panes on
@@ -1651,5 +1852,235 @@ class _ShotExplore implements ExploreSource {
   @override
   Future<List<ExploreSection>> searchPlaylists(String query) async => [
     ExploreSection(title: query, items: _playlists('Energy')),
+  ];
+}
+
+/// Breeze 2.3: an album-like cover drawn for the captures (sky, sun and
+/// hills; neon stripes; soft blobs), different for each [i].
+Future<Uint8List> _shotCover(int i) async {
+  final random = math.Random(i * 7919 + 3);
+  const palettes = [
+    [0xFFFF7E5F, 0xFFFEB47B, 0xFF2B1055],
+    [0xFF0F2027, 0xFF2C5364, 0xFF00D2FF],
+    [0xFF8E2DE2, 0xFF4A00E0, 0xFFFF6FD8],
+    [0xFF11998E, 0xFF38EF7D, 0xFF0B3D2E],
+    [0xFFF7971E, 0xFFFFD200, 0xFF5A1E00],
+    [0xFF232526, 0xFF414345, 0xFFE94057],
+    [0xFFFC466B, 0xFF3F5EFB, 0xFF1B1B3A],
+    [0xFF00B4DB, 0xFF0083B0, 0xFFF0F2F0],
+    [0xFFDA4453, 0xFF89216B, 0xFFFFC371],
+  ];
+  final p = palettes[i % palettes.length];
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const s = 400.0;
+  final rect = Offset.zero & const Size(s, s);
+  canvas.drawRect(
+    rect,
+    Paint()
+      ..shader = ui.Gradient.linear(Offset.zero, const Offset(0, s), [
+        Color(p[0]),
+        Color(p[1]),
+      ]),
+  );
+  switch (i % 3) {
+    case 0: // Sun and hills.
+      canvas.drawCircle(
+        Offset(120 + random.nextDouble() * 160, 150),
+        70,
+        Paint()..color = Colors.white.withValues(alpha: 0.85),
+      );
+      for (var h = 0; h < 3; h++) {
+        final path = Path()..moveTo(0, s);
+        for (var x = 0.0; x <= s; x += 40) {
+          path.lineTo(x, 250 + h * 40 + random.nextDouble() * 50);
+        }
+        path
+          ..lineTo(s, s)
+          ..close();
+        canvas.drawPath(
+          path,
+          Paint()..color = Color(p[2]).withValues(alpha: 0.55 + h * 0.15),
+        );
+      }
+    case 1: // Neon stripes.
+      for (var k = 0; k < 7; k++) {
+        canvas.drawLine(
+          Offset(-40, 40 + k * 60.0),
+          Offset(s + 40, k * 60.0 - 40),
+          Paint()
+            ..color = Color(p[k.isEven ? 2 : 1]).withValues(alpha: 0.7)
+            ..strokeWidth = 10 + random.nextDouble() * 16
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        );
+      }
+    default: // Soft blobs, like a photo out of focus.
+      for (var k = 0; k < 6; k++) {
+        canvas.drawCircle(
+          Offset(random.nextDouble() * s, random.nextDouble() * s),
+          50 + random.nextDouble() * 90,
+          Paint()
+            ..color = Color(p[k % 3]).withValues(alpha: 0.75)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30),
+        );
+      }
+  }
+  final image = await recorder.endRecording().toImage(400, 400);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+/// When each greeting of the boards shows (same order in both languages).
+const _greetingCaptions = [
+  'morning',
+  'early morning',
+  'morning',
+  'lunch',
+  'afternoon',
+  'afternoon',
+  'Friday',
+  'Sunday',
+  'after a long absence',
+  'several days in a row',
+  '21 June',
+  'night',
+];
+
+/// Breeze 2.3: Home's title row (greeting, two round buttons) for the
+/// greeting boards, in the title's style.
+class _GreetingBoardRow extends StatelessWidget {
+  const _GreetingBoardRow({
+    required this.greeting,
+    required this.scheme,
+    required this.caption,
+  });
+
+  final Greeting greeting;
+  final ColorScheme scheme;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final when = '$caption · ${greeting.kind.name}';
+    return SizedBox(
+      height: 74,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              when,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                color: scheme.onSurface.withValues(alpha: 0.45),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      greeting.text,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: scheme.onSurface,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.1,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+                for (var k = 0; k < 2; k++) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: scheme.onSurface.withValues(alpha: 0.08),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Breeze 2.3: YouTube Music moods and genres like the real ones, with
+/// covers on every page, for the tile captures.
+class _TileShotExplore extends _ShotExplore {
+  static const _moods = [
+    ('Automne', 0xFFE3C94A),
+    ('Bonne humeur', 0xFF6BE05C),
+    ('Calme', 0xFF3B5BDB),
+    ('Concentration', 0xFFB06A5E),
+    ('Énergie', 0xFFD4D63A),
+    ('Entraînement', 0xFFE8923A),
+    ('Gaming', 0xFF7A2E25),
+    ('Fête', 0xFFD81B60),
+    ('Détente', 0xFF2E7D32),
+    ('Romance', 0xFFC2185B),
+    ('Sommeil', 0xFF283593),
+    ('Voyage', 0xFF00897B),
+  ];
+  static const _genres = [
+    ('Pop', 0xFF8E24AA),
+    ('Rock', 0xFF8E0E00),
+    ('Jazz', 0xFF1E3A8A),
+    ('Électro', 0xFF0072FF),
+    ('Hip-hop', 0xFFFFB300),
+    ('Classique', 0xFF7F1D1D),
+  ];
+
+  static List<ExploreItem> _covers(String key) => [
+    for (var i = 0; i < 6; i++)
+      ExploreItem(
+        kind: ExploreKind.playlist,
+        id: 'PLtile${key.hashCode.abs()}$i',
+        title: '$key ${i + 1}',
+        image:
+            'https://lh3.googleusercontent.com/tile-$key-$i=w226-h226-l90-rj',
+      ),
+  ];
+
+  @override
+  Future<List<ExploreCategory>> moodsAndGenres(String hl) async => [
+    for (final (i, (title, color)) in _moods.indexed)
+      ExploreCategory(
+        title: title,
+        params: 'ggMPOmood$i',
+        color: color,
+        group: 'Humeurs et moments',
+      ),
+    for (final (i, (title, color)) in _genres.indexed)
+      ExploreCategory(
+        title: title,
+        params: 'ggMPOgenre$i',
+        color: color,
+        group: 'Genres',
+      ),
+  ];
+
+  @override
+  Future<List<ExploreSection>> category(String params, String hl) async => [
+    ExploreSection(title: 'Playlists', items: _covers(params)),
+  ];
+
+  @override
+  Future<List<ExploreSection>> searchPlaylists(String query) async => [
+    ExploreSection(title: query, items: _covers(query)),
   ];
 }

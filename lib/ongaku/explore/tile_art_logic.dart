@@ -198,10 +198,14 @@ Color blend(Color top, double opacity, Color bottom) => Color.from(
 /// Opacity of the scrim behind the title.
 const tileScrimOpacity = 0.9;
 
+/// Contrast kept behind the title: 3:1, the WCAG level for large bold text
+/// (the title is 17 px extra bold, with a faint shadow).
+const tileTitleContrast = 3.0;
+
 /// The tile's colour, darkened just enough that white text on it, laid at
 /// [tileScrimOpacity] over a white picture (the worst case), keeps a
-/// contrast of [target].
-Color tileScrimColor(Color color, {double target = 4.5}) {
+/// contrast of [target]; the colour stays recognisable.
+Color tileScrimColor(Color color, {double target = tileTitleContrast}) {
   var current = Color.from(
     alpha: 1,
     red: color.r,
@@ -209,14 +213,14 @@ Color tileScrimColor(Color color, {double target = 4.5}) {
     blue: color.b,
   );
   const white = Color(0xFFFFFFFF);
-  for (var i = 0; i < 40; i++) {
+  for (var i = 0; i < 60; i++) {
     final over = blend(current, tileScrimOpacity, white);
     if (contrastRatio(white, over) >= target) return current;
     current = Color.from(
       alpha: 1,
-      red: current.r * 0.92,
-      green: current.g * 0.92,
-      blue: current.b * 0.92,
+      red: current.r * 0.95,
+      green: current.g * 0.95,
+      blue: current.b * 0.95,
     );
   }
   return current;

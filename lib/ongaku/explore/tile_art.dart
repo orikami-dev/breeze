@@ -90,6 +90,9 @@ class TileArtRequest {
 abstract final class BreezeTileArt {
   static final limiter = TileArtLimiter();
 
+  /// How every genre and mood tile lays its pictures out.
+  static TileArtLayout layout = TileArtLayout.single;
+
   /// Replaced in tests.
   static DateTime Function() clock = DateTime.now;
   static bool Function() allowed = _allowed;
@@ -185,13 +188,15 @@ class BreezeTileArtBackground extends StatefulWidget {
     required this.request,
     required this.tint,
     required this.fallback,
-    this.layout = TileArtLayout.single,
+    this.layout,
   });
 
   final TileArtRequest? request;
   final Color tint;
   final Widget fallback;
-  final TileArtLayout layout;
+
+  /// [BreezeTileArt.layout] when null.
+  final TileArtLayout? layout;
 
   @override
   State<BreezeTileArtBackground> createState() =>
@@ -275,7 +280,7 @@ class _BreezeTileArtBackgroundState extends State<BreezeTileArtBackground> {
               child: _TileArt(
                 images: images,
                 tint: widget.tint,
-                layout: widget.layout,
+                layout: widget.layout ?? BreezeTileArt.layout,
               ),
             ),
     );
@@ -320,7 +325,7 @@ class _TileArt extends StatelessWidget {
             picture,
             // The tile's colour over the whole picture, a little, so the
             // grid keeps its colours; then a wash from the title's corner.
-            ColoredBox(color: tint.withValues(alpha: 0.18)),
+            ColoredBox(color: tint.withValues(alpha: 0.22)),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
