@@ -63,7 +63,7 @@ void main() {
                     BreezeGuestChip(),
                   ],
                 ),
-                Builder(builder: breezeGuestSettingsEntry),
+                const Builder(builder: breezeGuestSettingsEntry),
               ],
             ),
           ),
