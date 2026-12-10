@@ -285,7 +285,7 @@ class _GuestSettingsRow extends StatelessWidget {
         BreezeGuestSession.until,
       ]),
       builder: (context, _) {
-        final on = OndeaGuestMode.isGuest;
+        final on = OndeaGuestMode.active.value;
         final until = BreezeGuestSession.until.value;
         return Builder(
           builder: (anchor) => OngakuSettingsRow(

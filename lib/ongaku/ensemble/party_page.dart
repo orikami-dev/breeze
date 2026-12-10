@@ -77,13 +77,15 @@ button[disabled]{background:rgba(255,255,255,.16);color:var(--dim)}
 <h1 id="title"></h1>
 <h2 id="nowLabel"></h2>
 <div class="card big" id="now"></div>
+<div id="party" class="hidden">
 <h2 id="searchLabel"></h2>
 <div class="card">
 <form id="form"><input id="q" type="search" maxlength="100" autocomplete="off" enterkeyhint="search"><button id="go" type="submit"></button></form>
 <div id="results"></div>
 </div>
-<div class="msg" id="msg" role="status" aria-live="polite"></div>
 <input id="name" maxlength="30" autocomplete="nickname">
+</div>
+<div class="msg" id="msg" role="status" aria-live="polite"></div>
 <h2 id="nextLabel"></h2>
 <div class="card" id="next"></div>
 <p class="note" id="left"></p>
@@ -117,6 +119,7 @@ if(r.status===429){say(s.slow);throw 0}
 if(!r.ok){throw 1}
 fails=0;return r.json()})}
 function render(st){
+$("party").classList.toggle("hidden",!st.party);
 var now=$("now");now.textContent="";
 if(st.now)now.appendChild(songRow(st.now));else now.appendChild(el("p","note",s.nothing));
 var next=$("next");next.textContent="";

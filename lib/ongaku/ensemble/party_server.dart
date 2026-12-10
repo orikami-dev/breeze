@@ -48,10 +48,15 @@ class PartyServer {
     required this.nowPlaying,
     required this.hostName,
     this.appLink,
+    bool Function()? partyOpen,
     this.allowLoopback = false,
     this.requestsPerMinute = 90,
     this.searchesPerMinute = 15,
-  });
+  }) : partyOpen = partyOpen ?? (() => true);
+
+  /// Party Mode is on: friends may search and add. Off, the page only
+  /// shows what plays (and « Ouvrir dans Breeze »).
+  final bool Function() partyOpen;
 
   final PartyQueue queue;
 
@@ -218,12 +223,14 @@ class PartyServer {
     return {
       'now': now.song == null ? null : song(now.song!, by: byId[now.song!.id]),
       'next': [for (final s in now.next.take(10)) song(s, by: byId[s.id])],
+      'party': partyOpen(),
       'paused': queue.addsPaused,
       'left': queue.leftFor(ip),
     };
   }
 
   Future<void> _search(HttpRequest request, String ip) async {
+    if (!partyOpen()) return _send(request, 403, {'error': 'closed'});
     final raw = request.uri.queryParameters['q'] ?? '';
     final query = ensembleText(raw, max: maxQueryRunes);
     if (query == null) return _send(request, 200, {'songs': <Object>[]});
@@ -262,6 +269,7 @@ class PartyServer {
   }
 
   Future<void> _add(HttpRequest request, String ip) async {
+    if (!partyOpen()) return _send(request, 403, {'error': 'closed'});
     // A page of another site cannot send JSON here without asking first
     // (a preflight this server never answers).
     if (request.headers.contentType?.mimeType != 'application/json') {

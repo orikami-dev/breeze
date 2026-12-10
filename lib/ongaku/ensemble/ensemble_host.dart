@@ -41,6 +41,7 @@ class EnsembleGuestInfo {
 class EnsembleHost {
   EnsembleHost({
     required this.hostName,
+    this.sessionId,
     this.allowLoopback = false,
     this.maxGuests = 10,
     this.maxPending = 3,
@@ -50,6 +51,9 @@ class EnsembleHost {
   }) : _guestControl = guestControl; // ignore: prefer_initializing_formals
 
   String hostName;
+
+  /// Sent in the welcome, so a guest can find this host again.
+  final String? sessionId;
   final bool allowLoopback;
   final int maxGuests;
   final int maxPending;
@@ -254,6 +258,7 @@ class EnsembleHost {
         hostName: hostName,
         control: _guestControl,
         collab: collabLists?.call() ?? const [],
+        sessionId: sessionId,
       ),
     );
     final last = _lastState;

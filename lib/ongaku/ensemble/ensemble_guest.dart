@@ -133,6 +133,16 @@ class EnsembleGuestClient {
       case WelcomeMessage():
         _ticket = message.ticket;
         hostName = message.hostName;
+        final session = message.sessionId;
+        if (session != null && _target.sessionId == null) {
+          _target = EnsembleJoinTarget(
+            host: _target.host,
+            port: _target.port,
+            key: _target.key,
+            name: _target.name,
+            sessionId: session,
+          );
+        }
         control.value = message.control;
         collab.value = message.collab;
         _event(GuestEvent.welcomed);

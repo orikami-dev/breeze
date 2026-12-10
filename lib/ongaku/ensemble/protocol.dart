@@ -275,7 +275,11 @@ class WelcomeMessage extends EnsembleMessage {
     required this.hostName,
     required this.control,
     this.collab = const [],
+    this.sessionId,
   });
+
+  /// The session's id, to find the host again at a new address.
+  final String? sessionId;
 
   /// Lets the same phone come back without asking again (Wi-Fi blip).
   final String ticket;
@@ -292,11 +296,13 @@ class WelcomeMessage extends EnsembleMessage {
     final ticket = raw['ticket'];
     final host = ensembleText(raw['host'], max: 60);
     if (!isEnsembleToken(ticket) || host == null) return null;
+    final session = raw['session'];
     return WelcomeMessage(
       ticket: ticket as String,
       hostName: host,
       control: raw['control'] == true,
       collab: _collab(raw['collab']),
+      sessionId: isEnsembleToken(session) ? session as String : null,
     );
   }
 
@@ -306,6 +312,7 @@ class WelcomeMessage extends EnsembleMessage {
     'host': hostName,
     'control': control,
     'collab': [for (final c in collab) c.toJson()],
+    'session': ?sessionId,
   };
 }
 
