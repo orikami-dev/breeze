@@ -286,7 +286,7 @@ class ReveilStrings {
       'stopped': 'Alarm stopped',
       'snoozed': 'Rings again in {m} min',
       'deleted': 'Alarm deleted',
-      'tooMany': 'That is enough alarms.',
+      'tooMany': 'Twenty alarms at most.',
     },
     'fr': {
       'title': 'Réveil',
@@ -380,7 +380,7 @@ class ReveilStrings {
       'stopped': 'Réveil arrêté',
       'snoozed': 'Sonne à nouveau dans {m} min',
       'deleted': 'Réveil supprimé',
-      'tooMany': 'Cela fait assez de réveils.',
+      'tooMany': 'Vingt réveils au maximum.',
     },
   };
 }
