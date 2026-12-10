@@ -322,10 +322,8 @@ class CastProxy {
             answer.statusCode == HttpStatus.gone;
         if (expired && attempt == 0 && source.refresh != null) {
           await answer.drain<void>().catchError((Object _) {});
-          final fresh = await source.refresh!().timeout(
-            const Duration(seconds: 25),
-            onTimeout: () => null,
-          );
+          final fresh = await Future<Uri?>(source.refresh!)
+              .timeout(const Duration(seconds: 25), onTimeout: () => null);
           if (fresh == null) {
             response.statusCode = HttpStatus.badGateway;
             return;
