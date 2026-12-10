@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
+import 'package:musify/ongaku/maj/update_widgets.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
@@ -514,17 +515,20 @@ class OndeaSettingsButton extends StatelessWidget {
         child: OngakuPressable(
           key: const ValueKey('ondea-settings-button'),
           onTap: () => ondeaOpenSettings(context),
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colorScheme.primary.withValues(alpha: 0.16),
-            ),
-            child: Icon(
-              Icons.settings_rounded,
-              size: size * 0.55,
-              color: colorScheme.primary,
+          // Breeze 2.3: a dot while an update waits (maj/).
+          child: BreezeUpdateBadge(
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colorScheme.primary.withValues(alpha: 0.16),
+              ),
+              child: Icon(
+                Icons.settings_rounded,
+                size: size * 0.55,
+                color: colorScheme.primary,
+              ),
             ),
           ),
         ),

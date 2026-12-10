@@ -35,6 +35,7 @@ import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gest
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/reglages_strings.dart'; // Breeze 2.3: groups
+import 'package:musify/ongaku/maj/update_widgets.dart'; // Breeze 2.3
 import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/reglages/settings_browser.dart'; // Breeze 2.3
@@ -517,9 +518,9 @@ class _SettingsPageState extends State<SettingsPage> {
             OndeaSettingsItem(
               id: 'checkUpdate',
               terms: [strings.checkUpdate, 'mise à jour', 'update', 'version'],
-              builder: (context) => CustomBar(
-                strings.checkUpdate,
-                FluentIcons.arrow_sync_24_regular,
+              // Breeze 2.3: says « Breeze 2.4 disponible » when one waits.
+              builder: (context) => BreezeCheckUpdateRow(
+                title: strings.checkUpdate,
                 onTap: () => ongakuCheckUpdatesNow(context),
               ),
             ),
@@ -543,7 +544,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     FluentIcons.arrow_clockwise_24_regular,
                     description: reglages.updatesAtStartDesc,
                     trailing: Switch(
-                      value: value ?? false,
+                      value: value ?? true, // Breeze 2.3: on by default
                       onChanged: (value) =>
                           _toggleAutomaticUpdateChecks(context, value),
                     ),
