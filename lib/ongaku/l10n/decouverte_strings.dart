@@ -71,14 +71,15 @@ class DecouverteStrings {
   String get allDownloaded => _t('allDownloaded');
   String songs(int n) => _t(n == 1 ? 'song' : 'songs').replaceAll('{n}', '$n');
 
+  /// « déc. », "Dec".
+  String month(DateTime date) =>
+      _t('months').split('|')[(date.month - 1).clamp(0, 11)];
+
   /// « 10 déc. », "Dec 10".
-  String shortDate(DateTime date) {
-    final months = _t('months').split('|');
-    final month = months[(date.month - 1).clamp(0, 11)];
-    return _t('shortDate')
-        .replaceAll('{d}', '${date.day}')
-        .replaceAll('{m}', month);
-  }
+  String shortDate(DateTime date) =>
+      _t('shortDate')
+          .replaceAll('{d}', '${date.day}')
+          .replaceAll('{m}', month(date));
 
   String dailyMixPlaylist(DateTime date) =>
       _t('dailyMixPlaylist').replaceAll('{date}', shortDate(date));

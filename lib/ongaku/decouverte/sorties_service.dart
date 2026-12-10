@@ -91,8 +91,10 @@ abstract final class BreezeSorties {
   /// wait when 12 hours have passed.
   static Future<void> start({
     Duration delay = const Duration(seconds: 25),
+    VoidCallback? onLoaded,
   }) async {
     await load();
+    onLoaded?.call();
     try {
       AndroidSortiesNotifier.onTap = (payload) => openRelease?.call(payload);
       final launched = await AndroidSortiesNotifier.launchPayload();

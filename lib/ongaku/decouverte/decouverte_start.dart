@@ -11,6 +11,7 @@
 import 'dart:async';
 
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/decouverte/daily_mix_service.dart';
 import 'package:musify/ongaku/decouverte/sorties_page.dart'
     show breezeSortiesPath;
 import 'package:musify/ongaku/decouverte/sorties_service.dart';
@@ -25,7 +26,10 @@ void breezeStartDecouverte() {
   _started = true;
   BreezeSorties.openRelease = _openRelease;
   unawaited(
-    BreezeSorties.start().catchError((Object e) {
+    BreezeSorties.start(
+      // The store is open: Home's « Mix du jour » tile can read it.
+      onLoaded: () => BreezeDailyMix.changes.value++,
+    ).catchError((Object e) {
       logger.log('Breeze sorties: start failed', error: e);
     }),
   );

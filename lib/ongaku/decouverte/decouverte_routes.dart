@@ -9,14 +9,20 @@
  */
 
 import 'package:go_router/go_router.dart';
+import 'package:musify/ongaku/decouverte/daily_mix_page.dart';
 import 'package:musify/ongaku/decouverte/sorties_page.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 
-/// Breeze 2.3 routes under Home: `/home/sorties`.
+/// Breeze 2.3 routes under Home: `/home/sorties`, `/home/daily`.
 List<GoRoute> breezeDecouverteRoutes(PushPageBuilder pushPage) => [
   GoRoute(
     path: 'sorties',
     pageBuilder: (context, state) =>
         pushPage(child: const BreezeSortiesPage(), state: state),
+  ),
+  GoRoute(
+    path: 'daily',
+    pageBuilder: (context, state) =>
+        pushPage(child: const BreezeDailyMixPage(), state: state),
   ),
 ];

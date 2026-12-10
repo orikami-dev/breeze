@@ -16,6 +16,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
+import 'package:musify/ongaku/decouverte/daily_mix_page.dart'
+    show BreezeDailyMixTile;
 import 'package:musify/ongaku/decouverte/sorties_page.dart'
     show BreezeSortiesShelf;
 import 'package:musify/ongaku/home/home_feed.dart';
@@ -342,8 +344,10 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
         OngakuShelf(
           height: _shelfHeight(context, width),
           itemWidth: width,
-          itemCount: 1 + mixes.length + loadingCount,
+          // Breeze 2.3: « Mix du jour » first.
+          itemCount: 2 + mixes.length + loadingCount,
           itemBuilder: (context, index) {
+            if (index-- == 0) return const BreezeDailyMixTile();
             if (index == 0) {
               return OngakuSquareTile(
                 key: const ValueKey('ondea-shuffle-mix'),
