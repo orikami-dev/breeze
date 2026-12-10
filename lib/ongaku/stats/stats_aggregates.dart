@@ -8,8 +8,8 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'package:musify/ongaku/reco/taste_signals.dart' show artistKey;
 import 'package:musify/ongaku/recap/year_recap.dart' show OndeaPartOfDay;
+import 'package:musify/ongaku/reco/taste_signals.dart' show artistKey;
 import 'package:musify/ongaku/stats/monthly_store.dart';
 
 /// Breeze 2.3: what the month recap and the artists' listening show, worked
@@ -84,21 +84,21 @@ List<RankedSong> rankSongs(MonthlyStats stats, Iterable<MonthBucket> months) {
       seconds[e.key] = (seconds[e.key] ?? 0) + e.value.seconds;
     }
   }
-  final songs = <RankedSong>[
-    for (final id in plays.keys)
-      if (stats.songs[id] case final info?)
-        RankedSong(id, info.toSong(id), plays[id]!, seconds[id]!),
-  ];
-  songs.sort(
-    (a, b) => _bySecondsThenPlays(
-      a.seconds,
-      a.plays,
-      '${a.song['title']}',
-      b.seconds,
-      b.plays,
-      '${b.song['title']}',
-    ),
-  );
+  final songs =
+      <RankedSong>[
+        for (final id in plays.keys)
+          if (stats.songs[id] case final info?)
+            RankedSong(id, info.toSong(id), plays[id]!, seconds[id]!),
+      ]..sort(
+        (a, b) => _bySecondsThenPlays(
+          a.seconds,
+          a.plays,
+          '${a.song['title']}',
+          b.seconds,
+          b.plays,
+          '${b.song['title']}',
+        ),
+      );
   return songs;
 }
 
@@ -120,26 +120,26 @@ List<RankedArtist> rankArtists(MonthlyStats stats, List<RankedSong> songs) {
       if (i == 0) names.putIfAbsent(key, () => info.artist);
     }
   }
-  final artists = [
-    for (final key in plays.keys)
-      RankedArtist(
-        key: key,
-        name: stats.artists[key]?.name ?? names[key] ?? key,
-        plays: plays[key]!,
-        seconds: seconds[key]!,
-        song: top[key]!.song,
-      ),
-  ];
-  artists.sort(
-    (a, b) => _bySecondsThenPlays(
-      a.seconds,
-      a.plays,
-      a.name,
-      b.seconds,
-      b.plays,
-      b.name,
-    ),
-  );
+  final artists =
+      [
+        for (final key in plays.keys)
+          RankedArtist(
+            key: key,
+            name: stats.artists[key]?.name ?? names[key] ?? key,
+            plays: plays[key]!,
+            seconds: seconds[key]!,
+            song: top[key]!.song,
+          ),
+      ]..sort(
+        (a, b) => _bySecondsThenPlays(
+          a.seconds,
+          a.plays,
+          a.name,
+          b.seconds,
+          b.plays,
+          b.name,
+        ),
+      );
   return artists;
 }
 

@@ -291,8 +291,8 @@ class MonthlyStats {
     if (seconds <= 0) return;
     final local = at.isUtc ? at.toLocal() : at;
     since ??= local;
-    final month = months.putIfAbsent(monthKeyOf(local), MonthBucket.new);
-    month.seconds += seconds;
+    final month = months.putIfAbsent(monthKeyOf(local), MonthBucket.new)
+      ..seconds += seconds;
     month.hours[local.hour] += seconds;
     month.days[local.day - 1] += seconds;
   }

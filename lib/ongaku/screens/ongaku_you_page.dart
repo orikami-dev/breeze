@@ -9,6 +9,7 @@
  */
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
@@ -16,6 +17,10 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/home/you_stats.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/recap/recap_banner.dart';
+import 'package:musify/ongaku/stats/artist_listening_view.dart'
+    show ondeaYourArtistsPath, openOndeaArtistListening;
+import 'package:musify/ongaku/stats/month_recap_banner.dart'
+    show OndeaMonthRecapEntry;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -115,6 +120,8 @@ class _OngakuYouPageState extends State<OngakuYouPage> {
     return [
       // Ondéa: "Ton année en musique", the year in story cards.
       const SliverToBoxAdapter(child: OndeaRecapBanner.stats()),
+      // Breeze 2.3: « Récap du mois » (from the month by month store).
+      SliverToBoxAdapter(child: OndeaMonthRecapEntry(monthKey: _monthKey)),
       if (keys.length > 1)
         SliverToBoxAdapter(
           child: _MonthChips(
@@ -131,7 +138,11 @@ class _OngakuYouPageState extends State<OngakuYouPage> {
       else ...[
         if (month.artists.isNotEmpty) ...[
           SliverToBoxAdapter(
-            child: OngakuSectionTitle(title: strings.topArtists),
+            // Breeze 2.3: « Vos artistes », every artist since 2.3.
+            child: OngakuSectionTitle(
+              title: strings.topArtists,
+              onTap: () => context.push(ondeaYourArtistsPath),
+            ),
           ),
           SliverToBoxAdapter(child: _TopArtists(month: month)),
         ],
@@ -591,36 +602,41 @@ class _TopArtists extends StatelessWidget {
       itemCount: artists.length,
       itemBuilder: (context, index) {
         final artist = artists[index];
-        return Column(
-          children: [
-            ClipOval(
-              child: SongArtworkWidget(
-                metadata: mapToMediaItem(artist.song),
-                size: size,
-                borderRadius: 0,
+        // Breeze 2.3: the artist's « Vos écoutes ».
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => openOndeaArtistListening(context, artist.name),
+          child: Column(
+            children: [
+              ClipOval(
+                child: SongArtworkWidget(
+                  metadata: mapToMediaItem(artist.song),
+                  size: size,
+                  borderRadius: 0,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${index + 1}. ${artist.name}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 8),
+              Text(
+                '${index + 1}. ${artist.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            Text(
-              strings.minShort(
-                (artist.seconds / Duration.secondsPerMinute).ceil(),
+              Text(
+                strings.minShort(
+                  (artist.seconds / Duration.secondsPerMinute).ceil(),
+                ),
+                style: TextStyle(
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                  fontSize: 13,
+                ),
               ),
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.55),
-                fontSize: 13,
-              ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

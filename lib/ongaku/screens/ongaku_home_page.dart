@@ -33,6 +33,8 @@ import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
 import 'package:musify/ongaku/radio/radio_widgets.dart' show OndeaRadioShelf;
 import 'package:musify/ongaku/reco/reco_home.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
+import 'package:musify/ongaku/stats/month_recap_banner.dart'
+    show OndeaMonthRecapBanner;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
@@ -232,7 +234,11 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
       child: MoodChipsRow(),
     ),
     // "Ton année en musique" (December-January).
-    HomeSection.recap => const OndeaRecapBanner(),
+    // Breeze 2.3: and « Votre mois de … » in the first days of a month.
+    HomeSection.recap => const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [OndeaMonthRecapBanner(), OndeaRecapBanner()],
+    ),
     HomeSection.resume => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [_resume(context), if (offlineMode.value) _downloaded(context)],
