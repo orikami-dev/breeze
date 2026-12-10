@@ -13,6 +13,7 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
+import 'package:musify/ongaku/casque/casque_store.dart' show casqueReload;
 import 'package:musify/ongaku/decouverte/decouverte_start.dart';
 import 'package:musify/ongaku/decouverte/sorties_notifications.dart'
     show AndroidSortiesNotifier;
@@ -88,6 +89,9 @@ void ondeaWireZones() {
     BreezeReveil.load();
     unawaited(BreezeReveil.sync());
   });
+  // Breeze 2.5: « Appareils audio »: a restored backup brings its devices
+  // and headphone profiles back.
+  addOndeaRestoreListener(casqueReload);
   // Breeze 2.5: « Concentration »: a session under way comes back, its
   // notification opens its page.
   BreezeFocus.start();

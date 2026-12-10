@@ -2,6 +2,17 @@
 
 Studio: ORIKAMI.
 
+## 2.5.0 ⭐
+
+- Music alarm: your music fades in gently, even with the app closed and offline; full-screen alarm with Stop and Snooze
+- Focus: a Pomodoro timer with calm music and a soft chime
+- Audio devices: pause when headphones are removed, optional resume when they come back, chosen playback for each device on connection
+- Automatic equalizer: the AutoEq correction for your headphone model, per device
+- Automatic backup every day, week or month to a folder you choose (Google Drive included)
+- Guest mode: someone else's music changes neither your recommendations, stats nor history
+- Edit info (title, artist, album, cover) of the phone's music files, one by one or in a batch
+- Voice commands and routines: app icon shortcuts, `breeze://` links for Samsung Modes and Routines or automation apps, "Play X on Breeze"
+
 ## 2.4.0
 
 - Word-by-word lyrics: the line being sung lights up word by word

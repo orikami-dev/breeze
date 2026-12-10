@@ -16,6 +16,17 @@ Breeze is distributed under the same license, the GNU General Public License
 v3.0 (see `LICENSE`), WITHOUT ANY WARRANTY. Bundled packages under `packages/`
 keep their own licenses.
 
+Third-party data used by Breeze:
+
+- **AutoEq** (https://github.com/jaakkopasanen/AutoEq), MIT License,
+  Copyright (c) 2018-2022 Jaakko Pasanen. Breeze bundles a list of headphone
+  model names from AutoEq's results (`assets/casque/autoeq_index.txt.gz`) and
+  downloads one model's result file when you choose it. Full text in
+  `assets/casque/AUTOEQ_LICENSE.txt`.
+- **MusicBrainz** (https://musicbrainz.org): song credits are looked up there
+  when you open « Crédits ». MusicBrainz core data is in the public domain
+  (CC0).
+
 Breeze is not affiliated with or endorsed by Apple, YouTube, Google, Spotify,
 Deezer or any other service it works with. "Apple Music style" describes the
 look of the interface only.
