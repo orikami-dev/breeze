@@ -324,7 +324,8 @@ abstract final class BreezeReveil {
         _strings.nativeLabels,
         clearSpent: clearSpent,
       );
-      if (result != null) await _take(result);
+      // Once spent ids were cleared, never again in a loop.
+      if (result != null) await _take(result, resend: clearSpent.isEmpty);
     } catch (e) {
       logger.log('Breeze reveil: alarms not sent', error: e);
     }
@@ -337,11 +338,11 @@ abstract final class BreezeReveil {
     if (result != null) await _take(result);
   }
 
-  static Future<void> _take(ReveilStatus result) async {
+  static Future<void> _take(ReveilStatus result, {bool resend = true}) async {
     status.value = result;
     // Once-only alarms that rang (or were missed) are turned off.
     final spent = result.spent.toSet();
-    if (spent.isEmpty) return;
+    if (spent.isEmpty || !resend) return;
     var changed = false;
     final list = [
       for (final alarm in alarms.value)

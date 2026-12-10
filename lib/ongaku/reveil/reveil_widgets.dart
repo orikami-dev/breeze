@@ -238,9 +238,13 @@ class _BreezeNumberWheelState extends State<BreezeNumberWheel> {
         ),
       ),
     );
+    final index = (widget.value - widget.first) ~/ widget.step;
     return Semantics(
       label: widget.semanticLabel,
       value: widget.value.toString().padLeft(widget.pad, '0'),
+      // What the screen reader says after a swipe up or down.
+      increasedValue: _valueAt(index + 1).toString().padLeft(widget.pad, '0'),
+      decreasedValue: _valueAt(index - 1).toString().padLeft(widget.pad, '0'),
       onIncrease: () => _move(1),
       onDecrease: () => _move(-1),
       excludeSemantics: true,
