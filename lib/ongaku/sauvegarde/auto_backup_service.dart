@@ -159,6 +159,15 @@ class BreezeAutoBackup {
 
   static Duration startDelay = const Duration(seconds: 90);
 
+  /// Widget tests: settings kept in memory only (no file work inside a
+  /// fake clock).
+  @visibleForTesting
+  static bool memoryOnly = false;
+
+  /// Records the date shown by « Dernière sauvegarde » (replaced in
+  /// widget tests).
+  static Future<void> Function(DateTime at) markDone = markOndeaBackupDone;
+
   /// A failed or unreachable run is not tried again before this.
   static const retryAfter = Duration(hours: 1);
 
@@ -185,7 +194,7 @@ class BreezeAutoBackup {
       Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : Hive.openBox(_boxName);
 
   static Future<void> load() async {
-    if (_loaded) return;
+    if (_loaded || memoryOnly) return;
     try {
       config.value = AutoBackupConfig.fromMap((await _box()).get(_key));
       _loaded = true;
@@ -196,6 +205,7 @@ class BreezeAutoBackup {
 
   static Future<void> _save(AutoBackupConfig next) async {
     config.value = next;
+    if (memoryOnly) return;
     try {
       await (await _box()).put(_key, next.toMap());
     } catch (e) {
@@ -234,6 +244,8 @@ class BreezeAutoBackup {
     folderFor = ChannelBackupFolder.new;
     backupBytes = _backupBytes;
     notifyUnreachable = null;
+    memoryOnly = false;
+    markDone = markOndeaBackupDone;
     running.value = false;
     config.value = const AutoBackupConfig();
   }
@@ -372,7 +384,7 @@ class BreezeAutoBackup {
           written: written.toList(),
         ),
       );
-      await markOndeaBackupDone(now);
+      await markDone(now);
       logger.log('Auto backup: saved (${bytes.length} bytes)');
       return AutoBackupResult.done;
     } catch (e) {
