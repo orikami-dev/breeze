@@ -307,7 +307,8 @@ class SortiesState {
   /// [id] marked opened.
   SortiesState opened(String id) => copyWith(
     releases: [
-      for (final r in releases) r.id == id ? r.copyWith(opened: true) : r,
+      for (final r in releases)
+        if (r.id == id) r.copyWith(opened: true) else r,
     ],
   );
 
@@ -353,8 +354,8 @@ class SortiesState {
   }
 }
 
-/// One notification to show: [id] is stable for a release, [payload] the
-/// release id the tap opens.
+/// One notification to show: its id is stable for a release, its payload
+/// is the release id the tap opens.
 typedef SortieNotice = ({int id, String title, String body, String payload});
 
 /// The notifications for [fresh]: one per release (at most [max]) and,

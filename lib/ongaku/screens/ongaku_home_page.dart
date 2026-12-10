@@ -16,6 +16,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
+import 'package:musify/ongaku/decouverte/sorties_page.dart'
+    show BreezeSortiesShelf;
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_layout.dart';
 import 'package:musify/ongaku/home/home_layout_page.dart'
@@ -215,6 +217,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
             HomeSection.moods,
             HomeSection.discoveries,
             HomeSection.releases,
+            HomeSection.sorties,
             HomeSection.because,
             HomeSection.radios,
           }.contains(section))
@@ -243,6 +246,8 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
       waiting: waiting,
     ),
     HomeSection.releases => _releases(context, feed, waiting),
+    // Breeze 2.3: releases of the followed artists (hidden when none).
+    HomeSection.sorties => const BreezeSortiesShelf(),
     HomeSection.because => _because(context, feed, waiting),
     HomeSection.recent => _recentlyPlayed(context, offlineMode.value),
     HomeSection.replay => _replay(context),

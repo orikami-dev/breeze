@@ -11,6 +11,7 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
+import 'package:musify/ongaku/decouverte/decouverte_start.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/gestes/shake_to_skip.dart';
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
@@ -49,4 +50,7 @@ void ondeaWireZones() {
 
   // Breeze 2.2: shake to skip (off by default, foreground only).
   if (isMobilePlatform) ondeaStartShakeToSkip();
+
+  // Breeze 2.3: Sorties (check at start), Mix du jour, Mode voyage.
+  breezeStartDecouverte();
 }

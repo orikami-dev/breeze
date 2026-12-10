@@ -29,6 +29,7 @@ import 'package:musify/ongaku/android/android_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
+import 'package:musify/ongaku/decouverte/sorties_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
@@ -441,6 +442,13 @@ class _SettingsPageState extends State<SettingsPage> {
             terms: breezeServersSettingsTerms(context),
             builder: breezeServersSettingsEntry,
           ),
+          // Breeze 2.3: Notifier les sorties (lib/ongaku/decouverte/).
+          if (isAndroidPlatform)
+            OndeaSettingsItem(
+              id: 'notifySorties',
+              terms: breezeSortiesSettingsTerms(context),
+              builder: breezeSortiesSettingsEntry,
+            ),
           OndeaSettingsItem(
             id: 'offlineMode',
             terms: [
