@@ -1,0 +1,29 @@
+{
+  "version": "2.3.0",
+  "url": "https://github.com/orikami-dev/breeze/releases/download/v2.3.0/Breeze.apk",
+  "sha256": "__SHA256__",
+  "size": __SIZE__,
+  "date": "2026-12-10",
+  "major": true,
+  "notes": {
+    "fr": [
+      "Sources : votre serveur Jellyfin ou Navidrome, podcasts, radios du monde, musique libre (Audius, Jamendo)",
+      "Lecteur : clips vidéo sans pub, paroles traduites, Enchaînement, minuteur, gestes",
+      "Bibliothèque : playlists intelligentes, playlist par phrase, dossiers, export M3U et CSV, sauvegarde .breeze",
+      "Découverte : vos goûts appris sur le téléphone, Mix du jour, sorties des artistes suivis, récap du mois",
+      "Stockage : Optimiser, mode voyage, radio hors ligne",
+      "Android Auto, widgets, écrans pliables et tablettes",
+      "Aucun compte, aucun pistage"
+    ],
+    "en": [
+      "Sources: your Jellyfin or Navidrome server, podcasts, world radios, free music (Audius, Jamendo)",
+      "Player: ad-free music videos, translated lyrics, Seamless mix, sleep timer, gestures",
+      "Library: smart playlists, playlists from a phrase, folders, M3U and CSV export, .breeze backups",
+      "Discovery: your taste learned on the phone, Daily Mix, releases from followed artists, monthly recap",
+      "Storage: Optimiser, Travel mode, offline radio",
+      "Android Auto, widgets, foldables and tablets",
+      "No account, no tracking"
+    ]
+  },
+  "announcementurl": null
+}

@@ -209,6 +209,11 @@ class BreezeUpdates {
   static bool get _onWifi =>
       ondeaNetwork.value != null && isFreeNetwork(ondeaNetwork.value);
 
+  static bool get _inFront {
+    final state = SchedulerBinding.instance.lifecycleState;
+    return state == null || state == AppLifecycleState.resumed;
+  }
+
   static Future<File> _updateFile() async {
     final dir = Directory('${(await getTemporaryDirectory()).path}/share_plus')
       ..createSync(recursive: true);
@@ -373,7 +378,10 @@ class BreezeUpdates {
                     sha256: s.readySha256,
                   ));
       _flowFor(readyInfo).markReady();
-      _enqueue((context) => _showPopup(context, readyInfo));
+      _enqueue(
+        (context) => _showPopup(context, readyInfo),
+        delay: manual ? Duration.zero : const Duration(seconds: 3),
+      );
       return true;
     }
     if (action == BreezeUpdateAction.downloadInBackground) {
@@ -385,11 +393,13 @@ class BreezeUpdates {
       return true;
     }
     final full = await _complete(info!);
-    if (!manual &&
-        SchedulerBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+    if (!manual && !_inFront) {
       unawaited(BreezeUpdateNotifications.available(full.version));
     }
-    _enqueue((context) => _showPopup(context, full));
+    _enqueue(
+      (context) => _showPopup(context, full),
+      delay: manual ? Duration.zero : const Duration(seconds: 3),
+    );
     return true;
   }
 
@@ -475,9 +485,12 @@ class BreezeUpdates {
 
   /// Runs [show] once no dialog or sheet is open and the app is in front,
   /// one after the other. Gives up after a few minutes (next start).
-  static void _enqueue(Future<void> Function(BuildContext context) show) {
+  static void _enqueue(
+    Future<void> Function(BuildContext context) show, {
+    Duration delay = const Duration(seconds: 3),
+  }) {
     _queue = _queue.then((_) async {
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      await Future<void>.delayed(delay);
       for (var i = 0; i < 120; i++) {
         final context = _freeContext();
         if (context != null) {
@@ -495,9 +508,7 @@ class BreezeUpdates {
 
   /// The root navigator's context when nothing is open over the pages.
   static BuildContext? _freeContext() {
-    if (SchedulerBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-      return null;
-    }
+    if (!_inFront) return null;
     final navigator = NavigationManager.parentNavigatorKey.currentState;
     if (navigator == null || !navigator.mounted) return null;
     Route<dynamic>? top;
@@ -535,10 +546,11 @@ class BreezeUpdates {
     } finally {
       _popupOpen = false;
     }
-    _remember(info, flow, result);
+    if (context.mounted) _remember(context, info, flow, result);
   }
 
   static void _remember(
+    BuildContext context,
     BreezeUpdateInfo info,
     BreezeUpdateFlow flow,
     BreezePopupResult? result,
@@ -558,14 +570,11 @@ class BreezeUpdates {
       case BreezePopupChoice.waitWifi:
         s = s.copyWith(waitWifiVersion: info.version);
         _waitForWifi(info);
-        final context = _freeContext();
-        if (context != null) {
-          showToast(
-            context,
-            MajStrings.of(context).waitWifiDone,
-            icon: FluentIcons.wifi_1_24_regular,
-          );
-        }
+        showToast(
+          context,
+          MajStrings.of(context).waitWifiDone,
+          icon: FluentIcons.wifi_1_24_regular,
+        );
       case BreezePopupChoice.busy:
       case BreezePopupChoice.dismissed:
         if (flow.value.busy) {

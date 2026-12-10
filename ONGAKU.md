@@ -72,7 +72,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/logger_service.dart` | every log line also goes to `OngakuJournal` (for "Exporter les journaux") |
 | `lib/screens/settings_page.dart` | "Aide et dépannage" group: "Exporter les journaux" replaces "Copy logs" |
 | `lib/services/update_manager.dart` | `ongakuOfferUpdate`: download, check (same signing key, newer, SHA-256) and install in the app; Musify's dialog stays as the fallback |
-| `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once |
+| `lib/main.dart` | `ongakuEnableAutoUpdatesOnce()`: automatic updates on from 1.3, once (Breeze 2.3: only sets the default when no choice is stored) |
 | `lib/services/update_manager.dart` (network audit) | Ondéa: check.json goes through `ondeaValidUpdateCheck` (version made of dotted numbers, `url` / `arm64url` / `announcementurl` https only, otherwise the file is ignored); `ondeaUpdateRequestTimeout` on its three requests; release notes may be null |
 | `lib/services/playlist_sharing.dart` (network audit) | Ondéa: a `musify://playlist/custom/...` link (any page or app can open one) goes through `ondeaSafeSharedPlaylist` (`lib/ongaku/reseau/net_guards.dart`): name cleaned and cut, https cover only, YouTube video ids only (1,000 at most), no id or other field from the link |
 | `lib/services/common_services.dart` (network audit) | Ondéa: the HEAD check of a cached stream URL gives up after 10 s (a fresh URL is fetched) instead of waiting for ever |
@@ -170,6 +170,8 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `android/app/build.gradle.kts` (léger) | Breeze 2.3: `isShrinkResources = true` in release (was `false` upstream), `androidResources.localeFilters` = the app's 21 languages (+ regional variants, he/iw, id/in), `packaging.jniLibs.excludes` for ABIs Flutter did not build (`-Ptarget-platform`). See « Breeze 2.3: léger » |
 | `android/app/src/main/res/raw/keep.xml` | Breeze 2.3: keeps every `@drawable`, `@mipmap`, `@xml` for the resource shrinker (Dart names drawables at run time: audio_service actions, notification icon); upstream's `tools:discard="@drawable/audio_service_*"` is gone (Dart uses them) |
 | `pubspec.yaml` (léger) | Breeze 2.3: About banners in WebP (`musify_banner.webp`, `ondea_banner.webp`), `musify_icon.png` no longer bundled (unused) |
+| `lib/main.dart` (mises à jour) | Breeze 2.3: `BreezeUpdates.atStart(mayCheck: kReleaseMode)` after the first frame (quiet check, update pop-up, « Quoi de neuf »; `lib/ongaku/maj/`); Musify's `checkAppUpdates()` no longer runs at start. `ongakuEnableAutoUpdatesOnce()` now only sets the default (on) when no choice is stored |
+| `lib/screens/settings_page.dart` (mises à jour) | Breeze 2.3: « Rechercher une mise à jour » is `BreezeCheckUpdateRow` (says « Breeze 2.4 disponible » with a dot when one waits; the tap still calls `ongakuCheckUpdatesNow`, now the pop-up); « Vérifier au démarrage » shows on when unset (`value ?? true`) |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -422,12 +424,40 @@ cannot update the installed one.
 
 ## Publication
 
-Published at https://github.com/orikami-dev/ondea (branch `main`; `ongaku` up to 1.3). `README.md`,
-`NOTICE.md`, `CHANGELOG.md`, `docs/` and `.github/FUNDING.yml` are Ondéa's own: on an upstream merge,
-keep Ondéa's version. Releases are tagged `vX.Y` or `vX.Y.Z` (1.0.x upstream fixes, 1.x.0 new feature,
-x.0 redesign) with one asset `Ondea-<version>-arm64.apk` (`Ongaku-...` up to 1.3); the in-app updater reads `check.json` on the `update` branch.
-Release title `Ondéa <version>`, notes from `docs/releases/<version>.md`, and a line
-in `CHANGELOG.md` and in the README's major updates table.
+Breeze is published at https://github.com/orikami-dev/breeze (Ondéa 2.0–2.2 at `orikami-dev/ondea`,
+Ongaku up to 1.3 at `ongaku`). `README.md`, `NOTICE.md`, `CHANGELOG.md`, `docs/` and
+`.github/FUNDING.yml` are Breeze's own: on an upstream merge, keep Breeze's version. Releases are
+tagged `v<version>` (`v2.3.0`; 1.0.x upstream fixes, 1.x.0 new feature, x.0 redesign) with one asset
+`Breeze.apk`. Release title `Breeze <version>`, notes from `docs/releases/<version>.md` (a
+`## Français` and a `## English` section of `- ` bullets; ⭐ in the first heading marks a major
+release), a line in `CHANGELOG.md` and in the README's major updates table.
+
+**In-app updates.** The app reads `check.json` on the branch `update` of the same repository
+(`updateCheckUrl` in `lib/ongaku/brand.dart`). One command writes it:
+
+    scripts/make_check_json.sh build/app/outputs/flutter-apk/app-release.apk 2.4.0 docs/releases/2.4.0.md
+
+then commit `check.json` alone on the `update` branch (after the release and its asset are online,
+so the link works when the app sees the new version). `docs/releases/check-2.3.0.json` is the
+2.3.0 file with `__SHA256__` and `__SIZE__` to fill (`sed -e "s/__SHA256__/$(sha256sum Breeze.apk |
+cut -d' ' -f1)/" -e "s/__SIZE__/$(stat -c %s Breeze.apk)/"`). Schema (everything but `version`
+optional; unknown fields ignored, so old apps read new files and the app reads Ongaku's files):
+
+| Field | Meaning |
+| --- | --- |
+| `version` | dotted numbers (`2.4.0`), compared with `ongakuVersion`; anything else refuses the file |
+| `url`, `arm64url` | the APK; https on `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` or `raw.githubusercontent.com`, else the file is refused |
+| `sha256`, `arm64sha256` | 64 hex characters; the downloaded APK must match (plus same package, higher versionCode, same signing key: `ongakuUpdateProblem`) |
+| `size` | bytes, shown as « 17 Mo »; without it the app asks the APK's size with a HEAD request (5 s) and hides it when unknown |
+| `date` | `yyyy-mm-dd`, shown as « Publiée le 24 déc. 2026 » |
+| `major` | `true` shows « ⭐ Grande mise à jour » |
+| `notes` | `{"fr": ["…"], "en": ["…"]}` short bullets (16 × 220 characters kept, markdown marks removed); a plain list or text counts as English |
+| `notesurl` | a markdown file (same hosts) read like `docs/releases/<version>.md` when `notes` is absent; without both, the GitHub release `v<version>`'s body; nothing readable gives « Voir les nouveautés » (the release page) |
+| `announcementurl` | Musify's announcement link (https) |
+
+While the repository is private, `check.json` answers 404: the start check stays silent (one log
+line, one request, no retry for 12 hours) and « Rechercher une mise à jour » says « Vérification
+impossible ».
 
 ## Ondéa 2.0: navigation, Home, Explore
 
@@ -945,3 +975,42 @@ What keeps Breeze light:
   smallest codec or weight that does the job.
 * Run `scripts/apk_size.sh` on every release build; raise its budget only on
   purpose.
+
+## Breeze 2.3: mises à jour
+
+`lib/ongaku/maj/` (strings `lib/ongaku/l10n/maj_strings.dart`), on top of Ongaku's updater
+(`lib/ongaku/services/ongaku_updates.dart`, whose checks stay: https, size cap, same package,
+higher versionCode, same signing key, SHA-256).
+
+* Start (`BreezeUpdates.atStart`, release builds, not F-Droid): « Vérifier au démarrage » on by
+  default (only the default changed: a switch turned off stays off), at most one check in 12 hours,
+  none offline nor while « Économiser les données » saves data on a metered network. Silent when
+  nothing is new, offline or 404. A newer version opens the pop-up 3 s after the first frame, once no
+  dialog or sheet is on the root navigator (`_freeContext`: the first-launch import offer and the
+  crash logs offer go first); pop-ups and « Quoi de neuf » are queued one after the other.
+* Pop-up (`update_popup.dart`, `showOndeaDialog`): « Breeze 2.4 est disponible », `2.3 → 2.4 · 17 Mo
+  · Publiée le …`, ⭐, « Nouveautés » (scrolls, 240 dp at most) or « Voir les nouveautés ».
+  « Mettre à jour » on mobile data first asks « Télécharger quand même » / « Attendre le Wi-Fi »
+  (the size when known). The download shows in the pop-up (bar, « 8,7 Mo sur 17 Mo », « Annuler »)
+  and, when Android already allows the app's notifications, in a « Mises à jour » notification
+  (never asks for the permission). It continues a broken download (`Range`, `<file>.part` kept
+  after a cancel or a failure; « Réessayer »). Closing the pop-up does not stop it; once verified
+  the pop-up comes back with « Installer ». « Plus tard »: « Ce soir » (20:00, hidden after 20:00),
+  « Demain » (9:00), « Dans une semaine », « Ignorer cette version » (a newer one asks again);
+  closing without a choice waits for the next check (12 h).
+* « Attendre le Wi-Fi »: downloaded quietly the next time the app is open on a free network (or as
+  soon as it gets one while open), then « Prête à installer » / « Installer » at the next start.
+* State: Hive `userNoBackup` key `breezeUpdate` (`BreezeUpdateState`): last check, last release
+  found, ignored and snoozed versions, Wi-Fi wait, file ready, version last run. Deliberately not in
+  `settings`: it is this phone's (a downloaded file, an ignored version) and must not travel in a
+  `.breeze` backup or Android's backup to another phone.
+* « Quoi de neuf dans la 2.4 » (`whats_new.dart`): a glass sheet, once, at the first start of a new
+  version when a previous version ran here (never on a fresh install). Its bullets are a Dart map
+  (`breezeBundledNotes`, `breezeBundledNotesVersion`): copy them from `docs/releases/<version>.md`
+  at each release (a test checks the 2.3.0 ones against the file).
+* Paramètres > À propos: « Rechercher une mise à jour » (pop-up, or « Breeze est à jour »; it shows
+  an ignored or snoozed version too) and « Vérifier au démarrage ». A dot on the settings button and
+  on that row while a version waits (`breezeUpdatePending`).
+* Notification taps share the « Sorties » plugin instance: `AndroidSortiesNotifier.payloadActions`
+  routes the payload `breeze:update` to the pop-up.
+* Tests: `test/breeze_updates_test.dart`.

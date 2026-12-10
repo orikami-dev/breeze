@@ -161,6 +161,30 @@ void main() {
       expect(breezeNotesFromMarkdown('nothing here'), isEmpty);
     });
 
+    test('the example for 2.3.0 reads once its blanks are filled', () {
+      final text = File('docs/releases/check-2.3.0.json')
+          .readAsStringSync()
+          .replaceAll('__SHA256__', _sha)
+          .replaceAll('__SIZE__', '17345678');
+      final info = parseBreezeUpdateCheck(text)!;
+      expect(info.version, '2.3.0');
+      expect(info.sha256, _sha);
+      expect(info.size, 17345678);
+      expect(info.major, isTrue);
+      expect(info.notes['fr'], breezeBundledNotes['fr']);
+      expect(
+        info.downloadUrl(arm64: true).toString(),
+        'https://github.com/orikami-dev/breeze/releases/download/v2.3.0/Breeze.apk',
+      );
+      // Unfilled, it is refused quietly (not JSON).
+      expect(
+        parseBreezeUpdateCheck(
+          File('docs/releases/check-2.3.0.json').readAsStringSync(),
+        ),
+        isNull,
+      );
+    });
+
     test('versions compare as numbers', () {
       expect(breezeVersionIsNewer('2.3', '2.4.0'), isTrue);
       expect(breezeVersionIsNewer('2.3', '2.3.0'), isFalse);
