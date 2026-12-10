@@ -18,15 +18,21 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/visuel/artwork_seed.dart';
 
 /// Colours taken from the artwork of the song that is playing, used for the
 /// player and lyrics backgrounds like Apple Music does.
 @immutable
 class ArtworkPalette {
-  const ArtworkPalette(this.colors);
+  const ArtworkPalette(this.colors, {this.seed});
 
   /// Four colours, darkest first, all dark enough for white text.
   final List<Color> colors;
+
+  /// Breeze 2.4 « Couleurs de la pochette »: the cover's own colour, as it
+  /// is on the cover (see `visuel/artwork_seed.dart`). Null when the cover
+  /// has none to give (grey, near-white, near-black) or is not known.
+  final Color? seed;
 
   static const fallback = ArtworkPalette([
     Color(0xFF2A1218),
@@ -40,14 +46,16 @@ class ArtworkPalette {
   static ArtworkPalette lerp(ArtworkPalette a, ArtworkPalette b, double t) =>
       ArtworkPalette([
         for (var i = 0; i < 4; i++) Color.lerp(a.colors[i], b.colors[i], t)!,
-      ]);
+      ], seed: t < 0.5 ? a.seed : b.seed);
 
   @override
   bool operator ==(Object other) =>
-      other is ArtworkPalette && listEquals(other.colors, colors);
+      other is ArtworkPalette &&
+      listEquals(other.colors, colors) &&
+      other.seed == seed;
 
   @override
-  int get hashCode => Object.hashAll(colors);
+  int get hashCode => Object.hash(Object.hashAll(colors), seed);
 }
 
 /// Palette of the current song, updated whenever the song changes.
@@ -133,6 +141,8 @@ ArtworkPalette _extract(List<int> rgba) {
     (buckets[key] ??= _Bucket()).add(r, g, b);
   }
   if (buckets.isEmpty) return ArtworkPalette.fallback;
+  // Breeze 2.4: the same 32 x 32 pixels give the app's accent.
+  final coverSeed = artworkSeedFromPixels(rgba);
 
   final ranked = buckets.values.toList()
     ..sort((a, b) => b.score.compareTo(a.score));
@@ -162,7 +172,7 @@ ArtworkPalette _extract(List<int> rgba) {
   // The darkest one fills the background: keep it really dark.
   final base = HSLColor.fromColor(colors.first);
   colors[0] = base.withLightness(math.min(base.lightness, 0.16)).toColor();
-  return ArtworkPalette(colors);
+  return ArtworkPalette(colors, seed: coverSeed);
 }
 
 double _distance(HSLColor a, HSLColor b) {
