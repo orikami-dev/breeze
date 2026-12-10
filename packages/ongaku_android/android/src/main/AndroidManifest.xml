@@ -6,6 +6,10 @@
         <package android:name="com.google.android.projection.gearhead" />
     </queries>
 
+    <!-- Breeze 2.4: « Paroles flottantes » (LyricsBubble). Asked only when
+         the option is turned on, on Android's own page. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
     <application>
         <!-- Home screen widgets (Breeze 2.3: the glass family). The two
              player widgets keep the class names of the 2.0 widgets, so a

@@ -619,7 +619,8 @@ public class AudioService extends MediaBrowserServiceCompat {
         }
         NotificationCompat.Builder builder = getNotificationBuilder();
         if (mediaMetadata != null) {
-            MediaDescriptionCompat description = mediaMetadata.getDescription();
+            // Breeze 2.4: before Android 13 the lock screen shows this text.
+            MediaDescriptionCompat description = BreezeLockLyrics.apply(mediaMetadata, breezeShownLine).getDescription();
             if (description.getTitle() != null)
                 builder.setContentTitle(description.getTitle());
             if (description.getSubtitle() != null)
@@ -802,8 +803,25 @@ public class AudioService extends MediaBrowserServiceCompat {
             }
         }
         this.mediaMetadata = mediaMetadata;
-        mediaSession.setMetadata(mediaMetadata);
+        // Breeze 2.4: the lyric line instead of the artist, on the session
+        // only and only while locked (BreezeLockLyrics).
+        breezeShownLine = BreezeLockLyrics.lineFor(this, mediaMetadata);
+        mediaSession.setMetadata(BreezeLockLyrics.apply(mediaMetadata, breezeShownLine));
         handler.removeCallbacksAndMessages(null);
+        handler.post(this::updateNotification);
+    }
+
+    // Breeze 2.4: the lyric line on the session now; null: the real artist.
+    private String breezeShownLine;
+
+    /** Breeze 2.4: the lock screen line changed, or the phone was locked or
+     *  unlocked. Touches the session only when what it shows changes. */
+    synchronized void breezeRefreshLockLine() {
+        if (mediaMetadata == null || mediaSession == null) return;
+        String line = BreezeLockLyrics.lineFor(this, mediaMetadata);
+        if (line == null ? breezeShownLine == null : line.equals(breezeShownLine)) return;
+        breezeShownLine = line;
+        mediaSession.setMetadata(BreezeLockLyrics.apply(mediaMetadata, line));
         handler.post(this::updateNotification);
     }
 

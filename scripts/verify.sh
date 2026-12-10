@@ -177,6 +177,10 @@ check pubspec.yaml "yaml: ^3"
 check lib/main.dart "OndeaArtworkTheme"
 check lib/main.dart "themeAnimationStyle: themeAnimation"
 check lib/screens/settings_page.dart "breezeVisuelSettingsItems"
+check lib/screens/settings_page.dart "breezeFloatingLyricsEntry"
+check lib/screens/settings_page.dart "breezeLockScreenLyricsEntry"
+check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java "BreezeLockLyrics.apply"
+check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioServicePlugin.java "BreezeLockLyrics.attach"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
