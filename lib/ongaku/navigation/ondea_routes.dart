@@ -16,6 +16,7 @@ import 'package:musify/ongaku/explore/explore_browse_page.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_page.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
+import 'package:musify/ongaku/focus/focus_page.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_layout_page.dart';
 import 'package:musify/ongaku/home/home_widgets.dart';
@@ -46,6 +47,8 @@ List<GoRoute> ondeaHomeRoutes(PushPageBuilder pushPage) => [
   ),
   // Breeze 2.3: Sorties, Mix du jour.
   ...breezeDecouverteRoutes(pushPage),
+  // Breeze 2.5: « Concentration » (opened from the sleep timer's menu).
+  ...breezeFocusRoutes(pushPage),
   GoRoute(
     path: 'offline',
     pageBuilder: (context, state) => pushPage(

@@ -14,6 +14,10 @@ import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
 import 'package:musify/ongaku/decouverte/decouverte_start.dart';
+import 'package:musify/ongaku/decouverte/sorties_notifications.dart'
+    show AndroidSortiesNotifier;
+import 'package:musify/ongaku/focus/focus_page.dart' show breezeFocusPath;
+import 'package:musify/ongaku/focus/focus_service.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/gestes/shake_to_skip.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart'
@@ -27,6 +31,7 @@ import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations;
+import 'package:musify/services/router_service.dart' show NavigationManager;
 import 'package:musify/utilities/platform_utils.dart' show isMobilePlatform;
 
 bool _wired = false;
@@ -77,4 +82,9 @@ void ondeaWireZones() {
     BreezeReveil.load();
     unawaited(BreezeReveil.sync());
   });
+  // Breeze 2.5: « Concentration »: a session under way comes back, its
+  // notification opens its page.
+  BreezeFocus.start();
+  AndroidSortiesNotifier.payloadActions[AndroidFocusNotifier.payload] = () =>
+      unawaited(NavigationManager.router.push<void>(breezeFocusPath));
 }

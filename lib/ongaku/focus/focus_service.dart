@@ -223,6 +223,10 @@ abstract final class BreezeFocus {
   /// The session, null when there is none.
   static final session = ValueNotifier<FocusSession?>(null);
 
+  /// The period under way (phase, round): changes a few times a session,
+  /// never every second.
+  static final period = ValueNotifier<(FocusPhase, int)?>(null);
+
   static bool _started = false;
   static Timer? _next;
   static (FocusPhase, int)? _applied;
@@ -296,6 +300,7 @@ abstract final class BreezeFocus {
     _lifecycle?.dispose();
     _lifecycle = null;
     session.value = null;
+    period.value = null;
     channel = () => BreezeReveil.channel;
     player = const HandlerFocusPlayer();
     notifier = const NoFocusNotifier();
@@ -395,6 +400,7 @@ abstract final class BreezeFocus {
     final now = clock();
     final moment = value.at(now);
     final key = _key(moment);
+    period.value = key;
     if (_applied != key) {
       final from = _applied;
       _applied = key;
@@ -492,6 +498,7 @@ abstract final class BreezeFocus {
     final value = session.value;
     _next?.cancel();
     session.value = null;
+    period.value = null;
     if (value != null && _applied?.$1 == FocusPhase.rest) {
       if (value.breakMode == FocusBreakMode.lower) player.setLevel(1);
     }

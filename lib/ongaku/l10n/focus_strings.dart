@@ -65,9 +65,8 @@ class FocusStrings {
   String preset(int work, int rest) => '$work / $rest';
 
   /// « Tour 2 sur 4 ».
-  String roundOf(int round, int total) => _t(
-    'roundOf',
-  ).replaceAll('{n}', '$round').replaceAll('{t}', '$total');
+  String roundOf(int round, int total) =>
+      _t('roundOf').replaceAll('{n}', '$round').replaceAll('{t}', '$total');
 
   /// « Fin à 10:25 ».
   String endsAt(String time) => _t('endsAt').replaceAll('{t}', time);
