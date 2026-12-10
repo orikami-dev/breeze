@@ -1253,3 +1253,9 @@ button beside the audio output) or a join link; everything stops with it.
   (`collab_merge.dart`: in order, no duplicates, 5,000 songs at most).
   Removals do not travel (said on the page).
 
+- **Weight.** One small pure Dart dependency, `qr` (draws the QR code; no
+  camera library: friends scan with their camera app). Release APK
+  (github, arm64) with the whole feature: 18.30 MB (18 303 714 bytes),
+  about +0.12 MB. No new Android permission. Captures:
+  `test/ensemble/ensemble_screenshots_test.dart` (the page in its three
+  states, and the web page in headless Chrome).
