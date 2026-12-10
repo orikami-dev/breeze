@@ -40,13 +40,16 @@ First public release of Breeze (formerly Ongaku). New since Ongaku 1.3:
 - Optimiser: duplicates, never played, lighter downloads
 - Travel mode: music downloaded for a trip
 - Offline radio, endless, from your downloads
+- Large downloads no longer slow the app down
 
 **Everywhere**
 - Four tabs: Home, Explore, Library, Search; glass design and smoother motion
-- Regrouped settings with a search field
+- Regrouped settings with a search field, on large cards
+- Home greetings that change through the day, real covers on genre and mood tiles
 - Android Auto: tabs, radios, voice search
-- Home screen widgets and a Quick Settings tile
+- New glass home screen widgets (compact player, player, shortcuts) and a Quick Settings tile
 - Foldables and tablets
+- Updates offered when the app opens: size, what is new, now or later
 
 **Installing**
 - New app id: Breeze installs next to Ongaku or an older Breeze. Import your library at first launch (Settings > Import from Old App). Downloads are not carried over.
