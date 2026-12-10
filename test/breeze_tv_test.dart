@@ -328,6 +328,8 @@ void main() {
         'android.hardware.touchscreen',
         'android.hardware.wifi',
         'android.hardware.bluetooth',
+        // RECORD_AUDIO comes from a plugin's manifest (merged at build).
+        'android.hardware.microphone',
       ]) {
         expect(features[name], 'false', reason: name);
       }
@@ -337,9 +339,6 @@ void main() {
         for (final p in manifest.findAllElements('uses-permission'))
           attr(p, 'name'),
       };
-      if (permissions.contains('android.permission.RECORD_AUDIO')) {
-        expect(features['android.hardware.microphone'], 'false');
-      }
       if (permissions.contains('android.permission.CAMERA')) {
         expect(features['android.hardware.camera'], 'false');
       }

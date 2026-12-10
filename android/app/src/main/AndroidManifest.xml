@@ -23,6 +23,9 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <!-- A plugin asks for RECORD_AUDIO (the sound analysis): it must not
+         make a microphone required. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Queries for Android 11+ -->
     <queries>
