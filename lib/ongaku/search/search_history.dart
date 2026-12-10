@@ -10,6 +10,7 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
 import 'package:musify/services/data_manager.dart' show addOrUpdateData;
 
@@ -20,7 +21,8 @@ const _maxHistory = 50;
 /// `searchHistory`, as in Musify).
 void rememberSearch(String query) {
   final q = query.trim();
-  if (q.isEmpty) return;
+  // Breeze 2.5: a guest's searches are not kept.
+  if (q.isEmpty || OndeaGuestMode.isGuest) return;
   final updated = [
     q,
     ...searchHistoryNotifier.value.where((item) => item != q),

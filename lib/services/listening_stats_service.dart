@@ -24,6 +24,7 @@ import 'dart:async';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/invite/guest_mode.dart'; // Breeze 2.5
 import 'package:musify/ongaku/sources/source_ids.dart' show ondeaSourceOf;
 // Breeze 2.3: monthly store.
 import 'package:musify/ongaku/stats/monthly_service.dart';
@@ -124,7 +125,8 @@ class ListeningStatsService {
   }
 
   void recordListeningTime(Duration listenedDuration, {DateTime? listenedAt}) {
-    if (!wrappedEnabled.value) return;
+    // Breeze 2.5: « Mode invité »: nothing a guest plays is counted.
+    if (!wrappedEnabled.value || OndeaGuestMode.isGuest) return;
     if (listenedDuration <= Duration.zero) return;
 
     _listeningTimeRemainder += listenedDuration;
@@ -150,7 +152,8 @@ class ListeningStatsService {
     bool countTotalSeconds = true,
     DateTime? listenedAt,
   }) {
-    if (!wrappedEnabled.value) return;
+    // Breeze 2.5: « Mode invité »: nothing a guest plays is counted.
+    if (!wrappedEnabled.value || OndeaGuestMode.isGuest) return;
 
     final now = listenedAt ?? _now();
     _stats = applyListeningStatsDelta(
@@ -188,7 +191,8 @@ class ListeningStatsService {
     DateTime? startedAt,
     bool isPlaying = true,
   }) {
-    if (!wrappedEnabled.value) return;
+    // Breeze 2.5: « Mode invité »: nothing a guest plays is counted.
+    if (!wrappedEnabled.value || OndeaGuestMode.isGuest) return;
 
     final ytid = song['ytid']?.toString();
     if (ytid == null || ytid.isEmpty) return;

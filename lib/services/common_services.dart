@@ -30,6 +30,7 @@ import 'package:http/http.dart' as http;
 import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
+import 'package:musify/ongaku/invite/guest_mode.dart'; // Breeze 2.5
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
 import 'package:musify/ongaku/sources/ondea_source.dart';
@@ -1224,6 +1225,8 @@ const recentlyPlayedSongsLimit = 100;
 Future<void> updateRecentlyPlayed(dynamic songId, {Map? songFallback}) async {
   // Breeze 2.1: podcast episodes stay out of the music history.
   if (ondeaSourceOf(songId) == 'podcast') return;
+  // Breeze 2.5: « Mode invité »: the owner's history stays as it was.
+  if (OndeaGuestMode.isGuest) return;
   try {
     final now = DateTime.now();
 

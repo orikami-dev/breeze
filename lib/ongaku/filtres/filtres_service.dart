@@ -16,6 +16,7 @@ import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener, registerOndeaBackupBox;
 import 'package:musify/ongaku/filtres/filtres_store.dart';
 import 'package:musify/ongaku/filtres/song_filter.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/reco/taste_signals.dart'
     show artistKey, songArtists;
@@ -108,7 +109,10 @@ abstract final class OndeaFiltres {
       store.contains(song['ytid']?.toString() ?? '');
 
   /// « Ne plus proposer ce titre ».
-  static void hideSong(Map song) => store.hide(song, at: clock());
+  static void hideSong(Map song) {
+    if (OndeaGuestMode.isGuest) return; // Breeze 2.5: not the owner's
+    store.hide(song, at: clock());
+  }
 
   static void showSong(String id) => store.show(id);
 

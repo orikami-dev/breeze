@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/database/radio_stations.db.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/radio/radio_browser.dart';
 import 'package:musify/ongaku/radio/radio_genres.dart';
@@ -199,13 +200,7 @@ String stationSubtitle(WorldStation station, {String? fallback}) {
 /// play to the directory. False when the stream could not be opened.
 Future<bool> playWorldStation(WorldStation station, {String? subtitle}) async {
   await rememberStation(station);
-  ondeaRadioRecents.value = [
-    station.id,
-    ...ondeaRadioRecents.value.where((id) => id != station.id),
-  ].take(_maxRecents).toList();
-  unawaited(
-    _box('user')?.put(_recentKey, ondeaRadioRecents.value) ?? Future.value(),
-  );
+  ondeaRememberRecentRadio(station.id);
 
   final line = subtitle ?? stationSubtitle(station);
   final ok = await audioHandler.playRadioStream(
@@ -270,4 +265,17 @@ String? genreTagForQuery(String query) {
     }
   }
   return null;
+}
+
+/// Puts [id] first in the recent radios. Breeze 2.5: not while a guest
+/// plays (« Mode invité »).
+void ondeaRememberRecentRadio(String id) {
+  if (OndeaGuestMode.isGuest) return;
+  ondeaRadioRecents.value = [
+    id,
+    ...ondeaRadioRecents.value.where((other) => other != id),
+  ].take(_maxRecents).toList();
+  unawaited(
+    _box('user')?.put(_recentKey, ondeaRadioRecents.value) ?? Future.value(),
+  );
 }

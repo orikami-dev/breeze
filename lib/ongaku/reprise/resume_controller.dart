@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/reprise/resume_session.dart';
 import 'package:musify/ongaku/reprise/resume_store.dart';
 
@@ -311,7 +312,13 @@ class ResumeController {
     await _writes;
   }
 
-  bool get _canSave => !_disposed && enabled && !_live && _ready != null;
+  // Breeze 2.5: a guest's queue never becomes the resume point.
+  bool get _canSave =>
+      !_disposed &&
+      enabled &&
+      !_live &&
+      _ready != null &&
+      !OndeaGuestMode.isGuest;
 
   Future<void> _saveQueue() async {
     if (!_canSave) return;

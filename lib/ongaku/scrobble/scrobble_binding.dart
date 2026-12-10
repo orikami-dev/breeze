@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/scrobble/scrobble_rule.dart';
 import 'package:musify/ongaku/scrobble/scrobble_service.dart';
 import 'package:musify/services/audio_service.dart';
@@ -96,6 +97,8 @@ class OndeaScrobbleBinding {
   }
 
   bool get _active {
+    // Breeze 2.5: nothing a guest plays is sent (« Mode invité »).
+    if (OndeaGuestMode.isGuest) return false;
     try {
       return _scrobbler.active;
     } catch (_) {
