@@ -23,6 +23,8 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/bibliotheque/backup_page.dart'
+    show ondeaBackupPath;
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/credits/credits_service.dart';
 import 'package:musify/ongaku/credits/credits_sheet.dart';
@@ -33,7 +35,11 @@ import 'package:musify/ongaku/explore/tile_art.dart';
 import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/home/greetings.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
+import 'package:musify/ongaku/invite/guest_session.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/sauvegarde/auto_backup_section.dart';
+import 'package:musify/ongaku/sauvegarde/auto_backup_service.dart';
+import 'package:musify/ongaku/sauvegarde/backup_folder.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
@@ -62,6 +68,8 @@ import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/song_bar.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
+
+import 'support/fake_backup_folder.dart';
 
 const _enabled = bool.fromEnvironment('ONGAKU_SHOTS');
 const _outDir = String.fromEnvironment(
@@ -1205,6 +1213,123 @@ void main() {
               await _settle(tester);
               await _capture(tester, '$prefix-explore');
             }
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _settle(tester, frames: 3);
+        });
+      }
+    }
+  }, skip: !_enabled);
+
+  // Breeze 2.5: run alone with --plain-name 'Breeze 2.5, sauvegarde'.
+  testWidgets('Breeze 2.5, sauvegarde', (tester) async {
+    const formats = <(String, Size, EdgeInsets)>[
+      ('phone', Size(390, 844), EdgeInsets.only(top: 44, bottom: 24)),
+      ('fold', Size(673, 841), EdgeInsets.only(top: 32, bottom: 20)),
+    ];
+    final folder = FakeFolder();
+    for (final day in [3, 10]) {
+      folder.files['breeze-auto-2026-12-${day.toString().padLeft(2, '0')}-2105.breeze'] =
+          Uint8List(2400000);
+    }
+    breezeAutoBackupAvailable = () => true;
+    BreezeAutoBackup.memoryOnly = true;
+    BreezeAutoBackup.folderFor = (_) => folder;
+    BreezeGuestSession.memoryOnly = true;
+    BreezeGuestSession.clock = () => DateTime(2026, 12, 10, 20);
+    addTearDown(() async {
+      await BreezeAutoBackup.resetForTests();
+      await BreezeGuestSession.resetForTests();
+      breezeAutoBackupAvailable = () => false;
+    });
+    const only = String.fromEnvironment('ONGAKU_SHOTS_ONLY');
+
+    for (final (format, size, padding) in formats) {
+      if (only.isNotEmpty && only != format) continue;
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = FakeViewPadding(
+        top: padding.top * 3,
+        bottom: padding.bottom * 3,
+      );
+      addTearDown(tester.view.reset);
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        themes.themeMode = mode;
+        themes.brightness = mode == ThemeMode.dark
+            ? Brightness.dark
+            : Brightness.light;
+        final prefix = '$format-${mode.name}';
+        await tester.runAsync(() async {
+          folder.folderState = BackupFolderState.ok;
+          BreezeAutoBackup.config.value = AutoBackupConfig(
+            enabled: true,
+            tree: 'content://tree/drive',
+            folderLabel: 'Sauvegardes Breeze',
+            lastAt: DateTime(2026, 12, 10, 21, 5),
+            lastSize: 2400000,
+            written: folder.files.keys.toList(),
+          );
+          await audioHandler.addPlaylistToQueue(songs, replace: true);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+          await tester.pumpWidget(_App(key: _rootKey, mode: mode));
+          await _settle(tester);
+
+          // The backup page, then its automatic section.
+          NavigationManager.router.go(ondeaBackupPath);
+          await _settle(tester);
+          await _capture(tester, '$prefix-backup');
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('breeze-auto-now')),
+          );
+          await _settle(tester);
+          await _capture(tester, '$prefix-backup-auto');
+          if (format == 'phone') {
+            // The folder is gone: a quiet notice, the switch stays on.
+            folder.folderState = BackupFolderState.missing;
+            NavigationManager.router.go('/home');
+            await _settle(tester);
+            NavigationManager.router.go(ondeaBackupPath);
+            await _settle(tester);
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('breeze-auto-switch')),
+            );
+            await _settle(tester);
+            await _capture(tester, '$prefix-backup-unreachable');
+            folder.folderState = BackupFolderState.ok;
+          }
+
+          // Guest mode: Home's title and the player show « Invité ».
+          await BreezeGuestSession.enter(chosen: GuestLength.sixHours);
+          NavigationManager.router.go('/home');
+          await _settle(tester);
+          await _capture(tester, '$prefix-home-guest');
+          await tester.tap(find.byKey(const ValueKey('breeze-guest-chip')));
+          await _settle(tester, frames: 15);
+          await _capture(tester, '$prefix-guest-sheet');
+          final context = tester.element(find.byType(OngakuShell));
+          Navigator.of(context, rootNavigator: true).pop();
+          await _settle(tester);
+          // ignore: unawaited_futures
+          openOngakuNowPlaying(context);
+          await _settle(tester, frames: 20);
+          await _capture(tester, '$prefix-player-guest');
+          Navigator.of(context, rootNavigator: true).pop();
+          await _settle(tester);
+          await BreezeGuestSession.exit();
+          if (format == 'phone') {
+            NavigationManager.router.go('/settings/section/playback');
+            await _settle(tester);
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('breeze-guest-row')),
+            );
+            await _settle(tester);
+            await _capture(tester, '$prefix-settings-guest-row');
+            await tester.tap(find.byKey(const ValueKey('breeze-guest-row')));
+            await _settle(tester, frames: 15);
+            await _capture(tester, '$prefix-guest-sheet-off');
+            Navigator.of(context, rootNavigator: true).pop();
+            await _settle(tester);
           }
           await tester.pumpWidget(const SizedBox.shrink());
           await _settle(tester, frames: 3);
