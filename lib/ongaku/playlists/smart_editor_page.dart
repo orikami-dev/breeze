@@ -186,25 +186,22 @@ class _OndeaSmartEditorPageState extends State<OndeaSmartEditorPage> {
                   Center(child: _CountBadge(count: count)),
                   if (_isNew) ...[
                     _Caption(strings.templates),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final t in SmartTemplate.values) ...[
-                            ActionChip(
-                              key: ValueKey('breeze-smart-template-${t.name}'),
-                              avatar: Icon(
-                                _templateIcon(t),
-                                size: 18,
-                                color: colorScheme.primary,
-                              ),
-                              label: Text(strings.template(t)),
-                              onPressed: () => _useTemplate(t),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final t in SmartTemplate.values)
+                          ActionChip(
+                            key: ValueKey('breeze-smart-template-${t.name}'),
+                            avatar: Icon(
+                              _templateIcon(t),
+                              size: 18,
+                              color: colorScheme.primary,
                             ),
-                            const SizedBox(width: 8),
-                          ],
-                        ],
-                      ),
+                            label: Text(strings.template(t)),
+                            onPressed: () => _useTemplate(t),
+                          ),
+                      ],
                     ),
                   ],
                   _Caption(strings.rules),
