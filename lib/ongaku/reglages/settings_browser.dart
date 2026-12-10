@@ -125,13 +125,18 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
       return;
     }
     _popping = true;
-    ondeaSettingsSelection.value = id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      ondeaSettingsSelection.value = id;
       if (mounted) Navigator.of(context).maybePop();
     });
   }
 
-  Widget _scroll(BuildContext context, Widget child, {double? maxWidth}) {
+  Widget _scroll(
+    BuildContext context,
+    Widget child, {
+    double? maxWidth,
+    bool start = false,
+  }) {
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.symmetric(
@@ -140,7 +145,10 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
       ),
       child: maxWidth == null
           ? child
-          : Center(
+          : Align(
+              alignment: start
+                  ? AlignmentDirectional.topStart
+                  : Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: child,
@@ -205,7 +213,9 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
     return ValueListenableBuilder<String?>(
       valueListenable: ondeaSettingsSelection,
       builder: (context, selectedId, _) {
+        // A category page about to leave shows its own category meanwhile.
         final selected =
+            (_popping ? _find(widget.sectionId) : null) ??
             _find(selectedId) ??
             _find(widget.sectionId) ??
             (sections.isEmpty ? null : sections.first);
@@ -276,6 +286,8 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
                               ),
                             ),
                       maxWidth: 720,
+                      // Lined up with the pane's title.
+                      start: true,
                     ),
                   ),
                 ],
