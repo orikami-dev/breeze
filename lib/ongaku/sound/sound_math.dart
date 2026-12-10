@@ -60,6 +60,24 @@ List<double> combineGains(List<double> profile, List<double> layer) => [
 
 double _at(List<double> list, int i) => i < list.length ? list[i] : 0;
 
+/// Breeze 2.5: the gains on the player. The calibrated sound (the output's
+/// measured [profile] plus the [layer]) when it is on ([calibrated]), plus
+/// the correction of the headphone [model] (« Égaliseur automatique »)
+/// when the output has one, whether the calibrated sound is on or not.
+/// Within ±12 dB.
+List<double> appliedGains({
+  required bool calibrated,
+  required List<double> profile,
+  required List<double> layer,
+  List<double>? model,
+}) {
+  final base = calibrated
+      ? combineGains(profile, layer)
+      : List<double>.filled(_bands, 0);
+  if (model == null) return base;
+  return combineGains(base, model);
+}
+
 // --- Microphone measurement -----------------------------------------------
 
 /// Why a measurement can't be used.

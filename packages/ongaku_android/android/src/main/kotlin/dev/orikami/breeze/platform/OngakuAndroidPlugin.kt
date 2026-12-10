@@ -62,6 +62,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         attached = this
         bubble = MethodChannel(binding.binaryMessenger, "ongaku_android/bulle")
         LyricsBubble.attach(context, bubble)
+        CasqueBridge.attach(context, binding.binaryMessenger) // Breeze 2.5
         car = EventChannel(binding.binaryMessenger, "ongaku_android/car")
         car.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -82,6 +83,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (attached === this) attached = null
         methods.setMethodCallHandler(null)
         LyricsBubble.detach(bubble)
+        CasqueBridge.detach() // Breeze 2.5
         car.setStreamHandler(null)
         carWatcher?.stop()
         carWatcher = null

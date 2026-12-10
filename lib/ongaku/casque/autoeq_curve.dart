@@ -262,17 +262,14 @@ AutoEqBands autoEqToBands(
     for (var s = 0; s < samples; s++) {
       final t = (s + 0.5) / samples;
       final f = from * math.pow(to / from, t);
-      total += autoEqResponse(curve, f.toDouble());
+      total += autoEqResponse(curve, f);
     }
     raw.add(total / samples);
   }
   final boost = raw.fold<double>(0, math.max);
   final preamp = -boost;
   return AutoEqBands(
-    gains: [
-      for (final gain in raw)
-        _round((gain + preamp).clamp(min, max).toDouble()),
-    ],
+    gains: [for (final gain in raw) _round((gain + preamp).clamp(min, max))],
     preamp: _round(preamp),
   );
 }

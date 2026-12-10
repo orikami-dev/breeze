@@ -1032,10 +1032,22 @@ public class AudioService extends MediaBrowserServiceCompat {
                 // around this, we make PLAY and PAUSE actions use different keycodes:
                 // KEYCODE_BYPASS_PLAY/PAUSE. Now if we get KEYCODE_MEDIA_PLAY/PUASE
                 // we know it is actually a media button press.
+                // Breeze 2.5: a real play or pause key (Bluetooth headphones,
+                // earbuds put in or taken out of the ears) does what it says
+                // instead of toggling: a pause key while paused no longer
+                // starts the music, a play key while playing no longer
+                // stops it. The app is told which key came first
+                // (lib/ongaku/casque/).
+                case KeyEvent.KEYCODE_MEDIA_PLAY:
+                    breezeMediaKey("play");
+                    onPlay();
+                    break;
+                case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                    breezeMediaKey("pause");
+                    onPause();
+                    break;
                 case KeyEvent.KEYCODE_MEDIA_NEXT:
                 case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                case KeyEvent.KEYCODE_MEDIA_PLAY:
-                case KeyEvent.KEYCODE_MEDIA_PAUSE:
                     // These are the "genuine" media button click events
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
                 case KeyEvent.KEYCODE_HEADSETHOOK:
@@ -1044,6 +1056,14 @@ public class AudioService extends MediaBrowserServiceCompat {
                 }
             }
             return true;
+        }
+
+        // Breeze 2.5: see onMediaButtonEvent.
+        private void breezeMediaKey(String key) {
+            if (listener == null) return;
+            Bundle extras = new Bundle();
+            extras.putString("key", key);
+            listener.onCustomAction("breezeMediaKey", extras);
         }
 
         private MediaButton eventToButton(KeyEvent event) {

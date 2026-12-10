@@ -20,3 +20,9 @@ copy the new version over this folder and re-apply the `Ondéa:` lines.
   session's ARTIST (and DISPLAY_SUBTITLE when set) becomes that line, for the
   song it belongs to only. The stored metadata is never changed, and the
   real artist comes back on unlock, on "clear" and on a new song.
+- Breeze 2.5, `AudioService.java` (`onMediaButtonEvent`, lines marked
+  `Breeze 2.5`): a real `KEYCODE_MEDIA_PLAY` / `KEYCODE_MEDIA_PAUSE`
+  (Bluetooth headphones, the in-ear sensor of earbuds) calls play / pause
+  instead of a toggling click, after a `breezeMediaKey` custom action that
+  tells the app which key came (« Reprise au retour »,
+  `lib/ongaku/casque/`). `PLAY_PAUSE` and the headset hook still toggle.
