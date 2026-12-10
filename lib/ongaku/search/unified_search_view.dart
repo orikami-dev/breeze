@@ -17,6 +17,9 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_search.dart';
+import 'package:musify/ongaku/explore/explore_tiles.dart'
+    show breezeTileTitleStyle;
+import 'package:musify/ongaku/explore/tile_art.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
     show PodcastSearchSliver;
@@ -1096,15 +1099,27 @@ class _GenreTile extends StatelessWidget {
             ),
             child: Stack(
               children: [
-                Positioned(
-                  right: -10,
-                  bottom: -14,
-                  child: Transform.rotate(
-                    angle: 0.35,
-                    child: Icon(
-                      FluentIcons.music_note_2_24_regular,
-                      size: 72,
-                      color: Colors.white.withValues(alpha: 0.18),
+                // Breeze 2.3: a real picture from what the tile opens; the
+                // note only while there is none.
+                Positioned.fill(
+                  child: BreezeTileArtBackground(
+                    request: searchGenreArt(genre.tag),
+                    tint: genre.from,
+                    fallback: Stack(
+                      children: [
+                        Positioned(
+                          right: -10,
+                          bottom: -14,
+                          child: Transform.rotate(
+                            angle: 0.35,
+                            child: Icon(
+                              FluentIcons.music_note_2_24_regular,
+                              size: 72,
+                              color: Colors.white.withValues(alpha: 0.18),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1114,14 +1129,7 @@ class _GenreTile extends StatelessWidget {
                     label,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: Colors.white,
-                      fontSize: 17,
-                      height: 1.15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                    ),
+                    style: breezeTileTitleStyle,
                   ),
                 ),
               ],

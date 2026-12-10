@@ -19,6 +19,7 @@ import 'package:musify/ongaku/explore/explore_loader.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
 import 'package:musify/ongaku/explore/explore_widgets.dart';
+import 'package:musify/ongaku/explore/tile_art.dart';
 import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/home/home_shelves.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
@@ -223,6 +224,8 @@ class _OndeaExplorePageState extends State<OndeaExplorePage> {
           return OndeaGradientTile(
             title: strings.genre(genre.key),
             colors: genre.colors,
+            // Breeze 2.3: the covers of the genre's playlists.
+            art: TileArtRequest.search('genre:${genre.key}', genre.query),
             onTap: () => context.push('$ondeaExplorePath/genre/${genre.key}'),
           );
         },
@@ -273,6 +276,8 @@ class _OndeaExplorePageState extends State<OndeaExplorePage> {
                       category.color,
                       seed: offsets[entry.key]! + i,
                     ),
+                    // Breeze 2.3: the covers of the category's page.
+                    art: TileArtRequest.category(category.params, language),
                     onTap: () => context.push(
                       '$ondeaExplorePath/category/'
                       '${Uri.encodeComponent(category.params)}',
