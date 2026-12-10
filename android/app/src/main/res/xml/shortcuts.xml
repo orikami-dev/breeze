@@ -7,4 +7,50 @@
         <data android:mimeType="text/plain" />
         <category android:name="dev.orikami.breeze.category.IMPORT_PLAYLIST" />
     </share-target>
+    <!-- Breeze 2.5: « Commandes vocales et routines » (lib/ongaku/routines/,
+         BreezeLinks.kt). A long press on the icon, Samsung « Modes et
+         routines » and Google Assistant routines list them. The intents
+         name no package (it changes with the build: .fdroid, .debug): only
+         Breeze opens breeze:// links. The playlists heard most are added
+         by the app as dynamic shortcuts. -->
+    <shortcut
+        android:shortcutId="breeze_favorites"
+        android:enabled="true"
+        android:icon="@drawable/breeze_sc_favorites"
+        android:shortcutShortLabel="@string/breeze_w_sc_favorites"
+        android:shortcutLongLabel="@string/breeze_w_sc_favorites_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="breeze://play/favorites" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="breeze_mix"
+        android:enabled="true"
+        android:icon="@drawable/breeze_sc_mix"
+        android:shortcutShortLabel="@string/breeze_w_sc_mix"
+        android:shortcutLongLabel="@string/breeze_w_sc_mix">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="breeze://play/mix" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="breeze_offline"
+        android:enabled="true"
+        android:icon="@drawable/breeze_sc_offline"
+        android:shortcutShortLabel="@string/breeze_w_sc_offline"
+        android:shortcutLongLabel="@string/breeze_w_sc_offline_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="breeze://play/offline" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="breeze_resume"
+        android:enabled="true"
+        android:icon="@drawable/breeze_sc_resume"
+        android:shortcutShortLabel="@string/breeze_w_resume"
+        android:shortcutLongLabel="@string/breeze_w_resume">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="breeze://control/play" />
+    </shortcut>
 </shortcuts>

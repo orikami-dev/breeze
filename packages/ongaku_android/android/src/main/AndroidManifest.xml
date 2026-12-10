@@ -144,5 +144,31 @@
                 <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- Breeze 2.5: « Commandes vocales et routines » (BreezeLinks.kt).
+             Exported so that app shortcuts, routines, automation apps and
+             Google Assistant (« play from search ») reach it. It only does
+             playback actions (play, pause, next, previous, sleep timer, a
+             mix or a playlist), checks every link and ignores the rest.
+             Not BROWSABLE: a web page cannot open it. -->
+        <activity
+            android:name="dev.orikami.breeze.platform.BreezeLinkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="breeze" />
+                <data android:host="play" />
+                <data android:host="control" />
+                <data android:host="sleep" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

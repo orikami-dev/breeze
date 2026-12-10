@@ -83,6 +83,8 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Acti
             }
         })
         BackupFolderChannel.attach(context, binding.binaryMessenger) // Breeze 2.5: Sauvegarde automatique
+        BreezeTagsPlugin.register(binding) // Breeze 2.5: « Modifier les infos » (BreezeTags.kt)
+        BreezeRoutines.attach(binding) // Breeze 2.5: shortcuts of the playlists (BreezeLinks.kt)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {

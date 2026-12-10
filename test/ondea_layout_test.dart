@@ -80,6 +80,7 @@ void main() {
     '/settings/backup',
     '/settings/reveil', // Breeze 2.5
     '/home/focus', // Breeze 2.5
+    '/settings/routines', // Breeze 2.5
     '/home/you',
     '/recap',
   ];

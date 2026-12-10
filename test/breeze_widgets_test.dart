@@ -1058,11 +1058,16 @@ void main() {
         expect(File('$_res/layout/$layout.xml').existsSync(), isTrue);
       }
       // The chips' trampoline and the buttons' receiver stay private.
-      final activity = manifest.findAllElements('activity').single;
-      expect(
-        activity.getAttribute('name', namespace: _android),
-        'dev.orikami.breeze.platform.WidgetLaunchActivity',
-      );
+      // (Breeze 2.5: the other activity, BreezeLinkActivity, is exported on
+      // purpose; test/breeze_routines_test.dart checks it.)
+      final activity = manifest
+          .findAllElements('activity')
+          .where(
+            (a) =>
+                a.getAttribute('name', namespace: _android) ==
+                'dev.orikami.breeze.platform.WidgetLaunchActivity',
+          )
+          .single;
       expect(activity.getAttribute('exported', namespace: _android), 'false');
       expect(
         receivers['dev.orikami.breeze.platform.MediaCommandReceiver']!

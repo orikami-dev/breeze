@@ -147,6 +147,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/audio_service.dart` (`customAction`) | Breeze 2.5: `case breezeMediaKeyAction` tells `BreezeCasque` (`lib/ongaku/casque/`) which key the headphones sent (pause by the in-ear sensor of earbuds counts as a removal for « Reprise au retour ») |
 | `pubspec.yaml` (assets) | Breeze 2.5: `assets/casque/`: AutoEq's list of models (gzip, 40 kB) and its MIT licence, for « Égaliseur automatique » |
 | `packages/audio_service/.../AudioService.java` (`onMediaButtonEvent`) | Breeze 2.5: a real `KEYCODE_MEDIA_PLAY` / `KEYCODE_MEDIA_PAUSE` calls play / pause instead of toggling, after a `breezeMediaKey` custom action (see `packages/audio_service/ONDEA.md`) |
+| `lib/screens/settings_page.dart` (2.5 routines) | Breeze 2.5: one `OndeaSettingsItem` (`id: 'routines'`, Android only, `breezeRoutinesEntry`) in Lecture after Android Auto: « Commandes vocales et routines » (`lib/ongaku/routines/routines_page.dart`) |
+| `lib/services/router_service.dart` (2.5 routines) | Breeze 2.5: `...breezeRoutinesRoutes(_pushPage)` under `/settings` (`/settings/routines`) |
+| `android/app/src/main/res/xml/shortcuts.xml` (2.5 routines) | Breeze 2.5: four static app shortcuts (Favoris, Mix du jour, Hors ligne, Reprendre) opening `breeze://play/...` and `breeze://control/play` (VIEW, no package: it changes with the flavour), icons `drawable/breeze_sc_*.xml` (+ `drawable-anydpi-v26`); handled by `BreezeLinkActivity` (`packages/ongaku_android`, `BreezeLinks.kt`), read again in Dart by `lib/ongaku/routines/routine_links.dart` |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1174,3 +1177,29 @@ Paramètres > Apparence (`visuel_settings.dart`).
   `batterySaver`).
 * Tests: `test/breeze_visuel_*_test.dart`; captures with
   `test/ongaku_screenshots_test.dart --plain-name 'visuel'`.
+
+## Breeze 2.5: commandes vocales et routines
+
+* Links (`lib/ongaku/routines/routine_links.dart`, pure Dart, tested): `breeze://play/favorites|mix|offline`,
+  `breeze://play/playlist/<name or id>`, `breeze://control/play|pause|next|previous`,
+  `breeze://sleep/<1-480>` (more is capped). Only playback actions. 300 characters at most; a user,
+  password or port, control characters, a bad escape or anything unknown is ignored.
+* Native side (`packages/ongaku_android`, `BreezeLinks.kt`): `BreezeLinkActivity` is exported (VIEW
+  `breeze://` and `MEDIA_PLAY_FROM_SEARCH`, never BROWSABLE, `Theme.NoDisplay`, finished at once).
+  `control/*` goes straight to the running player's media session (MediaBrowser); `play/*`,
+  `sleep/*` and the assistant's request are left as a launch action (`link:` / `search:` + JSON of
+  the known extras), the same `NowPlayingStore` path as the « Raccourcis » widget; the widget's
+  `WidgetLaunchActivity` stays private. Dart reads everything again (`routine_runner.dart`).
+* App shortcuts: four static ones in `res/xml/shortcuts.xml`; up to four dynamic ones for the
+  playlists heard most (`routine_shortcuts.dart`, the « Reprendre » ranking of the home page),
+  sent on channel `breeze/routines` at most every 30 s and only when the list changed; ids
+  `breeze_pl_<hash of the playlist id>` stay stable so a pinned one keeps working.
+* « Mets X sur Breeze » (`voice_best_result.dart`): when `resolveVoicePlan` finds no playlist,
+  album, artist or radio of the library, the unified search's sources (library and phone files,
+  servers, YouTube Music with its artist fallback) give the songs, the best match first; offline,
+  the library only. Used by Android Auto's voice search too.
+* Limits (checked in Dec 2026): Gemini does not hand « play X on <app> » to apps that are not its
+  partners; the classic Google Assistant and Android Auto do. Samsung « Modes et routines » lists
+  an app's shortcuts under its « app action »; Google's routines cannot open them.
+* Page: Paramètres > Lecture > « Commandes vocales et routines » (`routines_page.dart`). Tests:
+  `test/breeze_routines_test.dart` (captures: `--plain-name 'Breeze 2.5, routines captures'`).

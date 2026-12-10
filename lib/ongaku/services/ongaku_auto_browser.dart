@@ -21,6 +21,7 @@ import 'package:musify/ongaku/android/car_art.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/android_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/routines/voice_best_result.dart'; // Breeze 2.5
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart'
     show indexLetter, librarySongs, sortKey;
 import 'package:musify/ongaku/storage/storage_hooks.dart'
@@ -743,6 +744,16 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         case VoiceRadio(:final station):
           await _playRadio(station);
         case VoiceSearch(query: final wanted):
+          // Breeze 2.5: the unified search's best songs (routines/).
+          final songs = await breezeVoiceSongs(
+            wanted,
+            library: _computeAllSongs(),
+            online: !offlineMode.value,
+          );
+          if (songs.isNotEmpty) {
+            await _ongakuHost.playBrowserPlaylist(songs, songIndex: 0);
+            return;
+          }
           await super.playFromSearch(wanted, extras);
       }
     } catch (error, stackTrace) {
