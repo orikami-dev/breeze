@@ -58,7 +58,7 @@ class _FakeServices extends TagEditorServices {
   bool needsConsent(List<String> paths) => consent;
 
   @override
-  Future<Uint8List?> pickCover() async => tinyJpeg();
+  Future<Uint8List?> pickCover() async => _shotCover ?? tinyJpeg();
 
   @override
   Future<Uint8List?> findCover(String artist, String title) async => null;
@@ -132,7 +132,7 @@ _FakeServices _batchServices() => _FakeServices(
 );
 
 class _App extends StatelessWidget {
-  const _App({required this.home, this.dark = true});
+  const _App({super.key, required this.home, this.dark = true});
 
   final Widget home;
   final bool dark;
@@ -162,6 +162,10 @@ void main() {
   late Directory directory;
 
   setUpAll(() async {
+    if (_shots) {
+      await _loadFonts();
+      _shotCover = await _drawCover();
+    }
     directory = await Directory.systemTemp.createTemp('breeze_tags_ui');
     Hive.init(directory.path);
     for (final name in ['settings', 'user', 'userNoBackup', 'cache']) {
@@ -186,7 +190,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = text;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(_App(home: page, dark: dark));
+    await tester.pumpWidget(_App(key: UniqueKey(), home: page, dark: dark));
     await tester.pumpAndSettle();
   }
 
@@ -361,8 +365,7 @@ void main() {
   }
 
   testWidgets('Breeze 2.5, tags captures', (tester) async {
-    await _loadFonts();
-    await Directory(_outDir).create(recursive: true);
+    Directory(_outDir).createSync(recursive: true);
     for (final dark in [true, false]) {
       final mode = dark ? 'dark' : 'light';
       for (final (device, size) in [
@@ -390,7 +393,12 @@ void main() {
           size: size,
           dark: dark,
         );
-        await tester.tap(find.text('Numéroter les pistes'));
+        await tester.drag(
+          find.byType(Scrollable).first,
+          const Offset(0, -2000),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(Switch).first, warnIfMissed: false);
         await tester.pumpAndSettle();
         await _capture(tester, 'lot-$device-$mode');
         await show(
@@ -413,7 +421,39 @@ abstract final class FilenamePatternForShots {
   static const value = FilenamePattern.numberArtistTitle;
 }
 
+/// A cover drawn for the captures (a real image, unlike [tinyJpeg]).
+Uint8List? _shotCover;
+
+Future<Uint8List> _drawCover() async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const rect = Rect.fromLTWH(0, 0, 300, 300);
+  canvas.drawRect(
+    rect,
+    Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1B2A6B), Color(0xFFE0457B), Color(0xFFFFC46B)],
+      ).createShader(rect),
+  );
+  canvas.drawCircle(
+    const Offset(200, 110),
+    46,
+    Paint()..color = const Color(0xFFFFF1C9),
+  );
+  final image = await recorder.endRecording().toImage(300, 300);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
 Future<void> _capture(WidgetTester tester, String name) async {
+  // Images decode outside the fake clock.
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 300)),
+  );
+  await tester.pump();
   await tester.runAsync(() async {
     final boundary = tester.firstRenderObject<RenderRepaintBoundary>(
       find.byType(RepaintBoundary).first,
