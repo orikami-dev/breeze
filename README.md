@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/ondea-icon.png" width="128" alt="Breeze">
+  <img src="docs/images/breeze-icon.png" width="128" alt="Breeze">
 </p>
 
 <h1 align="center">Breeze</h1>

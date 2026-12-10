@@ -34,7 +34,7 @@ Writes, from the repository root:
   assets/icons/ondea_icon.png              1024 tile (sources, store)
   assets/icons/ondea_banner.png            About page banner
   windows/runner/resources/app_icon.{png,ico}
-  docs/images/ondea-icon.png               README
+  docs/images/breeze-icon.png               README
 
 Usage: python3 scripts/make_ondea_icon.py   (Pillow and NumPy; Inter Display
 Bold for the banner, from the system fonts or --font PATH)
@@ -877,7 +877,7 @@ def main():
 
     icon = tile(1024, 'ongaku')
     icon.save('assets/icons/ondea_icon.png', optimize=True)
-    icon.resize((512, 512), Image.LANCZOS).save('docs/images/ondea-icon.png', optimize=True)
+    icon.resize((512, 512), Image.LANCZOS).save('docs/images/breeze-icon.png', optimize=True)
     icon.resize((192, 192), Image.LANCZOS).save('assets/icons/ic_launcher.png', optimize=True)
     silhouette(128, 0.92).save('assets/icons/ondea_glyph.png', optimize=True)
     # Windows: the PNG is the Android xxxhdpi icon, byte for byte (upstream's
