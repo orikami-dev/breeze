@@ -163,10 +163,8 @@ class ChannelBackupFolder implements BackupFolder {
       false;
 
   @override
-  Future<void> copy(String from, String to) => channel.invokeMethod<void>(
-    'copy',
-    _args({'name': from, 'to': to}),
-  );
+  Future<void> copy(String from, String to) =>
+      channel.invokeMethod<void>('copy', _args({'name': from, 'to': to}));
 
   @override
   Future<Uint8List> read(String name, {int? maxBytes}) async =>

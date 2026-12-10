@@ -111,12 +111,14 @@ List<String> autoBackupsToDelete({
     for (final name in names)
       if (isOwnAutoBackup(name, written) && name != justWritten) name,
   ];
-  final finished = [
-    ...own.where((name) => !_isPart(name)),
-    if (justWritten != null && names.contains(justWritten)) justWritten,
-  ]..sort((a, b) => autoBackupDateOf(b)!.compareTo(autoBackupDateOf(a)!));
-  final kept = finished.take(keep < 1 ? 1 : keep).toSet();
-  if (justWritten != null) kept.add(justWritten);
+  final finished = own.where((name) => !_isPart(name)).toList()
+    ..sort((a, b) => autoBackupDateOf(b)!.compareTo(autoBackupDateOf(a)!));
+  // The file just written counts as one of the [keep].
+  final wanted = keep < 1 ? 1 : keep;
+  final room = justWritten != null && names.contains(justWritten)
+      ? wanted - 1
+      : wanted;
+  final kept = finished.take(room).toSet();
   return [
     ...own.where(_isPart),
     ...finished.where((name) => !kept.contains(name)),
