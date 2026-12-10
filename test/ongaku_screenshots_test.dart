@@ -503,6 +503,48 @@ void main() {
     await tester.runAsync(() => Hive.box('cache').delete(HomeFeedCache.key));
   }, skip: !_enabled);
 
+  // Breeze 2.3: Settings grouped by category, on a phone and two panes on
+  // the open foldable and a tablet. Run alone with
+  // --plain-name 'grouped settings'.
+  testWidgets('Breeze 2.3, grouped settings', (tester) async {
+    await shots(
+      tester,
+      prefix: 'reglages-phone-dark',
+      size: const Size(390, 844),
+      padding: const EdgeInsets.only(top: 44, bottom: 24),
+      mode: ThemeMode.dark,
+      player: false,
+      routes: ['/settings', '/settings/section/playback'],
+    );
+    await shots(
+      tester,
+      prefix: 'reglages-phone-light',
+      size: const Size(390, 844),
+      padding: const EdgeInsets.only(top: 44, bottom: 24),
+      mode: ThemeMode.light,
+      player: false,
+      routes: ['/settings', '/settings/section/appearance'],
+    );
+    await shots(
+      tester,
+      prefix: 'reglages-fold-open-dark',
+      size: const Size(673, 841),
+      padding: const EdgeInsets.only(top: 32, bottom: 20),
+      mode: ThemeMode.dark,
+      player: false,
+      routes: ['/settings', '/settings/section/sources'],
+    );
+    await shots(
+      tester,
+      prefix: 'reglages-tablet-light',
+      size: const Size(1280, 800),
+      padding: const EdgeInsets.only(top: 24, bottom: 16),
+      mode: ThemeMode.light,
+      player: false,
+      routes: ['/settings/section/playback'],
+    );
+  }, skip: !_enabled);
+
   testWidgets('half folded foldables, dark', (tester) async {
     await shots(
       tester,
