@@ -133,7 +133,9 @@ class _OndeaCreditsViewState extends State<OndeaCreditsView> {
                       key: const ValueKey('missing'),
                       song: widget.song,
                       unavailable: result.status == CreditsStatus.unavailable,
-                      onRetry: () => setState(() => _result = _load()),
+                      onRetry: () => setState(() {
+                        _result = _load();
+                      }),
                     );
             }
             return AnimatedSize(
