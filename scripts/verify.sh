@@ -171,6 +171,9 @@ check lib/widgets/bottom_sheet_bar.dart "ondeaGlassFill(context)"
 check lib/screens/time_machine_page.dart "showOndeaModalSheet"
 check lib/widgets/overflow_menu_button.dart "OndeaGlassMenuButton"
 check lib/widgets/popup_menu_item.dart "Flexible("
+check lib/main.dart "OndeaArtworkTheme"
+check lib/main.dart "themeAnimationStyle: themeAnimation"
+check lib/screens/settings_page.dart "breezeVisuelSettingsItems"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
