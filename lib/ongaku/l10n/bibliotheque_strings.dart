@@ -223,7 +223,7 @@ class BibliothequeStrings {
       'filters': 'Filters',
       'filterDownloaded': 'Downloaded',
       'filterOnDevice': 'On this phone',
-      'filterLiked': 'Liked',
+      'filterLiked': 'Favourites',
       'layoutGrid': 'Grid view',
       'layoutList': 'List view',
       'newPlaylist': 'New Playlist',
@@ -231,7 +231,7 @@ class BibliothequeStrings {
       'folders': 'Folders',
       'myPlaylists': 'My Playlists',
       'addedPlaylists': 'Added Playlists',
-      'likedPlaylists': 'Liked Playlists',
+      'likedPlaylists': 'Favourite playlists',
       'downloadedPlaylists': 'Downloaded Playlists',
       'collections': 'Playlists and Albums',
       'songs': 'Songs',
@@ -263,7 +263,7 @@ class BibliothequeStrings {
           'Nothing downloaded yet. Downloads play offline.',
       'filterEmptyOnDevice':
           'No music from this phone. Add some in Local Files.',
-      'filterEmptyLiked': 'Your liked songs and playlists show here.',
+      'filterEmptyLiked': 'Your favourite songs and playlists show here.',
       'openLocalFiles': 'Open Local Files',
       'moreActions': 'More actions',
       'inFolder': 'In this folder',
@@ -285,8 +285,8 @@ class BibliothequeStrings {
       'actRemoveFromHistory': 'Remove',
       'removeFromPlaylistQOne': 'Remove this song from the playlist?',
       'removeFromPlaylistQMany': 'Remove {n} songs from the playlist?',
-      'removeFromLikedQOne': 'Unlike this song?',
-      'removeFromLikedQMany': 'Unlike {n} songs?',
+      'removeFromLikedQOne': 'Remove this song from favourites?',
+      'removeFromLikedQMany': 'Remove {n} songs from favourites?',
       'removeFromHistoryQOne': 'Remove this song from history?',
       'removeFromHistoryQMany': 'Remove {n} songs from history?',
       'removeDownloadsQOne':
@@ -408,8 +408,8 @@ class BibliothequeStrings {
       'summaryPlaylistsMany': '{n} playlists',
       'summaryFoldersOne': '{n} folder',
       'summaryFoldersMany': '{n} folders',
-      'summaryLikedOne': '{n} liked song',
-      'summaryLikedMany': '{n} liked songs',
+      'summaryLikedOne': '{n} favourite song',
+      'summaryLikedMany': '{n} favourite songs',
       'summaryLocalOne': '{n} local file',
       'summaryLocalMany': '{n} local files',
       'summaryStats': 'Listening statistics',
@@ -429,7 +429,7 @@ class BibliothequeStrings {
       'filters': 'Filtres',
       'filterDownloaded': 'Téléchargés',
       'filterOnDevice': 'Sur le téléphone',
-      'filterLiked': 'Aimés',
+      'filterLiked': 'Favoris',
       'layoutGrid': 'Vue grille',
       'layoutList': 'Vue liste',
       'newPlaylist': 'Nouvelle playlist',
@@ -437,7 +437,7 @@ class BibliothequeStrings {
       'folders': 'Dossiers',
       'myPlaylists': 'Mes playlists',
       'addedPlaylists': 'Playlists ajoutées',
-      'likedPlaylists': 'Playlists aimées',
+      'likedPlaylists': 'Playlists favorites',
       'downloadedPlaylists': 'Playlists téléchargées',
       'collections': 'Playlists et albums',
       'songs': 'Titres',
@@ -469,7 +469,7 @@ class BibliothequeStrings {
           'Aucun téléchargement. Téléchargez pour écouter hors ligne.',
       'filterEmptyOnDevice':
           'Aucune musique du téléphone. Ajoutez-en dans Fichiers locaux.',
-      'filterEmptyLiked': 'Vos titres et playlists aimés apparaîtront ici.',
+      'filterEmptyLiked': 'Vos titres et playlists favoris apparaîtront ici.',
       'openLocalFiles': 'Ouvrir Fichiers locaux',
       'moreActions': 'Plus d\'actions',
       'inFolder': 'Dans ce dossier',
@@ -491,8 +491,8 @@ class BibliothequeStrings {
       'actRemoveFromHistory': 'Retirer',
       'removeFromPlaylistQOne': 'Retirer ce titre de la playlist ?',
       'removeFromPlaylistQMany': 'Retirer {n} titres de la playlist ?',
-      'removeFromLikedQOne': 'Ne plus aimer ce titre ?',
-      'removeFromLikedQMany': 'Ne plus aimer {n} titres ?',
+      'removeFromLikedQOne': 'Retirer ce titre des favoris ?',
+      'removeFromLikedQMany': 'Retirer {n} titres des favoris ?',
       'removeFromHistoryQOne': 'Retirer ce titre de l\'historique ?',
       'removeFromHistoryQMany': 'Retirer {n} titres de l\'historique ?',
       'removeDownloadsQOne':
@@ -574,7 +574,7 @@ class BibliothequeStrings {
       'backupEntryNever': 'Jamais sauvegardée',
       'backupEntryLast': 'Dernière sauvegarde : {date}',
       'backupIntro':
-          'Enregistrez votre bibliothèque et vos réglages dans un fichier.',
+          'Enregistrez votre bibliothèque et vos paramètres dans un fichier.',
       'backupNotIncluded':
           'Les fichiers audio et téléchargements ne sont pas inclus.',
       'backupExport': 'Exporter la bibliothèque',
@@ -608,9 +608,9 @@ class BibliothequeStrings {
       'restoreConfirmTitle': 'Remplacer votre bibliothèque ?',
       'restoreConfirmBody':
           'La sauvegarde du {date} remplacera votre bibliothèque et vos '
-          'réglages. Une copie de l\'actuelle est gardée.',
+          'paramètres. Une copie de l\'actuelle est gardée.',
       'restoreConfirmBodyUndated':
-          'Cette sauvegarde remplacera votre bibliothèque et vos réglages. '
+          'Cette sauvegarde remplacera votre bibliothèque et vos paramètres. '
           'Une copie de l\'actuelle est gardée.',
       'restoreReplace': 'Remplacer',
       'restoreDone': 'Bibliothèque restaurée',
@@ -623,12 +623,12 @@ class BibliothequeStrings {
       'summaryPlaylistsMany': '{n} playlists',
       'summaryFoldersOne': '{n} dossier',
       'summaryFoldersMany': '{n} dossiers',
-      'summaryLikedOne': '{n} titre aimé',
-      'summaryLikedMany': '{n} titres aimés',
+      'summaryLikedOne': '{n} titre favori',
+      'summaryLikedMany': '{n} titres favoris',
       'summaryLocalOne': '{n} fichier local',
       'summaryLocalMany': '{n} fichiers locaux',
       'summaryStats': 'Statistiques d\'écoute',
-      'summarySettings': 'Réglages, thème et son calibré',
+      'summarySettings': 'Paramètres, thème et son calibré',
       'backupLegacy':
           'Anciennes sauvegardes (les deux fichiers .hive) acceptées.',
       'yourLibrary': 'Votre bibliothèque',

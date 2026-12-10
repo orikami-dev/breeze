@@ -164,7 +164,7 @@ class StockageStrings {
       'groupCache': 'Cache d’écoute',
       'cacheMax': 'Taille max. du cache',
       'cacheDescription':
-          'Garde les titres écoutés en Wi-Fi pour le hors-ligne.',
+          'Garde les titres écoutés en Wi-Fi pour l\'écoute hors ligne.',
       'groupData': 'Données et qualité',
       'dataSaver': 'Économiser les données',
       'dataSaverDescription':
@@ -189,7 +189,7 @@ class StockageStrings {
       'moveSomeFailed': '{count} fichiers non déplacés',
       'smartDownloads': 'Téléchargements intelligents',
       'smartDownloadsDescription':
-          'Titres aimés et top 50, en Wi-Fi, dans la limite du cache.',
+          'Titres favoris et top 50, en Wi-Fi, dans la limite du cache.',
       'waiting': '{count} en attente',
       'groupArtwork': 'Pochettes',
       'clipCovers': 'Pochettes des clips',
