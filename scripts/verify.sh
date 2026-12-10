@@ -181,6 +181,11 @@ check lib/screens/settings_page.dart "breezeFloatingLyricsEntry"
 check lib/screens/settings_page.dart "breezeLockScreenLyricsEntry"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java "BreezeLockLyrics.apply"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioServicePlugin.java "BreezeLockLyrics.attach"
+# Breeze 2.5, sauvegarde (automatic backup, guest mode)
+check lib/services/listening_stats_service.dart "OndeaGuestMode.isGuest"
+check lib/services/common_services.dart "OndeaGuestMode.isGuest"
+check lib/screens/settings_page.dart "breezeGuestSettingsEntry"
+check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platform/OngakuAndroidPlugin.kt "BackupFolderChannel.attach"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
