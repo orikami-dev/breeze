@@ -286,9 +286,37 @@ List<LibrarySong> _buildPool() {
   );
 }
 
-/// The songs of [playlist] now.
-List<LibrarySong> smartPlaylistSongs(SmartPlaylist playlist) =>
-    evaluateSmartPlaylist(playlist, currentLibraryPool());
+final _evaluated = Expando<(int, List<LibrarySong>)>();
+
+/// The songs of [playlist] now (worked out once per library change).
+List<LibrarySong> smartPlaylistSongs(SmartPlaylist playlist) {
+  final version = libraryPoolVersion.value;
+  final cached = _evaluated[playlist];
+  if (cached != null && cached.$1 == version) return cached.$2;
+  final songs = evaluateSmartPlaylist(playlist, currentLibraryPool());
+  _evaluated[playlist] = (version, songs);
+  return songs;
+}
+
+/// Song maps of [songs], with string keys (for the player and Musify).
+List<Map<String, dynamic>> librarySongMaps(Iterable<LibrarySong> songs) => [
+  for (final s in songs)
+    {for (final e in s.song.entries) e.key.toString(): e.value},
+];
+
+/// A smart playlist as an item of the library lists (`ytid` `smart:<id>`).
+Map<String, dynamic> smartLibraryItem(SmartPlaylist playlist) => {
+  'ytid': smartPlaylistKey(playlist.id),
+  'title': playlist.name,
+  'source': smartPlaylistSource,
+  'smartId': playlist.id,
+};
+
+/// `source` of a smart playlist's library item.
+const smartPlaylistSource = 'breeze-smart';
+
+/// Whether a library item is a smart playlist.
+bool isSmartLibraryItem(Map item) => item['source'] == smartPlaylistSource;
 
 bool _started = false;
 
@@ -320,3 +348,49 @@ void reloadBreezePlaylists() {
   _seen = _readSeen();
   _libraryChanged();
 }
+
+// ---------------------------------------------------------------------------
+// Library items of smart and followed playlists.
+
+/// The library item of [key]: a smart playlist or a followed (liked)
+/// playlist; null when it no longer exists.
+Map? libraryItemForKey(String key) {
+  if (key.startsWith(smartPlaylistPrefix)) {
+    final playlist = smartPlaylistById(key);
+    return playlist == null ? null : smartLibraryItem(playlist);
+  }
+  return userLikedPlaylists.value
+      .where((p) => p['ytid']?.toString() == key)
+      .firstOrNull;
+}
+
+/// Smart and followed playlists placed in [folderId], in order.
+List<Map> extraItemsInFolder(String folderId) => [
+  for (final key in keysInFolder(folderId)) ?libraryItemForKey(key),
+];
+
+/// Smart playlists not in a folder.
+List<Map> smartItemsAtRoot() {
+  final placed = keysInSomeFolder();
+  return [
+    for (final p in smartPlaylists.value)
+      if (!placed.contains(smartPlaylistKey(p.id))) smartLibraryItem(p),
+  ];
+}
+
+/// Whether [item] goes into folders by reference: a smart playlist, or a
+/// followed YouTube playlist (not an album, not an artist).
+bool isFolderReferenceItem(Map item) {
+  if (isSmartLibraryItem(item)) return true;
+  final id = item['ytid']?.toString() ?? '';
+  if (id.isEmpty || item['isAlbum'] == true) return false;
+  final source = item['source']?.toString();
+  if (source == 'user-created' || source == 'user-youtube') return false;
+  if (source == 'youtube-artist' || item['isArtist'] == true) return false;
+  return userLikedPlaylists.value.any((p) => p['ytid']?.toString() == id);
+}
+
+/// Number of playlists in a folder (Musify's and the references).
+int folderPlaylistCount(Map folder) =>
+    (folder['playlists'] as List? ?? const []).length +
+    keysInFolder(folder['id']?.toString() ?? '').length;

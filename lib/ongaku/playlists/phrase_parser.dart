@@ -40,6 +40,7 @@ class PhraseRequest {
     this.live = false,
     this.covers = false,
     this.rest = const [],
+    this.labels = const {},
   });
 
   /// The phrase as typed (trimmed).
@@ -81,6 +82,13 @@ class PhraseRequest {
 
   /// Words not understood, kept for the search.
   final List<String> rest;
+
+  /// The listener's own words for each genre, mood and language found
+  /// (« courir » for "running"), to show what was understood.
+  final Map<String, String> labels;
+
+  /// [word] as the listener wrote it.
+  String labelOf(String word) => labels[word] ?? word;
 
   /// Whether anything was recognised.
   bool get understood =>
@@ -736,6 +744,7 @@ PhraseRequest parsePlaylistPhrase(String phrase) {
   var library = false;
   var live = false;
   var covers = false;
+  final labels = <String, String>{};
 
   String keyAt(int i) => i < tokens.length ? tokens[i].key : '';
   String phraseAt(int i, int n) =>
@@ -914,6 +923,10 @@ PhraseRequest parsePlaylistPhrase(String phrase) {
       final entry = _vocabulary[phraseAt(i, n)];
       if (entry == null) continue;
       final (kind, word) = entry;
+      labels.putIfAbsent(
+        word,
+        () => [for (final t in tokens.skip(i).take(n)) t.raw].join(' '),
+      );
       switch (kind) {
         case _Kind.genre:
           if (!genres.contains(word)) genres.add(word);
@@ -954,6 +967,7 @@ PhraseRequest parsePlaylistPhrase(String phrase) {
     live: live,
     covers: covers,
     rest: rest,
+    labels: labels,
   );
 }
 
