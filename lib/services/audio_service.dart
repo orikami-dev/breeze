@@ -30,6 +30,7 @@ import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/casque/casque_binding.dart'; // Breeze 2.5
 import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
 import 'package:musify/ongaku/filtres/offline_radio_service.dart'; // Breeze 2.3
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
@@ -2861,6 +2862,10 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   Future<void> customAction(String name, [Map<String, dynamic>? extras]) async {
     try {
       switch (name) {
+        // Breeze 2.5: the headphones' own pause key (lib/ongaku/casque/).
+        case breezeMediaKeyAction:
+          BreezeCasque.noteMediaKey(extras);
+          break;
         case 'clearQueue':
           clearQueue();
           break;

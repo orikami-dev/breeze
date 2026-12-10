@@ -10,6 +10,7 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/casque/casque_binding.dart';
 import 'package:musify/ongaku/lecteur/playback_rate.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/lecteur/player_fader.dart';
@@ -40,4 +41,7 @@ void ongakuStartSound(MusifyAudioHandler handler) {
   OndeaSmartSleep.start(handler);
   // Ondéa: the speed and pitch chosen last time.
   unawaited(ondeaRestorePlaybackRate(handler));
+  // Breeze 2.5: pause when headphones leave, what plays when a device
+  // connects, a profile per headphone model (lib/ongaku/casque/).
+  BreezeCasque.start(handler);
 }

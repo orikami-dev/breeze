@@ -24,6 +24,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Breeze 2.5: « Lecture à la connexion », option « Même si Breeze est
+         fermé » (CasqueConnectReceiver). Asked only when that option is
+         turned on. Nothing is read about the devices: the permission is
+         what lets Android deliver a Bluetooth audio connection to the app. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
 
     <application>
         <!-- Home screen widgets (Breeze 2.3: the glass family). The two
@@ -124,5 +132,17 @@
             android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- Breeze 2.5: a Bluetooth audio device connected. Off until the
+             user turns « Même si Breeze est fermé » on (CasqueBridge
+             enables it). Exported because the system sends it; the action
+             is a protected broadcast, no other app can send it. -->
+        <receiver
+            android:name="dev.orikami.breeze.platform.CasqueConnectReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

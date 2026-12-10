@@ -190,6 +190,10 @@ check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platfor
 check lib/screens/settings_page.dart "breezeReveilSettingsEntry"
 check lib/services/router_service.dart "breezeReveilRoutes(_pushPage)"
 check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platform/OngakuAndroidPlugin.kt "ReveilChannel.attach"
+# Breeze 2.5, casque (Appareils audio, Égaliseur automatique)
+check lib/services/audio_service.dart "case breezeMediaKeyAction"
+check pubspec.yaml "assets/casque/"
+check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java 'breezeMediaKey("pause")'
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

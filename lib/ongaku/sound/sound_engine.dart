@@ -13,6 +13,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/casque/casque_store.dart';
 import 'package:musify/ongaku/sound/sound_math.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/services/audio_service.dart';
@@ -31,6 +32,12 @@ class OngakuSoundEngine {
   /// Android 9 or later.
   static final supported = ValueNotifier<bool>(false);
   static final route = ValueNotifier<OutputRoute>(OutputRoute.speaker);
+
+  /// Breeze 2.5: every output Android reports, the first one included
+  /// (lib/ongaku/casque/ follows them), and whether one came yet.
+  static Stream<OutputRoute> get routeChanges => _routeChanges.stream;
+  static final _routeChanges = StreamController<OutputRoute>.broadcast();
+  static bool routeKnown = false;
 
   /// What the Auto layer currently hears.
   static final autoLayer = ValueNotifier<SoundLayer?>(null);
@@ -68,6 +75,14 @@ class OngakuSoundEngine {
     if (_started || defaultTargetPlatform != TargetPlatform.android) return;
     _started = true;
     try {
+      // Breeze 2.5: the output is followed on every Android version (the
+      // pause at removal needs it), the effects on Android 9 and later.
+      OngakuSound.routes().listen((r) {
+        route.value = r;
+        routeKnown = true;
+        _routeChanges.add(r);
+        _push();
+      });
       supported.value = await OngakuSound.isSupported();
       if (!supported.value) return;
       handler.audioPlayer.androidAudioSessionIdStream.listen((id) async {
@@ -75,16 +90,13 @@ class OngakuSoundEngine {
         await OngakuSound.attach(id);
         await _push();
       });
-      OngakuSound.routes().listen((r) {
-        route.value = r;
-        _push();
-      });
       for (final notifier in <Listenable>[
         soundEnabled,
         soundLayer,
         soundWidening,
         soundProfiles,
         crossfadeMode,
+        casqueDevices, // Breeze 2.5: « Égaliseur automatique »
       ]) {
         notifier.addListener(_settingsChanged);
       }
@@ -141,17 +153,32 @@ class OngakuSoundEngine {
     });
   }
 
+  /// Breeze 2.5 « Égaliseur automatique »: the headphone model's
+  /// correction of the output in use, if it has one that is on.
+  static List<double>? get deviceProfileGains =>
+      casqueDevices.value[route.value.id]?.activeProfile?.gains;
+
   static Future<void> _push() async {
     if (!supported.value) return;
     final profile =
         soundProfiles.value[route.value.id]?.gains ??
         List<double>.filled(10, 0);
     final comparing = preview.value;
-    _applied = comparing ?? combineGains(profile, _layerNow);
+    // Breeze 2.5: the model's correction adds to the calibrated sound, and
+    // stays when the calibrated sound is off.
+    final model = deviceProfileGains;
+    _applied =
+        comparing ??
+        appliedGains(
+          calibrated: soundEnabled.value,
+          profile: profile,
+          layer: _layerNow,
+          model: model,
+        );
     try {
       await OngakuSound.setGains(
         _applied,
-        enabled: comparing != null || soundEnabled.value,
+        enabled: comparing != null || soundEnabled.value || model != null,
       );
       await OngakuSound.setWidening(
         comparing == null && soundEnabled.value && route.value.isHeadphones
@@ -194,7 +221,10 @@ class OngakuSoundEngine {
   }
 
   static void _onSpectrum(List<double> raw) {
-    final enabled = soundEnabled.value || preview.value != null;
+    final enabled =
+        soundEnabled.value ||
+        preview.value != null ||
+        deviceProfileGains != null;
     final levels = [
       for (var i = 0; i < raw.length; i++)
         raw[i] - (enabled && i < _applied.length ? _applied[i] : 0),

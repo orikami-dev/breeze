@@ -16,6 +16,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler, logger;
+import 'package:musify/ongaku/casque/casque_widgets.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -194,6 +195,11 @@ class _OndeaEqualizerPageState extends State<OndeaEqualizerPage> {
                       onTap: () => _applyPreset('balanced'),
                     ),
             ),
+          ),
+          // Breeze 2.5: « Profil : <modèle> » of the headphones in use.
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: margin),
+            sliver: const SliverToBoxAdapter(child: BreezeProfileChip()),
           ),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(margin, 12, margin, 0),

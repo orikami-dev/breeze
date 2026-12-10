@@ -9,6 +9,7 @@
  */
 
 import 'package:go_router/go_router.dart';
+import 'package:musify/ongaku/casque/casque_routes.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/sound/equalizer_page.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
@@ -26,6 +27,7 @@ List<GoRoute> ondeaLecteurRoutes(PushPageBuilder pushPage) => [
         pageBuilder: (context, state) =>
             pushPage(child: const OndeaEqualizerPage(), state: state),
       ),
+      ...breezeCasqueRoutes(pushPage), // Breeze 2.5: Appareils audio
     ],
   ),
 ];

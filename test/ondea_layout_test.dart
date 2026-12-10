@@ -74,6 +74,7 @@ void main() {
     '/settings',
     '/settings/storage',
     '/settings/audio',
+    '/settings/audio/devices', // Breeze 2.5
     '/settings/taste',
     '/settings/transfer',
     '/settings/backup',

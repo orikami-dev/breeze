@@ -67,6 +67,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Acti
         LyricsBubble.attach(context, bubble)
         reveil = MethodChannel(binding.binaryMessenger, "ongaku_android/reveil") // Breeze 2.5
         ReveilChannel.attach(context, reveil)
+        CasqueBridge.attach(context, binding.binaryMessenger) // Breeze 2.5
         car = EventChannel(binding.binaryMessenger, "ongaku_android/car")
         car.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -89,6 +90,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Acti
         methods.setMethodCallHandler(null)
         LyricsBubble.detach(bubble)
         ReveilChannel.detach(reveil) // Breeze 2.5
+        CasqueBridge.detach() // Breeze 2.5
         car.setStreamHandler(null)
         carWatcher?.stop()
         carWatcher = null
