@@ -13,6 +13,8 @@ import 'package:musify/ongaku/filtres/filtres_actions.dart';
 import 'package:musify/ongaku/filtres/offline_radio_service.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart' show localSongs;
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart' show userOfflineSongs;
 
@@ -29,7 +31,7 @@ class OndeaOfflineRadioCard extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([
         ondeaOfflineChanges,
-        userOfflineSongs,
+        ondeaOfflineSongsView,
         localSongs,
       ]),
       builder: (context, _) {

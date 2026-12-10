@@ -11,6 +11,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:musify/ongaku/storage/download_flow.dart';
 
 /// Where the download queue is kept between launches.
 abstract class DownloadQueueStore {
@@ -79,9 +80,20 @@ String? _songId(Object? song) {
 /// a second request joins the first. Playlists being downloaded are kept
 /// too, so the songs not reached yet are downloaded after a restart.
 class DownloadTracker {
-  DownloadTracker(this.store, {this.maxAttempts = 3});
+  DownloadTracker(this.store, {this.maxAttempts = 3, this.slots});
 
   final DownloadQueueStore store;
+
+  /// Breeze 2.3: a few downloads at once for the whole app; the other
+  /// songs wait in the queue (and in the store) for their turn.
+  final DownloadSlots? slots;
+
+  /// Breeze 2.3: songs downloaded whose entry in the list of downloads is
+  /// not on disk yet (it is written a few seconds later, see
+  /// [CoalescedSave]): they stay in the store until [releaseDone], so a
+  /// song is downloaded again after a crash rather than lost.
+  bool holdDone = false;
+  final Set<String> _done = {};
 
   /// A song that failed this many times leaves the queue (deleted video,
   /// no stream): it is not retried at every launch forever.
@@ -92,12 +104,37 @@ class DownloadTracker {
   /// Songs waiting or downloading, for the Stockage page.
   final pending = ValueNotifier<int>(0);
 
+  /// Breeze 2.3: [pending] for pages, at most once per second during a
+  /// batch (the Stockage page rebuilds whole).
+  late final pendingView = CoalescedValueListenable<int>(
+    pending,
+    interval: const Duration(seconds: 1),
+  );
+
   bool _resuming = false;
 
   bool isRunning(String id) => _running.containsKey(id);
 
   /// Reads the count of waiting songs from the store.
-  void refresh() => pending.value = store.readSongs().length;
+  void refresh() => pending.value = _count(store.readSongs());
+
+  int _count(List<Map<String, dynamic>> songs) =>
+      songs.where((s) => !_done.contains(s['ytid'])).length;
+
+  /// The list of downloads is on disk: the songs held by [holdDone] leave
+  /// the store.
+  Future<void> releaseDone() async {
+    if (_done.isEmpty) return;
+    final done = {..._done};
+    final songs = store.readSongs();
+    final kept = [
+      for (final song in songs)
+        if (!done.contains(song['ytid'])) song,
+    ];
+    if (kept.length != songs.length) await store.writeSongs(kept);
+    _done.removeAll(done);
+    pending.value = _count(kept);
+  }
 
   /// Runs [download] for [song], once at a time per song, keeping it in the
   /// store until it is done. [smart] marks a smart download.
@@ -111,15 +148,31 @@ class DownloadTracker {
     final running = _running[id];
     if (running != null) return running;
 
+    final cancelled = downloadCancelCheck();
     final future = () async {
       await _remember(song! as Map, smart: smart);
       var ok = false;
+      var skipped = false;
       try {
-        ok = await download();
+        final limiter = slots;
+        if (limiter == null) {
+          ok = await download();
+        } else {
+          final result = await limiter.run(
+            download,
+            stillWanted: () => !cancelled(),
+          );
+          skipped = result == null;
+          ok = result ?? false;
+        }
       } catch (_) {
         ok = false;
       }
-      await _finish(id, ok);
+      if (skipped) {
+        await _drop(id);
+      } else {
+        await _finish(id, ok);
+      }
       return ok;
     }();
     _running[id] = future;
@@ -154,7 +207,8 @@ class DownloadTracker {
         final id = _songId(song);
         if (id == null || !seen.add(id)) continue;
         if (isDone(id)) {
-          await _finish(id, true);
+          // Already in the saved list of downloads.
+          await _finish(id, true, hold: false);
           continue;
         }
         started++;
@@ -213,8 +267,20 @@ class DownloadTracker {
   /// Song maps of the songs waiting in the store.
   List<Map<String, dynamic>> get waiting => store.readSongs();
 
+  /// A song cancelled before its turn leaves the store.
+  Future<void> _drop(String id) async {
+    final songs = store.readSongs();
+    final kept = [
+      for (final song in songs)
+        if (song['ytid'] != id) song,
+    ];
+    if (kept.length != songs.length) await store.writeSongs(kept);
+    pending.value = _count(kept);
+  }
+
   Future<void> _remember(Map song, {required bool smart}) async {
     final id = _songId(song)!;
+    _done.remove(id);
     final songs = store.readSongs();
     final index = songs.indexWhere((s) => s['ytid'] == id);
     final previous = index == -1 ? null : songs[index];
@@ -231,10 +297,16 @@ class DownloadTracker {
       updated[index] = entry;
     }
     await store.writeSongs(updated);
-    pending.value = updated.length;
+    pending.value = _count(updated);
   }
 
-  Future<void> _finish(String id, bool ok) async {
+  Future<void> _finish(String id, bool ok, {bool hold = true}) async {
+    if (ok && hold && holdDone) {
+      // Leaves the store with the next write of the list of downloads.
+      _done.add(id);
+      pending.value = _count(store.readSongs());
+      return;
+    }
     final songs = store.readSongs();
     final updated = <Map<String, dynamic>>[];
     for (final song in songs) {
@@ -255,6 +327,6 @@ class DownloadTracker {
         )) {
       await store.writeSongs(updated);
     }
-    pending.value = updated.length;
+    pending.value = _count(updated);
   }
 }

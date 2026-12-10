@@ -1,6 +1,8 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView; // Breeze 2.3
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -355,7 +357,8 @@ class AndroidAutoBrowser {
     }
 
     watch(userLikedSongsList, const [_rootLiked]);
-    watch(userOfflineSongs, const [_rootOffline]);
+    // Breeze 2.3: once per 2 s during a batch of downloads.
+    watch(ondeaOfflineSongsView, const [_rootOffline]);
     watch(userRecentlyPlayed, const [_rootRecent, AudioService.recentRootId]);
     watch(userCustomPlaylists, const [_rootPlaylists]);
     watch(userLikedPlaylists, const [_rootPlaylists]);

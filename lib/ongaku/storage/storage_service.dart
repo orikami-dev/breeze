@@ -18,12 +18,14 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/sources/source_ids.dart';
 import 'package:musify/ongaku/storage/artwork/cover_store.dart';
+import 'package:musify/ongaku/storage/download_flow.dart';
 import 'package:musify/ongaku/storage/download_queue.dart';
 import 'package:musify/ongaku/storage/listen_cache.dart';
 import 'package:musify/ongaku/storage/storage_breakdown.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/services/common_services.dart';
-import 'package:musify/services/data_manager.dart' show clearCache;
+import 'package:musify/services/data_manager.dart'
+    show addOrUpdateData, clearCache;
 import 'package:musify/services/io_service.dart';
 import 'package:musify/services/lyrics_manager.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -62,15 +64,54 @@ class OndeaStorage {
   /// Set while downloads move to another folder: new downloads wait.
   Future<void>? moving;
 
+  /// Breeze 2.3: whether a song plays from the network now (set at start):
+  /// downloads then leave it room (see [downloadConcurrency]).
+  bool Function()? streamingNow;
+
+  /// Breeze 2.3: downloads running at once, for the whole app.
+  late final slots = DownloadSlots(
+    capacity: () => downloadConcurrency(
+      metered: ondeaOnMeteredNetwork,
+      dataSaver: ondeaDataSaver.value,
+      streamingNow: streamingNow?.call() ?? false,
+    ),
+  );
+
+  /// Breeze 2.3: Musify's list of downloads (`offlineSongs`), written once
+  /// every few seconds during a batch instead of after every song.
+  late final offlineSongsSave = CoalescedSave(
+    () => addOrUpdateData<List>(
+      'userNoBackup',
+      'offlineSongs',
+      userOfflineSongs.value,
+    ),
+  );
+
   /// Measures under [directory] instead of the system's temporary folder.
   @visibleForTesting
   void useTemporaryDirectory(Directory directory) => _temporary = directory;
+
+  /// Writes the list of downloads now if it changed (end of a batch, app
+  /// paused or closed), then lets the songs it holds leave the queue.
+  Future<void> flushDownloads() async {
+    await offlineSongsSave.flush();
+    if (!offlineSongsSave.dirty) await _tracker?.releaseDone();
+  }
 
   /// Opens the stores. Called once at start, after Hive.
   Future<void> init() async {
     if (_started) return;
     _started = true;
-    _tracker = DownloadTracker(HiveDownloadQueueStore())..refresh();
+    _tracker = DownloadTracker(HiveDownloadQueueStore(), slots: slots)
+      ..holdDone = true
+      ..refresh();
+    // Breeze 2.3: the songs downloaded leave the queue once the list of
+    // downloads holding them is on disk; the list is written as soon as the
+    // last download of a batch ends.
+    offlineSongsSave.addAfterWriteListener(
+      () => unawaited(_tracker?.releaseDone()),
+    );
+    slots.addIdleListener(() => unawaited(flushDownloads()));
     try {
       _temporary = await getTemporaryDirectory();
       final cache = ListenCache(

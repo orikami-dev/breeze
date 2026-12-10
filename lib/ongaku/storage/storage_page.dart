@@ -179,7 +179,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
           audioQualitySetting,
           ondeaNetwork,
           _storage.breakdown,
-          if (_storage.tracker != null) _storage.tracker!.pending,
+          if (_storage.tracker != null) _storage.tracker!.pendingView,
         ]),
         builder: (context, _) => CustomScrollView(
           physics: const BouncingScrollPhysics(

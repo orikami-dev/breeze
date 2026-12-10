@@ -170,6 +170,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `android/app/build.gradle.kts` (léger) | Breeze 2.3: `isShrinkResources = true` in release (was `false` upstream), `androidResources.localeFilters` = the app's 21 languages (+ regional variants, he/iw, id/in), `packaging.jniLibs.excludes` for ABIs Flutter did not build (`-Ptarget-platform`). See « Breeze 2.3: léger » |
 | `android/app/src/main/res/raw/keep.xml` | Breeze 2.3: keeps every `@drawable`, `@mipmap`, `@xml` for the resource shrinker (Dart names drawables at run time: audio_service actions, notification icon); upstream's `tools:discard="@drawable/audio_service_*"` is gone (Dart uses them) |
 | `pubspec.yaml` (léger) | Breeze 2.3: About banners in WebP (`musify_banner.webp`, `ondea_banner.webp`), `musify_icon.png` no longer bundled (unused) |
+| `lib/services/common_services.dart` (2.3 téléchargements fluides) | Breeze 2.3: `_makeSongOffline` saves `offlineSongs` through `ondeaSaveOfflineSongs()` (written every 2–8 s during a batch, at its end and when the app goes to the background) instead of `addOrUpdateData` per song; `_storeSponsorBlockSegments` stores the segments with `ondeaReplaceOfflineSongQuietly` (no new list, no notification), the old path stays as fallback |
+| `lib/services/playlist_download_service.dart` (2.3 téléchargements fluides) | Breeze 2.3: `_processDownloadQueue` calls `makeSongOffline` inside `ondeaCancellableDownload(() => isCancelled, ...)`: the song waits for a free download slot (`DownloadSlots`), and does not start if the playlist download was cancelled meanwhile |
+| `lib/screens/library_page.dart`, `lib/screens/user_songs_page.dart`, `lib/services/audio_service_android_auto.dart` (2.3 téléchargements fluides) | Breeze 2.3: listen to `ondeaOfflineSongsView` (storage_hooks.dart) instead of `userOfflineSongs`: same value, changes at most once every 2 s during a batch of downloads; one import line each |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -903,6 +906,33 @@ Code in `lib/ongaku/stats/`, strings in `lib/ongaku/l10n/stats_strings.dart`.
 * Tests: `test/breeze_stats_monthly_test.dart`,
   `test/breeze_stats_widgets_test.dart`, `test/breeze_lastfm_import_test.dart`,
   `test/breeze_lastfm_import_page_test.dart`.
+
+## Breeze 2.3: téléchargements fluides
+
+Orikami: « L'app ralentit pas mal quand plusieurs titres sont en cours de
+téléchargement » (library downloaded again after the app id change).
+`lib/ongaku/storage/download_flow.dart`:
+
+* `DownloadSlots`: every download (song menu, playlist, selection, travel
+  mode, smart downloads, resume) waits for one of 3 slots, first come first
+  served; 2 while a song streams, 1 on mobile data or with the data saver
+  (`downloadConcurrency`, re-read when the network, the data saver or
+  playback change). Before: 3 per playlist download, plus 2 per selection,
+  plus travel / smart / resume, without any shared limit.
+* `CoalescedSave`: Musify's `offlineSongs` list (the whole list, encoded on
+  the UI thread, appended to Hive's file) was written twice per song
+  (download + SponsorBlock): now once every 2 s (8 s at most), at the end of
+  a batch (slots idle) and on pause / hide / detach. A song finished but
+  not written yet stays in the resume queue (`DownloadTracker.holdDone`,
+  released after the write): after a crash it is downloaded again rather
+  than lost.
+* `CoalescedValueListenable` (`ondeaOfflineSongsView`, `pendingView`):
+  Library tab, All songs, Home « Téléchargés », Downloads page, old Library
+  page, Android Auto trees, the smart playlists pool, the offline radio
+  card and the Stockage page follow the list at most every 2 s (1 s for
+  Stockage) instead of at every finished song. Song rows keep their own
+  per-song status (they never rebuilt for other songs).
+* Test: `test/breeze_download_flow_test.dart`.
 
 ## Breeze 2.3: léger
 

@@ -40,6 +40,8 @@ import 'package:musify/ongaku/reco/reco_home.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/stats/month_recap_banner.dart'
     show OndeaMonthRecapBanner;
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
@@ -480,7 +482,7 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
   /// Offline: the downloaded songs.
   Widget _downloaded(BuildContext context) {
     return ValueListenableBuilder<List>(
-      valueListenable: userOfflineSongs,
+      valueListenable: ondeaOfflineSongsView,
       builder: (context, songs, _) {
         if (songs.isEmpty) return const SizedBox.shrink();
         return _songShelf(

@@ -23,6 +23,8 @@ import 'package:musify/ongaku/l10n/android_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart'
     show indexLetter, librarySongs, sortKey;
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView;
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart'
     show
@@ -645,7 +647,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     localSongs.addListener(() => refresh([_local, _albums]));
     Listenable.merge([
       userLikedSongsList,
-      userOfflineSongs,
+      ondeaOfflineSongsView,
       userCustomPlaylists,
       localSongs,
     ]).addListener(() => refresh([_allSongs, _artists, _home]));

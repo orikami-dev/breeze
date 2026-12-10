@@ -573,7 +573,11 @@ class OfflinePlaylistService {
           progressNotifier.value.completed++;
           progressNotifier.notifyListeners();
         } else {
-          final success = await makeSongOffline(song);
+          // Breeze 2.3: waits for a free download slot; skipped if cancelled.
+          final success = await ondeaCancellableDownload(
+            () => progressNotifier.value.isCancelled,
+            () => makeSongOffline(song),
+          );
           if (success) {
             progressNotifier.value.completed++;
           } else {

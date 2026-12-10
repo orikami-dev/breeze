@@ -14,12 +14,15 @@ library;
 
 import 'dart:async';
 
+import 'package:musify/ongaku/storage/download_flow.dart';
 import 'package:musify/ongaku/storage/optimiser/download_selection.dart';
 import 'package:musify/ongaku/storage/smart_downloads.dart';
 import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/storage/title_cleaner.dart';
+import 'package:musify/services/common_services.dart' show userOfflineSongs;
+import 'package:musify/services/data_manager.dart' show addOrUpdateData;
 import 'package:musify/services/settings_manager.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart'
     show AudioOnlyStreamInfo;
@@ -97,6 +100,46 @@ Future<bool> ondeaTrackedDownload(
   }
   return ok;
 }
+
+/// Breeze 2.3: Musify's list of downloads for pages and lists that show
+/// it: changes at most once every 2 s during a batch of downloads (the
+/// first change at once). The value is always the current list. Rows that
+/// show one song's state keep listening to [userOfflineSongs] (cheap).
+final ondeaOfflineSongsView = CoalescedValueListenable<List>(userOfflineSongs);
+
+/// Breeze 2.3: Musify's list of downloads changed after a download: written
+/// a few seconds later, with the songs finished meanwhile, instead of once
+/// per song (each write encodes the whole list on the UI thread and appends
+/// it to Hive's file). Written at once when storage has not started (tests).
+Future<void> ondeaSaveOfflineSongs() async {
+  final storage = OndeaStorage.instance;
+  if (storage.tracker == null) {
+    await addOrUpdateData<List>(
+      'userNoBackup',
+      'offlineSongs',
+      userOfflineSongs.value,
+    );
+    return;
+  }
+  storage.offlineSongsSave.schedule();
+}
+
+/// Breeze 2.3: stores [entry] in place of the download at [index] without
+/// telling every page listening to the list (SponsorBlock segments: only
+/// read when the song plays), then saves the list. False when the list
+/// cannot be changed in place.
+bool ondeaReplaceOfflineSongQuietly(int index, Map entry) {
+  if (!replaceListItemQuietly(userOfflineSongs, index, entry)) return false;
+  unawaited(ondeaSaveOfflineSongs());
+  return true;
+}
+
+/// Breeze 2.3: a song of a playlist download: when the download is
+/// cancelled while the song waits for its turn, it does not start.
+Future<T> ondeaCancellableDownload<T>(
+  bool Function() cancelled,
+  Future<T> Function() action,
+) => runCancellableDownload(cancelled, action);
 
 /// Plays a song kept in the listening cache from its file: sets
 /// `audioPath` like Musify does for downloads. Not with SponsorBlock (its

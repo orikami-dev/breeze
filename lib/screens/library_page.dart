@@ -27,6 +27,8 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/bibliotheque/playlists_page.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView; // Breeze 2.3
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/ongaku/widgets/local_files_bar.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -133,7 +135,7 @@ class _LibraryPageState extends State<LibraryPage> {
           userLikedPlaylists,
           onlinePlaylists,
           userPlaylists,
-          userOfflineSongs,
+          ondeaOfflineSongsView, // Breeze 2.3: once per 2 s during downloads
         ]),
         builder: (context, _) {
           return Padding(

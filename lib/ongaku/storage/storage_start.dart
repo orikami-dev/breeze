@@ -11,7 +11,9 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/storage/optimiser/optimiser_service.dart';
 import 'package:musify/ongaku/storage/smart_downloads.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
@@ -37,6 +39,7 @@ Future<void> ondeaStartStorage(MusifyAudioHandler handler) async {
     storage.currentSongId = () =>
         handler.mediaItem.valueOrNull?.extras?['ytid']?.toString();
     _ListenWatcher(handler).start();
+    _smoothDownloads(handler, storage);
 
     ondeaCacheMaxBytes.addListener(() {
       final playing = storage.currentSongId?.call();
@@ -71,6 +74,31 @@ Future<void> ondeaStartStorage(MusifyAudioHandler handler) async {
   } catch (e, stackTrace) {
     logger.log('Storage could not start', error: e, stackTrace: stackTrace);
   }
+}
+
+/// Breeze 2.3: fewer downloads at once while a song streams, on mobile
+/// data or with the data saver (see `downloadConcurrency`); the list of
+/// downloads is written when the app goes to the background or closes.
+void _smoothDownloads(MusifyAudioHandler handler, OndeaStorage storage) {
+  storage.streamingNow = () {
+    if (!handler.audioPlayer.playing) return false;
+    final id = storage.currentSongId?.call();
+    if (id == null || isSongAlreadyOffline(id) || isLocalSongId(id)) {
+      return false;
+    }
+    return !(storage.listenCache?.contains(id) ?? false);
+  };
+  final slots = storage.slots;
+  handler.audioPlayer.playingStream.distinct().listen(
+    (_) => slots.capacityChanged(),
+  );
+  ondeaNetwork.addListener(slots.capacityChanged);
+  ondeaDataSaver.addListener(slots.capacityChanged);
+  AppLifecycleListener(
+    onPause: () => unawaited(storage.flushDownloads()),
+    onHide: () => unawaited(storage.flushDownloads()),
+    onDetach: () => unawaited(storage.flushDownloads()),
+  );
 }
 
 Timer? _resumeTimer;

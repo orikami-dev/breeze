@@ -1031,13 +1031,8 @@ Future<bool> _makeSongOffline(dynamic song) async {
       }
       userOfflineSongs.value = updatedOfflineSongs;
 
-      unawaited(
-        addOrUpdateData<List>(
-          'userNoBackup',
-          'offlineSongs',
-          userOfflineSongs.value,
-        ),
-      );
+      // Breeze 2.3: written with the next songs of the batch, not per song.
+      unawaited(ondeaSaveOfflineSongs());
 
       unawaited(cacheSponsorBlockSegments(ytid));
     } catch (e, st) {
@@ -1162,11 +1157,14 @@ Future<void> _storeSponsorBlockSegments(
   // The song was removed while the lookup was in flight.
   if (index == -1) return;
 
-  final updatedOfflineSongs = List.from(userOfflineSongs.value);
-  updatedOfflineSongs[index] = {
-    ...Map<String, dynamic>.from(updatedOfflineSongs[index] as Map),
+  final entry = {
+    ...Map<String, dynamic>.from(userOfflineSongs.value[index] as Map),
     'sponsorSegments': segments,
   };
+  // Breeze 2.3: no page shows the segments: stored without rebuilding them.
+  if (ondeaReplaceOfflineSongQuietly(index, entry)) return;
+  final updatedOfflineSongs = List.from(userOfflineSongs.value);
+  updatedOfflineSongs[index] = entry;
   userOfflineSongs.value = updatedOfflineSongs;
   await addOrUpdateData<List>(
     'userNoBackup',

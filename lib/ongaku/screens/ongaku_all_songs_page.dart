@@ -16,6 +16,8 @@ import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedSongsList, userOfflineSongs;
@@ -137,7 +139,7 @@ class _OngakuAllSongsPageState extends State<OngakuAllSongsPage> {
         child: ListenableBuilder(
           listenable: Listenable.merge([
             userLikedSongsList,
-            userOfflineSongs,
+            ondeaOfflineSongsView,
             userCustomPlaylists,
             localSongs,
           ]),
