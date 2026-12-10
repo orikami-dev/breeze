@@ -7,6 +7,8 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
+
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
@@ -18,6 +20,8 @@ import 'package:musify/ongaku/playlists/playlists_store.dart'
     show startBreezePlaylists;
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
+import 'package:musify/ongaku/reveil/reveil_ring_page.dart';
+import 'package:musify/ongaku/reveil/reveil_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
@@ -63,4 +67,14 @@ void ondeaWireZones() {
   startBreezePlaylists();
   // Breeze 2.3: Sorties (check at start), Mix du jour, Mode voyage.
   breezeStartDecouverte();
+
+  // Breeze 2.5: « Réveil »: the alarms go to Android (they ring with the
+  // app closed), the ringing screen shows while one rings, and a restored
+  // backup brings its alarms back.
+  unawaited(BreezeReveil.start());
+  ReveilRingPresenter.attach();
+  addOndeaRestoreListener(() {
+    BreezeReveil.load();
+    unawaited(BreezeReveil.sync());
+  });
 }

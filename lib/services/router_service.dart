@@ -33,6 +33,7 @@ import 'package:musify/ongaku/navigation/ondea_routes.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/reglages/settings_routes.dart'; // Breeze 2.3
+import 'package:musify/ongaku/reveil/reveil_page.dart'; // Breeze 2.5: Réveil
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
@@ -335,6 +336,7 @@ class NavigationManager {
               ...ondeaFiltresRoutes(_pushPage), // Breeze 2.3: masqués
               ...ondeaScrobbleRoutes(_pushPage), // Breeze 2.1: Scrobbling
               ondeaSettingsSectionRoute(_pushPage), // Breeze 2.3: categories
+              ...breezeReveilRoutes(_pushPage), // Breeze 2.5: Réveil
               GoRoute(
                 path: 'local-sync',
                 pageBuilder: (context, state) =>
