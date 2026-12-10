@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
+import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/lyrics/offline_lyrics.dart';
 import 'package:musify/services/common_services.dart' show getSongLyricsResult;
 import 'package:musify/services/data_manager.dart';
@@ -245,7 +246,8 @@ Future<Object?> _lrclibGet(String path, Map<String, String> params) async {
       .get(
         Uri.https('lrclib.net', path, params),
         headers: const {
-          'User-Agent': 'Ongaku (https://github.com/gokadzev/Musify)',
+          'User-Agent':
+              '$appName/$ongakuVersion (https://github.com/$releaseRepoOwner/$releaseRepoName)',
         },
       )
       .timeout(const Duration(seconds: 10));

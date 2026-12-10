@@ -35,8 +35,14 @@ import 'package:path_provider/path_provider.dart';
 /// too. Nothing is written before the whole file has been checked, and a
 /// copy of the library as it was is kept to undo an import.
 
-/// Extension of backup files.
-const ondeaBackupExtension = 'ondea';
+/// Extension of backup files. Breeze 2.3: `.breeze`; the inside is the
+/// same as before, so files made by Breeze 2.0–2.2 (`.ondea`) still import.
+const ondeaBackupExtension = 'breeze';
+
+/// Extensions the import reads: this app's backups, Breeze 2.0–2.2's
+/// (`.ondea`) and Musify/Ongaku's two `.hive` files. The file picker shows
+/// every file (Android knows none of these types); the content decides.
+const ondeaBackupImportExtensions = [ondeaBackupExtension, 'ondea', 'hive'];
 
 /// Largest backup accepted (a library is a few megabytes).
 const ondeaBackupMaxBytes = 200 * 1024 * 1024;
@@ -84,7 +90,9 @@ List<String> get ondeaBackupBoxes => List.unmodifiable(_backupBoxes);
 Future<Directory> Function() ondeaBackupDirectory =
     getApplicationSupportDirectory;
 
-const _undoFileName = 'before-import.$ondeaBackupExtension';
+/// Never shown (app's private folder): kept as it was so that an import
+/// made before 2.3 can still be undone after the update.
+const _undoFileName = 'before-import.ondea';
 const _lastBackupKey = 'ondeaLastBackupAt';
 
 /// Why a file was refused.
@@ -339,6 +347,21 @@ Future<OndeaBackup> readMusifyBackup(Map<String, Uint8List> files) async {
     throw const OndeaBackupException(OndeaBackupError.tooLarge);
   }
   return OndeaBackup(contents: await _decode(boxes), legacy: true);
+}
+
+/// Reads what the user picked: one backup file, whatever its extension or
+/// name (`.breeze`, `.ondea`, or renamed by the phone, such as
+/// `library (1).ondea`), or Musify/Ongaku's `.hive` files picked together.
+/// [files] maps each file name to its bytes. Throws [OndeaBackupException].
+Future<OndeaBackup> readPickedOndeaBackup(Map<String, Uint8List> files) {
+  if (files.length == 1 && isOndeaBackup(files.values.single)) {
+    return readOndeaBackup(files.values.single);
+  }
+  for (final bytes in files.values) {
+    // A backup file picked with others: read it rather than refuse.
+    if (isOndeaBackup(bytes)) return readOndeaBackup(bytes);
+  }
+  return readMusifyBackup(files);
 }
 
 Never _corrupt() => throw const OndeaBackupException(OndeaBackupError.corrupt);

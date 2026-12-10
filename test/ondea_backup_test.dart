@@ -254,8 +254,62 @@ void main() {
     expect(Hive.box('user').containsKey('ondeaLastBackupAt'), isFalse);
     expect(
       ondeaBackupFileName(DateTime(2026, 3, 4)),
-      endsWith('-backup-2026-03-04.ondea'),
+      endsWith('-backup-2026-03-04.breeze'),
     );
+  });
+
+  test('backups are .breeze files; .ondea files still import', () async {
+    final name = ondeaBackupFileName(DateTime(2026, 12, 10));
+    expect(name, 'breeze-backup-2026-12-10.breeze');
+    expect(name.endsWith('.$ondeaBackupExtension'), isTrue);
+    expect(ondeaBackupImportExtensions, containsAll(['breeze', 'ondea']));
+    expect(ondeaBackupImportExtensions, contains('hive'));
+
+    final bytes = await createOndeaBackup();
+    // The same file, as named by 2.3, by Breeze 2.0–2.2 and by a phone
+    // that saved it twice.
+    for (final picked in [
+      'breeze-backup-2026-12-10.breeze',
+      'breeze-backup-2026-11-02.ondea',
+      'breeze-backup-2026-11-02 (1).ondea',
+      'Backup',
+    ]) {
+      final backup = await readPickedOndeaBackup({picked: bytes});
+      expect(backup.legacy, isFalse, reason: picked);
+      expect(
+        backup.contents['user']!['likedSongs'],
+        hasLength(1),
+        reason: picked,
+      );
+    }
+
+    // Ongaku's pair of .hive files, as today.
+    await Hive.box('user').flush();
+    await Hive.box('settings').flush();
+    final pair = await readPickedOndeaBackup({
+      'user.hive': await File(Hive.box('user').path!).readAsBytes(),
+      'settings (1).hive': await File(Hive.box('settings').path!).readAsBytes(),
+    });
+    expect(pair.legacy, isTrue);
+    expect(pair.contents.keys.toSet(), {'user', 'settings'});
+
+    await expectLater(
+      readPickedOndeaBackup({
+        'notes.breeze': Uint8List.fromList([1, 2, 3]),
+      }),
+      throwsA(isA<OndeaBackupException>()),
+    );
+  });
+
+  test('an import made before 2.3 can still be undone', () async {
+    final before = await createOndeaBackup();
+    final support = Directory('${root.path}/support');
+    await support.create(recursive: true);
+    await File('${support.path}/before-import.ondea').writeAsBytes(before);
+    expect(await ondeaUndoAvailableSince(), isNotNull);
+    await Hive.box('user').put('likedSongs', []);
+    await undoOndeaRestore();
+    expect(Hive.box('user').get('likedSongs'), hasLength(1));
   });
 
   test("other features' boxes can join the backup", () async {
