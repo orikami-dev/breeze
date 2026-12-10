@@ -1,17 +1,27 @@
-<i>Musify</i> is an app for streaming music. Its features include:
+<i>Breeze</i> is a free, open-source music player with a light glass design. It is a fork of Musify, under the GPL-3.0 license. No account, no ads, no tracking.
 
-* Online song search with suggestions
-* Offline listening support
-* Import & export your data and never lose it
-* Add custom playlists with link
-* Listening Recaps
-* Spotify playlist import
-* Radio stations
-* Optimized sound experience
-* SponsorBlock support
-* Built-in equalizer with presets
-* Lyrics support
-* No ads
-* No subscriptions
-* 21 supported languages
-* Material UI & accent colors & dynamic colors (Android 12+)
+<b>Sources</b>
+* YouTube Music, your phone's files
+* Your own Jellyfin or Navidrome/Subsonic server
+* Podcasts, world radios, free music from Audius and Jamendo
+
+<b>Player</b>
+* Music videos, synced lyrics with translation
+* Crossfade, sleep timer, speed and pitch, gestures
+* Equalizer, even loudness, silence skipping
+
+<b>Library</b>
+* Smart playlists, playlists from a phrase, folders
+* Playlist transfer from other music apps, M3U and CSV export
+* Full backup and restore
+
+<b>Discovery</b>
+* Taste profile learned on your phone
+* Daily Mix, new releases from the artists you follow, monthly recap
+
+<b>Storage</b>
+* Storage optimiser, travel mode, offline radio
+
+<b>Everywhere</b>
+* Android Auto, widgets, Quick Settings tile
+* Phones, foldables and tablets
