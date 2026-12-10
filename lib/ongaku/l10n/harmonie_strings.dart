@@ -94,7 +94,7 @@ class HarmonieStrings {
       'playlist': 'Playlist',
       'addToPlaylist': 'Add to a playlist',
       'mix': 'Mix',
-      'createMix': 'Create a mix',
+      'createMix': 'Create mix',
       'goToArtist': 'Go to artist',
       'goToAlbum': 'Go to album',
       'findingAlbum': 'Looking for the album…',

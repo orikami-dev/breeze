@@ -282,15 +282,13 @@ Future<void> ongakuOfferLogsAfterCrash(BuildContext context) async {
   if (trace == null || trace.isEmpty || !context.mounted) return;
   OngakuJournal.keepCrash(trace);
   final strings = OngakuStrings.of(context);
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  messenger?.showSnackBar(
-    SnackBar(
-      content: Text(strings.logsAfterCrash),
-      duration: const Duration(seconds: 10),
-      action: SnackBarAction(
-        label: strings.logsExport,
-        onPressed: () => context.push(logsPath),
-      ),
-    ),
+  if (ScaffoldMessenger.maybeOf(context) == null) return;
+  showToastWithButton(
+    context,
+    strings.logsAfterCrash,
+    strings.logsExport,
+    () => context.push(logsPath),
+    duration: const Duration(seconds: 10),
+    icon: Icons.bug_report_outlined,
   );
 }

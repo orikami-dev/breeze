@@ -9,6 +9,8 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/harmonie/glass_dialog.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 
 /// The Ondéa Glass way of appearing: fading in and settling from a hair
@@ -49,7 +51,8 @@ class OndeaGlassReveal extends StatelessWidget {
 
 /// [showDialog] the Ondéa Glass way (Breeze 2.1): the dialog fades in and
 /// settles from a touch smaller, with the timing of the glass sheets,
-/// instead of Material's plain quick fade. A short fade when animations are
+/// instead of Material's plain quick fade. Breeze 2.3: and it is made of
+/// the app's glass ([OndeaDialogGlass]), under a lighter dim. A short fade when animations are
 /// removed. Same arguments as [showDialog] where the app uses them.
 Future<T?> showOndeaDialog<T>({
   required BuildContext context,
@@ -58,14 +61,20 @@ Future<T?> showOndeaDialog<T>({
   bool useRootNavigator = true,
 }) {
   final reduced = OngakuMotion.reduced(context);
+  // Breeze 2.3: the dialog is a pane of the app's glass (harmonie/).
+  Widget glass(BuildContext context) => Theme(
+    data: ondeaGlassDialogTheme(Theme.of(context)),
+    child: OndeaDialogGlass(child: Builder(builder: builder)),
+  );
   return showDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
+    barrierColor: ondeaGlassBarrier(context),
     useRootNavigator: useRootNavigator,
     animationStyle: reduced ? ondeaReducedAnimation : ondeaDialogAnimation,
     builder: reduced
-        ? builder
-        : (context) => _DialogSettle(child: Builder(builder: builder)),
+        ? glass
+        : (context) => _DialogSettle(child: Builder(builder: glass)),
   );
 }
 
