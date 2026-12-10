@@ -197,8 +197,7 @@ class DecouverteStrings {
       'travelDone': 'Ready for the trip',
       'travelNothing': 'Nothing to download.',
       'travelRemove': 'Remove travel songs',
-      'travelRemoveQuestion':
-          'Remove {n} songs downloaded for the trip? Liked songs stay.',
+      'travelRemoveQuestion': 'Remove {n} songs downloaded for the trip? Songs liked or kept since stay.',
       'travelRemoved': '{n} songs removed',
       'travelCapLower': 'Your download limit ({cap}) is lower.',
       'travelNoRoom': 'No room left under your download limit.',
@@ -273,7 +272,7 @@ class DecouverteStrings {
       'travelDone': 'Prêt pour le voyage',
       'travelNothing': 'Rien à télécharger.',
       'travelRemove': 'Retirer les titres du voyage',
-      'travelRemoveQuestion': 'Retirer {n} titres téléchargés pour le voyage ? Les titres aimés restent.',
+      'travelRemoveQuestion': 'Retirer {n} titres téléchargés pour le voyage ? Ceux aimés ou gardés depuis restent.',
       'travelRemoved': '{n} titres retirés',
       'travelCapLower':
           'Votre limite des téléchargements ({cap}) est plus basse.',

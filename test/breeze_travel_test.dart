@@ -161,13 +161,34 @@ void main() {
   });
 
   test('after the trip: only songs not liked nor kept since', () {
+    const plain = (liked: false, kept: false);
     final remove = planTravelRemoval(
-      travelIds: ['a', 'b', 'c', 'd', 'e', 'a'],
-      likedIds: {'b'},
-      keptIds: {'c'},
-      protectedIds: {'d'},
-      isDownloaded: (id) => id != 'e',
+      added: {
+        'a': plain,
+        'likedSince': plain,
+        'likedBefore': (liked: true, kept: false),
+        'keptSince': plain,
+        'inPlaylistBefore': (liked: false, kept: true),
+        'playing': plain,
+        'gone': plain,
+      },
+      likedIds: {'likedSince', 'likedBefore'},
+      keptIds: {'keptSince', 'inPlaylistBefore'},
+      protectedIds: {'playing'},
+      isDownloaded: (id) => id != 'gone',
     );
-    expect(remove, ['a']);
+    expect(remove, ['a', 'likedBefore', 'inPlaylistBefore']);
+  });
+
+  test('kept record round trip', () {
+    final added = {
+      'a': (liked: true, kept: false),
+      'b': (liked: false, kept: true),
+    };
+    expect(readTravelAdded(travelAddedToJson(added)), added);
+    expect(readTravelAdded('junk'), isEmpty);
+    expect(readTravelAdded({3: 'x', 'c': 'y'}), {
+      'c': (liked: false, kept: false),
+    });
   });
 }

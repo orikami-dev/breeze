@@ -126,7 +126,7 @@ bool isTravelDownloadable(Map song) {
 
 /// The space travel mode may use: the choice, or less when « Limite des
 /// téléchargements » ([cap], 0 is off) leaves less room above what the
-/// downloads take now ([used]). [capLower] says the cap is the smaller.
+/// downloads take now ([used]). `capLower` says the cap is the smaller.
 ({int budget, bool capLower}) travelEffectiveBudget({
   required int chosen,
   required int cap,
@@ -195,21 +195,43 @@ TravelPlan planTravel({
   );
 }
 
+/// How a song stood when travel mode downloaded it.
+typedef TravelSongState = ({bool liked, bool kept});
+
 /// The songs « Retirer les titres du voyage » removes: those travel mode
-/// downloaded ([travelIds]) that are not liked, not kept since (in one of
-/// the user's playlists or a downloaded playlist: [keptIds]), still on the
-/// phone and not playing or downloading ([protectedIds]).
+/// downloaded ([added], with how they stood then) that the user has not
+/// liked or kept since (liked now and not then; or now in one of their
+/// playlists or a downloaded playlist, [keptIds], and not then), still on
+/// the phone and not playing or downloading ([protectedIds]).
 List<String> planTravelRemoval({
-  required Iterable<String> travelIds,
+  required Map<String, TravelSongState> added,
   required Set<String> likedIds,
   required Set<String> keptIds,
   required bool Function(String id) isDownloaded,
   Set<String> protectedIds = const {},
 }) => [
-  for (final id in travelIds.toSet())
-    if (!likedIds.contains(id) &&
-        !keptIds.contains(id) &&
+  for (final MapEntry(key: id, value: then) in added.entries)
+    if (!(likedIds.contains(id) && !then.liked) &&
+        !(keptIds.contains(id) && !then.kept) &&
         !protectedIds.contains(id) &&
         isDownloaded(id))
       id,
 ];
+
+/// Reads the songs travel mode added, as kept in the store.
+Map<String, TravelSongState> readTravelAdded(Object? raw) {
+  if (raw is! Map) return {};
+  return {
+    for (final MapEntry(:key, :value) in raw.entries)
+      if (key is String && key.isNotEmpty && key.length < 200)
+        key: (
+          liked: value is Map && value['liked'] == true,
+          kept: value is Map && value['kept'] == true,
+        ),
+  };
+}
+
+Map<String, Object> travelAddedToJson(Map<String, TravelSongState> added) => {
+  for (final MapEntry(:key, :value) in added.entries)
+    key: {'liked': value.liked, 'kept': value.kept},
+};

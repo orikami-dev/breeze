@@ -17,7 +17,10 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/decouverte/travel_page.dart'
+    show breezeTravelPath;
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/l10n/serveurs_strings.dart';
@@ -136,6 +139,8 @@ const ongakuLibraryCategories = [
     serversLibraryPath,
     online: true,
   ),
+  // Breeze 2.3: Mode voyage (downloads for a trip, removed after it).
+  OngakuLibraryCategory('travel', Icons.luggage_rounded, breezeTravelPath),
 ];
 
 /// Categories the listener hid with "Edit".
@@ -647,6 +652,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
       'recents' => strings.recentlyPlayed,
       'podcasts' => PodcastStrings.of(context).podcasts,
       'servers' => ServeursStrings.of(context).servers,
+      'travel' => DecouverteStrings.of(context).travel,
       _ => strings.libRadio,
     };
   }
