@@ -119,13 +119,11 @@ object BubbleLogic {
         return dx * dx + dy * dy <= radius * radius
     }
 
-    /** The key a place is kept under: one per screen size and orientation
-     *  (the Fold's cover and inner screens, portrait and landscape). */
-    fun placeKey(widthDp: Int, heightDp: Int): String {
-        // Rounded, so a bar showing or hiding does not lose the place.
-        fun round(v: Int) = (v + 24) / 48 * 48
-        return "place.${round(widthDp)}x${round(heightDp)}"
-    }
+    /** The key a place is kept under: one per screen (the Fold's cover
+     *  and inner screens have different smallest widths) and orientation.
+     *  The smallest width does not move when a bar shows or hides. */
+    fun placeKey(smallestWidthDp: Int, landscape: Boolean): String =
+        "place.$smallestWidthDp.${if (landscape) "land" else "port"}"
 
     /** Lines too long for a pill are cut (the app sends whole lines). */
     fun trimLine(text: String, max: Int = 200): String {

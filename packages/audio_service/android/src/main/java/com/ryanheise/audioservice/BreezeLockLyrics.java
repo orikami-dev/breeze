@@ -24,7 +24,7 @@ import io.flutter.plugin.common.MethodChannel;
  * (Android 13+ System UI reads METADATA_KEY_ARTIST, not DISPLAY_SUBTITLE;
  * older versions read the notification's text). So the current lyric line
  * replaces the artist, but only on the media session and only while the
- * phone is locked or its screen is off, never in car mode, and only for the
+ * lock screen shows (screen on and locked), never in car mode, and only for the
  * song the line belongs to. The metadata the app keeps (and sends back to
  * Dart, the widgets, scrobbling and stats) is never changed: the real
  * artist comes back as soon as the phone is unlocked, the option is off,
@@ -142,11 +142,15 @@ final class BreezeLockLyrics {
         return builder.build();
     }
 
+    /** The lock screen is on show: screen on and locked. Screen off (the
+     *  phone in a pocket, most of the listening time), the session keeps
+     *  the real artist, so Bluetooth displays and other apps reading the
+     *  session see it then. */
     private static boolean isLocked(Context context) {
         KeyguardManager keyguard = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
         PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        boolean screenOff = power != null && !power.isInteractive();
-        return screenOff || (keyguard != null && keyguard.isKeyguardLocked());
+        boolean screenOn = power == null || power.isInteractive();
+        return screenOn && keyguard != null && keyguard.isKeyguardLocked();
     }
 
     private static boolean inCar(Context context) {

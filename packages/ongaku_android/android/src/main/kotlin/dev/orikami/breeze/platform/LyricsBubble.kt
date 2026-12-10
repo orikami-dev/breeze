@@ -82,7 +82,6 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
     private var params: WindowManager.LayoutParams? = null
     private var lineView: TextView? = null
     private var nextView: TextView? = null
-    private var textColumn: LinearLayout? = null
     private var openButton: ImageView? = null
     private var dotView: TextView? = null
     private var target: TextView? = null
@@ -186,6 +185,7 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
         nextView?.text = next
         nextView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, BubbleLogic.nextSp(size))
         nextView?.visibility = if (next.isEmpty()) View.GONE else View.VISIBLE
+        pill?.contentDescription = if (next.isEmpty()) line else "$line\n$next"
         place(restore = false)
         return true
     }
@@ -311,7 +311,6 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
         }
         lineView = lineText
         nextView = nextText
-        textColumn = row.let { column }
         openButton = open
         dotView = dot
         pill = root
@@ -350,7 +349,6 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
         params = null
         lineView = null
         nextView = null
-        textColumn = null
         openButton = null
         dotView = null
         configWatcher?.let { watcher -> windowContext?.unregisterComponentCallbacks(watcher) }
@@ -383,7 +381,6 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
         dotView?.setTextColor(text)
         openButton?.setColorFilter(secondary)
         openButton?.contentDescription = openLabel
-        pill?.contentDescription = line
     }
 
     private fun applyCollapsed() {
@@ -437,7 +434,10 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
     private fun placeKey(): String {
         val ctx = windowContext ?: app ?: return "place"
         val config = ctx.resources.configuration
-        return BubbleLogic.placeKey(config.screenWidthDp, config.screenHeightDp)
+        return BubbleLogic.placeKey(
+            config.smallestScreenWidthDp,
+            config.orientation == Configuration.ORIENTATION_LANDSCAPE,
+        )
     }
 
     private fun storedPlace(context: Context, area: BubbleArea): BubbleFractions {
@@ -670,7 +670,15 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
         if (on && screenReceiver == null) {
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context, intent: Intent) {
-                    render(context)
+                    if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                        NowPlayingStore.main.removeCallbacks(rerender)
+                        render(context)
+                    } else {
+                        // Unlocked into Breeze itself: the app hides the
+                        // bubble as it resumes; wait for it, no flash.
+                        NowPlayingStore.main.removeCallbacks(rerender)
+                        NowPlayingStore.main.postDelayed(rerender, UNLOCK_DELAY_MS)
+                    }
                 }
             }
             val filter = IntentFilter().apply {
@@ -692,6 +700,11 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
                 }
             }
             screenReceiver = null
+            NowPlayingStore.main.removeCallbacks(rerender)
         }
     }
+
+    private const val UNLOCK_DELAY_MS = 600L
+
+    private val rerender = Runnable { app?.let { render(it) } }
 }

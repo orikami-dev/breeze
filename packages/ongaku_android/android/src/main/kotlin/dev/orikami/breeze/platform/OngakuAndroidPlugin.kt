@@ -53,12 +53,15 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var methods: MethodChannel
     private lateinit var car: EventChannel
     private var carWatcher: CarConnectionWatcher? = null
+    private lateinit var bubble: MethodChannel // Breeze 2.4: LyricsBubble
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
         methods = MethodChannel(binding.binaryMessenger, "ongaku_android")
         methods.setMethodCallHandler(this)
         attached = this
+        bubble = MethodChannel(binding.binaryMessenger, "ongaku_android/bulle")
+        LyricsBubble.attach(context, bubble)
         car = EventChannel(binding.binaryMessenger, "ongaku_android/car")
         car.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -78,6 +81,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         if (attached === this) attached = null
         methods.setMethodCallHandler(null)
+        LyricsBubble.detach(bubble)
         car.setStreamHandler(null)
         carWatcher?.stop()
         carWatcher = null

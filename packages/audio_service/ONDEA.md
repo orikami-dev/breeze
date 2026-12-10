@@ -16,7 +16,7 @@ copy the new version over this folder and re-apply the `Ondéa:` lines.
 - Breeze 2.4, `BreezeLockLyrics.java` (+ marked lines in `AudioService.java`
   and `AudioServicePlugin.java`): « Paroles sur l'écran verrouillé ». The
   channel `breeze/lock_lyrics` receives the current lyric line; while the
-  phone is locked (or its screen off) and not in car mode, the media
+  lock screen shows (screen on, locked) and not in car mode, the media
   session's ARTIST (and DISPLAY_SUBTITLE when set) becomes that line, for the
   song it belongs to only. The stored metadata is never changed, and the
   real artist comes back on unlock, on "clear" and on a new song.
