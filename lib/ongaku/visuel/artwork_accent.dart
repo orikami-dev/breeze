@@ -13,8 +13,7 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/android/widget_glass.dart'
-    show widgetContrast, widgetLuminance;
+import 'package:musify/ongaku/android/widget_glass.dart' show widgetContrast;
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 
 /// Contrast the accent keeps as a text or an icon on the page and on its
@@ -100,5 +99,6 @@ ArtworkAccent artworkAccent(
   return ArtworkAccent(accent, readableOn(accent));
 }
 
-/// The luminance of [color] (WCAG), for tests and checks.
-double artworkLuminance(Color color) => widgetLuminance(color);
+/// The WCAG contrast of two opaque colours (1 to 21): the helper the
+/// widgets' glass already uses.
+double artworkContrast(Color a, Color b) => widgetContrast(a, b);

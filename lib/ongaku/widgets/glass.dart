@@ -62,13 +62,13 @@ class GlassSurface extends StatelessWidget {
 
   /// Colour of the glass: the page's card colour (white by day, the night's
   /// card by night), tinted by the variant's accent.
-  static Color tintOf(BuildContext context) {
+  static Color tintOf(BuildContext context, {OndeaArtworkColors? artwork}) {
     final colorScheme = Theme.of(context).colorScheme;
     final dark = colorScheme.brightness == Brightness.dark;
     final base = dark ? colorScheme.surfaceContainerLow : Colors.white;
     // Breeze 2.4 « Couleurs de la pochette »: the glass takes the cover's
     // tint while a cover gives the accent.
-    final accent = ondeaArtworkColors.active
+    final accent = (artwork ?? ondeaArtworkColors).active
         ? colorScheme.primary
         : ongakuPalette.value.accent(dark);
     final tinted = accent == null

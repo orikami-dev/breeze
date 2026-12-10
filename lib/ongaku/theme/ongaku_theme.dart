@@ -29,8 +29,9 @@ const ongakuFontFamily = 'Inter';
 /// (Ondéa's night and off-white, washi or sumi for the ORIKAMI palettes).
 ColorScheme getOngakuColorScheme(
   ColorScheme? lightColorScheme,
-  ColorScheme? darkColorScheme,
-) {
+  ColorScheme? darkColorScheme, {
+  OndeaArtworkColors? artwork,
+}) {
   // Upstream's seed logic (Musify 10.7 builds it in main.dart).
   final selected = brightness == Brightness.dark
       ? darkColorScheme
@@ -54,8 +55,8 @@ ColorScheme getOngakuColorScheme(
       (useSystemColor.value ? scheme.primary : primaryColorSetting);
   // Breeze 2.4 « Couleurs de la pochette »: the cover of the song playing
   // gives the accent (already readable on this theme's day or night);
-  // null: the theme's own.
-  final cover = ondeaArtworkColors.accentFor(
+  // null: the theme's own. [artwork]: the app's own unless a test gives one.
+  final cover = (artwork ?? ondeaArtworkColors).accentFor(
     dark: isDark,
     neutrals: grays,
     own: ArtworkAccent(
