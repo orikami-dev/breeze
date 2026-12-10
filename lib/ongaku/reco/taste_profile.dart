@@ -10,6 +10,7 @@
 
 import 'dart:math' as math;
 
+import 'package:musify/ongaku/filtres/filtres_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
 
 /// The taste profile: a score per song and per artist, built from the
@@ -321,10 +322,15 @@ class TasteProfile {
   bool isBlocked(Map song) => songArtistKeys(song).any(blockedArtists.contains);
 
   /// Never recommended: an artist blocked, the song set aside or skipped
-  /// often.
+  /// often. Breeze 2.3: nor a song set to « Ne plus proposer », nor an
+  /// explicit one while « Masquer les titres explicites » is on
+  /// (`lib/ongaku/filtres/`).
   bool isExcluded(Map song) {
     final id = song['ytid']?.toString() ?? '';
-    return lessLiked.contains(id) || isFrequentlySkipped(id) || isBlocked(song);
+    return lessLiked.contains(id) ||
+        isFrequentlySkipped(id) ||
+        isBlocked(song) ||
+        OndeaFiltres.hides(song);
   }
 
   /// The song or its main artist is known.

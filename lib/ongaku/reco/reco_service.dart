@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener, registerOndeaBackupBox;
+import 'package:musify/ongaku/filtres/filtres_service.dart';
 import 'package:musify/ongaku/reco/reco_engine.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
@@ -129,6 +130,7 @@ abstract final class OndeaReco {
     store,
     recoPersonalize,
     recoDiscoveryShare,
+    OndeaFiltres.store, // Breeze 2.3: « Ne plus proposer », explicit
   ]);
 
   /// Keeps [event] if signals are recorded.
@@ -215,12 +217,15 @@ abstract final class OndeaReco {
 
   /// [songs] without those set aside or by a blocked artist (lists saved
   /// before the choice, such as yesterday's mixes).
+  /// Breeze 2.3: nor those set to « Ne plus proposer » or explicit while
+  /// the explicit switch is on.
   static List<T> visible<T extends Map>(List<T> songs) {
     final less = store.lessLiked;
     final blocked = store.blockedArtists;
-    if (less.isEmpty && blocked.isEmpty) return songs;
+    final filtered = OndeaFiltres.proposals(songs);
+    if (less.isEmpty && blocked.isEmpty) return filtered;
     return [
-      for (final song in songs)
+      for (final song in filtered)
         if (!less.containsKey(song['ytid']?.toString()) &&
             !songArtistKeys(song).any(blocked.containsKey))
           song,

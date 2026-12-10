@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/filtres/filtres_service.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart' show localSongs;
 import 'package:musify/services/common_services.dart' show userLikedSongsList;
@@ -44,10 +45,11 @@ Future<void> ondeaPlaySongs(
 /// Plays the liked songs and the local files, shuffled (Home's mix).
 Future<void> ondeaPlayShuffleMix(BuildContext context) async {
   final seen = <String>{};
-  final songs = <Map>[
+  // Breeze 2.3: a mix the app makes: « Ne plus proposer » applies.
+  final songs = OndeaFiltres.proposals(<Map>[
     for (final song in [...userLikedSongsList.value, ...localSongs.value])
       if (song is Map && seen.add(song['ytid']?.toString() ?? '')) song,
-  ];
+  ]);
   if (songs.isEmpty) {
     showToast(context, NavigationStrings.of(context).nothingToMix);
     return;

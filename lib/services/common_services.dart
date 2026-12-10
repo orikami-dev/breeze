@@ -29,6 +29,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:http/http.dart' as http;
 import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
 import 'package:musify/ongaku/sources/ondea_source.dart';
@@ -199,10 +200,11 @@ Future<List> fetchSongsList(String searchQuery) async {
 
 Future<List> getRecommendedSongs() async {
   try {
+    // Breeze 2.3: nothing set to « Ne plus proposer » (lib/ongaku/filtres/).
     if (externalRecommendations.value && userRecentlyPlayed.value.isNotEmpty) {
-      return await _getRecommendationsFromRecentlyPlayed();
+      return ondeaProposals(await _getRecommendationsFromRecentlyPlayed());
     } else {
-      return await _getRecommendationsFromMixedSources();
+      return ondeaProposals(await _getRecommendationsFromMixedSources());
     }
   } catch (e, stackTrace) {
     logger.log(
@@ -295,7 +297,7 @@ Future<List> getRecommendedSongsForPlaylist(
       final stillFresh = cached
           .where((song) => !existingIds.contains(song['ytid']?.toString()))
           .toList();
-      if (stillFresh.isNotEmpty) return stillFresh;
+      if (stillFresh.isNotEmpty) return ondeaProposals(stillFresh); // Breeze 2.3
     }
 
     final seeds = _sampleSeedSongs(
@@ -303,7 +305,8 @@ Future<List> getRecommendedSongsForPlaylist(
       _playlistRecommendationSeedCount,
     );
     final recommendations = await _getRecommendationsFromSeedSongs(seeds);
-    final filtered = recommendations
+    // Breeze 2.3: nothing set to « Ne plus proposer » (lib/ongaku/filtres/).
+    final filtered = ondeaProposals(recommendations)
         .where((song) => !existingIds.contains(song['ytid']?.toString()))
         .toList();
 

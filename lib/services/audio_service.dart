@@ -30,6 +30,8 @@ import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
+import 'package:musify/ongaku/filtres/offline_radio_service.dart'; // Breeze 2.3
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/lecteur/player_fader.dart';
 import 'package:musify/ongaku/radio/radio_stream.dart';
@@ -974,9 +976,14 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   /// Queues one similar song when the current song is the last of the queue.
   Future<void> _backgroundAddSongsToQueue() async {
     // Repeat modes keep the queue cycling, so extending it would corrupt it.
-    if (offlineMode.value ||
-        hasNext ||
-        repeatNotifier.value != AudioServiceRepeatMode.none) {
+    if (hasNext || repeatNotifier.value != AudioServiceRepeatMode.none) {
+      return;
+    }
+    // Breeze 2.3: without a network the next song comes from downloads and
+    // phone files (« Radio hors ligne », lib/ongaku/filtres/).
+    if (ondeaIsOffline()) {
+      final local = ondeaOfflineNextSong(_queueList, _historyList);
+      if (local != null) await _insertRecommendedSong(local);
       return;
     }
 
@@ -1190,7 +1197,10 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
       for (var i = 0; i < songs.length; i++) {
         final song = songs[i];
-        if (song['ytid'] != null && song['ytid'].toString().isNotEmpty) {
+        if (song['ytid'] != null &&
+            song['ytid'].toString().isNotEmpty &&
+            !ondeaSkipInQueue(song)) {
+          // Breeze 2.3: explicit songs stay out while they are hidden.
           final queueSong = _queueEntryIds.createSong(song);
           if (replace) {
             newSongs.add(queueSong);
