@@ -15,5 +15,5 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.orikami.breeze.platform
+        package: dev.orikami.breeze.platform
         pluginClass: OngakuAndroidPlugin

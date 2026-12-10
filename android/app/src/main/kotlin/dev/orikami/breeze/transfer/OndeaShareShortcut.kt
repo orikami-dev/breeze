@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.breeze.transfer
+package dev.orikami.breeze.transfer
 
 import android.content.Context
 import android.content.Intent
@@ -26,7 +26,7 @@ import java.util.Locale
  */
 object OndeaShareShortcut {
     private const val ID = "ondea_import"
-    private const val CATEGORY = "com.orikami.breeze.category.IMPORT_PLAYLIST"
+    private const val CATEGORY = "dev.orikami.breeze.category.IMPORT_PLAYLIST"
 
     fun publish(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return

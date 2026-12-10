@@ -5,6 +5,6 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <share-target android:targetClass="com.ryanheise.audioservice.AudioServiceActivity">
         <data android:mimeType="text/plain" />
-        <category android:name="com.orikami.breeze.category.IMPORT_PLAYLIST" />
+        <category android:name="dev.orikami.breeze.category.IMPORT_PLAYLIST" />
     </share-target>
 </shortcuts>

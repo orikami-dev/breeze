@@ -1,4 +1,4 @@
-group = "com.orikami.breeze.sound"
+group = "dev.orikami.breeze.sound"
 version = "1.0"
 
 plugins {
@@ -11,7 +11,7 @@ if (agpMajor < 9) {
 }
 
 android {
-    namespace = "com.orikami.breeze.sound"
+    namespace = "dev.orikami.breeze.sound"
     compileSdk = 36
 
     defaultConfig {

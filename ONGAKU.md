@@ -7,9 +7,10 @@ Layouts adapt to phones, foldables, tablets and desktops.
 **Formerly Ongaku.** The app is called Ondéa from 2.0 on; up to 1.3 it was
 Ongaku. The code keeps the old name where users never see it: the
 `lib/ongaku/` folder, `Ongaku*` classes and `ongaku*` functions, Hive keys,
-the theme value `ongaku` (the Ondéa theme) and its launcher alias, and the
-application id `com.orikami.breeze`, so 2.0 installs over 1.3 with the same
-key and keeps the library. Everything the user sees comes from
+the theme value `ongaku` (the Ondéa theme) and its launcher alias. The
+application id is `dev.orikami.breeze` from 2.3 on (`com.orikami.ongaku` up
+to 1.3, `com.orikami.breeze` for 2.0–2.2): each id is a new app for Android,
+so the library comes over with « Importer depuis l'ancienne app ». Everything the user sees comes from
 `lib/ongaku/brand.dart` (`appName`), `android/.../values/strings.xml`
 (`app_name`) and `scripts/brand_strings.py` (texts).
 
@@ -27,7 +28,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/search_page.dart` | Ondéa: the page is `OndeaUnifiedSearch` (`lib/ongaku/search/`): one search for songs, artists, albums, playlists, radios and phone files, filter chips, top result, recent searches, Browse grid, voice search; `searchHistoryNotifier` stays here |
 | `lib/screens/radio_stations_page.dart` | Ondéa: the page is `OndeaRadioPage` (`lib/ongaku/radio/`): radios of the world from Radio Browser, Musify's 20 stations as the offline fallback |
 | `lib/services/audio_service.dart` (`buildAudioSource`) | Ondéa: `ondeaRadioStreamHeaders`: plain-HTTP radio streams go through just_audio's proxy on 127.0.0.1 (the network security config stays HTTPS only) |
-| `android/app/src/main/AndroidManifest.xml` (voice search) | Ondéa: `<queries>` for `RECOGNIZE_SPEECH` and the `OndeaVoiceSearchInit` provider, which adds the voice search channel (`android/app/src/main/kotlin/com/orikami/ongaku/voice/`) to audio_service's Flutter engine |
+| `android/app/src/main/AndroidManifest.xml` (voice search) | Ondéa: `<queries>` for `RECOGNIZE_SPEECH` and the `OndeaVoiceSearchInit` provider, which adds the voice search channel (`android/app/src/main/kotlin/dev/orikami/breeze/voice/`) to audio_service's Flutter engine |
 | `lib/widgets/section_header.dart` | Ongaku section title, compact action buttons |
 | `lib/services/common_services.dart` | 3 guards: local songs never call YouTube |
 | `lib/utilities/mediaitem.dart` | carries local artwork/path through `MediaItem` |
@@ -50,7 +51,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/utilities/flutter_bottom_sheet.dart` | `isCustomBottomSheetOpen`; `showDragHandle: false` (one handle); modal sheet on the root navigator (`useRootNavigator: true`), above the floating dock |
 | `lib/widgets/confirmation_dialog.dart`, `rename_song_dialog.dart` | readable text on the coloured confirm button |
 | `lib/screens/{home,about}_page.dart`, `listening_recap_card.dart`, `linux_media_controls.dart` | app name |
-| `android/`, `linux/`, `windows/` | app id `com.orikami.breeze` (kept), labels and window titles "Ondéa" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |
+| `android/`, `linux/`, `windows/` | app id `dev.orikami.breeze` (2.3), labels and window titles "Ondéa" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |
 | `lib/localization/app_*.arb` | "Ondéa" instead of "Musify" or "Ongaku" in texts (local sync's "Musify devices" included, Crowdin texts excepted), rewritten by `scripts/brand_strings.py` after each merge |
 | `pubspec.yaml` | 4 dependencies (`# Ongaku`, including the local `packages/ongaku_sound` plugin), Inter font, About page artwork |
 | `lib/main.dart` (start) | `ongakuStartSound(audioHandler)`: calibrated sound and Mode doux; `ongakuWatchPaletteIcon()`: app icon of the theme |
@@ -128,7 +129,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/router_service.dart` | Ondéa 2.0: `ondeaRecapRoute()` ("Votre année en musique", top level) and `ondeaBackupRoute(_pushPage)` (Settings > Sauvegarde) |
 | `lib/main.dart` (app builder) | Ondéa 2.0: `OndeaTransferHost` inside `OngakuSystemBars`: the music transfer's progress card above the app; listens to shared playlist links (`lib/ongaku/transfert/`) |
 | `lib/services/router_service.dart` (settings) | Ondéa 2.0: `ondeaTransferRoutes(_pushPage)` (`/settings/transfer`, Transférer votre musique) |
-| `android/app/src/main/AndroidManifest.xml` (transfer) | Ondéa 2.0: `<queries>` naming the eight music app packages, and the `OndeaTransferInit` provider, which adds the transfer channel (`android/app/src/main/kotlin/com/orikami/ongaku/transfer/`) to audio_service's Flutter engine |
+| `android/app/src/main/AndroidManifest.xml` (transfer) | Ondéa 2.0: `<queries>` naming the eight music app packages, and the `OndeaTransferInit` provider, which adds the transfer channel (`android/app/src/main/kotlin/dev/orikami/breeze/transfer/`) to audio_service's Flutter engine |
 | `lib/services/audio_service.dart` (recommendations) | Ondéa: `ondeaWatchListening(this)` in the handler's constructor: listening signals for the recommendations (`lib/ongaku/reco/`), observed from the handler's streams |
 | `lib/services/common_services.dart` (recommendations) | Ondéa: `getSimilarSong` walks `ondeaRankSimilar(relatedSongs, ...)`: the endless radio's next song ranked by the taste profile, songs set aside, skipped often or by a blocked artist left out |
 | `android/app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml` | Ondéa: the `userNoBackup` exclusions name `app_flutter/Musify/` (Hive's real folder), so the Local Sync identity and pairing secrets stay out of cloud backups and device transfers; downloads (`tracks`, `artworks`) and local file copies (cloud only) stay out too (over 25 MB Android backs up nothing) |
@@ -468,7 +469,7 @@ Code in `lib/ongaku/lecteur/` and `lib/ongaku/sound/`, strings in
 
 Code in `lib/ongaku/transfert/`, strings in
 `lib/ongaku/l10n/transfert_strings.dart`, Android side in
-`android/app/src/main/kotlin/com/orikami/ongaku/transfer/OndeaTransfer.kt`.
+`android/app/src/main/kotlin/dev/orikami/breeze/transfer/OndeaTransfer.kt`.
 
 - Android lets no app read another app's data, and Ondéa does not try. The
   transfer goes through the share sheet: the listener opens a playlist in

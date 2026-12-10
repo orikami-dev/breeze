@@ -107,7 +107,7 @@ void main() {
     for (final palette in OngakuPalette.values) {
       expect(
         manifest,
-        contains('"com.orikami.breeze.palette.${palette.iconName}"'),
+        contains('"dev.orikami.breeze.palette.${palette.iconName}"'),
         reason: palette.name,
       );
       expect(File(palette.iconAsset).existsSync(), isTrue);

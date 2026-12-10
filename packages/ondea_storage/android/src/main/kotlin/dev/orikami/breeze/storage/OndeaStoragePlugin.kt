@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.ondea.storage
+package dev.orikami.breeze.storage
 
 import android.content.Context
 import android.net.ConnectivityManager

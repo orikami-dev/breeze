@@ -12,8 +12,8 @@ import 'package:musify/services/playlist_sharing.dart';
 void main() {
   const hostileLinks = [
     'http://example.org/a.jpg',
-    'file:///data/data/com.orikami.breeze/files/hive.hive',
-    '/data/user/0/com.orikami.breeze/app_flutter/user.hive',
+    'file:///data/data/dev.orikami.breeze/files/hive.hive',
+    '/data/user/0/dev.orikami.breeze/app_flutter/user.hive',
     'content://com.android.externalstorage.documents/x',
     'intent://x#Intent;scheme=https;end',
     'javascript:alert(1)',
@@ -57,7 +57,7 @@ void main() {
     test('only a name, an https cover and video ids are kept', () {
       final playlist = ondeaSafeSharedPlaylist({
         'title': '\u202Eevil\u0000 name ',
-        'image': 'file:///data/data/com.orikami.breeze/files/user.hive',
+        'image': 'file:///data/data/dev.orikami.breeze/files/user.hive',
         'ytid': 'customId-1-2',
         'source': 'youtube',
         'isAlbum': true,

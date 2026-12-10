@@ -48,7 +48,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.orikami.breeze"
+        applicationId = "dev.orikami.breeze"
         minSdk = 24
         targetSdk = 36
         versionCode = flutter.versionCode
