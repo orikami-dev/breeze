@@ -19,8 +19,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
+import 'package:musify/ongaku/focus/focus_page.dart' show breezeFocusPath;
 import 'package:musify/ongaku/l10n/credits_strings.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
+import 'package:musify/ongaku/l10n/focus_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/l10n/mix_strings.dart';
@@ -410,6 +412,20 @@ void showOndeaSleepSheet(BuildContext anchor) {
                   },
                 ),
               ],
+            ),
+            // Breeze 2.5: « Concentration », the focus timer, next to the
+            // sleep timer (lib/ongaku/focus/).
+            const SizedBox(height: 6),
+            _Pill(
+              label: FocusStrings.of(context).title,
+              onTap: () {
+                Navigator.pop(sheet);
+                final router = GoRouter.maybeOf(anchor);
+                final navigator = Navigator.of(anchor, rootNavigator: true);
+                if (router == null) return;
+                if (navigator.canPop()) navigator.pop();
+                unawaited(router.push<void>(breezeFocusPath));
+              },
             ),
           ],
         ),

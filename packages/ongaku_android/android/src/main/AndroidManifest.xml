@@ -10,6 +10,21 @@
          the option is turned on, on Android's own page. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Breeze 2.5: « Réveil » (the music alarm). Exact alarms: the alarm
+         clock permission from Android 13 (granted at install), the
+         « Alarmes et rappels » access on Android 12. Alarms are set again
+         after a reboot. The ringing screen shows over the lock screen. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application>
         <!-- Home screen widgets (Breeze 2.3: the glass family). The two
              player widgets keep the class names of the 2.0 widgets, so a
@@ -85,5 +100,29 @@
             android:authorities="${applicationId}.ongaku.art"
             android:exported="true"
             android:grantUriPermissions="false" />
+
+        <!-- Breeze 2.5: « Réveil ». The receiver gets the alarms' own
+             triggers and Android's « set them again » events; the service
+             rings. Neither is exported; both work before the first unlock
+             after a reboot. -->
+        <receiver
+            android:name="dev.orikami.breeze.platform.ReveilReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name="dev.orikami.breeze.platform.ReveilRingService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 </manifest>

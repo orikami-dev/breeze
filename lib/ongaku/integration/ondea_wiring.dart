@@ -7,11 +7,17 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
+
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/android/auto_radios.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener;
 import 'package:musify/ongaku/decouverte/decouverte_start.dart';
+import 'package:musify/ongaku/decouverte/sorties_notifications.dart'
+    show AndroidSortiesNotifier;
+import 'package:musify/ongaku/focus/focus_page.dart' show breezeFocusPath;
+import 'package:musify/ongaku/focus/focus_service.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/gestes/shake_to_skip.dart';
 import 'package:musify/ongaku/invite/guest_start.dart';
@@ -19,12 +25,15 @@ import 'package:musify/ongaku/playlists/playlists_store.dart'
     show startBreezePlaylists;
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
+import 'package:musify/ongaku/reveil/reveil_ring_page.dart';
+import 'package:musify/ongaku/reveil/reveil_service.dart';
 import 'package:musify/ongaku/sauvegarde/sauvegarde_start.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations;
+import 'package:musify/services/router_service.dart' show NavigationManager;
 import 'package:musify/utilities/platform_utils.dart' show isMobilePlatform;
 
 bool _wired = false;
@@ -69,4 +78,19 @@ void ondeaWireZones() {
   breezeStartSauvegarde();
   // Breeze 2.5: Mode invité (a session within its time comes back).
   breezeStartGuestMode();
+
+  // Breeze 2.5: « Réveil »: the alarms go to Android (they ring with the
+  // app closed), the ringing screen shows while one rings, and a restored
+  // backup brings its alarms back.
+  unawaited(BreezeReveil.start());
+  ReveilRingPresenter.attach();
+  addOndeaRestoreListener(() {
+    BreezeReveil.load();
+    unawaited(BreezeReveil.sync());
+  });
+  // Breeze 2.5: « Concentration »: a session under way comes back, its
+  // notification opens its page.
+  BreezeFocus.start();
+  AndroidSortiesNotifier.payloadActions[AndroidFocusNotifier.payload] = () =>
+      unawaited(NavigationManager.router.push<void>(breezeFocusPath));
 }

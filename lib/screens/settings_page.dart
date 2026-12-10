@@ -46,6 +46,7 @@ import 'package:musify/ongaku/reglages/settings_browser.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reglages/settings_routes.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reglages/settings_values.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reprise/resume_settings.dart';
+import 'package:musify/ongaku/reveil/reveil_page.dart'; // Breeze 2.5: Réveil
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/scrobble/scrobble_page.dart';
 import 'package:musify/ongaku/serveurs/servers_settings_page.dart';
@@ -294,6 +295,12 @@ class _SettingsPageState extends State<SettingsPage> {
               builder: breezeLockScreenLyricsEntry,
             ),
           // Breeze 2.3: SponsorBlock lives in Son > Clips only.
+          // Breeze 2.5: « Réveil », the music alarm (lib/ongaku/reveil/).
+          OndeaSettingsItem(
+            id: 'reveil',
+            terms: breezeReveilSettingsTerms(context),
+            builder: breezeReveilSettingsEntry,
+          ),
         ],
       ),
       OndeaSettingsSection(
