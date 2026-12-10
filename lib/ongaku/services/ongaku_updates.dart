@@ -8,7 +8,6 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -19,6 +18,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/maj/update_check.dart' show breezeUpdateLink;
+import 'package:musify/ongaku/maj/update_service.dart' show BreezeUpdates;
 import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/services/router_service.dart';
@@ -29,49 +30,18 @@ import 'package:musify/widgets/auto_format_text.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Settings > Rechercher une mise à jour: always says what it found, where
-/// Musify's check stays silent when there is nothing new.
-Future<void> ongakuCheckUpdatesNow(BuildContext context) async {
-  final strings = OngakuStrings.of(context);
-  showToast(
-    context,
-    strings.updateChecking,
-    icon: FluentIcons.arrow_sync_24_regular,
-  );
-  String? latest;
-  try {
-    final response = await http
-        .get(Uri.parse(updateCheckUrl))
-        .timeout(ondeaUpdateRequestTimeout);
-    if (response.statusCode == 200) {
-      final map = ondeaValidUpdateCheck(json.decode(response.body));
-      latest = map?['version']?.toString();
-    }
-  } catch (e) {
-    logger.log('Breeze update check failed', error: e);
-  }
-  if (!context.mounted) return;
-  if (latest == null) {
-    showToast(
-      context,
-      strings.updateFailed,
-      icon: FluentIcons.cloud_off_24_regular,
-    );
-  } else if (isLatestVersionHigher(ongakuVersion, latest)) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    // Musify's dialog: release notes, download and install.
-    await checkAppUpdates();
-  } else {
-    showToast(context, strings.upToDate(ongakuVersion));
-  }
-}
+/// Settings > Rechercher une mise à jour: always says what it found.
+/// Breeze 2.3: the update pop-up (maj/update_service.dart).
+Future<void> ongakuCheckUpdatesNow(BuildContext context) =>
+    BreezeUpdates.checkNow(context);
 
-/// Automatic updates are on from 1.3 (Orikami's choice), once: whoever
-/// turns them off afterwards keeps them off.
+/// « Vérifier au démarrage » is on for new installs. Breeze 2.3: only the
+/// default changes (no choice stored yet); a switch the user turned off
+/// stays off. (Up to 2.2 this turned it on once, whatever it was.)
 void ongakuEnableAutoUpdatesOnce() {
   try {
     final settings = Hive.box('settings');
-    if (settings.get('ongakuAutoUpdatesOn') == true) return;
+    if (settings.get('shouldWeCheckUpdates') != null) return;
     settings
       ..put('ongakuAutoUpdatesOn', true)
       ..put('shouldWeCheckUpdates', true);
@@ -98,11 +68,15 @@ const ondeaUpdateIdleTimeout = Duration(seconds: 30);
 const ondeaUpdateTotalTimeout = Duration(minutes: 15);
 
 final _dottedVersion = RegExp(r'^\d{1,6}(\.\d{1,6}){0,3}$');
-const _checkLinks = ['url', 'arm64url', 'announcementurl'];
+const _checkLinks = ['url', 'arm64url', 'announcementurl', 'notesurl'];
+
+/// Links the app downloads or reads: GitHub's hosts only (Breeze 2.3).
+const _githubLinks = {'url', 'arm64url', 'notesurl'};
 
 /// check.json as the app accepts it, or null: a map whose `version` is made
-/// of dotted numbers and whose links (`url`, `arm64url`, `announcementurl`)
-/// are https, when present. A file that is not what the release writes is
+/// of dotted numbers and whose links (`url`, `arm64url`, `announcementurl`,
+/// `notesurl`) are https, when present; the ones the app downloads or reads
+/// on GitHub's hosts (`breezeUpdateHosts`). A file that is not what the release writes is
 /// refused whole, so no link of it is downloaded or opened.
 Map<String, dynamic>? ondeaValidUpdateCheck(Object? decoded) {
   if (decoded is! Map) return null;
@@ -117,7 +91,11 @@ Map<String, dynamic>? ondeaValidUpdateCheck(Object? decoded) {
   }
   for (final key in _checkLinks) {
     final link = map[key];
-    if (link != null && ondeaHttpsUri(link) == null) return null;
+    if (link == null) continue;
+    if (ondeaHttpsUri(link) == null) return null;
+    if (_githubLinks.contains(key) && breezeUpdateLink(link) == null) {
+      return null;
+    }
   }
   return map;
 }
@@ -186,7 +164,7 @@ bool _offering = false;
 /// Why a downloaded APK must not be installed, or null when it can be: it
 /// must be Ongaku, newer than this version, signed with the same key as
 /// the installed app and, when check.json gives one, have that SHA-256.
-@visibleForTesting
+/// Breeze 2.3: also used by the update pop-up (maj/update_service.dart).
 String? ongakuUpdateProblem(
   Map<String, Object?> info, {
   required int currentCode,

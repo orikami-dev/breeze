@@ -34,6 +34,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/integration/ondea_wiring.dart';
+import 'package:musify/ongaku/maj/update_service.dart'; // Breeze 2.3: updates
 import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/sound_start.dart';
@@ -197,15 +198,12 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     if (!isFdroidBuild && isMobilePlatform) {
       // Ongaku: automatic updates on (once; the setting still turns them off).
       ongakuEnableAutoUpdatesOnce();
+      // Breeze 2.3: quiet check, update pop-up, « Quoi de neuf » (ongaku/maj/).
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => BreezeUpdates.atStart(mayCheck: kReleaseMode),
+      );
       if (shouldWeCheckUpdates.value == true) {
-        if (!isUpdateChecked && kReleaseMode) {
-          SchedulerBinding.instance.addPostFrameCallback((_) {
-            if (!offlineMode.value) {
-              checkAppUpdates();
-            }
-            isUpdateChecked = true;
-          });
-        }
+        isUpdateChecked = true; // Breeze 2.3: checked by BreezeUpdates
       } else {
         if (shouldWeCheckUpdates.value == null) {
           // show dialog that asks user if they want to enable update checks
