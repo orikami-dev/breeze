@@ -48,6 +48,19 @@ class AndroidSortiesNotifier extends SortiesNotifier {
   /// What a tap does, set by the service.
   static void Function(String payload)? onTap;
 
+  /// Breeze 2.3: taps of the app's other notifications (same plugin), by
+  /// payload; the updates' one opens the update pop-up.
+  static final payloadActions = <String, void Function()>{};
+
+  static void _tapped(String payload) {
+    final action = payloadActions[payload];
+    if (action != null) {
+      action();
+    } else {
+      onTap?.call(payload);
+    }
+  }
+
   static Future<bool> _init() async {
     if (!isAndroidPlatform) return false;
     try {
@@ -56,7 +69,7 @@ class AndroidSortiesNotifier extends SortiesNotifier {
           android: AndroidInitializationSettings(_icon),
         ),
         onDidReceiveNotificationResponse: (response) =>
-            onTap?.call(response.payload ?? ''),
+            _tapped(response.payload ?? ''),
       );
       return ok ?? false;
     } catch (e) {
@@ -73,7 +86,14 @@ class AndroidSortiesNotifier extends SortiesNotifier {
     try {
       final details = await _plugin.getNotificationAppLaunchDetails();
       if (details == null || !details.didNotificationLaunchApp) return null;
-      return details.notificationResponse?.payload ?? '';
+      final payload = details.notificationResponse?.payload ?? '';
+      final action = payloadActions[payload];
+      if (action != null) {
+        // Another feature's notification launched the app.
+        Timer(const Duration(milliseconds: 600), action);
+        return null;
+      }
+      return payload;
     } catch (_) {
       return null;
     }
