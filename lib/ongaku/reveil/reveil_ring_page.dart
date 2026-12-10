@@ -107,6 +107,8 @@ class _Top extends StatelessWidget {
         strings.language != 'en';
     final song = ring == null
         ? ''
+        : ring.phase == 'held'
+        ? strings.held
         : ring.title.isNotEmpty
         ? ring.title
         : ring.phase == 'native'

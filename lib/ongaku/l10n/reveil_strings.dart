@@ -165,6 +165,9 @@ class ReveilStrings {
       _t('snoozeFor').replaceAll('{m}', '$minutes');
   String get phoneSound => _t('phoneSound');
   String get starting => _t('starting');
+
+  /// A call is under way: the music waits for its end.
+  String get held => _t('held');
   String get missed => _t('missed');
   String get backup => _t('backup');
   String get stopped => _t('stopped');
@@ -277,6 +280,7 @@ class ReveilStrings {
       'snoozeFor': 'Snooze · {m} min',
       'phoneSound': 'Phone alarm sound',
       'starting': 'Starting…',
+      'held': 'After the call',
       'missed': 'Missed alarm',
       'backup': 'Alarm (backup)',
       'stopped': 'Alarm stopped',
@@ -370,6 +374,7 @@ class ReveilStrings {
       'snoozeFor': 'Répéter · {m} min',
       'phoneSound': 'Sonnerie du téléphone',
       'starting': 'Démarrage…',
+      'held': 'Après l’appel',
       'missed': 'Réveil manqué',
       'backup': 'Réveil (secours)',
       'stopped': 'Réveil arrêté',
