@@ -39,6 +39,7 @@ Map mediaItemToMap(MediaItem mediaItem) {
     'highResImage': extras?['highResImage'] ?? mediaItem.artUri.toString(),
     'lowResImage': extras?['lowResImage'],
     'isLive': extras?['isLive'] ?? false,
+    if (extras?['explicit'] == true) 'explicit': true, // Breeze 2.3
     if (mediaItem.duration case final duration?) 'duration': duration.inSeconds,
     // Ongaku: keep local files playable when the song is liked or added to a
     // playlist from the player.
@@ -84,6 +85,7 @@ MediaItem mapToMediaItem(Map song) {
       'videoAuthor': song['videoAuthor'],
       'isLive': song['isLive'],
       'highResImage': song['highResImage'],
+      if (song['explicit'] == true) 'explicit': true, // Breeze 2.3: « E »
       'artWorkPath':
           (isOffline
                   ? offlineSong['artworkPath']

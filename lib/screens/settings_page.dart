@@ -30,6 +30,7 @@ import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/bibliotheque/ongaku_import.dart'; // Breeze 2.3: old app import
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
+import 'package:musify/ongaku/filtres/hidden_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
@@ -160,6 +161,17 @@ class _SettingsPageState extends State<SettingsPage> {
             group: reglages.groupRecommendations,
             terms: ondeaTasteSettingsTerms(context),
             builder: ondeaTasteSettingsEntry,
+          ),
+          // Breeze 2.3: « Titres et artistes masqués », explicit switch.
+          OndeaSettingsItem(
+            id: 'hiddenSongs',
+            terms: ondeaHiddenSettingsTerms(context),
+            builder: ondeaHiddenSettingsEntry,
+          ),
+          OndeaSettingsItem(
+            id: 'hideExplicit',
+            terms: ondeaExplicitSettingsTerms(context),
+            builder: ondeaExplicitSettingsEntry,
           ),
           // Ondéa: Android Auto options.
           if (isAndroidPlatform)

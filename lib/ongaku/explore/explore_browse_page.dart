@@ -15,6 +15,7 @@ import 'package:musify/ongaku/explore/explore_loader.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
 import 'package:musify/ongaku/explore/explore_widgets.dart';
+import 'package:musify/ongaku/filtres/filtres_service.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
 import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
@@ -212,10 +213,11 @@ class ExploreBrowsePage extends StatelessWidget {
   ) async {
     final strings = NavigationStrings.of(context);
     final items = [for (final section in sections) ...section.items];
-    final songs = [
+    // Breeze 2.3: a mix made for the mood: « Ne plus proposer » applies.
+    final songs = OndeaFiltres.proposals([
       for (final item in items)
         if (item.kind == ExploreKind.song) item.toSongMap(),
-    ];
+    ]);
     if (songs.length >= 3) {
       await ondeaPlaySongs(context, songs, shuffle: shufflePlay);
       return;
@@ -235,7 +237,9 @@ class ExploreBrowsePage extends StatelessWidget {
     if (!context.mounted) return;
     await ondeaPlaySongs(
       context,
-      list is List ? list.whereType<Map>().toList() : const [],
+      OndeaFiltres.proposals(
+        list is List ? list.whereType<Map>().toList() : const <Map>[],
+      ),
       shuffle: shufflePlay,
     );
   }

@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:musify/ongaku/filtres/filtres_binding.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
 import 'package:musify/ongaku/scrobble/scrobble_binding.dart';
@@ -30,6 +31,7 @@ void ondeaWatchListening(MusifyAudioHandler handler) {
   unawaited(OndeaReco.open());
   OndeaListeningRecorder.attach(handler);
   ondeaWatchScrobbling(handler); // Breeze 2.1: ListenBrainz, Last.fm
+  ondeaWatchFiltres(handler); // Breeze 2.3: « Ne plus proposer », radio
 }
 
 /// Most like / unlike or playlist changes taken from one update: more is

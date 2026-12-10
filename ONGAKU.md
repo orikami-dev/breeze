@@ -105,6 +105,12 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `android/app/build.gradle.kts`, `AndroidManifest.xml`, Kotlin packages (2.3 app id) | Breeze 2.3: application id and Kotlin packages of the app and of `packages/ongaku_android`, `ongaku_sound`, `ondea_storage` are `dev.orikami.breeze` (launcher aliases `dev.orikami.breeze.palette.*`); `<queries>` and the transfer channel's `FORMER_APPS` name `com.orikami.breeze` and `com.orikami.ongaku` on purpose (open the old app for the import) |
 | `lib/screens/settings_page.dart` (2.3 grouped) | Breeze 2.3: `SettingsPage({section})` builds `OndeaSettingsBrowser` (`lib/ongaku/reglages/settings_browser.dart`): the root shows the search field and one row per section, a section opens its page (`/settings/section/<id>`), two panes from 660 dp; each `OndeaSettingsSection` has an `id:`, some rows a `group:` (`ReglagesStrings`); the sponsor cards sit under « À propos et aide » |
 | `lib/services/router_service.dart` (2.3 settings) | Breeze 2.3: `ondeaSettingsSectionRoute(_pushPage)` (`lib/ongaku/reglages/settings_routes.dart`) under `/settings` |
+| `lib/services/audio_service.dart` (2.3 filtres) | Breeze 2.3: in `_backgroundAddSongsToQueue`, without a network (`ondeaIsOffline()`: offline mode, or no network) the next song is `ondeaOfflineNextSong(_queueList, _historyList)` (downloads and phone files, `lib/ongaku/filtres/offline_radio_service.dart`) instead of nothing; in `addPlaylistToQueue`, `!ondeaSkipInQueue(song)` leaves explicit songs out while « Masquer les titres explicites » is on; two import lines |
+| `lib/services/common_services.dart` (2.3 filtres) | Breeze 2.3: `ondeaProposals(...)` (`lib/ongaku/filtres/filtres_hooks.dart`) around the results of `getRecommendedSongs` and `getRecommendedSongsForPlaylist` (and its cache): songs set to « Ne plus proposer » and hidden explicit songs never come; one import line. Autoplay's `getSimilarSong` is covered by the taste profile (`TasteProfile.isExcluded` asks `OndeaFiltres.hides`) |
+| `lib/utilities/mediaitem.dart` (2.3 explicit) | Breeze 2.3: `explicit: true` carried through `MediaItem.extras` both ways (the « E » badge and the explicit filter in the queue) |
+| `lib/widgets/song_bar.dart` (2.3 filtres) | Breeze 2.3: `ondeaExplicitMark(song)` (small « E ») before the artist in `_SongInfo`; while « Masquer les titres explicites » is on, an explicit row is shown at 40 % and a tap explains instead of playing (`ondeaIsLocked`, `ondeaExplainLocked`); the menu rows come through `ondeaRecoMenuItems` (no new hook); two import lines |
+| `lib/screens/settings_page.dart` (Lecture: masqués, explicite) | Breeze 2.3: two `OndeaSettingsItem` rows, « Titres et artistes masqués » (`ondeaHiddenSettingsEntry`) and « Masquer les titres explicites » (`ondeaExplicitSettingsEntry`), `lib/ongaku/filtres/hidden_page.dart` |
+| `lib/services/router_service.dart` (2.3 filtres) | Breeze 2.3: `...ondeaFiltresRoutes(_pushPage)` (`/settings/hidden`) in the settings branch |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -806,3 +812,35 @@ Code in `lib/ongaku/storage/optimiser/`; choices are pure functions in
   `ondeaDataMode` in `data_mode.dart`): on a metered network, low stream
   quality, no clip or live radio video (`ondeaClipVideos` untouched), no HD
   artwork, no preloading.
+
+## Breeze 2.3: filtres
+
+`lib/ongaku/filtres/`. One pure filter, `SongFilter` (`song_filter.dart`):
+a song is blocked by its id or by its MAIN artist (`mainArtistKey`: "A feat.
+B", "A, B", "A & B" count as A only), and hidden while « Masquer les titres
+explicites » is on when it carries `explicit: true`.
+
+- « Ne plus proposer ce titre » is new (box `ondea_filtres`, in backups);
+  « Ne plus proposer cet artiste » uses the artists of « Vos goûts »
+  (`OndeaReco.store.blockedArtists`), so the reco page and « Titres et
+  artistes masqués » (`/settings/hidden`) show the same list. « Moins comme
+  ça » stays the soft action. In the menus the artist row replaced « Ne plus
+  recommander ». Recommendations keep their older, wider rule (any artist of
+  the song); everything else uses the main artist only.
+- Where it applies (proposed content): `TasteProfile.isExcluded` (autoplay's
+  related songs, daily mixes, discoveries, « Créer un mix »),
+  `OndeaReco.visible` (Home lists made before the choice), Musify's
+  `getRecommendedSongs*`, the shuffle mix, Explore's mood mixes, the offline
+  radio. Not in search, artist pages, albums, playlists, likes: a hidden song
+  inside a playlist played in order still plays.
+- Explicit: read from YouTube Music's `MUSIC_EXPLICIT_BADGE` (`badges`,
+  `subtitleBadges`) by the Explore parser only. Musify's search, album and
+  playlist pages come from youtube_explode, which has no such flag; phone
+  files, servers, free music and old data count as not explicit. With the
+  switch on, a flagged row is greyed and not played (SongBar), Explore hides
+  it, a list put in the queue leaves it out.
+- « Radio hors ligne » (`offline_radio.dart`, pure and seedable): downloads
+  and phone files only, no network; the card shows on Home without a
+  network and in the Library; the song menu offers it from a downloaded
+  song. `OfflineRadio` adds 12 songs whenever fewer than 4 are left, and ends
+  when something else plays. Autoplay without a network asks the same picker.

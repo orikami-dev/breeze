@@ -10,6 +10,8 @@
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/filtres/filtres_actions.dart';
+import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/mix_strings.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
 import 'package:musify/ongaku/mix/song_mix_actions.dart';
@@ -48,7 +50,6 @@ List<PopupMenuEntry<String>> ondeaRecoMenuItems(
 ) {
   if (!_canAct(song)) return const [];
   final strings = RecoStrings.of(context);
-  final artist = ondeaMainArtistName(song);
   return [
     buildPopupMenuItem<String>(
       value: ondeaLessMenuValue,
@@ -56,13 +57,10 @@ List<PopupMenuEntry<String>> ondeaRecoMenuItems(
       label: strings.lessLikeThis,
       colorScheme: colorScheme,
     ),
-    if (artist.isNotEmpty)
-      buildPopupMenuItem<String>(
-        value: ondeaBlockArtistMenuValue,
-        icon: Icons.person_off_outlined,
-        label: strings.noMoreArtist(artist),
-        colorScheme: colorScheme,
-      ),
+    // Breeze 2.3: « Ne plus proposer ce titre / cet artiste » (the artist
+    // row replaces « Ne plus recommander », same list of artists) and
+    // « Radio hors ligne à partir de ce titre » (lib/ongaku/filtres/).
+    ...ondeaFiltresMenuItems(context, song, colorScheme),
   ];
 }
 
@@ -77,7 +75,8 @@ bool ondeaHandleRecoMenuAction(BuildContext context, String value, Map song) {
       ondeaStopRecommendingArtist(context, song);
       return true;
     default:
-      return false;
+      // Breeze 2.3: lib/ongaku/filtres/.
+      return ondeaHandleFiltresMenuAction(context, value, song);
   }
 }
 
@@ -181,12 +180,19 @@ Future<void> showOndeaTasteActions(BuildContext context, Map song) async {
                 strings.lessLikeThisDesc,
                 ondeaLessLikeThis,
               ),
+              // Breeze 2.3: « Ne plus proposer » (lib/ongaku/filtres/).
+              action(
+                ondeaHideSongIcon,
+                FiltresStrings.of(context).hideSong,
+                FiltresStrings.of(context).hiddenEntry,
+                ondeaHideSong,
+              ),
               if (artist.isNotEmpty)
                 action(
-                  Icons.person_off_outlined,
-                  strings.noMoreArtist(artist),
-                  strings.noMoreArtistDesc,
-                  ondeaStopRecommendingArtist,
+                  ondeaHideArtistIcon,
+                  FiltresStrings.of(context).hideArtist,
+                  artist,
+                  ondeaHideArtist,
                 ),
               const SizedBox(height: 8),
             ],

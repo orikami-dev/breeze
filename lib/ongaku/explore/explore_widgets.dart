@@ -13,11 +13,30 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/filtres/explicit_badge.dart';
+import 'package:musify/ongaku/filtres/filtres_service.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/utilities/flutter_toast.dart';
+
+/// Breeze 2.3: [items] without explicit songs while « Masquer les titres
+/// explicites » is on (Explore proposes them: hidden, not greyed).
+List<ExploreItem> ondeaVisibleExploreItems(List<ExploreItem> items) {
+  if (!OndeaFiltres.hideExplicit) return items;
+  return [
+    for (final item in items)
+      if (!(item.explicit && item.kind == ExploreKind.song)) item,
+  ];
+}
+
+ExploreSection ondeaVisibleSection(ExploreSection section) {
+  final items = ondeaVisibleExploreItems(section.items);
+  return identical(items, section.items)
+      ? section
+      : ExploreSection(title: section.title, items: items);
+}
 
 /// Path of a YouTube playlist page in the tab [context] belongs to (Home or
 /// Explore, the two tabs with a playlist route).
@@ -52,7 +71,7 @@ Future<void> openExploreItem(
       );
     case ExploreKind.song:
       final songs = [
-        for (final entry in section?.items ?? [item])
+        for (final entry in ondeaVisibleExploreItems(section?.items ?? [item]))
           if (entry.kind == ExploreKind.song) entry,
       ];
       final index = songs.indexWhere((s) => s.id == item.id);
@@ -104,7 +123,20 @@ class ExploreItemTile extends StatelessWidget {
       );
     }
     return OngakuSquareTile(
-      artwork: artwork,
+      // Breeze 2.3: the « E » of explicit songs, on the artwork's corner.
+      artwork: item.explicit
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                artwork,
+                const Positioned(
+                  left: 6,
+                  bottom: 6,
+                  child: OndeaExplicitBadge(color: Color(0xE6FFFFFF)),
+                ),
+              ],
+            )
+          : artwork,
       title: item.title,
       subtitle: item.subtitle,
       onTap: onTap,
@@ -129,7 +161,12 @@ class ExploreShelf extends StatelessWidget {
   final VoidCallback? onSeeAll;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: OndeaFiltres.store, // Breeze 2.3: explicit switch
+    builder: (context, _) => _build(context, ondeaVisibleSection(section)),
+  );
+
+  Widget _build(BuildContext context, ExploreSection section) {
     final width = exploreSquareWidth(context);
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     return Column(
@@ -164,7 +201,12 @@ class ExploreGrid extends StatelessWidget {
   final ExploreSection section;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: OndeaFiltres.store, // Breeze 2.3: explicit switch
+    builder: (context, _) => _build(context, ondeaVisibleSection(section)),
+  );
+
+  Widget _build(BuildContext context, ExploreSection section) {
     final margin = ongakuPageMargin(context);
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     return LayoutBuilder(
