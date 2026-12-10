@@ -519,7 +519,11 @@ void main() {
       padding: const EdgeInsets.only(top: 44, bottom: 24),
       mode: ThemeMode.dark,
       player: false,
-      routes: ['/settings', '/settings/section/playback'],
+      routes: [
+        '/settings',
+        '/settings/section/playback',
+        '/settings/section/sound',
+      ],
     );
     await shots(
       tester,
