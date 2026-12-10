@@ -1074,3 +1074,50 @@ higher versionCode, same signing key, SHA-256).
 * Notification taps share the « Sorties » plugin instance: `AndroidSortiesNotifier.payloadActions`
   routes the payload `breeze:update` to the pop-up.
 * Tests: `test/breeze_updates_test.dart`.
+
+## Breeze 2.4: visuel (pochette animée, couleurs de la pochette)
+
+Code in `lib/ongaku/visuel/`, strings in `lib/ongaku/l10n/visuel_strings.dart`, two rows in
+Paramètres > Apparence (`visuel_settings.dart`).
+
+* « Couleurs de la pochette » (`breezeArtworkColors`, off by default). `artwork_seed.dart` takes
+  one colour from the 32 x 32 pixels `theme/artwork_palette.dart` already reads (same cache, no
+  second decode; `ArtworkPalette.seed`): the heaviest hue sector, pixels weighing by their chroma.
+  A grey, near-white or near-black cover gives none and the theme keeps its own accent.
+  `artwork_accent.dart` turns the seed into the accent: the cover's hue, a lively saturation, the
+  lightness moved until it holds 4.5:1 on the page and its cards and 3:1 on the fills, by day, by
+  night and in « Noir pur »; black or white on it, whichever reads best (always above 4.5:1).
+  `artwork_colors.dart` (`ondeaArtworkColors`) follows the song: a new cover waits 700 ms and for
+  the finger to leave the screen (5 s at most), a seed the eye cannot tell from the one in use
+  changes nothing. `getOngakuColorScheme` asks it for the accent; the glass (`GlassSurface.tintOf`)
+  takes its tint. Only the accent colours change: neutrals, light or dark, « Noir pur » and the
+  glass stay the theme's.
+* One fade, in steps (`artwork_theme.dart`, `OndeaArtworkTheme` at the app's root): the root is
+  built again 8 times in 480 ms, each step applied at once (`themeAnimationStyle` of zero duration
+  for those builds only). `MaterialApp`'s own theme fade would build everything that uses the theme
+  on every frame (measured: 51 builds in 400 ms at 120 Hz; its `ThemeData`s never compare equal, so
+  a stepped curve does not help). Tests count the builds: 8 per song change, 0 for what does not
+  use the theme, 0 with the option off.
+* « Pochette animée » (`breezeAnimatedArtwork`: `never`, `wifi` (default), `always`).
+  `animated_artwork_rules.dart` is the whole decision (`animatedArtworkState`: off, hold, run) and
+  the choice of the part to loop (10 s from 35 % of the clip, stepping over SponsorBlock's
+  non-music parts). `OndeaAnimatedArtworkFrame` (`animated_artwork.dart`) wraps the big artwork's
+  still cover in `_BigArtwork`: it reads the conditions (setting, a YouTube song only, player
+  route's opening ended and on top, app resumed, playing, clip mode off, network, data saver,
+  offline mode, "remove animations") and tells `OndeaAnimatedArtworkEngine`, which owns the one
+  loop: nothing for 350 ms after the conditions hold, the official clip from
+  `OndeaClipResolver` (the same strict matching as the clip button), then the loop. Pause: the
+  picture freezes, the decoder is released after 12 s. Anything else that stops holding releases
+  it at once. Nothing is loaded for the next song; the newest artwork widget owns the loop.
+* The loop is a small file, not a stream (`loop_slice.dart`, `animated_artwork_player.dart`):
+  YouTube's video-only MP4 (H.264, 360p; 240p on a counted network) is `ftyp moov sidx` then
+  `moof+mdat` pieces of about 5 s. The head and index are fetched with one `Range` request (4 kB),
+  the two or three pieces of the loop with another (about 0.5 MB, 3 MB at most), their `tfdt`
+  set back to zero, and the result written to `<temp>/breeze_loops/<video id>.mp4` (the last 8
+  kept). `video_player` loops that file, muted, `mixWithOthers`: no network and no seek while it
+  plays, the audio pipeline is never touched. The cover hides only once the video's position is
+  seen to move.
+* Not done: the phone's battery saver is not read (it needs native code; the probe has the slot
+  `batterySaver`).
+* Tests: `test/breeze_visuel_*_test.dart`; captures with
+  `test/ongaku_screenshots_test.dart --plain-name 'visuel'`.

@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/storage/optimiser/data_mode.dart';
+import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/video/clip_match.dart';
 import 'package:musify/ongaku/video/clip_resolver.dart';
@@ -23,6 +24,7 @@ import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/visuel/animated_artwork_player.dart';
 import 'package:musify/ongaku/visuel/animated_artwork_rules.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
+import 'package:ondea_storage/ondea_storage.dart';
 
 /// Breeze 2.4 « Pochette animée » (Paramètres > Apparence): Jamais, Wi-Fi
 /// (the default) or Toujours, kept under the choice's name.
@@ -304,6 +306,12 @@ class AnimatedArtworkProbe {
   static final AnimatedArtworkProbe app = _appProbe();
 }
 
+/// Whether [state] is Wi-Fi or another network that is not counted. On
+/// Android a network not known yet (the first instants after the app
+/// starts) is not taken for Wi-Fi.
+bool artworkNetworkIsFree(NetworkState? state, {required bool android}) =>
+    state == null ? !android : isFreeNetwork(state);
+
 AnimatedArtworkProbe _appProbe() {
   final playing = ValueNotifier<bool>(
     audioHandler.playbackState.valueOrNull?.playing ?? false,
@@ -325,7 +333,10 @@ AnimatedArtworkProbe _appProbe() {
     choice: () => animatedArtworkChoiceOf(ondeaAnimatedArtwork.value),
     playing: () => playing.value,
     clipModeOn: () => OndeaClipVideo.instance.on.value,
-    networkFree: () => ondeaOnFreeNetwork,
+    networkFree: () => artworkNetworkIsFree(
+      ondeaNetwork.value,
+      android: defaultTargetPlatform == TargetPlatform.android,
+    ),
     savingData: () => ondeaDataMode.saving,
     offline: () => offlineMode.value,
   );

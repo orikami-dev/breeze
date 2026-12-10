@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/video/clip_match.dart';
 import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/visuel/animated_artwork_rules.dart';
+import 'package:ondea_storage/ondea_storage.dart';
 
 class _FakeLoop implements ArtworkLoopPlayer {
   _FakeLoop(this.videoId, this.log);
@@ -165,6 +166,19 @@ void main() {
     await tester.pump();
     await tester.pump();
   }
+
+  test('Wi-Fi: a network that is not counted, and known on Android', () {
+    const wifi = NetworkState(NetworkKind.wifi);
+    const hotspot = NetworkState(NetworkKind.wifi, metered: true);
+    const mobile = NetworkState(NetworkKind.cellular);
+    const none = NetworkState(NetworkKind.none);
+    expect(artworkNetworkIsFree(wifi, android: true), isTrue);
+    expect(artworkNetworkIsFree(hotspot, android: true), isFalse);
+    expect(artworkNetworkIsFree(mobile, android: true), isFalse);
+    expect(artworkNetworkIsFree(none, android: true), isFalse);
+    expect(artworkNetworkIsFree(null, android: true), isFalse);
+    expect(artworkNetworkIsFree(null, android: false), isTrue);
+  });
 
   testWidgets('allowed: asks once, the cover stays until pictures move', (
     tester,

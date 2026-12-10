@@ -227,21 +227,30 @@ Future<Uint8List?> _fetchRange(
   final request = http.Request('GET', url)
     ..headers.addAll(headers)
     ..headers['range'] = 'bytes=$start-${end - 1}';
-  final response = await client.send(request).timeout(_timeout);
-  // 206: the part asked for. Anything else (the whole file, an error) is
-  // not read.
-  if (response.statusCode != 206) {
-    unawaited(response.stream.listen((_) {}).cancel());
+  try {
+    final response = await client.send(request).timeout(_timeout);
+    // 206: the part asked for. Anything else (the whole file, an error)
+    // is not read.
+    if (response.statusCode != 206) {
+      unawaited(response.stream.listen((_) {}).cancel());
+      logger.log(
+        'Breeze animated artwork: the video answered ${response.statusCode}',
+      );
+      return null;
+    }
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in response.stream.timeout(_timeout)) {
+      builder.add(chunk);
+      if (builder.length > wanted) return null;
+    }
+    // The file's first bytes may be fewer than asked (a tiny file).
+    if (builder.length != wanted && start != 0) return null;
+    return builder.takeBytes();
+  } on Exception catch (e) {
+    // Never the error itself: it names the stream's signed address.
+    logger.log('Breeze animated artwork: fetch failed (${e.runtimeType})');
     return null;
   }
-  final builder = BytesBuilder(copy: false);
-  await for (final chunk in response.stream.timeout(_timeout)) {
-    builder.add(chunk);
-    if (builder.length > wanted) return null;
-  }
-  // The file's first bytes may be fewer than asked (a tiny file).
-  if (builder.length != wanted && start != 0) return null;
-  return builder.takeBytes();
 }
 
 /// Keeps the [artworkLoopFilesKept] loops seen last.
