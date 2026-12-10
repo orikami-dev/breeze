@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze: made by scripts/make_ondea_icon.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <path android:pathData="M43.474,72.731L43.474,50.13C43.474,45.783 45.377,41.653 48.683,38.83C51.989,36.006 56.365,34.772 60.659,35.452M64.526,62.204C64.526,68.018 59.814,72.731 54,72.731C48.186,72.731 43.474,68.018 43.474,62.204C43.474,56.391 48.186,51.678 54,51.678C59.814,51.678 64.526,56.391 64.526,62.204Z"
+      android:strokeWidth="5.697" android:strokeLineCap="round" android:strokeLineJoin="round">
+    <aapt:attr name="android:strokeColor">
+      <gradient android:type="linear" android:startX="8.026" android:startY="-3.316" android:endX="46.106" android:endY="-19.051">
+          <item android:offset="0" android:color="#FFFFB35C"/>
+          <item android:offset="0.5" android:color="#FFFF5A40"/>
+          <item android:offset="1" android:color="#FFD0243F"/>
+      </gradient>
+    </aapt:attr>
+  </path>
+  <path android:pathData="M57.22,62.204C57.22,63.983 55.778,65.424 54,65.424C52.222,65.424 50.78,63.983 50.78,62.204C50.78,60.426 52.222,58.985 54,58.985C55.778,58.985 57.22,60.426 57.22,62.204Z">
+    <aapt:attr name="android:fillColor">
+      <gradient android:type="linear" android:startX="8.026" android:startY="-3.316" android:endX="46.106" android:endY="-19.051">
+          <item android:offset="0" android:color="#FFFFB35C"/>
+          <item android:offset="0.5" android:color="#FFFF5A40"/>
+          <item android:offset="1" android:color="#FFD0243F"/>
+      </gradient>
+    </aapt:attr>
+  </path>
+</vector>

@@ -87,12 +87,11 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/licenses/
-    - assets/icons/musify_icon.png
     - assets/icons/ic_launcher.png
     # Ondéa: About page banner, wave of the recap card.
-    - assets/icons/ondea_banner.png
+    - assets/icons/ondea_banner.webp
     - assets/icons/ondea_glyph.png
-    - assets/icons/musify_banner.png
+    - assets/icons/musify_banner.webp
     # Ongaku: theme icons, demo loops (one per theme) to compare a sound
     # correction.
     - assets/icons/palettes/
