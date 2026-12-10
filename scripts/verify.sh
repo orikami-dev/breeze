@@ -140,6 +140,15 @@ check lib/utilities/app_utils.dart "ondeaEconomyStream"
 # Breeze 2.2, gestures
 check lib/screens/settings_page.dart "ondeaDoubleTapSettingsEntry"
 check lib/screens/settings_page.dart "ondeaShakeSettingsEntry"
+# Breeze 2.3, filtres (Ne plus proposer, explicite, radio hors ligne)
+check lib/services/audio_service.dart "ondeaOfflineNextSong(_queueList, _historyList)"
+check lib/services/audio_service.dart "ondeaSkipInQueue(song)"
+check lib/services/common_services.dart "ondeaProposals(await _getRecommendationsFromRecentlyPlayed())"
+check lib/utilities/mediaitem.dart "'explicit': true"
+check lib/widgets/song_bar.dart "ondeaIsLocked(widget.song)"
+check lib/screens/settings_page.dart "ondeaExplicitSettingsEntry"
+check lib/services/router_service.dart "ondeaFiltresRoutes(_pushPage)"
+check lib/ongaku/reco/reco_recorder.dart "ondeaWatchFiltres(handler)"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
