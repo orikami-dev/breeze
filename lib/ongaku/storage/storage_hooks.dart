@@ -129,11 +129,7 @@ Future<void> ondeaSaveOfflineSongs() async {
 /// read when the song plays), then saves the list. False when the list
 /// cannot be changed in place.
 bool ondeaReplaceOfflineSongQuietly(int index, Map entry) {
-  try {
-    userOfflineSongs.value[index] = entry;
-  } catch (_) {
-    return false;
-  }
+  if (!replaceListItemQuietly(userOfflineSongs, index, entry)) return false;
   unawaited(ondeaSaveOfflineSongs());
   return true;
 }

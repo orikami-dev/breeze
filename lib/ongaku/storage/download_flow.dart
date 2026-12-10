@@ -127,6 +127,17 @@ class DownloadSlots {
   }
 }
 
+/// Puts [entry] at [index] of [list]'s value without notifying its
+/// listeners (data no page shows). False when the list cannot be changed.
+bool replaceListItemQuietly(ValueNotifier<List> list, int index, Object entry) {
+  try {
+    list.value[index] = entry;
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 const _cancelKey = #breezeDownloadCancelled;
 
 /// Runs [action] (a song download) with [cancelled]: when the song is still
