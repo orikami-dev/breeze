@@ -23,6 +23,7 @@ import 'package:musify/ongaku/navigation/ondea_navigation.dart'
     show ondeaExplorePath;
 import 'package:musify/ongaku/navigation/ondea_routes.dart'
     show ondeaExploreNavigatorKey;
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
@@ -181,7 +182,7 @@ const _maxNameLength = 60;
 Future<void> ondeaSaveSongMix(BuildContext context, SongMix mix) async {
   final strings = MixStrings.of(context);
   final suggested = strings.playlistName(mix.title);
-  final name = await showDialog<String>(
+  final name = await showOndeaDialog<String>(
     context: context,
     builder: (_) => _MixNameDialog(
       initial: suggested.length > _maxNameLength

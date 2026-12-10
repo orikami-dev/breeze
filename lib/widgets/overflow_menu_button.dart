@@ -19,9 +19,8 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart'; // Breeze 2.1: glass motion
+import 'package:musify/ongaku/harmonie/glass_menu.dart'; // Breeze 2.3: glass menu
 
 class OverflowMenuButton<T> extends StatelessWidget {
   const OverflowMenuButton({
@@ -46,14 +45,13 @@ class OverflowMenuButton<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return PopupMenuButton<T>(
-      popUpAnimationStyle: ondeaMenuAnimation, // Breeze 2.1: glass motion
-      borderRadius: borderRadius ?? BorderRadius.circular(12),
+    // Breeze 2.3: the menu opens on the app's glass, like the song menu.
+    return OndeaGlassMenuButton<T>(
       padding: EdgeInsets.zero,
       onSelected: onSelected,
       itemBuilder: itemBuilder,
       icon: Icon(
-        icon ?? FluentIcons.more_vertical_24_regular,
+        icon ?? Icons.more_horiz_rounded, // Breeze 2.3: « ⋯ » as everywhere
         size: iconSize,
         color: color ?? colorScheme.onSurfaceVariant,
       ),

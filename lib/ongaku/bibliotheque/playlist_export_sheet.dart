@@ -15,8 +15,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/bibliotheque/playlist_export.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -74,11 +74,8 @@ Future<void> showOndeaExportSheet(
     notify(context, strings.exportEmpty);
     return Future.value();
   }
-  return showModalBottomSheet<void>(
-    sheetAnimationStyle: ondeaSheetAnimation,
+  return showOndeaModalSheet<void>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
     builder: (_) => _ExportSheet(
       title: title,
       songs: songs,

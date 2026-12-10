@@ -14,9 +14,10 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/harmonie/glass_menu.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/song_filtering.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -119,9 +120,8 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
       appBar: AppBar(
         title: Text(strings.localFiles),
         actions: [
-          PopupMenuButton<Object>(
-            popUpAnimationStyle: ondeaMenuAnimation,
-            icon: const Icon(FluentIcons.more_horizontal_24_regular),
+          OndeaGlassMenuButton<Object>(
+            icon: const Icon(Icons.more_horiz_rounded),
             onSelected: (value) {
               if (value is _LocalSort) {
                 setState(() => _sort = value);
@@ -209,7 +209,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
                               icon: const Icon(
                                 FluentIcons.arrow_shuffle_24_filled,
                               ),
-                              label: Text(context.l10n!.shuffle),
+                              label: Text(HarmonieStrings.of(context).shuffle),
                               onPressed: () => audioHandler.addPlaylistToQueue(
                                 sorted,
                                 replace: true,

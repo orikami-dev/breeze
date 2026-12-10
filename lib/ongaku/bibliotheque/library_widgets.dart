@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/playlist_export_sheet.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/l10n/playlists_strings.dart';
@@ -592,11 +593,8 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
   final liked =
       !isFolder && !own && id.isNotEmpty && isPlaylistAlreadyLiked(id);
 
-  return showModalBottomSheet<void>(
-    sheetAnimationStyle: ondeaSheetAnimation,
+  return showOndeaModalSheet<void>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
       final danger = colorScheme.error;
@@ -926,11 +924,8 @@ Future<void> showOndeaMoveToFolderSheet(
   final folders = userPlaylistFolders.value
       .where((f) => f['id'] != current)
       .toList();
-  final choice = await showModalBottomSheet<Object>(
-    sheetAnimationStyle: ondeaSheetAnimation,
+  final choice = await showOndeaModalSheet<Object>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
     isScrollControlled: true,
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
@@ -1025,11 +1020,8 @@ Future<void> showOndeaMoveToFolderSheet(
 Future<void> showOndeaAddMenu(BuildContext context) {
   final strings = BibliothequeStrings.of(context);
   final more = PlaylistsStrings.of(context);
-  return showModalBottomSheet<void>(
-    sheetAnimationStyle: ondeaSheetAnimation,
+  return showOndeaModalSheet<void>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
       Widget row(

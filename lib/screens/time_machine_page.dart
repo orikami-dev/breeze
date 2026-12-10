@@ -29,7 +29,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart'; // Breeze 2.1: glass motion
+import 'package:musify/ongaku/harmonie/glass_sheet.dart'; // Breeze 2.3: glass sheet
 import 'package:musify/screens/user_songs_page.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -322,12 +322,10 @@ class _TimeMachinePageState extends State<TimeMachinePage> {
   }) {
     final visibleSongs = songs.take(limit).toList();
 
-    showModalBottomSheet(
-      sheetAnimationStyle: ondeaSheetAnimation, // Breeze 2.1: glass motion
+    // Breeze 2.3: the sheet is a pane of the app's glass.
+    showOndeaModalSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      useRootNavigator: true,
       builder: (context) {
         return DraggableScrollableSheet(
           expand: false,

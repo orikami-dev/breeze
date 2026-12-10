@@ -58,7 +58,18 @@ ColorScheme getOngakuColorScheme(
     grays.grouped,
   );
 
+  // Breeze 2.3: the red of what removes or deletes is Apple's, on every
+  // palette (Material's night red is a pale salmon).
+  final danger = isDark ? const Color(0xFFFF453A) : const Color(0xFFFF3B30);
+
   return scheme.copyWith(
+    error: danger,
+    onError: Colors.white,
+    errorContainer: Color.alphaBlend(
+      danger.withValues(alpha: isDark ? 0.24 : 0.14),
+      grays.grouped,
+    ),
+    onErrorContainer: danger,
     primary: accent,
     onPrimary: onAccent,
     primaryContainer: accentSoft,
@@ -282,6 +293,7 @@ ThemeData getOngakuTheme(ColorScheme colorScheme) {
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       thumbIcon: WidgetStateProperty.all(null),
     ),
+    // Breeze 2.3: one corner radius (12) for every text field.
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       filled: true,
       fillColor: const Color(0xFF767680)
@@ -290,15 +302,15 @@ ThemeData getOngakuTheme(ColorScheme colorScheme) {
       prefixIconColor: cs.onSurfaceVariant,
       suffixIconColor: cs.onSurfaceVariant,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
       ),
       contentPadding: const EdgeInsets.fromLTRB(14, 10, 14, 10),

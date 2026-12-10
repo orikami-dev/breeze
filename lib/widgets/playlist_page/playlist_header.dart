@@ -22,6 +22,7 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart'; // Breeze 2.3
 import 'package:musify/ongaku/widgets/ongaku_playlist_hero.dart';
 
 /// The metadata and actions below a playlist, album or artist hero.
@@ -105,7 +106,9 @@ class PlaylistHeader extends StatelessWidget {
               end: songsLength != null
                   ? (
                       icon: FluentIcons.text_bullet_list_24_filled,
-                      label: '$songsLength ${context.l10n!.songs}',
+                      // Breeze 2.3: « 1 titre », not « 1 Titres »
+                      label: HarmonieStrings.of(context)
+                          .songCount(songsLength!),
                       short: '$songsLength',
                     )
                   : monthlyListeners != null
@@ -146,7 +149,8 @@ class PlaylistHeader extends StatelessWidget {
                 if (songsLength != null)
                   _Chip(
                     icon: FluentIcons.text_bullet_list_24_filled,
-                    label: '$songsLength ${context.l10n!.songs}',
+                    // Breeze 2.3: « 1 titre », not « 1 Titres »
+                    label: HarmonieStrings.of(context).songCount(songsLength!),
                     color: colorScheme.secondaryContainer,
                     onColor: colorScheme.onSecondaryContainer,
                     theme: theme,

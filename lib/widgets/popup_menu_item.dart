@@ -38,9 +38,14 @@ PopupMenuItem<T> buildPopupMenuItem<T>({
       children: [
         Icon(icon, color: iconColor ?? colorScheme.primary, size: iconSize),
         SizedBox(width: spacing),
-        Text(
-          label,
-          style: labelStyle ?? TextStyle(color: colorScheme.onSurface),
+        // Breeze 2.3: a long label wraps instead of overflowing the menu.
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: labelStyle ?? TextStyle(color: colorScheme.onSurface),
+          ),
         ),
       ],
     ),

@@ -19,13 +19,13 @@ import 'package:musify/ongaku/explore/explore_loader.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
 import 'package:musify/ongaku/explore/explore_widgets.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/home/home_shelves.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/navigation/ondea_skeleton.dart';
 import 'package:musify/ongaku/radio/radio_widgets.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
@@ -65,12 +65,9 @@ class _OndeaExplorePageState extends State<OndeaExplorePage> {
 
   Future<void> _pickCountry() async {
     final strings = NavigationStrings.of(context);
-    final picked = await showModalBottomSheet<String>(
-      sheetAnimationStyle: ondeaSheetAnimation,
+    final picked = await showOndeaModalSheet<String>(
       context: context,
-      useRootNavigator: true,
       isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) =>
           _CountrySheet(selected: _country, title: strings.chooseCountry),
     );

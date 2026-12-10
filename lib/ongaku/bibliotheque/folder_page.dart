@@ -12,9 +12,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
+import 'package:musify/ongaku/harmonie/glass_menu.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -178,11 +179,9 @@ class _FolderMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = BibliothequeStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    return PopupMenuButton<String>(
-      popUpAnimationStyle: ondeaMenuAnimation,
+    return OndeaGlassMenuButton<String>(
       tooltip: strings.moreActions,
       icon: Icon(Icons.more_horiz_rounded, color: colorScheme.primary),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (value) async {
         switch (value) {
           case 'add':
@@ -247,11 +246,8 @@ Future<void> showOndeaAddToFolderSheet(BuildContext context, Map folder) async {
     showToast(context, context.l10n!.noPlaylistsAdded);
     return;
   }
-  final picked = await showModalBottomSheet<List<Map>>(
-    sheetAnimationStyle: ondeaSheetAnimation,
+  final picked = await showOndeaModalSheet<List<Map>>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
     isScrollControlled: true,
     builder: (sheetContext) => _AddToFolderSheet(candidates: candidates),
   );

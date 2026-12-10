@@ -18,6 +18,7 @@ import 'package:musify/ongaku/catalogues/catalogue_widgets.dart';
 import 'package:musify/ongaku/catalogues/free_music.dart';
 import 'package:musify/ongaku/catalogues/jamendo_client.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_key_editor.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -185,7 +186,7 @@ class _JamendoKeySettingsState extends State<JamendoKeySettings> {
   Future<void> _remove() async {
     final strings = CatalogueStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(strings.keyRemoveQuestion),

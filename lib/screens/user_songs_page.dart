@@ -26,6 +26,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger, audioHandler;
 import 'package:musify/ongaku/bibliotheque/playlist_export_sheet.dart'; // Breeze 2.2: export
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart'; // Breeze 2.3
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -233,7 +234,8 @@ class _UserSongsPageState extends State<UserSongsPage> {
                       foregroundColor: colorScheme.onSecondaryContainer,
                     ),
                     icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
-                    label: Text(context.l10n!.shuffle),
+                    // Breeze 2.3: one short word, the pair stays on a line
+                    label: Text(HarmonieStrings.of(context).shuffle),
                     onPressed: () async {
                       final songs = widget.page == 'liked'
                           ? userLikedSongsList.value

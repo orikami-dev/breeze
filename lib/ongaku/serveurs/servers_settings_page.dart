@@ -21,6 +21,7 @@ import 'package:musify/ongaku/serveurs/server_art_proxy.dart';
 import 'package:musify/ongaku/serveurs/server_models.dart';
 import 'package:musify/ongaku/serveurs/server_net.dart';
 import 'package:musify/ongaku/serveurs/server_store.dart';
+import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
@@ -261,7 +262,7 @@ class _ServerEditPageState extends State<ServerEditPage> {
     final server = widget.server;
     if (server == null) return;
     final s = ServeursStrings.of(context);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final colorScheme = Theme.of(dialogContext).colorScheme;

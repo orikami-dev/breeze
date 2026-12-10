@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/harmonie/glass_menu.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/podcasts/podcast_client.dart';
 import 'package:musify/ongaku/podcasts/podcast_downloads.dart';
@@ -511,11 +512,10 @@ class _EpisodeMenu extends StatelessWidget {
       value: value,
       child: ListTile(leading: Icon(icon), title: Text(label)),
     );
-    return PopupMenuButton<_EpisodeAction>(
+    return OndeaGlassMenuButton<_EpisodeAction>(
       key: ValueKey('podcast-menu-${episode.key}'),
       tooltip: strings.more,
       icon: Icon(Icons.more_horiz_rounded, color: colorScheme.primary),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (action) => _run(context, action),
       itemBuilder: (context) => [
         item(

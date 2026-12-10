@@ -23,6 +23,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart'; // Breeze 2.3
 
 /// Play and shuffle whatever the page is about, shared by the playlist and the
 /// artist pages. While [isLoading] the songs are still being read, so both
@@ -68,7 +69,8 @@ class PlaylistActionButtons extends StatelessWidget {
               icon: isLoading
                   ? const _Spinner()
                   : const Icon(FluentIcons.arrow_shuffle_24_filled),
-              label: Text(context.l10n!.shuffle),
+              // Breeze 2.3: one short word, the pair stays on a line
+              label: Text(HarmonieStrings.of(context).shuffle),
               onPressed: isLoading ? null : onShuffle,
             ),
           ),

@@ -10,6 +10,7 @@
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/playlists_strings.dart';
 import 'package:musify/ongaku/playlists/library_pool.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart';
@@ -607,10 +608,8 @@ Future<T?> _pickOption<T>(
   String title,
   List<(T, String)> options,
   T? selected,
-) => showModalBottomSheet<T>(
+) => showOndeaModalSheet<T>(
   context: context,
-  useRootNavigator: true,
-  showDragHandle: true,
   isScrollControlled: true,
   builder: (sheetContext) {
     final colorScheme = Theme.of(sheetContext).colorScheme;

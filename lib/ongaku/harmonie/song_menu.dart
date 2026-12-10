@@ -10,7 +10,6 @@
 
 import 'dart:async';
 
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -739,8 +738,9 @@ class OndeaSongMenuButton extends StatelessWidget {
     return IconButton(
       padding: EdgeInsets.zero,
       tooltip: HarmonieStrings.of(context).moreActions,
+      // « ⋯ », as on the player, the folders and the episodes.
       icon: Icon(
-        FluentIcons.more_vertical_24_regular,
+        Icons.more_horiz_rounded,
         size: 24,
         color: colorScheme.onSurfaceVariant,
       ),

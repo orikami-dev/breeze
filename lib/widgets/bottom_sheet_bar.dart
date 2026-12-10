@@ -21,6 +21,7 @@
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/harmonie/glass_parts.dart'; // Breeze 2.3
 
 class BottomSheetBar extends StatelessWidget {
   const BottomSheetBar(
@@ -38,12 +39,12 @@ class BottomSheetBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // Breeze 2.3: rows of a glass sheet (a light fill, the accent colour
+    // for the chosen one) instead of opaque cards.
     final bgColor = isSelected
-        ? colorScheme.secondaryContainer
-        : colorScheme.surfaceContainerHigh;
-    final fgColor = isSelected
-        ? colorScheme.onSecondaryContainer
-        : colorScheme.onSurface;
+        ? colorScheme.primary.withValues(alpha: 0.16)
+        : ondeaGlassFill(context);
+    final fgColor = isSelected ? colorScheme.primary : colorScheme.onSurface;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -62,13 +63,9 @@ class BottomSheetBar extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? colorScheme.onSecondaryContainer.withValues(
-                              alpha: 0.12,
-                            )
-                          : colorScheme.onSurfaceVariant.withValues(
-                              alpha: 0.08,
-                            ),
+                      color: fgColor.withValues(
+                        alpha: isSelected ? 0.14 : 0.08,
+                      ),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(icon, size: 20, color: fgColor),
@@ -91,7 +88,7 @@ class BottomSheetBar extends StatelessWidget {
                   const SizedBox(width: 8),
                   Icon(
                     FluentIcons.checkmark_circle_24_regular,
-                    color: colorScheme.onSecondaryContainer,
+                    color: fgColor,
                     size: 22,
                   ),
                 ],

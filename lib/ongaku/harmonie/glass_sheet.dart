@@ -269,6 +269,125 @@ Future<T?> showOndeaGlassSheet<T>(
   );
 }
 
+/// `showModalBottomSheet` on the app's glass: the same call (the caller
+/// builds the whole content, with its own title, list and `SafeArea`), on
+/// a floating pane of glass with the app's handle, instead of Material's
+/// flat sheet. On a wide screen the pane keeps a bounded width in the
+/// middle. [isScrollControlled] false keeps Material's 9/16 of the screen
+/// at most.
+Future<T?> showOndeaModalSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool useRootNavigator = true,
+  bool showDragHandle = true,
+  bool useSafeArea = false,
+  bool isDismissible = true,
+  AnimationStyle? sheetAnimationStyle,
+  double maxWidth = 560,
+}) {
+  final reduced = OngakuMotion.reduced(context);
+  return showModalBottomSheet<T>(
+    context: context,
+    useRootNavigator: useRootNavigator,
+    isScrollControlled: true,
+    isDismissible: isDismissible,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    constraints: const BoxConstraints(),
+    barrierColor: ondeaGlassBarrier(context),
+    sheetAnimationStyle: reduced
+        ? ondeaReducedAnimation
+        : sheetAnimationStyle ?? ondeaSheetAnimation,
+    builder: (sheet) => OndeaSheetFrame(
+      handle: showDragHandle,
+      maxWidth: maxWidth,
+      heightFactor: isScrollControlled ? 0.9 : 9 / 16,
+      child: Builder(builder: builder),
+    ),
+  );
+}
+
+/// The floating pane of glass of [showOndeaModalSheet]: margins that keep
+/// it off the screen's edges, the system bar and the keyboard, the handle,
+/// then the content, which no longer needs the system's bottom padding.
+class OndeaSheetFrame extends StatelessWidget {
+  const OndeaSheetFrame({
+    super.key,
+    required this.child,
+    this.handle = true,
+    this.maxWidth = 560,
+    this.heightFactor = 0.9,
+    this.tint,
+  });
+
+  final Widget child;
+  final bool handle;
+  final double maxWidth;
+  final double heightFactor;
+  final ValueListenable<ArtworkPalette?>? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final inset = math.max(media.viewPadding.bottom, media.padding.bottom);
+    final top = math.max(media.viewPadding.top, media.padding.top);
+    final room = media.size.height - top - media.viewInsets.bottom - 24;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        10 + media.viewPadding.left,
+        0,
+        10 + media.viewPadding.right,
+        10 + math.max(inset, media.viewInsets.bottom),
+      ),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: maxWidth,
+            maxHeight: math.max(160, room * heightFactor),
+          ),
+          child: OndeaGlassPanel(
+            tint: tint,
+            // The pane already stays clear of the system bars and of the
+            // keyboard: its content must not make room for them again.
+            child: MediaQuery(
+              data: media
+                  .removePadding(
+                    removeTop: true,
+                    removeBottom: true,
+                    removeLeft: true,
+                    removeRight: true,
+                  )
+                  .removeViewInsets(removeBottom: true),
+              child: ListTileTheme.merge(
+                tileColor: Colors.transparent,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (handle)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 8),
+                        child: OndeaSheetHandle(),
+                      )
+                    else
+                      const SizedBox(height: 12),
+                    Flexible(child: child),
+                    const SizedBox(height: 6),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Where [anchor]'s widget is on the screen of [navigator], or null.
 Rect? ondeaAnchorRect(BuildContext? anchor, NavigatorState navigator) {
   if (anchor == null || !anchor.mounted) return null;

@@ -79,6 +79,12 @@ class HarmonieStrings {
   String get cancel => _t('cancel');
   String get ok => _t('ok');
 
+  // Page headers: the button next to « Lecture » (one short word, so the
+  // pair stays on one line) and the number of songs.
+  String get shuffle => _t('shuffle');
+  String songCount(int n) =>
+      _t(n == 1 ? 'songOne' : 'songMany').replaceAll('{n}', '$n');
+
   static const _all = <String, Map<String, String>>{
     'en': {
       'moreActions': 'More',
@@ -123,6 +129,9 @@ class HarmonieStrings {
       'swipeRemoveHint': 'Remove',
       'cancel': 'Cancel',
       'ok': 'OK',
+      'shuffle': 'Shuffle',
+      'songOne': '{n} song',
+      'songMany': '{n} songs',
     },
     'fr': {
       'moreActions': 'Plus',
@@ -167,6 +176,9 @@ class HarmonieStrings {
       'swipeRemoveHint': 'Retirer',
       'cancel': 'Annuler',
       'ok': 'OK',
+      'shuffle': 'Aléatoire',
+      'songOne': '{n} titre',
+      'songMany': '{n} titres',
     },
   };
 }
