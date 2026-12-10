@@ -53,6 +53,9 @@ class BreezeEnsemble {
   /// The player the sessions drive (a fake one in tests).
   EnsemblePlayer player = MusifyEnsemblePlayer();
 
+  /// This phone's Wi-Fi address (a fixed one in tests).
+  Future<String?> Function() addressLookup = ensembleLocalAddress;
+
   final role = ValueNotifier<EnsembleRole>(EnsembleRole.none);
 
   /// How the last guest session ended, until a new one starts.
@@ -69,7 +72,7 @@ class BreezeEnsemble {
   Future<EnsembleStartError?> startHosting() async {
     if (_host != null) return null;
     await leave();
-    final address = await ensembleLocalAddress();
+    final address = await addressLookup();
     if (address == null) return EnsembleStartError.noWifi;
     final session = EnsembleHostSession._(player, address);
     try {
@@ -238,7 +241,7 @@ class EnsembleHostSession {
   }
 
   Future<void> _checkAddress() async {
-    final now = await ensembleLocalAddress();
+    final now = await BreezeEnsemble.instance.addressLookup();
     if (now != null && now != address.value) {
       address.value = now;
       _updateLink();

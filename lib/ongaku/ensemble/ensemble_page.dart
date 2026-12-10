@@ -16,6 +16,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -44,10 +45,13 @@ import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:share_plus/share_plus.dart';
 
 class BreezeEnsemblePage extends StatefulWidget {
-  const BreezeEnsemblePage({super.key, this.scan = true});
+  const BreezeEnsemblePage({super.key, this.scan});
 
-  /// Look for sessions nearby when the page opens (off in tests).
-  final bool scan;
+  /// Look for sessions nearby when the page opens; by default yes, except
+  /// in tests (no broadcast leaves the machine).
+  final bool? scan;
+
+  static final bool _testing = Platform.environment.containsKey('FLUTTER_TEST');
 
   @override
   State<BreezeEnsemblePage> createState() => _BreezeEnsemblePageState();
@@ -61,7 +65,8 @@ class _BreezeEnsemblePageState extends State<BreezeEnsemblePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.scan && !BreezeEnsemble.instance.active) unawaited(_scan());
+    final scan = widget.scan ?? !BreezeEnsemblePage._testing;
+    if (scan && !BreezeEnsemble.instance.active) unawaited(_scan());
   }
 
   @override
