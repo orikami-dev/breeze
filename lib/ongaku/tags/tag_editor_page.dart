@@ -111,10 +111,13 @@ class _TagEditorPageState extends State<TagEditorPage> {
       skipped = const {};
     }
     if (!mounted) return;
-    final known = [
+    // The values shown are those of the files that will be written.
+    var known = [
       for (var i = 0; i < _paths.length; i++)
-        snapshots[i] ?? _fromSong(widget.songs[i]),
+        if (!skipped.containsKey(_paths[i]))
+          snapshots[i] ?? _fromSong(widget.songs[i]),
     ];
+    if (known.isEmpty) known = [_fromSong(widget.songs.first)];
     setState(() {
       _skipped = skipped;
       _loading = false;
@@ -145,11 +148,14 @@ class _TagEditorPageState extends State<TagEditorPage> {
             _controllers[field]!.text.trim() != (_initial[field] ?? ''))
           field: _controllers[field]!.text,
     };
-    final numbers = _numbering ? tagTrackNumbers(_paths.length) : null;
+    // The files that will be written are numbered, in the list's order.
+    final numbers = _numbering ? tagTrackNumbers(_writable) : null;
     final jobs = <TagJob>[];
+    var n = 0;
     for (var i = 0; i < _paths.length; i++) {
       final path = _paths[i];
       if (_skipped.containsKey(path)) continue;
+      final number = numbers?[n++];
       final fromName = _pattern == null
           ? null
           : tagsFromFilename(path, _pattern!);
@@ -159,7 +165,7 @@ class _TagEditorPageState extends State<TagEditorPage> {
         album: touched[TagField.album],
         albumArtist: touched[TagField.albumArtist],
         year: touched[TagField.year],
-        track: numbers?[i] ?? touched[TagField.track] ?? fromName?.track,
+        track: number ?? touched[TagField.track] ?? fromName?.track,
         genre: touched[TagField.genre],
         cover: _cover,
       );
@@ -318,6 +324,16 @@ class _TagEditorPageState extends State<TagEditorPage> {
                           : strings.skippedNote(skippedCount),
                     )
                   else ...[
+                    if (skippedCount > 0)
+                      _Note(
+                        icon: FluentIcons.info_24_regular,
+                        text: strings.skippedNote(skippedCount),
+                      ),
+                    if (widget.services.needsConsent(_paths))
+                      _Note(
+                        icon: FluentIcons.shield_checkmark_24_regular,
+                        text: strings.askNote,
+                      ),
                     _CoverBlock(
                       cover: _cover,
                       artworkPath: song['artworkPath']?.toString(),
@@ -367,16 +383,6 @@ class _TagEditorPageState extends State<TagEditorPage> {
                             onTap: _saving ? null : _openFilenameTool,
                           ),
                         ],
-                      ),
-                    if (skippedCount > 0)
-                      _Note(
-                        icon: FluentIcons.info_24_regular,
-                        text: strings.skippedNote(skippedCount),
-                      ),
-                    if (widget.services.needsConsent(_paths))
-                      _Note(
-                        icon: FluentIcons.shield_checkmark_24_regular,
-                        text: strings.askNote,
                       ),
                   ],
                 ],
