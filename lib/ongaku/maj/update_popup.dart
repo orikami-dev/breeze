@@ -170,6 +170,8 @@ class _BreezeUpdatePopupState extends State<BreezeUpdatePopup> {
           Text(strings.readyBody(info.version))
         else if (_view == _View.metered)
           Text(strings.meteredBody(info.size))
+        else if (_view == _View.later && !status.busy)
+          _laterChoices(strings)
         else ...[
           Text(
             strings.whatsNew,
@@ -225,12 +227,6 @@ class _BreezeUpdatePopupState extends State<BreezeUpdatePopup> {
         if (status.phase == BreezeFlowPhase.refused) ...[
           const SizedBox(height: 12),
           Text(strings.refused, style: TextStyle(color: colorScheme.error)),
-        ],
-        if (_view == _View.later &&
-            status.phase != BreezeFlowPhase.ready &&
-            !status.busy) ...[
-          const SizedBox(height: 12),
-          _laterChoices(strings),
         ],
       ],
     );

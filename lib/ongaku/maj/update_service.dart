@@ -108,7 +108,9 @@ Future<int?> breezeFetchUpdateSize(http.Client client, Uri url) async {
         .send(http.Request('HEAD', url))
         .timeout(_headTimeout);
     unawaited(response.stream.drain<void>().catchError((_) {}));
-    final length = response.contentLength;
+    final length =
+        int.tryParse(response.headers['content-length'] ?? '') ??
+        response.contentLength;
     if (response.statusCode != 200 || length == null) return null;
     return length > 0 && length <= 200 * 1024 * 1024 ? length : null;
   } catch (_) {
@@ -143,7 +145,9 @@ Future<Map<String, List<String>>> breezeFetchUpdateNotes(
     if (response.statusCode != 200 || response.bodyBytes.length > 256 * 1024) {
       return const {};
     }
-    final decoded = json.decode(utf8.decode(response.bodyBytes));
+    final decoded = json.decode(
+      utf8.decode(response.bodyBytes, allowMalformed: true),
+    );
     final body = decoded is Map ? decoded['body'] : null;
     return body is String ? breezeNotesFromMarkdown(body) : const {};
   } catch (_) {
