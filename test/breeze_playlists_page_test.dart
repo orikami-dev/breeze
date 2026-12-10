@@ -271,6 +271,35 @@ void main() {
     });
   });
 
+  testWidgets('grid layout: smart tile and folder mosaic, narrow screen', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      ondeaCollectionLayout.value = OndeaCollectionLayout.grid;
+      userPlaylistFolders.value = [
+        {'id': 'f1', 'name': 'Soirées', 'playlists': <Map>[]},
+      ];
+      userLikedSongsList.value = [_song('a', 'Nami')];
+      saveSmartPlaylist(
+        const SmartPlaylist(
+          id: 'g1',
+          name: 'Grille',
+          rules: [SmartRule(SmartField.liked)],
+        ),
+      );
+      // The folded phone's cover screen.
+      tester.view.physicalSize = const Size(300, 700) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const _App(child: OndeaPlaylistsPage()));
+      await _settle(tester);
+      expect(find.text('Grille'), findsOneWidget);
+      expect(find.byType(SmartPlaylistArtwork), findsOneWidget);
+      expect(find.text('Soirées'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('folder page shows its playlists and references', (tester) async {
     await tester.runAsync(() async {
       userPlaylistFolders.value = [

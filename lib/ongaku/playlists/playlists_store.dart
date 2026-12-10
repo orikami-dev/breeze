@@ -318,6 +318,17 @@ const smartPlaylistSource = 'breeze-smart';
 /// Whether a library item is a smart playlist.
 bool isSmartLibraryItem(Map item) => item['source'] == smartPlaylistSource;
 
+/// The smart playlist id of a library item (`smartId`, or its `ytid`
+/// without `smart:`: a downloaded copy keeps only the `ytid`).
+String smartIdOfItem(Map item) {
+  final id = item['smartId']?.toString();
+  if (id != null && id.isNotEmpty) return id;
+  final ytid = item['ytid']?.toString() ?? '';
+  return ytid.startsWith(smartPlaylistPrefix)
+      ? ytid.substring(smartPlaylistPrefix.length)
+      : ytid;
+}
+
 bool _started = false;
 
 /// Starts listening to the library (once, at start).

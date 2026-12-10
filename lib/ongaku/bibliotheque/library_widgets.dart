@@ -41,7 +41,7 @@ String ondeaFolderLocation(Map folder) =>
 void ondeaOpenLibraryItem(BuildContext context, Map item) {
   // Breeze 2.3: smart playlists open their own page.
   if (isSmartLibraryItem(item)) {
-    openSmartPlaylist(context, item['smartId']?.toString() ?? '');
+    openSmartPlaylist(context, smartIdOfItem(item));
     return;
   }
   if (PlaylistUtils.isFolder(item)) {
@@ -321,7 +321,7 @@ class OndeaItemArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     if (PlaylistUtils.isFolder(item)) return _FolderMosaic(folder: item);
     if (isSmartLibraryItem(item)) {
-      return SmartPlaylistArtwork(id: item['smartId']?.toString() ?? '');
+      return SmartPlaylistArtwork(id: smartIdOfItem(item));
     }
     final cover = OngakuCoverImage(item['image']?.toString());
     return isArtistPlaylist(item) ? ClipOval(child: cover) : cover;
@@ -583,7 +583,7 @@ Future<void> showOndeaItemMenu(BuildContext context, Map item, {Map? folder}) {
   final own = ondeaIsOwnPlaylist(item);
   // Breeze 2.3: smart playlists, and followed playlists into folders.
   final smart = isSmartLibraryItem(item)
-      ? smartPlaylistById(item['smartId']?.toString() ?? '')
+      ? smartPlaylistById(smartIdOfItem(item))
       : null;
   final reference = !isFolder && isFolderReferenceItem(item);
   final movable = own || reference;

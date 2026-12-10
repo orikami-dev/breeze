@@ -19,6 +19,7 @@ import 'package:musify/ongaku/home/home_widgets.dart';
 import 'package:musify/ongaku/l10n/playlists_strings.dart';
 import 'package:musify/ongaku/mix/song_mix_actions.dart'
     show saveSongMixPlaylist;
+import 'package:musify/ongaku/playlists/library_pool.dart' show SongOrigin;
 import 'package:musify/ongaku/playlists/playlists_store.dart';
 import 'package:musify/ongaku/playlists/smart_editor_page.dart';
 import 'package:musify/ongaku/playlists/smart_rules.dart';
@@ -26,6 +27,7 @@ import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/services/playlist_download_service.dart';
+import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/flutter_toast.dart';
 
 /// Breeze 2.3: a smart playlist, worked out from the library when it
@@ -169,13 +171,23 @@ class OndeaSmartPlaylistPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = PlaylistsStrings.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([smartPlaylists, libraryPoolVersion]),
+      listenable: Listenable.merge([
+        smartPlaylists,
+        libraryPoolVersion,
+        offlineMode,
+      ]),
       builder: (context, _) {
         final playlist = smartPlaylistById(id);
         if (playlist == null) {
           return Scaffold(body: Center(child: Text(strings.emptySmart)));
         }
-        final songs = librarySongMaps(smartPlaylistSongs(playlist));
+        final offline = offlineMode.value;
+        final songs = librarySongMaps(
+          smartPlaylistSongs(playlist).where(
+            // Offline: only what plays without a connection.
+            (s) => !offline || s.downloaded || s.origin == SongOrigin.phone,
+          ),
+        );
         final colors = smartPlaylistColors(playlist.id);
         return OndeaSongListPage(
           key: ValueKey('breeze-smart-page-${playlist.id}'),
