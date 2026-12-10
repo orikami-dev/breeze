@@ -101,6 +101,12 @@ Future<bool> ondeaTrackedDownload(
   return ok;
 }
 
+/// Breeze 2.3: Musify's list of downloads for pages and lists that show
+/// it: changes at most once every 2 s during a batch of downloads (the
+/// first change at once). The value is always the current list. Rows that
+/// show one song's state keep listening to [userOfflineSongs] (cheap).
+final ondeaOfflineSongsView = CoalescedValueListenable<List>(userOfflineSongs);
+
 /// Breeze 2.3: Musify's list of downloads changed after a download: written
 /// a few seconds later, with the songs finished meanwhile, instead of once
 /// per song (each write encodes the whole list on the UI thread and appends

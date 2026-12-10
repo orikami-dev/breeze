@@ -29,6 +29,8 @@ import 'package:musify/ongaku/l10n/serveurs_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/ongaku_routes.dart';
 import 'package:musify/ongaku/serveurs/server_store.dart';
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -253,7 +255,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
             ongakuHiddenLibraryCategories,
             ongakuLibraryOrder,
             ondeaCollectionLayout,
-            userOfflineSongs,
+            ondeaOfflineSongsView,
             userLikedSongsList,
             localSongs,
             offlinePlaylistService.offlinePlaylists,

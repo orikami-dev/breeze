@@ -21,6 +21,8 @@ import 'package:musify/ongaku/playlists/library_pool.dart';
 import 'package:musify/ongaku/playlists/smart_rules.dart';
 import 'package:musify/ongaku/storage/optimiser/download_usage.dart'
     show DownloadPlays;
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView;
 import 'package:musify/services/common_services.dart'
     show userLikedSongsList, userOfflineSongs, userRecentlyPlayed;
 import 'package:musify/services/listening_stats_service.dart'
@@ -345,7 +347,8 @@ void startBreezePlaylists() {
   userLikedSongsList.addListener(songsChanged);
   userCustomPlaylists.addListener(songsChanged);
   userPlaylistFolders.addListener(songsChanged);
-  userOfflineSongs.addListener(_libraryChanged);
+  // Breeze 2.3: once per 2 s during a batch of downloads.
+  ondeaOfflineSongsView.addListener(_libraryChanged);
   userRecentlyPlayed.addListener(_libraryChanged);
   localSongs.addListener(_libraryChanged);
   addOndeaRestoreListener(reloadBreezePlaylists);

@@ -16,7 +16,7 @@
 ///   wait their turn (first asked, first served);
 /// - [CoalescedSave]: the list of downloads is written once every few
 ///   seconds during a batch, not once (or twice) per song;
-/// - [CoalescedListenable]: pages listing downloads rebuild at most once
+/// - [CoalescedValueListenable]: pages listing downloads rebuild at most once
 ///   every couple of seconds, not at every finished song;
 /// - [runCancellableDownload]: a song still waiting when its playlist
 ///   download is cancelled does not start.
@@ -227,43 +227,51 @@ class CoalescedSave {
 
 /// Repeats the changes of [source] at most once every [interval]: the
 /// first change at once, the ones after grouped into one at the end of the
-/// interval. Pages that list downloads listen to this instead of the list
-/// itself, and read the list when they build.
-class CoalescedListenable extends ChangeNotifier {
-  CoalescedListenable(
+/// interval. Its [value] is always the source's current one. Pages that
+/// list downloads listen to this instead of the list itself, so a batch of
+/// downloads rebuilds them every couple of seconds, not at every song.
+class CoalescedValueListenable<T> extends ChangeNotifier
+    implements ValueListenable<T> {
+  CoalescedValueListenable(
     this.source, {
     this.interval = const Duration(seconds: 2),
   }) {
     source.addListener(_onSource);
   }
 
-  final Listenable source;
+  final ValueListenable<T> source;
   final Duration interval;
 
   Timer? _timer;
-  bool _pending = false;
+  DateTime? _last;
 
   /// Notifications sent (for tests).
   int notifications = 0;
 
+  @override
+  T get value => source.value;
+
   void _onSource() {
-    if (_timer != null) {
-      _pending = true;
+    if (_timer != null) return; // Already grouped with the next one.
+    final now = DateTime.now();
+    final last = _last;
+    final since = last == null ? interval : now.difference(last);
+    if (since >= interval || since.isNegative) {
+      _emit();
       return;
     }
-    _emit();
+    // Changed again soon after: one notification at the end of the
+    // interval for every change until then.
+    _timer = Timer(interval - since, () {
+      _timer = null;
+      _emit();
+    });
   }
 
   void _emit() {
+    _last = DateTime.now();
     notifications++;
     notifyListeners();
-    _timer = Timer(interval, () {
-      _timer = null;
-      if (_pending) {
-        _pending = false;
-        _emit();
-      }
-    });
   }
 
   @override

@@ -27,6 +27,8 @@ import 'package:musify/main.dart' show logger, audioHandler;
 import 'package:musify/ongaku/bibliotheque/playlist_export_sheet.dart'; // Breeze 2.2: export
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart'; // Breeze 2.3
+import 'package:musify/ongaku/storage/storage_hooks.dart'
+    show ondeaOfflineSongsView; // Breeze 2.3
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -94,11 +96,11 @@ class _UserSongsPageState extends State<UserSongsPage> {
     return Scaffold(
       body: Padding(
         padding: commonSingleChildScrollViewPadding,
-        child: ValueListenableBuilder(
+        child: ValueListenableBuilder<List>(
           valueListenable: widget.page == 'liked'
               ? userLikedSongsList
               : widget.page == 'offline'
-              ? userOfflineSongs
+              ? ondeaOfflineSongsView // Breeze 2.3: once per 2 s in a batch
               : userRecentlyPlayed,
           builder: (_, songsList, __) => _buildCustomScrollView(
             title,
