@@ -11,6 +11,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_actions.dart';
@@ -239,7 +240,15 @@ void main() {
       unawaitedSheet(showOndeaTasteActions(context, song));
       await _settle(tester);
       expect(find.text(strings.lessLikeThis), findsOneWidget);
-      expect(find.text(strings.noMoreArtist('Nami')), findsOneWidget);
+      // Breeze 2.3: « Ne plus proposer » replaces « Ne plus recommander ».
+      expect(
+        find.text(FiltresStrings.forLanguage('fr').hideArtist),
+        findsOneWidget,
+      );
+      expect(
+        find.text(FiltresStrings.forLanguage('fr').hideSong),
+        findsOneWidget,
+      );
       await tester.tap(find.text(strings.lessLikeThis));
       await _settle(tester);
       expect(OndeaReco.store.lessLiked.keys, ['aaaaaaaaaa1']);
@@ -254,7 +263,7 @@ void main() {
         song,
         Theme.of(context).colorScheme,
       );
-      expect(items.length, 2);
+      expect(items.length, 3);
       expect(
         ondeaRecoMenuItems(context, {
           'ytid': 'radio',

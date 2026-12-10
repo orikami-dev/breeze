@@ -129,9 +129,7 @@ class OfflineRadioPicker {
   }
 
   /// The next [count] songs (fewer only when the library is empty).
-  List<Map> next(int count) => [
-    for (var i = 0; i < count; i++) ?pick(),
-  ];
+  List<Map> next(int count) => [for (var i = 0; i < count; i++) ?pick()];
 
   /// The next song; null when there is nothing to play.
   Map? pick() {

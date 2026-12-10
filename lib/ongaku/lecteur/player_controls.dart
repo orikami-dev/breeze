@@ -17,6 +17,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/filtres/filtres_actions.dart';
+import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/l10n/mix_strings.dart';
@@ -856,6 +858,32 @@ void showOndeaMoreMenu(BuildContext anchor, MediaItem metadata) {
                   () => ondeaOpenSongMix(anchor, mediaItemToMap(metadata)),
                 ),
               ),
+            // Breeze 2.3: « Ne plus proposer » (lib/ongaku/filtres/): the
+            // song playing is skipped.
+            if (!isRadio) ...[
+              _MenuRow(
+                icon: ondeaHideSongIcon,
+                label: FiltresStrings.of(anchor).hideSong,
+                onTap: () => run(
+                  () => ondeaHideSong(
+                    anchor,
+                    mediaItemToMap(metadata),
+                    fromPlayer: true,
+                  ),
+                ),
+              ),
+              _MenuRow(
+                icon: ondeaHideArtistIcon,
+                label: FiltresStrings.of(anchor).hideArtist,
+                onTap: () => run(
+                  () => ondeaHideArtist(
+                    anchor,
+                    mediaItemToMap(metadata),
+                    fromPlayer: true,
+                  ),
+                ),
+              ),
+            ],
             _MenuRow(
               icon: Icons.playlist_add_rounded,
               label: strings.addToPlaylist,

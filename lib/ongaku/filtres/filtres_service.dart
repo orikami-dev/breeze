@@ -123,6 +123,13 @@ abstract final class OndeaFiltres {
 
   static void showArtist(String key) => OndeaReco.unblockArtist(key);
 
+  /// Hidden artists, newest first: (key, name shown).
+  static List<(String, String)> hiddenArtists() => [
+    for (final entry
+        in OndeaReco.store.blockedArtists.entries.toList().reversed)
+      (entry.key, entry.value),
+  ];
+
   @visibleForTesting
   static void resetForTests() {
     clock = DateTime.now;

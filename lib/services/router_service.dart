@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/filtres/hidden_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/lecteur/lecteur_routes.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
@@ -330,6 +331,7 @@ class NavigationManager {
               ...ondeaTransferRoutes(_pushPage), // Ondéa: Transférer ta musique
               ...ondeaStorageRoutes(_pushPage), // Ondéa: Stockage
               ...ondeaRecoRoutes(_pushPage), // Ondéa: Tes goûts
+              ...ondeaFiltresRoutes(_pushPage), // Breeze 2.3: masqués
               ...ondeaScrobbleRoutes(_pushPage), // Breeze 2.1: Scrobbling
               GoRoute(
                 path: 'local-sync',
