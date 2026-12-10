@@ -19,6 +19,8 @@ import 'package:musify/ongaku/playlists/playlists_store.dart'
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/visuel/animated_artwork.dart';
+import 'package:musify/ongaku/visuel/artwork_colors.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations;
 import 'package:musify/utilities/platform_utils.dart' show isMobilePlatform;
@@ -44,6 +46,9 @@ void ondeaWireZones() {
     // Breeze 2.2: player gestures.
     ondeaDoubleTapLike.reload();
     ondeaShakeToSkip.reload();
+    // Breeze 2.4: « Couleurs de la pochette », « Pochette animée ».
+    ondeaArtworkColorsOn.reload();
+    ondeaAnimatedArtwork.reload();
   });
 
   // Breeze 2.1: where podcast episodes were left, feeds read every few

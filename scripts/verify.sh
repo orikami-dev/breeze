@@ -174,6 +174,9 @@ check lib/widgets/popup_menu_item.dart "Flexible("
 # Breeze 2.4, karaoke (word-by-word lyrics, lyrics card, search by lyrics)
 check packages/youtube_music_explode_dart/lib/src/music_client.dart "Future<List<Video>> searchSongs("
 check pubspec.yaml "yaml: ^3"
+check lib/main.dart "OndeaArtworkTheme"
+check lib/main.dart "themeAnimationStyle: themeAnimation"
+check lib/screens/settings_page.dart "breezeVisuelSettingsItems"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

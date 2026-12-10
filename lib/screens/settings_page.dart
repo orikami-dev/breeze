@@ -52,6 +52,7 @@ import 'package:musify/ongaku/storage/quality_settings.dart'; // Breeze 2.3
 import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
+import 'package:musify/ongaku/visuel/visuel_settings.dart'; // Breeze 2.4
 import 'package:musify/ongaku/widgets/glass_motion.dart'; // Breeze 2.1: dialogs settle like glass
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
 import 'package:musify/ongaku/widgets/ongaku_palette_picker.dart';
@@ -408,6 +409,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
+          // Breeze 2.4: « Couleurs de la pochette », « Pochette animée ».
+          ...breezeVisuelSettingsItems(context),
           // Breeze 2.3: « Widgets » (artwork tint, transparency).
           if (isAndroidPlatform)
             OndeaSettingsItem(

@@ -42,6 +42,7 @@ import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/ongaku/video/radio_live_button.dart';
+import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/widgets/artwork_background.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
@@ -1121,11 +1122,16 @@ class _BigArtwork extends StatelessWidget {
                   child: OndeaClipFrame(
                     metadata: metadata,
                     size: size,
-                    artwork: SongArtworkWidget(
+                    // Breeze 2.4: « Pochette animée », a silent loop of the
+                    // clip over the still cover (visuel/).
+                    artwork: OndeaAnimatedArtworkFrame(
                       metadata: metadata,
-                      size: size,
-                      borderRadius: 12,
-                      errorWidgetIconSize: size * 0.3,
+                      child: SongArtworkWidget(
+                        metadata: metadata,
+                        size: size,
+                        borderRadius: 12,
+                        errorWidgetIconSize: size * 0.3,
+                      ),
                     ),
                   ),
                 ),

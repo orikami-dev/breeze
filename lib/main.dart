@@ -44,6 +44,7 @@ import 'package:musify/ongaku/storage/storage_start.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
+import 'package:musify/ongaku/visuel/artwork_theme.dart';
 import 'package:musify/ongaku/widgets/ongaku_system_bars.dart';
 import 'package:musify/screens/local_sync_page.dart';
 import 'package:musify/services/audio_service.dart';
@@ -264,8 +265,11 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     setState(() {});
   }
 
+  // Breeze 2.4: « Couleurs de la pochette », the theme follows the cover.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OndeaArtworkTheme(builder: _buildApp);
+
+  Widget _buildApp(BuildContext context, AnimationStyle? themeAnimation) {
     final isDark = brightness == Brightness.dark;
     final iconBrightness = isDark ? Brightness.light : Brightness.dark;
 
@@ -287,6 +291,7 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
           ),
           child: MaterialApp.router(
             themeMode: themeMode,
+            themeAnimationStyle: themeAnimation, // Breeze 2.4
             darkTheme: getOngakuTheme(colorScheme),
             theme: getOngakuTheme(colorScheme),
             scrollBehavior: const OngakuScrollBehavior(),

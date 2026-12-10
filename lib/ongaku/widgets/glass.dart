@@ -12,6 +12,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/visuel/artwork_colors.dart';
 
 /// Ondéa Glass, the material of the tab bar, the mini player and the
 /// floating cards in every theme: a blurred, livelier copy of what is
@@ -61,11 +62,15 @@ class GlassSurface extends StatelessWidget {
 
   /// Colour of the glass: the page's card colour (white by day, the night's
   /// card by night), tinted by the variant's accent.
-  static Color tintOf(BuildContext context) {
+  static Color tintOf(BuildContext context, {OndeaArtworkColors? artwork}) {
     final colorScheme = Theme.of(context).colorScheme;
     final dark = colorScheme.brightness == Brightness.dark;
     final base = dark ? colorScheme.surfaceContainerLow : Colors.white;
-    final accent = ongakuPalette.value.accent(dark);
+    // Breeze 2.4 « Couleurs de la pochette »: the glass takes the cover's
+    // tint while a cover gives the accent.
+    final accent = (artwork ?? ondeaArtworkColors).active
+        ? colorScheme.primary
+        : ongakuPalette.value.accent(dark);
     final tinted = accent == null
         ? base
         : Color.alphaBlend(accent.withValues(alpha: dark ? 0.1 : 0.06), base);
