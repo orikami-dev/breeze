@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widgets: sizes. This file is for short screens (a phone's home
+     screen on its side, where a row is about 50dp tall); values-h480dp has
+     the usual sizes. -->
+<resources>
+    <dimen name="breeze_w_padding">12dp</dimen>
+
+    <!-- Lecteur compact: the pill, like the in-app mini player. -->
+    <dimen name="breeze_w_pill_height">48dp</dimen>
+    <dimen name="breeze_w_pill_radius">24dp</dimen>
+    <dimen name="breeze_w_pill_padding">6dp</dimen>
+    <dimen name="breeze_w_pill_art">36dp</dimen>
+    <dimen name="breeze_w_pill_art_radius">9dp</dimen>
+    <dimen name="breeze_w_pill_button">40dp</dimen>
+    <dimen name="breeze_w_pill_play">34dp</dimen>
+    <dimen name="breeze_w_pill_icon">22dp</dimen>
+
+    <!-- Lecteur: buttons of the card. -->
+    <dimen name="breeze_w_button">44dp</dimen>
+    <dimen name="breeze_w_play">48dp</dimen>
+    <dimen name="breeze_w_play_circle">44dp</dimen>
+    <dimen name="breeze_w_icon">26dp</dimen>
+    <dimen name="breeze_w_icon_small">22dp</dimen>
+    <dimen name="breeze_w_art_low">86dp</dimen>
+    <dimen name="breeze_w_art_wide">92dp</dimen>
+    <dimen name="breeze_w_logo_large">96dp</dimen>
+    <dimen name="breeze_w_logo_square">56dp</dimen>
+    <dimen name="breeze_w_brand">20dp</dimen>
+
+    <!-- Raccourcis. -->
+    <dimen name="breeze_w_chip_icon_box">40dp</dimen>
+    <dimen name="breeze_w_chip_gap">4dp</dimen>
+
+    <!-- Text sizes (sp): the widgets cap the system's font scale
+         (WidgetLogic.cappedTextDp), so large fonts do not break the pill. -->
+    <dimen name="breeze_w_text_title">14sp</dimen>
+    <dimen name="breeze_w_text_title_large">16sp</dimen>
+    <dimen name="breeze_w_text_body">12sp</dimen>
+    <dimen name="breeze_w_text_small">11sp</dimen>
+</resources>

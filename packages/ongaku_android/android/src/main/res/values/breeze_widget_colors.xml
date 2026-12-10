@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widgets: the glass of the default theme (Breeze, aurora pink),
+     by day and by night. Shown until the app sends its own colours, and in
+     the widget picker. The same values as widgetStyle() gives for the
+     default theme (lib/ongaku/android/widget_glass.dart);
+     test/breeze_widgets_test.dart keeps both alike. -->
+<resources>
+    <color name="breeze_w_surface_day">#BFFFFFFF</color>
+    <color name="breeze_w_text_day">#FF0E0F14</color>
+    <color name="breeze_w_text_secondary_day">#FF4A4B4F</color>
+    <color name="breeze_w_accent_day">#FFFF2E7E</color>
+    <color name="breeze_w_on_accent_day">#FFFFFFFF</color>
+    <color name="breeze_w_ghost_day">#1F0E0F14</color>
+
+    <color name="breeze_w_surface_night">#BF14161D</color>
+    <color name="breeze_w_text_night">#FFF5F6FA</color>
+    <color name="breeze_w_text_secondary_night">#FFC8C9CE</color>
+    <color name="breeze_w_accent_night">#FFFF2E7E</color>
+    <color name="breeze_w_on_accent_night">#FFFFFFFF</color>
+    <color name="breeze_w_ghost_night">#1FF5F6FA</color>
+
+    <!-- The glass's light: a thin bright rim and a sheen from the top,
+         strong by day, faint by night (as the in-app glass). -->
+    <color name="breeze_w_rim_day">#D9FFFFFF</color>
+    <color name="breeze_w_rim_night">#38FFFFFF</color>
+    <color name="breeze_w_sheen_day">#73FFFFFF</color>
+    <color name="breeze_w_sheen_night">#1CFFFFFF</color>
+
+    <!-- Over the artwork of the square widget: white on a dark scrim. The
+         scrim is at least 54 % black under the text, which keeps white at
+         a contrast of 4.5 over any artwork, a white one included. -->
+    <color name="breeze_w_on_art">#FFFFFFFF</color>
+    <color name="breeze_w_on_art_glyph">#FF101014</color>
+    <color name="breeze_w_scrim_bottom">#D1000000</color>
+    <color name="breeze_w_scrim_middle">#99000000</color>
+    <color name="breeze_w_scrim_top">#00000000</color>
+
+    <!-- The position bar before Android 12 (no tint there): greys that
+         show on a light and on a dark glass. -->
+    <color name="breeze_w_progress_track">#59808080</color>
+    <color name="breeze_w_progress_fill">#FF8E8E93</color>
+
+    <!-- What the layouts use: the day's colours, the night's in values-night. -->
+    <color name="breeze_w_surface">@color/breeze_w_surface_day</color>
+    <color name="breeze_w_text">@color/breeze_w_text_day</color>
+    <color name="breeze_w_text_secondary">@color/breeze_w_text_secondary_day</color>
+    <color name="breeze_w_accent">@color/breeze_w_accent_day</color>
+    <color name="breeze_w_on_accent">@color/breeze_w_on_accent_day</color>
+    <color name="breeze_w_ghost">@color/breeze_w_ghost_day</color>
+    <color name="breeze_w_rim">@color/breeze_w_rim_day</color>
+    <color name="breeze_w_sheen">@color/breeze_w_sheen_day</color>
+</resources>

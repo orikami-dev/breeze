@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze · Lecteur, the usual 4 x 2 card: artwork and song on top, the
+     position, then previous / play / next and the favourite star. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/breeze_w_card_outline"
+    android:clipToOutline="true">
+
+    <include layout="@layout/breeze_widget_glass_card" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="@dimen/breeze_w_padding">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/breeze_w_art_box"
+                android:layout_width="@dimen/breeze_w_art_wide"
+                android:layout_height="@dimen/breeze_w_art_wide"
+                android:contentDescription="@string/breeze_w_open">
+
+                <ImageView
+                    android:id="@+id/breeze_w_art"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/breeze_w_art_outline"
+                    android:clipToOutline="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    android:visibility="invisible" />
+
+                <FrameLayout
+                    android:id="@+id/breeze_w_logo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <ImageView
+                        android:id="@+id/breeze_w_logo_tile"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/breeze_w_tile"
+                        android:tint="@color/breeze_w_accent"
+                        android:tintMode="src_in" />
+
+                    <ImageView
+                        android:id="@+id/breeze_w_logo_glyph"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:padding="16dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/breeze_w_logo"
+                        android:tint="@color/breeze_w_on_accent"
+                        android:tintMode="src_in" />
+                </FrameLayout>
+            </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/breeze_w_texts"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/breeze_w_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.01"
+                        android:maxLines="2"
+                        android:text="@string/ongaku_widget_name"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/breeze_w_text"
+                        android:textSize="@dimen/breeze_w_text_title_large"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/breeze_w_artist"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/breeze_w_open"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/breeze_w_text_secondary"
+                        android:textSize="@dimen/breeze_w_text_body" />
+                </LinearLayout>
+
+            <ImageView
+                android:id="@+id/breeze_w_brand"
+                android:layout_width="@dimen/breeze_w_brand"
+                android:layout_height="@dimen/breeze_w_brand"
+                android:layout_gravity="top"
+                android:layout_marginStart="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/breeze_w_logo"
+                android:tint="@color/breeze_w_text_secondary"
+                android:tintMode="src_in" />
+        </LinearLayout>
+
+        <include
+            layout="@layout/breeze_widget_times"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <include
+            layout="@layout/breeze_widget_controls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+    </LinearLayout>
+</FrameLayout>

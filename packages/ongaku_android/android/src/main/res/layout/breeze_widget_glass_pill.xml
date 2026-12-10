@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widget glass (pill): a translucent colour the wallpaper shows
+     through, a sheen from the top and a thin bright rim. No blur in a
+     widget; the three layers are tinted by NowPlayingWidgets.kt (artwork or
+     theme colour, opacity of « Transparence »). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageView
+        android:id="@+id/breeze_w_fill"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/breeze_w_pill_fill"
+        android:tint="@color/breeze_w_surface"
+        android:tintMode="src_in" />
+
+    <ImageView
+        android:id="@+id/breeze_w_sheen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/breeze_w_pill_sheen"
+        android:tint="@color/breeze_w_sheen"
+        android:tintMode="src_in" />
+
+    <ImageView
+        android:id="@+id/breeze_w_rim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/breeze_w_pill_rim"
+        android:tint="@color/breeze_w_rim"
+        android:tintMode="src_in" />
+</merge>

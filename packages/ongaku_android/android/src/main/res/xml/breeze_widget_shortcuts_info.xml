@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze · Raccourcis: 4 x 1, or 2 x 2 and larger. Nothing to update on
+     a timer: only the colours and « Reprendre » / « Pause » change. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/breeze_w_desc_shortcuts"
+    android:initialLayout="@layout/breeze_widget_shortcuts_row"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/breeze_w_preview_shortcuts"
+    android:previewLayout="@layout/breeze_widget_shortcuts_row"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="1"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

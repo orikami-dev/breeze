@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widget icon: Material Icons "skip_next_rounded" (Apache 2.0), made by
+     scripts/make_widget_icons.py. White: tinted by the widget. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.59 16.88 13.36 12.8C13.92 12.42 13.92 11.58 13.36 11.2L7.59 7.12C6.89 6.66 6 7.12 6 7.92V16.08C6 16.88 6.89 17.34 7.59 16.88ZM15.98 6.98V17.02C15.98 17.53 16.45 18 17.02 18C17.53 18 18 17.53 18 17.02V6.98C18 6.47 17.53 6 17.02 6C16.45 6 15.98 6.47 15.98 6.98Z" />
+</vector>

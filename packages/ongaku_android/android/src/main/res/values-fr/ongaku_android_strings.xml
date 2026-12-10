@@ -1,15 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ongaku_widget_small_description">Pochette, lecture et titre suivant</string>
-    <string name="ongaku_widget_large_description">Lecture en cours, avec précédent, lecture, suivant et J\'aime</string>
     <string name="ongaku_widget_nothing">Rien en lecture</string>
-    <string name="ongaku_widget_open">Ouvrir Breeze</string>
-    <string name="ongaku_widget_play">Lecture</string>
-    <string name="ongaku_widget_pause">Pause</string>
-    <string name="ongaku_widget_next">Suivant</string>
-    <string name="ongaku_widget_previous">Précédent</string>
-    <string name="ongaku_widget_like">J\'aime</string>
-    <string name="ongaku_widget_unlike">Retirer des titres aimés</string>
     <string name="ongaku_widget_playing">En lecture</string>
     <string name="ongaku_widget_paused">En pause</string>
+
+    <string name="breeze_w_name_compact">Breeze · Lecteur compact</string>
+    <string name="breeze_w_name_player">Breeze · Lecteur</string>
+    <string name="breeze_w_name_shortcuts">Breeze · Raccourcis</string>
+    <string name="breeze_w_desc_compact">Le titre en cours, dans une pilule : lecture et suivant.</string>
+    <string name="breeze_w_desc_player">Pochette, titre, précédent, lecture, suivant et favori. Redimensionnable.</string>
+    <string name="breeze_w_desc_shortcuts">Mix du jour, favoris, radio hors ligne et reprise, en un geste.</string>
+
+    <string name="breeze_w_open">Ouvrir Breeze</string>
+    <string name="breeze_w_resume">Reprendre</string>
+    <string name="breeze_w_play">Lecture</string>
+    <string name="breeze_w_pause">Pause</string>
+    <string name="breeze_w_next">Suivant</string>
+    <string name="breeze_w_previous">Précédent</string>
+    <string name="breeze_w_like">Ajouter aux favoris</string>
+    <string name="breeze_w_unlike">Retirer des favoris</string>
+    <string name="breeze_w_live">EN DIRECT</string>
+
+    <string name="breeze_w_sc_mix">Mix du jour</string>
+    <string name="breeze_w_sc_mix_short">Mix</string>
+    <string name="breeze_w_sc_favorites">Favoris</string>
+    <string name="breeze_w_sc_favorites_long">Favoris, lecture aléatoire</string>
+    <string name="breeze_w_sc_offline">Hors ligne</string>
+    <string name="breeze_w_sc_offline_long">Radio hors ligne</string>
 </resources>

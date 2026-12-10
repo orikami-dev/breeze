@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze · Lecteur: 4 x 2, resizable from 2 x 2 to 5 x 3 and beyond; the
+     layout follows the size (WidgetLogic.kt). Never updated on a timer. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/breeze_w_desc_player"
+    android:initialLayout="@layout/breeze_widget_wide"
+    android:minHeight="110dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/breeze_w_preview_player"
+    android:previewLayout="@layout/breeze_widget_wide"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|keyguard" />

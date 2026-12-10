@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze square widget: the dark scrim under the title, over the artwork.
+     At least 54 % black where the text is (bottom 65 %): white text keeps a
+     contrast of 4.5 over any artwork. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="90"
+        android:centerColor="@color/breeze_w_scrim_middle"
+        android:centerX="0.65"
+        android:centerY="0.65"
+        android:endColor="@color/breeze_w_scrim_top"
+        android:startColor="@color/breeze_w_scrim_bottom" />
+</shape>

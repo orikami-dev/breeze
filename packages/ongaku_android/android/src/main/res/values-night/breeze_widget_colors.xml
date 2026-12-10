@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze widgets by night (the phone's dark mode). -->
+<resources>
+    <color name="breeze_w_surface">@color/breeze_w_surface_night</color>
+    <color name="breeze_w_text">@color/breeze_w_text_night</color>
+    <color name="breeze_w_text_secondary">@color/breeze_w_text_secondary_night</color>
+    <color name="breeze_w_accent">@color/breeze_w_accent_night</color>
+    <color name="breeze_w_on_accent">@color/breeze_w_on_accent_night</color>
+    <color name="breeze_w_ghost">@color/breeze_w_ghost_night</color>
+    <color name="breeze_w_rim">@color/breeze_w_rim_night</color>
+    <color name="breeze_w_sheen">@color/breeze_w_sheen_night</color>
+</resources>

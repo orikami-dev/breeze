@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze · Lecteur: previous / play / next, and the favourite star at
+     the end. Previous, play, next keep this order in right-to-left
+     languages too (they follow time, not reading). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layoutDirection="ltr"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/breeze_w_previous"
+            android:layout_width="@dimen/breeze_w_button"
+            android:layout_height="@dimen/breeze_w_button"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/breeze_w_previous"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/breeze_w_ic_previous"
+            android:tint="@color/breeze_w_text"
+            android:tintMode="src_in" />
+
+        <FrameLayout
+            android:id="@+id/breeze_w_play"
+            android:layout_width="@dimen/breeze_w_play"
+            android:layout_height="@dimen/breeze_w_play"
+            android:contentDescription="@string/breeze_w_play"
+            android:foreground="?android:attr/selectableItemBackgroundBorderless">
+
+            <ImageView
+                android:id="@+id/breeze_w_play_bg"
+                android:layout_width="@dimen/breeze_w_play_circle"
+                android:layout_height="@dimen/breeze_w_play_circle"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/breeze_w_circle"
+                android:tint="@color/breeze_w_accent"
+                android:tintMode="src_in" />
+
+            <ImageView
+                android:id="@+id/breeze_w_play_icon"
+                android:layout_width="@dimen/breeze_w_icon"
+                android:layout_height="@dimen/breeze_w_icon"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/breeze_w_ic_play"
+                android:tint="@color/breeze_w_on_accent"
+                android:tintMode="src_in" />
+        </FrameLayout>
+
+        <ImageButton
+            android:id="@+id/breeze_w_next"
+            android:layout_width="@dimen/breeze_w_button"
+            android:layout_height="@dimen/breeze_w_button"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/breeze_w_next"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/breeze_w_ic_next"
+            android:tint="@color/breeze_w_text"
+            android:tintMode="src_in" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <ImageButton
+        android:id="@+id/breeze_w_like"
+        android:layout_width="@dimen/breeze_w_button"
+        android:layout_height="@dimen/breeze_w_button"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/breeze_w_like"
+        android:padding="11dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/breeze_w_ic_star_outline"
+        android:tint="@color/breeze_w_text"
+        android:tintMode="src_in"
+        android:visibility="invisible" />
+</LinearLayout>

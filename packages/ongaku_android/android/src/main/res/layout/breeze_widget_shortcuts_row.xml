@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze · Raccourcis, one row: « Mix du jour », « Favoris », « Radio hors
+     ligne », « Reprendre ». Each chip is one button for TalkBack. Narrow:
+     two chips; short: no labels (ShortcutsWidget.kt). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/breeze_w_card_outline"
+    android:clipToOutline="true">
+
+    <include layout="@layout/breeze_widget_glass_card" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
+
+        <LinearLayout
+            android:id="@+id/breeze_w_chip_mix"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="@string/breeze_w_sc_mix"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="@dimen/breeze_w_chip_icon_box"
+                android:layout_height="@dimen/breeze_w_chip_icon_box">
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_mix_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_circle"
+                    android:tint="@color/breeze_w_ghost"
+                    android:tintMode="src_in" />
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_mix_icon"
+                    android:layout_width="@dimen/breeze_w_icon_small"
+                    android:layout_height="@dimen/breeze_w_icon_small"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_ic_mix"
+                    android:tint="@color/breeze_w_text"
+                    android:tintMode="src_in" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/breeze_w_chip_mix_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_horizontal"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/breeze_w_sc_mix"
+                android:textColor="@color/breeze_w_text"
+                android:textSize="@dimen/breeze_w_text_small" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/breeze_w_chip_favorites"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="@string/breeze_w_sc_favorites_long"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="@dimen/breeze_w_chip_icon_box"
+                android:layout_height="@dimen/breeze_w_chip_icon_box">
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_favorites_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_circle"
+                    android:tint="@color/breeze_w_ghost"
+                    android:tintMode="src_in" />
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_favorites_icon"
+                    android:layout_width="@dimen/breeze_w_icon_small"
+                    android:layout_height="@dimen/breeze_w_icon_small"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_ic_star"
+                    android:tint="@color/breeze_w_text"
+                    android:tintMode="src_in" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/breeze_w_chip_favorites_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_horizontal"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/breeze_w_sc_favorites"
+                android:textColor="@color/breeze_w_text"
+                android:textSize="@dimen/breeze_w_text_small" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/breeze_w_chip_offline"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="@string/breeze_w_sc_offline_long"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="@dimen/breeze_w_chip_icon_box"
+                android:layout_height="@dimen/breeze_w_chip_icon_box">
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_offline_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_circle"
+                    android:tint="@color/breeze_w_ghost"
+                    android:tintMode="src_in" />
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_offline_icon"
+                    android:layout_width="@dimen/breeze_w_icon_small"
+                    android:layout_height="@dimen/breeze_w_icon_small"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_ic_offline_radio"
+                    android:tint="@color/breeze_w_text"
+                    android:tintMode="src_in" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/breeze_w_chip_offline_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_horizontal"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/breeze_w_sc_offline"
+                android:textColor="@color/breeze_w_text"
+                android:textSize="@dimen/breeze_w_text_small" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/breeze_w_chip_resume"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="@string/breeze_w_resume"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="@dimen/breeze_w_chip_icon_box"
+                android:layout_height="@dimen/breeze_w_chip_icon_box">
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_resume_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_circle"
+                    android:tint="@color/breeze_w_ghost"
+                    android:tintMode="src_in" />
+
+                <ImageView
+                    android:id="@+id/breeze_w_chip_resume_icon"
+                    android:layout_width="@dimen/breeze_w_icon_small"
+                    android:layout_height="@dimen/breeze_w_icon_small"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/breeze_w_ic_play"
+                    android:tint="@color/breeze_w_text"
+                    android:tintMode="src_in" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/breeze_w_chip_resume_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_horizontal"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/breeze_w_resume"
+                android:textColor="@color/breeze_w_text"
+                android:textSize="@dimen/breeze_w_text_small" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
