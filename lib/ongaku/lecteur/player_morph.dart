@@ -332,9 +332,12 @@ class OndeaPlayerRoute extends PageRoute<void> {
   /// [velocity]: shares of the way per second (down: +). Closes past the
   /// middle or when flung down, otherwise grows back.
   void dragEnd(double velocity) {
-    if (!linear.value || !isCurrent) return;
+    // Closed meanwhile (the back key): it goes on closing.
+    if (!linear.value || !isActive) return;
     final c = controller!;
-    final close = velocity > 1.6 || (velocity > -1.6 && c.value < 0.7);
+    // Another route came over the player meanwhile: it only grows back.
+    final close =
+        isCurrent && (velocity > 1.6 || (velocity > -1.6 && c.value < 0.7));
     if (close) {
       final from = c.value;
       navigator?.pop();
@@ -344,12 +347,31 @@ class OndeaPlayerRoute extends PageRoute<void> {
         curve: OngakuMotion.curve,
       );
     } else {
-      c.animateTo(
-        1,
-        duration: transitionDuration * (1 - c.value),
-        curve: OngakuMotion.curve,
-      );
+      _growBack();
     }
+  }
+
+  /// Breeze 2.3: the finger's player left the screen before the finger let
+  /// go (the screen folded or unfolded under it): it grows back.
+  void dragCancel() {
+    if (isActive && linear.value) _growBack();
+  }
+
+  void _growBack() {
+    final c = controller!;
+    if (c.value >= 1) {
+      // Breeze 2.3: the finger went up, or did not move: the player never
+      // left its place, so no animation ends and tells that it landed.
+      // [linear] stayed on, and the flying artwork, title and artist with
+      // it, drawn over the queue once it opened (Orikami).
+      linear.value = false;
+      return;
+    }
+    c.animateTo(
+      1,
+      duration: transitionDuration * (1 - c.value),
+      curve: OngakuMotion.curve,
+    );
   }
 
   /// The progress of the player route around [context], or the route's
@@ -441,6 +463,9 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
 
   OndeaPlayerRoute? _watched;
 
+  /// A finger drags this frame.
+  bool _held = false;
+
   @override
   void initState() {
     super.initState();
@@ -484,6 +509,11 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
     final route = _watched;
     _unwatch();
     route?._setHidesBars(false);
+    if (_held && route != null) {
+      // Breeze 2.3: gone under the finger (the screen folded): no end of
+      // the drag will come.
+      SchedulerBinding.instance.addPostFrameCallback((_) => route.dragCancel());
+    }
     _picture.dispose();
     super.dispose();
   }
@@ -575,8 +605,9 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
       child: content,
       builder: (context, content) {
         final t = progress.value;
-        final dragging = route?.linear.value ?? false;
-        final moving = t < 1 || dragging;
+        // Breeze 2.3: at its place the player is at rest, a finger on it
+        // or not: nothing flies over it and it is no picture.
+        final moving = t < 1;
         final frame = reduced ? null : _originOf(OndeaMorphPart.frame);
         final origin =
             frame?.$1 ??
@@ -672,13 +703,17 @@ class _OndeaPlayerMorphState extends State<OndeaPlayerMorph> {
         }
         frameBox = GestureDetector(
           key: OndeaPlayerMorph.frameKey,
-          onVerticalDragStart: (_) => route?.dragStart(),
+          onVerticalDragStart: (_) {
+            _held = true;
+            route?.dragStart();
+          },
           onVerticalDragUpdate: (d) {
             if (route != null) {
               route.dragUpdate(d.delta.dy / distance);
             }
           },
           onVerticalDragEnd: (d) {
+            _held = false;
             final v = (d.primaryVelocity ?? 0) / distance;
             if (route != null) {
               route.dragEnd(v);
