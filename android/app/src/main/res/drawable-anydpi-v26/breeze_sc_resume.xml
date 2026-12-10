@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 2.5: « Reprendre » app shortcut icon, shaped by the launcher. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/black" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/breeze_w_ic_play"
+            android:inset="32%" />
+    </foreground>
+</adaptive-icon>

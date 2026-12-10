@@ -77,6 +77,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
         })
         BreezeTagsPlugin.register(binding) // Breeze 2.5: « Modifier les infos » (BreezeTags.kt)
+        BreezeRoutines.attach(binding) // Breeze 2.5: shortcuts of the playlists (BreezeLinks.kt)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
