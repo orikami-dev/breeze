@@ -145,18 +145,29 @@ void main() {
       'Sources',
       'À propos et aide',
     ];
-    final tops = [for (final id in ids) tester.getTopLeft(category(id)).dy];
-    for (var i = 1; i < tops.length; i++) {
-      expect(tops[i], greaterThan(tops[i - 1]), reason: ids[i]);
+    // Breeze 2.3: large cards, two per line, in reading order.
+    final corners = [for (final id in ids) tester.getTopLeft(category(id))];
+    for (var i = 1; i < corners.length; i++) {
+      final (a, b) = (corners[i - 1], corners[i]);
+      expect(
+        b.dy > a.dy || (b.dy == a.dy && b.dx > a.dx),
+        isTrue,
+        reason: ids[i],
+      );
     }
+    expect(corners[1].dy, corners[0].dy);
+    expect(tester.getSize(category('sound')).height, greaterThan(150));
     for (final title in titles) {
       expect(find.text(title), findsOneWidget);
     }
     // A short line says what is inside.
     expect(find.text('Qualité, égaliseur'), findsOneWidget);
-    expect(find.text('Rechercher dans les paramètres'), findsOneWidget);
+    // The hint, short when the long one would be cut.
+    expect(find.textContaining('Rechercher'), findsOneWidget);
+    // A live value: the theme in use.
+    expect(find.textContaining('Breeze ·'), findsOneWidget);
     // The rows themselves wait on their category's page.
-    expect(find.text('Qualité audio'), findsNothing);
+    expect(find.text('Qualité en Wi-Fi'), findsNothing);
     expect(find.text('Langue'), findsNothing);
     // A root page: no back chevron.
     expect(find.byType(OngakuBackButton), findsNothing);
@@ -166,7 +177,7 @@ void main() {
     await pumpSettings(tester);
     await tester.tap(category('sound'));
     await tester.pumpAndSettle();
-    expect(find.text('Qualité audio'), findsOneWidget);
+    expect(find.text('Qualité en Wi-Fi'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(OngakuLargeTitle),
@@ -179,7 +190,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Qualité audio'), findsNothing);
+    expect(find.text('Qualité en Wi-Fi'), findsNothing);
     expect(category('sound'), findsOneWidget);
   });
 
@@ -190,7 +201,9 @@ void main() {
     expect(find.text('LECTURE'), findsOneWidget);
     expect(find.text('GESTES'), findsOneWidget);
     expect(find.text('RECOMMANDATIONS'), findsOneWidget);
-    expect(find.text('SponsorBlock'), findsOneWidget);
+    expect(find.text('Lecture automatique'), findsOneWidget);
+    // Breeze 2.3: SponsorBlock has one home, Son > Clips.
+    expect(find.text('SponsorBlock'), findsNothing);
   });
 
   testWidgets('the search finds rows of every category', (tester) async {
@@ -200,7 +213,7 @@ void main() {
     // Ondéa: the cache lives on the Stockage page, whose row matches; it
     // shows at once, under its category's title.
     expect(find.text('STOCKAGE'), findsOneWidget);
-    expect(find.text('Qualité audio'), findsNothing);
+    expect(find.text('Qualité en Wi-Fi'), findsNothing);
     expect(find.text('APPARENCE'), findsNothing);
     expect(category('storage'), findsNothing);
 
@@ -208,13 +221,24 @@ void main() {
     await tester.enterText(find.byType(TextField), 'apparence');
     await tester.pumpAndSettle();
     expect(find.text('Langue'), findsOneWidget);
-    expect(find.text('Mode de thème'), findsOneWidget);
+    expect(find.text('Clair ou sombre'), findsOneWidget);
 
     // A group's name too.
     await tester.enterText(find.byType(TextField), 'gestes');
     await tester.pumpAndSettle();
     expect(find.text('LECTURE'), findsOneWidget);
     expect(find.text('Langue'), findsNothing);
+
+    // Breeze 2.3: one row per setting, found by its old names too.
+    await tester.enterText(find.byType(TextField), 'sponsorblock');
+    await tester.pumpAndSettle();
+    expect(find.text('Sauter les passages hors musique'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'qualité audio');
+    await tester.pumpAndSettle();
+    expect(find.text('Qualité en Wi-Fi'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'ancienne app');
+    await tester.pumpAndSettle();
+    expect(find.text('Sauvegarde et restauration'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'zzzz');
     await tester.pumpAndSettle();
@@ -239,7 +263,7 @@ void main() {
     expect(right, findsOneWidget);
     // The first category is open.
     expect(
-      find.descendant(of: right, matching: find.text('SponsorBlock')),
+      find.descendant(of: right, matching: find.text('Lecture automatique')),
       findsOneWidget,
     );
     expect(
@@ -253,7 +277,7 @@ void main() {
       find.descendant(of: right, matching: find.text('Langue')),
       findsOneWidget,
     );
-    expect(find.text('SponsorBlock'), findsNothing);
+    expect(find.text('Lecture automatique'), findsNothing);
     // Nothing was pushed.
     expect(find.byType(OngakuBackButton), findsNothing);
 

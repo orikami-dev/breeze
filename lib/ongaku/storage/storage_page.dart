@@ -13,7 +13,6 @@ import 'dart:math' as math;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/decouverte/travel_page.dart'
     show breezeOpenTravel;
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
@@ -22,6 +21,7 @@ import 'package:musify/ongaku/l10n/stockage_strings.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/storage/download_location.dart';
 import 'package:musify/ongaku/storage/optimiser/optimiser_section.dart';
+import 'package:musify/ongaku/storage/quality_settings.dart';
 import 'package:musify/ongaku/storage/storage_breakdown.dart';
 import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
@@ -31,11 +31,8 @@ import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/common_services.dart';
-import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/settings_manager.dart';
-import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/flutter_toast.dart';
-import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
@@ -208,7 +205,8 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
                         ),
                         const SizedBox(height: 26),
                         _cacheGroup(context, strings),
-                        _dataGroup(context, strings),
+                        // Breeze 2.3: the listening quality and « Économiser
+                        // les données » are in Settings > Son > Qualité.
                         _downloadsGroup(context, strings),
                         // Breeze 2.2: « Optimiser ».
                         const OndeaOptimiserGroup(),
@@ -227,31 +225,6 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
     );
   }
 
-  Widget _value(BuildContext context, String text) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 140),
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.end,
-          style: TextStyle(
-            fontSize: 15,
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: 0.5),
-          ),
-        ),
-      ),
-      Icon(
-        Icons.chevron_right_rounded,
-        size: 22,
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-      ),
-    ],
-  );
-
   Widget _cacheGroup(BuildContext context, StockageStrings strings) =>
       OngakuSettingsGroup(
         title: strings.groupCache,
@@ -261,8 +234,8 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
             title: strings.cacheMax,
             icon: Icons.data_usage_rounded,
             description: strings.cacheDescription,
-            trailing: _value(context, strings.size(ondeaCacheMaxBytes.value)),
-            onTap: () => _pick<int>(
+            trailing: OndeaSettingValue(strings.size(ondeaCacheMaxBytes.value)),
+            onTap: () => ondeaPickSetting<int>(
               context,
               values: cacheSizeChoices,
               selected: ondeaCacheMaxBytes.value,
@@ -273,82 +246,6 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
           ),
         ],
       );
-
-  String _qualityName(BuildContext context, String? quality) =>
-      switch (quality) {
-        economyQuality => OptimiserStrings.of(context).economy,
-        'low' => context.l10n!.audioQualityLow,
-        'medium' => context.l10n!.audioQualityMedium,
-        'high' => context.l10n!.audioQualityHigh,
-        _ => StockageStrings.of(context).sameAsWifi,
-      };
-
-  IconData _qualityIcon(String? quality) => switch (quality) {
-    economyQuality => Icons.eco_rounded,
-    'low' => Icons.volume_mute_rounded,
-    'medium' => Icons.volume_down_rounded,
-    'high' => Icons.volume_up_rounded,
-    _ => Icons.wifi_rounded,
-  };
-
-  Widget _dataGroup(BuildContext context, StockageStrings strings) {
-    final metered = ondeaOnMeteredNetwork;
-    final network = ondeaNetwork.value == null
-        ? ''
-        : '\n${metered ? strings.onMobileData : strings.onWifi}';
-    return OngakuSettingsGroup(
-      title: strings.groupData,
-      tint: const Color(0xFF34C759),
-      children: [
-        OngakuSettingsRow(
-          title: strings.dataSaver,
-          icon: Icons.signal_cellular_alt_rounded,
-          description: '${strings.dataSaverDescription}$network',
-          trailing: Switch(
-            value: ondeaDataSaver.value,
-            onChanged: (v) => ondeaDataSaver.value = v,
-          ),
-        ),
-        OngakuSettingsRow(
-          title: strings.qualityWifi,
-          icon: Icons.wifi_rounded,
-          trailing: _value(
-            context,
-            _qualityName(context, audioQualitySetting.value),
-          ),
-          onTap: () => _pick<String?>(
-            context,
-            values: audioQualities,
-            selected: audioQualitySetting.value,
-            label: (q) => _qualityName(context, q),
-            icon: _qualityIcon,
-            onSelected: (q) {
-              if (q == null) return;
-              // Musify's own setting: the Wi-Fi quality.
-              unawaited(addOrUpdateData<String>('settings', 'audioQuality', q));
-              audioQualitySetting.value = q;
-            },
-          ),
-        ),
-        OngakuSettingsRow(
-          title: strings.qualityMobile,
-          icon: Icons.signal_cellular_alt_2_bar_rounded,
-          trailing: _value(
-            context,
-            _qualityName(context, ondeaMobileQuality.value),
-          ),
-          onTap: () => _pick<String?>(
-            context,
-            values: const [null, ...audioQualities],
-            selected: ondeaMobileQuality.value,
-            label: (q) => _qualityName(context, q),
-            icon: _qualityIcon,
-            onSelected: (q) => ondeaMobileQuality.value = q,
-          ),
-        ),
-      ],
-    );
-  }
 
   Widget _downloadsGroup(BuildContext context, StockageStrings strings) {
     final root = ondeaDownloadsRoot();
@@ -362,8 +259,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
           OngakuSettingsRow(
             title: strings.location,
             icon: Icons.sd_card_rounded,
-            trailing: _value(
-              context,
+            trailing: OndeaSettingValue(
               onCard ? strings.sdCard : strings.internalStorage,
             ),
             onTap: () => _pickLocation(context, root),
@@ -371,12 +267,11 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
         OngakuSettingsRow(
           title: strings.qualityDownload,
           icon: Icons.download_rounded,
-          trailing: _value(
-            context,
-            _qualityName(context, ondeaDownloadQuality.value),
+          trailing: OndeaSettingValue(
+            ondeaQualityName(context, ondeaDownloadQuality.value),
           ),
           // Breeze 2.2: « Économe » too, each with its size per hour.
-          onTap: () => _pick<String?>(
+          onTap: () => ondeaPickSetting<String?>(
             context,
             values: [
               null,
@@ -384,9 +279,9 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
             ],
             selected: ondeaDownloadQuality.value,
             label: (q) =>
-                '${_qualityName(context, q)} · '
+                '${ondeaQualityName(context, q)} · '
                 '${qualityPerHour(OptimiserStrings.of(context), q ?? audioQualitySetting.value)}',
-            icon: _qualityIcon,
+            icon: ondeaQualityIcon,
             onSelected: (q) => ondeaDownloadQuality.value = q,
           ),
         ),
@@ -432,34 +327,6 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
     ],
   );
 
-  void _pick<T>(
-    BuildContext context, {
-    required List<T> values,
-    required T selected,
-    required String Function(T value) label,
-    required IconData Function(T value) icon,
-    required void Function(T value) onSelected,
-  }) {
-    showCustomBottomSheet(
-      context,
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final value in values)
-            BottomSheetBar(
-              label(value),
-              () {
-                onSelected(value);
-                ongakuClosePicker(context);
-              },
-              value == selected,
-              icon: icon(value),
-            ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _pickLocation(BuildContext context, String current) async {
     final strings = StockageStrings.of(context);
     final spaces = {
@@ -477,7 +344,7 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
       return space == null ? base : '$base · ${strings.size(space.free)}';
     }
 
-    _pick<DownloadVolume>(
+    ondeaPickSetting<DownloadVolume>(
       context,
       values: _volumes,
       selected: _volumes.firstWhere(

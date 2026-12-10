@@ -102,7 +102,7 @@ Future<(Map<String, dynamic>?, bool)> _find(ImportedTrack track) async {
         // Not the song's title and artist: the journal can be exported,
         // and an imported playlist's songs are not in the library yet.
         logger.log(
-          'Ongaku import: no match for a song',
+          'Breeze import: no match for a song',
           error: e,
           stackTrace: stackTrace,
         );

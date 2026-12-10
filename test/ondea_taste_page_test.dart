@@ -168,15 +168,15 @@ void main() {
       ScaffoldMessenger.of(tester.element(find.byType(OndeaTastePage)))
           .removeCurrentSnackBar();
       await _settle(tester);
-      final restore = find.descendant(
-        of: find.byKey(const ValueKey('ondea-blocked-sol')),
-        matching: find.text(strings.restore),
-      );
-      await tester.scrollUntilVisible(restore, 200);
-      await tester.ensureVisible(restore);
+      // Breeze 2.3: the artists set aside are listed on « Titres et
+      // artistes masqués » only; a row leads there.
+      final link = find.byKey(const ValueKey('ondea-hidden-artists-link'));
+      await tester.scrollUntilVisible(link, 200);
       await _settle(tester);
-      await tester.tap(restore);
+      expect(find.text('1 artiste masqué'), findsOneWidget);
+      OndeaReco.unblockArtist('sol');
       await _settle(tester);
+      expect(link, findsNothing);
       expect(OndeaReco.store.blockedArtists, isEmpty);
     });
   });

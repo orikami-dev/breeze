@@ -44,6 +44,7 @@ class MarqueStrings {
   String get catAboutHelp => _t('catAboutHelp');
 
   String get searchSettings => _t('searchSettings');
+  String get searchSettingsShort => _t('searchSettingsShort');
   String get clearSearch => _t('clearSearch');
   String noSettingFound(String query) =>
       _t('noSettingFound').replaceAll('{query}', query);
@@ -63,6 +64,7 @@ class MarqueStrings {
       'catSources': 'Sources',
       'catAboutHelp': 'About and help',
       'searchSettings': 'Search settings',
+      'searchSettingsShort': 'Search',
       'clearSearch': 'Clear',
       'noSettingFound': 'No results for “{query}”',
       'noSettingFoundHint': 'Try another word, like theme or cache.',
@@ -79,7 +81,8 @@ class MarqueStrings {
       'catAppearance': 'Apparence',
       'catSources': 'Sources',
       'catAboutHelp': 'À propos et aide',
-      'searchSettings': 'Rechercher dans les paramètres',
+      'searchSettings': 'Rechercher un paramètre',
+      'searchSettingsShort': 'Rechercher',
       'clearSearch': 'Effacer',
       'noSettingFound': 'Aucun paramètre pour « {query} »',
       'noSettingFoundHint': 'Essayez un autre mot, comme thème ou cache.',

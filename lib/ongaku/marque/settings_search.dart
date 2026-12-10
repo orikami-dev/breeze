@@ -196,6 +196,21 @@ class _NoResult extends StatelessWidget {
   }
 }
 
+/// Whether [hint] shows whole in a field of [constraints] (its icons and
+/// padding take about 100 dp).
+bool _fits(BuildContext context, String hint, BoxConstraints constraints) {
+  if (!constraints.hasBoundedWidth) return true;
+  final painter = TextPainter(
+    text: TextSpan(text: hint, style: Theme.of(context).textTheme.bodyLarge),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final fits = painter.width <= constraints.maxWidth - 100;
+  painter.dispose();
+  return fits;
+}
+
 /// "Rechercher dans les réglages": the field at the top of Settings.
 class OndeaSettingsSearchField extends StatelessWidget {
   const OndeaSettingsSearchField({
@@ -210,37 +225,48 @@ class OndeaSettingsSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = MarqueStrings.of(context);
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: controller,
-      builder: (context, value, _) {
-        return TextField(
-          controller: controller,
-          onChanged: onChanged,
-          textInputAction: TextInputAction.search,
-          onTapOutside: (_) => FocusScope.of(context).unfocus(),
-          decoration: InputDecoration(
-            hintText: strings.searchSettings,
-            prefixIcon: const Icon(FluentIcons.search_24_regular, size: 20),
-            suffixIcon: AnimatedSwitcher(
-              duration: OngakuMotion.quick,
-              child: value.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      key: const ValueKey('clear'),
-                      tooltip: strings.clearSearch,
-                      icon: const Icon(
-                        FluentIcons.dismiss_circle_24_filled,
-                        size: 20,
-                      ),
-                      onPressed: () {
-                        controller.clear();
-                        onChanged('');
-                      },
-                    ),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              return TextField(
+                controller: controller,
+                onChanged: onChanged,
+                textInputAction: TextInputAction.search,
+                onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                decoration: InputDecoration(
+                  // Breeze 2.3: the short hint when the long one would be cut
+                  // (the left pane of the open Fold).
+                  hintText: _fits(context, strings.searchSettings, constraints)
+                      ? strings.searchSettings
+                      : strings.searchSettingsShort,
+                  hintMaxLines: 1,
+                  prefixIcon: const Icon(
+                    FluentIcons.search_24_regular,
+                    size: 20,
+                  ),
+                  suffixIcon: AnimatedSwitcher(
+                    duration: OngakuMotion.quick,
+                    child: value.text.isEmpty
+                        ? const SizedBox.shrink()
+                        : IconButton(
+                            key: const ValueKey('clear'),
+                            tooltip: strings.clearSearch,
+                            icon: const Icon(
+                              FluentIcons.dismiss_circle_24_filled,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              controller.clear();
+                              onChanged('');
+                            },
+                          ),
+                  ),
+                ),
+              );
+            },
           ),
-        );
-      },
     );
   }
 }

@@ -89,10 +89,10 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
         _nameController.text = merged.name!;
       }
     } on PlaylistImportException catch (e) {
-      logger.log('Ongaku import: ${e.error}', error: e.detail);
+      logger.log('Breeze import: ${e.error}', error: e.detail);
       if (mounted) showToast(context, _errorText(strings, e.error));
     } catch (e, stackTrace) {
-      logger.log('Ongaku import failed', error: e, stackTrace: stackTrace);
+      logger.log('Breeze import failed', error: e, stackTrace: stackTrace);
       if (mounted) showToast(context, strings.importErrNetwork);
     } finally {
       if (mounted) setState(() => _reading = false);

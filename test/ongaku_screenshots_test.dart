@@ -519,7 +519,11 @@ void main() {
       padding: const EdgeInsets.only(top: 44, bottom: 24),
       mode: ThemeMode.dark,
       player: false,
-      routes: ['/settings', '/settings/section/playback'],
+      routes: [
+        '/settings',
+        '/settings/section/playback',
+        '/settings/section/sound',
+      ],
     );
     await shots(
       tester,
@@ -529,6 +533,25 @@ void main() {
       mode: ThemeMode.light,
       player: false,
       routes: ['/settings', '/settings/section/appearance'],
+    );
+    // The cover screen of the Fold, and a narrow 300 dp phone.
+    await shots(
+      tester,
+      prefix: 'reglages-fold-closed-dark',
+      size: const Size(360, 860),
+      padding: const EdgeInsets.only(top: 36, bottom: 20),
+      mode: ThemeMode.dark,
+      player: false,
+      routes: ['/settings'],
+    );
+    await shots(
+      tester,
+      prefix: 'reglages-narrow-light',
+      size: const Size(300, 700),
+      padding: const EdgeInsets.only(top: 30, bottom: 16),
+      mode: ThemeMode.light,
+      player: false,
+      routes: ['/settings'],
     );
     await shots(
       tester,
@@ -864,7 +887,7 @@ void main() {
       for (final mode in ['Clair', 'Système', 'Sombre']) {
         tester
             .widgetList<CustomBar>(find.byType(CustomBar))
-            .firstWhere((b) => b.tileName == 'Mode de thème')
+            .firstWhere((b) => b.tileName == 'Clair ou sombre')
             .onTap!();
         await _settle(tester);
         await _capture(tester, 'theme-sheet-$mode');

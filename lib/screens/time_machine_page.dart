@@ -206,7 +206,7 @@ class _TimeMachinePageState extends State<TimeMachinePage> {
       onShare: () => _shareRecap(
         context,
         key: shareKey,
-        fileName: 'musify-$monthKey-recap.png',
+        fileName: 'breeze-$monthKey-recap.png', // Breeze 2.3: app's name
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,7 +240,7 @@ class _TimeMachinePageState extends State<TimeMachinePage> {
       onShare: () => _shareRecap(
         context,
         key: _yearShareKey,
-        fileName: 'musify-$year-recap.png',
+        fileName: 'breeze-$year-recap.png', // Breeze 2.3: app's name
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

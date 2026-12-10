@@ -87,7 +87,7 @@ class _OngakuHearingTestPageState extends State<OngakuHearingTestPage> {
         await Future<void>.delayed(const Duration(milliseconds: 600));
       }
     } catch (e, stackTrace) {
-      logger.log('Ongaku hearing test', error: e, stackTrace: stackTrace);
+      logger.log('Breeze hearing test', error: e, stackTrace: stackTrace);
       if (mounted) setState(() => _step = _Step.intro);
       return;
     } finally {

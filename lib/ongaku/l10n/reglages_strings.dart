@@ -37,6 +37,25 @@ class ReglagesStrings {
   String get groupRecommendations => _t('groupRecommendations');
   String get groupConnection => _t('groupConnection');
   String get results => _t('results');
+  String get groupQuality => _t('groupQuality');
+  String get lightOrDark => _t('lightOrDark');
+  String get updatesAtStart => _t('updatesAtStart');
+  String get updatesAtStartDesc => _t('updatesAtStartDesc');
+  String get youtubeSuggestions => _t('youtubeSuggestions');
+  String get youtubeSuggestionsDesc => _t('youtubeSuggestionsDesc');
+  String get hiddenArtistsNone => _t('hiddenArtistsNone');
+  String hiddenArtists(int count) =>
+      _t(count == 1 ? 'hiddenArtist' : 'hiddenArtists')
+          .replaceAll('{count}', '$count');
+
+  // Live values on the category cards of the root.
+  String get autoplayOn => _t('autoplayOn');
+  String get autoplayOff => _t('autoplayOff');
+  String quality(String name) => _t('quality').replaceAll('{name}', name);
+  String used(String size) => _t('used').replaceAll('{size}', size);
+  String get online => _t('online');
+  String get offline => _t('offline');
+  String version(String number) => _t('version').replaceAll('{number}', number);
 
   static const _all = <String, Map<String, String>>{
     'en': {
@@ -50,6 +69,23 @@ class ReglagesStrings {
       'groupRecommendations': 'Recommendations',
       'groupConnection': 'Connection',
       'results': 'Results',
+      'groupQuality': 'Quality',
+      'lightOrDark': 'Light or dark',
+      'updatesAtStart': 'Check at startup',
+      'updatesAtStartDesc': 'Looks for a new version when the app opens.',
+      'youtubeSuggestions': 'YouTube suggestions',
+      'youtubeSuggestionsDesc':
+          'Home suggests songs related to your recent listens.',
+      'hiddenArtistsNone': 'Nothing hidden',
+      'hiddenArtist': '{count} hidden artist',
+      'hiddenArtists': '{count} hidden artists',
+      'autoplayOn': 'Autoplay: on',
+      'autoplayOff': 'Autoplay: off',
+      'quality': 'Quality: {name}',
+      'used': '{size} used',
+      'online': 'Online',
+      'offline': 'Offline',
+      'version': 'Version {number}',
     },
     'fr': {
       'summary_playback': 'Lecture auto, gestes, goûts',
@@ -62,6 +98,23 @@ class ReglagesStrings {
       'groupRecommendations': 'Recommandations',
       'groupConnection': 'Connexion',
       'results': 'Résultats',
+      'groupQuality': 'Qualité',
+      'lightOrDark': 'Clair ou sombre',
+      'updatesAtStart': 'Vérifier au démarrage',
+      'updatesAtStartDesc': 'Cherche une nouvelle version à l’ouverture.',
+      'youtubeSuggestions': 'Suggestions YouTube',
+      'youtubeSuggestionsDesc':
+          'L’accueil propose des titres liés à vos dernières écoutes.',
+      'hiddenArtistsNone': 'Rien de masqué',
+      'hiddenArtist': '{count} artiste masqué',
+      'hiddenArtists': '{count} artistes masqués',
+      'autoplayOn': 'Lecture auto : oui',
+      'autoplayOff': 'Lecture auto : non',
+      'quality': 'Qualité : {name}',
+      'used': '{size} utilisés',
+      'online': 'En ligne',
+      'offline': 'Hors ligne',
+      'version': 'Version {number}',
     },
   };
 }

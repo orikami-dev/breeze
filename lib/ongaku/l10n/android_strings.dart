@@ -107,7 +107,7 @@ class AndroidStrings {
       'repeatAll': 'Repeat all',
       'repeatOne': 'Repeat one',
       'carSection': 'Android Auto',
-      'resumeOnCar': 'Resume on connect',
+      'resumeOnCar': 'Resume in the car',
       'resumeOnCarHelp': 'Music resumes when Android Auto connects.',
     },
     'fr': {
@@ -145,8 +145,8 @@ class AndroidStrings {
       'repeatAll': 'Tout répéter',
       'repeatOne': 'Répéter le titre',
       'carSection': 'Android Auto',
-      'resumeOnCar': 'Reprise automatique',
-      'resumeOnCarHelp': 'La musique reprend à la connexion d’Android Auto.',
+      'resumeOnCar': 'Reprise en voiture',
+      'resumeOnCarHelp': 'La musique reprend quand Android Auto se connecte.',
     },
   };
 }

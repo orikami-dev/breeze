@@ -107,7 +107,7 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
         _step = _Step.result;
       });
     } catch (e, stackTrace) {
-      logger.log('Ongaku acoustic test', error: e, stackTrace: stackTrace);
+      logger.log('Breeze acoustic test', error: e, stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
         _step = _Step.failed;

@@ -27,7 +27,6 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/android/android_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
-import 'package:musify/ongaku/bibliotheque/ongaku_import.dart'; // Breeze 2.3: old app import
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
 import 'package:musify/ongaku/decouverte/sorties_page.dart'; // Breeze 2.3
@@ -40,12 +39,14 @@ import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reco/taste_page.dart';
 import 'package:musify/ongaku/reglages/settings_browser.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reglages/settings_routes.dart'; // Breeze 2.3
+import 'package:musify/ongaku/reglages/settings_values.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reprise/resume_settings.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/scrobble/scrobble_page.dart';
 import 'package:musify/ongaku/serveurs/servers_settings_page.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
+import 'package:musify/ongaku/storage/quality_settings.dart'; // Breeze 2.3
 import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
@@ -136,6 +137,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ? _buildSponsorSection(context)
                 : null,
             onOpenSection: _openSection,
+            cardValue: ondeaSettingsCardValue, // Breeze 2.3: live values
             maxContentWidth: isDesktopPlatform ? 880 : null,
           );
         },
@@ -166,14 +168,47 @@ class _SettingsPageState extends State<SettingsPage> {
           // Breeze 2.3: « Titres et artistes masqués », explicit switch.
           OndeaSettingsItem(
             id: 'hiddenSongs',
+            group: reglages.groupRecommendations, // Breeze 2.3
             terms: ondeaHiddenSettingsTerms(context),
             builder: ondeaHiddenSettingsEntry,
           ),
           OndeaSettingsItem(
             id: 'hideExplicit',
+            group: reglages.groupRecommendations, // Breeze 2.3
             terms: ondeaExplicitSettingsTerms(context),
             builder: ondeaExplicitSettingsEntry,
           ),
+          // Breeze 2.3: next to « Vos goûts », renamed « Suggestions
+          // YouTube » (it sounded like « Recommandations personnalisées »).
+          if (online)
+            OndeaSettingsItem(
+              id: 'externalRecommendations',
+              group: reglages.groupRecommendations,
+              terms: [
+                reglages.youtubeSuggestions,
+                reglages.youtubeSuggestionsDesc,
+                'YouTube',
+                l10n.externalRecommendations,
+                l10n.externalRecommendationsDescription,
+                'recommandations',
+                'recommendations',
+              ],
+              builder: (context) => ValueListenableBuilder<bool>(
+                valueListenable: externalRecommendations,
+                builder: (_, value, __) {
+                  return CustomBar(
+                    reglages.youtubeSuggestions,
+                    FluentIcons.channel_share_24_regular,
+                    description: reglages.youtubeSuggestionsDesc,
+                    trailing: Switch(
+                      value: value,
+                      onChanged: (value) =>
+                          _toggleExternalRecommendations(context, value),
+                    ),
+                  );
+                },
+              ),
+            ),
           // Ondéa: Android Auto options.
           if (isAndroidPlatform)
             const OndeaSettingsItem(
@@ -229,86 +264,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
             ),
-          if (online)
-            OndeaSettingsItem(
-              id: 'sponsorBlock',
-              terms: [
-                'SponsorBlock',
-                l10n.sponsorBlockDescription,
-                'sponsor',
-                'pub',
-              ],
-              builder: (context) => ValueListenableBuilder<bool>(
-                valueListenable: sponsorBlockSupport,
-                builder: (_, value, __) {
-                  return CustomBar(
-                    'SponsorBlock',
-                    FluentIcons.cut_24_regular,
-                    description: l10n.sponsorBlockDescription,
-                    trailing: Switch(
-                      value: value,
-                      onChanged: (value) => _toggleSponsorBlock(context, value),
-                    ),
-                  );
-                },
-              ),
-            ),
+          // Breeze 2.3: SponsorBlock lives in Son > Clips only.
         ],
       ),
       OndeaSettingsSection(
         title: marque.catSound,
         id: 'sound', // Breeze 2.3: /settings/section/sound
-        tint: const Color(0xFF5856D6),
-        items: [
-          OndeaSettingsItem(
-            id: 'audioQuality',
-            terms: [l10n.audioQuality, 'qualité', 'quality', 'débit'],
-            builder: (context) => CustomBar(
-              l10n.audioQuality,
-              FluentIcons.music_note_1_24_regular,
-              onTap: () => _showAudioQualityPicker(context),
-            ),
-          ),
-          // Ongaku: no audio quality badge row.
-          // Ongaku: Musify's equalizer is replaced by Son calibré.
-          // Ongaku: calibrated sound (profiles per output, layers, mode doux).
-          if (isAndroidPlatform)
-            OndeaSettingsItem(
-              id: 'calibratedSound',
-              terms: [
-                strings.soundTitle,
-                strings.soundRowDesc,
-                'enchaînement',
-                'mode doux',
-                'fondu',
-                'crossfade',
-                'casque',
-                'headphones',
-              ],
-              builder: (context) => CustomBar(
-                strings.soundTitle,
-                FluentIcons.headphones_sound_wave_24_regular,
-                description: strings.soundRowDesc,
-                onTap: () => context.push('/settings/sound'),
-              ),
-            ),
-          // Ondéa: Son page (égaliseur, volume homogène, silences, transitions).
-          const OndeaSettingsItem(
-            id: 'soundPage',
-            terms: [
-              'son',
-              'sound',
-              'égaliseur',
-              'equalizer',
-              'normalisation',
-              'volume',
-              'silences',
-              'enchaînement',
-              'transitions',
-            ],
-            builder: ondeaSoundSettingsEntry,
-          ),
-        ],
+        tint: ondeaSoundTint,
+        // Breeze 2.3: the Son page's rows themselves (lib/ongaku/sound/), with
+        // the listening quality (one home: no more « Qualité audio » here
+        // and « Qualité en Wi-Fi » on Stockage). Ongaku: no audio quality
+        // badge row; Musify's equalizer is replaced by Son calibré
+        // (/settings/sound, from the Timbre group).
+        items: ondeaSoundSettingsItems(context),
       ),
       OndeaSettingsSection(
         title: marque.catStorage,
@@ -331,6 +299,8 @@ class _SettingsPageState extends State<SettingsPage> {
             builder: ondeaStorageSettingsEntry,
           ),
           // Ondéa: Sauvegarde page (export / import the whole library).
+          // Breeze 2.3: its « Depuis l'ancienne app » group is the old app
+          // import (the separate row was a second way to the same page).
           const OndeaSettingsItem(
             id: 'backupPage',
             terms: [
@@ -340,14 +310,11 @@ class _SettingsPageState extends State<SettingsPage> {
               'restore',
               'ongaku',
               'importer',
+              'ancienne app',
+              'old app',
+              'migrer',
             ],
             builder: ondeaBackupSettingsEntry,
-          ),
-          // Breeze 2.3: « Importer depuis l'ancienne app » (Breeze 2.2 or Ongaku).
-          const OndeaSettingsItem(
-            id: 'formerAppImport',
-            terms: ['ancienne', 'old app', 'ongaku', 'importer', 'migrer'],
-            builder: ondeaFormerAppImportSettingsEntry,
           ),
           // Ongaku: the listening statistics switch, "clear play history"
           // and "clear statistics" live on the Statistiques d'écoute page,
@@ -398,19 +365,23 @@ class _SettingsPageState extends State<SettingsPage> {
           OndeaSettingsItem(
             id: 'themeMode',
             terms: [
+              reglages.lightOrDark,
               l10n.themeMode,
               l10n.themeModeLight,
               l10n.themeModeDark,
               'sombre',
               'dark',
             ],
+            // Breeze 2.3: « Clair ou sombre » (« Mode de thème » read like
+            // « Thème »), with the mode in use.
             builder: (context) => CustomBar(
-              l10n.themeMode,
+              reglages.lightOrDark,
               FluentIcons.weather_sunny_28_regular,
+              trailing: OndeaSettingValue(ondeaThemeModeName(context)),
               onTap: () => _showThemeModePicker(context),
             ),
           ),
-          // Ondéa: "Mode sombre OLED", always shown (it applies whenever the
+          // Ondéa: "Noir pur" (OLED), always shown (it applies whenever the
           // app is dark, system mode included) and live.
           OndeaSettingsItem(
             id: 'pureBlack',
@@ -534,32 +505,6 @@ class _SettingsPageState extends State<SettingsPage> {
               },
             ),
           ),
-          if (online)
-            OndeaSettingsItem(
-              id: 'externalRecommendations',
-              group: reglages.groupConnection,
-              terms: [
-                l10n.externalRecommendations,
-                l10n.externalRecommendationsDescription,
-                'recommandations',
-                'recommendations',
-              ],
-              builder: (context) => ValueListenableBuilder<bool>(
-                valueListenable: externalRecommendations,
-                builder: (_, value, __) {
-                  return CustomBar(
-                    l10n.externalRecommendations,
-                    FluentIcons.channel_share_24_regular,
-                    description: l10n.externalRecommendationsDescription,
-                    trailing: Switch(
-                      value: value,
-                      onChanged: (value) =>
-                          _toggleExternalRecommendations(context, value),
-                    ),
-                  );
-                },
-              ),
-            ),
         ],
       ),
       OndeaSettingsSection(
@@ -582,6 +527,7 @@ class _SettingsPageState extends State<SettingsPage> {
             OndeaSettingsItem(
               id: 'automaticUpdateChecks',
               terms: [
+                reglages.updatesAtStart,
                 l10n.automaticUpdateChecks,
                 l10n.automaticUpdateChecksDescription,
                 'mise à jour',
@@ -590,10 +536,12 @@ class _SettingsPageState extends State<SettingsPage> {
               builder: (context) => ValueListenableBuilder<bool?>(
                 valueListenable: shouldWeCheckUpdates,
                 builder: (_, value, __) {
+                  // Breeze 2.3: « Vérifier au démarrage », told apart from
+                  // « Vérifier les mises à jour » just above.
                   return CustomBar(
-                    l10n.automaticUpdateChecks,
+                    reglages.updatesAtStart,
                     FluentIcons.arrow_clockwise_24_regular,
-                    description: l10n.automaticUpdateChecksDescription,
+                    description: reglages.updatesAtStartDesc,
                     trailing: Switch(
                       value: value ?? false,
                       onChanged: (value) =>
@@ -918,6 +866,8 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  // Breeze 2.3: kept from Musify; the quality rows are in Son > Qualité.
+  // ignore: unused_element
   void _showAudioQualityPicker(BuildContext context) {
     final availableQualities = ['low', 'medium', 'high'];
     final qualityNames = [
@@ -1027,6 +977,8 @@ class _SettingsPageState extends State<SettingsPage> {
     showToast(context, context.l10n!.settingChangedMsg);
   }
 
+  // Breeze 2.3: kept from Musify; SponsorBlock is in Son > Clips.
+  // ignore: unused_element
   void _toggleSponsorBlock(BuildContext context, bool value) {
     addOrUpdateData<bool>('settings', 'sponsorBlockSupport', value);
     sponsorBlockSupport.value = value;

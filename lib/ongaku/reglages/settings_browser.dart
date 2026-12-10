@@ -8,16 +8,21 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:math' as math;
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/reglages_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
+import 'package:musify/ongaku/reglages/settings_cards.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
 // Breeze 2.3: Settings grouped like iOS Settings. The root page is the
-// search field and one row per category; a category opens its own page
+// search field and a large card per category, filling the screen (two
+// columns, or one card per line when narrow: settings_cards.dart); a
+// category opens its own page
 // (`/settings/section/<id>`) with its rows in small titled groups. From
 // [ondeaSettingsTwoPaneWidth] (open foldable, tablet) the categories stay on
 // the left and the chosen one shows on the right.
@@ -55,6 +60,7 @@ class OndeaSettingsBrowser extends StatefulWidget {
     required this.onOpenSection,
     this.sectionId,
     this.footer,
+    this.cardValue,
     this.maxContentWidth,
   });
 
@@ -79,6 +85,9 @@ class OndeaSettingsBrowser extends StatefulWidget {
   /// Shown under a category's rows (the sponsor cards under "À propos").
   final Widget? Function(BuildContext context, String sectionId)? footer;
 
+  /// The live value on a category's card (the theme in use...), or null.
+  final Widget? Function(BuildContext context, String sectionId)? cardValue;
+
   /// Narrow layout only: content width cap (desktop windows).
   final double? maxContentWidth;
 
@@ -88,6 +97,9 @@ class OndeaSettingsBrowser extends StatefulWidget {
 
 class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
   bool _popping = false;
+
+  /// Side margins of the left pane (narrower than a page's).
+  static const _paneMargin = 20.0;
 
   List<OndeaSettingsSection> get _sections =>
       widget.sections.where((s) => s.items.isNotEmpty).toList();
@@ -136,11 +148,12 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
     Widget child, {
     double? maxWidth,
     bool start = false,
+    double? margin,
   }) {
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.symmetric(
-        horizontal: ongakuPageMargin(context),
+        horizontal: margin ?? ongakuPageMargin(context),
         vertical: 20,
       ),
       child: maxWidth == null
@@ -168,29 +181,96 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
     );
   }
 
-  Widget _rootPage(BuildContext context) {
-    return _page(
-      context,
-      widget.title,
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          widget.searchField,
-          const SizedBox(height: 22),
-          if (widget.query.trim().isEmpty)
-            _CategoryList(
-              sections: _sections,
-              onTap: (id) {
-                ondeaSettingsSelection.value = id;
-                widget.onOpenSection(id);
-              },
-            )
-          else
-            widget.searchResults,
-          const SizedBox(height: 20),
-          const MiniPlayerBottomSpace(),
-        ],
+  /// Height of the search field and the room around it, above the cards.
+  static const _searchBlock = 56.0 + 22;
+
+  List<OndeaCategoryCardData> _cards(BuildContext context) {
+    final strings = ReglagesStrings.of(context);
+    return [
+      for (final section in _sections)
+        OndeaCategoryCardData(
+          id: section.key,
+          title: section.title,
+          icon: ondeaSettingsSectionIcon(section.key),
+          tint: section.tint,
+          summary: strings.summary(section.key),
+          value: widget.cardValue?.call(context, section.key),
+        ),
+    ];
+  }
+
+  /// The cards in [width] x [height] (the whole scrolling area: the search
+  /// field and the margins come off).
+  Widget _grid(
+    BuildContext context, {
+    required double width,
+    required double height,
+    required ValueChanged<String> onTap,
+    String? selectedId,
+    bool list = false,
+  }) {
+    final cards = _cards(context);
+    final room =
+        height -
+        40 - // the scroll view's padding
+        _searchBlock -
+        20 -
+        MediaQuery.paddingOf(context).bottom;
+    return OndeaCategoryGrid(
+      cards: cards,
+      layout: OndeaCardLayout.of(
+        count: cards.length,
+        width: width,
+        height: room,
+        forceList: list,
       ),
+      selectedId: selectedId,
+      onTap: onTap,
+    );
+  }
+
+  Widget _rootPage(BuildContext context) {
+    return Column(
+      children: [
+        OngakuLargeTitle(title: widget.title, showBack: widget.showBack),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final margin = ongakuPageMargin(context);
+              final maxWidth = widget.maxContentWidth;
+              final width = math.min(
+                constraints.maxWidth - 2 * margin,
+                maxWidth ?? double.infinity,
+              );
+              return _scroll(
+                context,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    widget.searchField,
+                    const SizedBox(height: 22),
+                    if (widget.query.trim().isEmpty)
+                      _grid(
+                        context,
+                        width: width,
+                        height: constraints.maxHeight,
+                        onTap: (id) {
+                          ondeaSettingsSelection.value = id;
+                          widget.onOpenSection(id);
+                        },
+                      )
+                    else
+                      widget.searchResults,
+                    const SizedBox(height: 20),
+                    const MiniPlayerBottomSpace(),
+                  ],
+                ),
+                maxWidth: maxWidth,
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -209,7 +289,9 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
   Widget _twoPanes(BuildContext context, double width) {
     final colorScheme = Theme.of(context).colorScheme;
     final sections = _sections;
-    final leftWidth = (width * 0.38).clamp(280.0, 380.0);
+    // Room for the cards' summaries and the search hint (it was cut at
+    // 280 dp on the open Fold).
+    final leftWidth = (width * 0.45).clamp(300.0, 400.0);
     return ValueListenableBuilder<String?>(
       valueListenable: ondeaSettingsSelection,
       builder: (context, selectedId, _) {
@@ -233,23 +315,30 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
                     showBack: widget.showBack,
                   ),
                   Expanded(
-                    child: _scroll(
-                      context,
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          widget.searchField,
-                          const SizedBox(height: 22),
-                          _CategoryList(
-                            sections: sections,
-                            selectedId: searching ? null : selected?.key,
-                            onTap: (id) {
-                              FocusScope.of(context).unfocus();
-                              ondeaSettingsSelection.value = id;
-                            },
-                          ),
-                          const MiniPlayerBottomSpace(),
-                        ],
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => _scroll(
+                        context,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            widget.searchField,
+                            const SizedBox(height: 22),
+                            _grid(
+                              context,
+                              width: constraints.maxWidth - 2 * _paneMargin,
+                              height: constraints.maxHeight,
+                              list: true,
+                              selectedId: searching ? null : selected?.key,
+                              onTap: (id) {
+                                FocusScope.of(context).unfocus();
+                                ondeaSettingsSelection.value = id;
+                              },
+                            ),
+                            const SizedBox(height: 20),
+                            const MiniPlayerBottomSpace(),
+                          ],
+                        ),
+                        margin: _paneMargin,
                       ),
                     ),
                   ),
@@ -296,47 +385,6 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
           ],
         );
       },
-    );
-  }
-}
-
-/// One glass group with a row per category: tinted icon, title, what is
-/// inside, chevron.
-class _CategoryList extends StatelessWidget {
-  const _CategoryList({
-    required this.sections,
-    required this.onTap,
-    this.selectedId,
-  });
-
-  final List<OndeaSettingsSection> sections;
-  final ValueChanged<String> onTap;
-  final String? selectedId;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = ReglagesStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    return OngakuSettingsGroup(
-      title: '',
-      tint: colorScheme.primary,
-      children: [
-        for (final section in sections)
-          OngakuSettingsRow(
-            key: ValueKey('ondea-settings-category-${section.key}'),
-            title: section.title,
-            icon: ondeaSettingsSectionIcon(section.key),
-            iconColor: section.tint,
-            description: strings.summary(section.key),
-            backgroundColor: section.key == selectedId
-                ? Color.alphaBlend(
-                    colorScheme.primary.withValues(alpha: 0.14),
-                    colorScheme.surfaceContainerLow,
-                  )
-                : null,
-            onTap: () => onTap(section.key),
-          ),
-      ],
     );
   }
 }

@@ -143,10 +143,10 @@ void main() {
         find.byKey(const ValueKey('ondea-settings-category-sound')),
       );
       await _pump(tester);
-      expect(find.text('Qualité audio'), findsOneWidget);
+      expect(find.text('Qualité en Wi-Fi'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await _pump(tester);
-      expect(find.text('Qualité audio'), findsNothing);
+      expect(find.text('Qualité en Wi-Fi'), findsNothing);
       expect(
         find.byKey(const ValueKey('ondea-settings-category-sound')),
         findsOneWidget,
