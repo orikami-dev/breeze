@@ -8,6 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/visuel_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
@@ -46,7 +47,7 @@ List<OndeaSettingsItem> breezeVisuelSettingsItems(BuildContext context) {
         valueListenable: ondeaArtworkColorsOn,
         builder: (context, on, _) => CustomBar(
           strings.artworkColors,
-          Icons.palette_outlined,
+          FluentIcons.eyedropper_24_regular,
           description: strings.artworkColorsHint,
           trailing: Switch(
             value: on,
@@ -64,7 +65,7 @@ List<OndeaSettingsItem> breezeVisuelSettingsItems(BuildContext context) {
           final choice = animatedArtworkChoiceOf(name);
           return CustomBar(
             strings.animatedArtwork,
-            Icons.motion_photos_on_outlined,
+            FluentIcons.video_clip_24_regular,
             description: strings.animatedArtworkHint,
             trailing: OndeaSettingValue(
               animatedArtworkChoiceLabel(strings, choice),

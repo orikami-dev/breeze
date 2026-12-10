@@ -37,6 +37,8 @@ import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
+import 'package:musify/ongaku/visuel/artwork_colors.dart';
+import 'package:musify/ongaku/visuel/artwork_theme.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
@@ -1018,6 +1020,112 @@ void main() {
 
   // Ondéa 2.0: the main screens on five screen formats, dark then light
   // (phones stay in portrait: OngakuShell locks them under 600 dp).
+  // Breeze 2.4 « Couleurs de la pochette »: Home, Library and the player
+  // with the option on, for a warm, a cold, a near-white and a near-black
+  // cover, by night and by day, on a phone and an open Fold; the two rows
+  // in Apparence. Run alone with --plain-name 'visuel'.
+  testWidgets('Breeze 2.4, visuel', (tester) async {
+    const covers = <(String, int, int?)>[
+      // name, sleeve, mark (a moon on the sleeve)
+      ('warm', 0xFFE8562A, 0xFFFFC04A),
+      ('cold', 0xFF1F6FD6, 0xFF7FE0E8),
+      // A white sleeve with pale grey marks: no colour to give.
+      ('near-white', 0xFFF6F3EE, null),
+      // A black sleeve with a small deep red moon.
+      ('near-black', 0xFF0B0B0E, 0xFF9E1B2A),
+    ];
+    const formats = <(String, Size, EdgeInsets)>[
+      ('phone', Size(390, 844), EdgeInsets.only(top: 44, bottom: 24)),
+      ('fold', Size(673, 841), EdgeInsets.only(top: 32, bottom: 20)),
+    ];
+    final coverSongs = <String, Map<String, dynamic>>{};
+    await tester.runAsync(() async {
+      for (final (name, sleeve, mark) in covers) {
+        final art = '${directory.path}/visuel-$name.png';
+        await File(art).writeAsBytes(await _sleeve(sleeve, mark));
+        coverSongs[name] = {
+          ...songs.first,
+          'id': 'local_visuel_$name',
+          'ytid': 'local_visuel_$name',
+          'title': switch (name) {
+            'warm' => 'Golden Hour',
+            'cold' => 'Northern Lines',
+            'near-white' => 'Paper Snow',
+            _ => 'Ink & Rain',
+          },
+          'artworkPath': art,
+        };
+      }
+    });
+
+    ondeaArtworkColorsOn.value = true;
+    addTearDown(() => ondeaArtworkColorsOn.value = false);
+    const only = String.fromEnvironment('ONGAKU_SHOTS_ONLY');
+
+    for (final (format, size, padding) in formats) {
+      if (only.isNotEmpty && only != format) continue;
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = FakeViewPadding(
+        top: padding.top * 3,
+        bottom: padding.bottom * 3,
+      );
+      addTearDown(tester.view.reset);
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        themes.themeMode = mode;
+        themes.brightness = mode == ThemeMode.dark
+            ? Brightness.dark
+            : Brightness.light;
+        await tester.runAsync(() async {
+          await audioHandler.addPlaylistToQueue(songs, replace: true);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          await tester.pumpWidget(
+            OndeaArtworkTheme(
+              builder: (context, _) => _App(key: _rootKey, mode: mode),
+            ),
+          );
+          await _settle(tester);
+
+          for (final (name, _, _) in covers) {
+            final prefix = '$format-${mode.name}-$name';
+            audioHandler.mediaItem.add(mapToMediaItem(coverSongs[name]!));
+            // The cover is read, stays, then the theme fades to it.
+            await Future<void>.delayed(const Duration(milliseconds: 1400));
+            await _settle(tester, frames: 14);
+
+            NavigationManager.router.go('/home');
+            await _settle(tester);
+            await _capture(tester, '$prefix-home');
+            NavigationManager.router.go('/library');
+            await _settle(tester);
+            await _capture(tester, '$prefix-library');
+
+            NavigationManager.router.go('/home');
+            await _settle(tester);
+            final context = tester.element(find.byType(OngakuShell));
+            // ignore: unawaited_futures
+            openOngakuNowPlaying(context);
+            await _settle(tester, frames: 20);
+            await _capture(tester, '$prefix-player');
+            Navigator.of(context, rootNavigator: true).pop();
+            await _settle(tester);
+
+            if (format == 'phone' && (name == 'warm' || name == 'cold')) {
+              NavigationManager.router.go('/settings/section/appearance');
+              await _settle(tester);
+              await _capture(tester, '$prefix-apparence');
+              NavigationManager.router.go('/explore');
+              await _settle(tester);
+              await _capture(tester, '$prefix-explore');
+            }
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _settle(tester, frames: 3);
+        });
+      }
+    }
+  }, skip: !_enabled);
+
   // Run alone with --plain-name 'six formats'.
   testWidgets('Breeze 2.0, six formats', (tester) async {
     const formats = <(String, Size, EdgeInsets)>[
@@ -1655,6 +1763,36 @@ Future<Uint8List> _artwork(int from, int to) async {
       60,
       Paint()..color = Colors.black.withValues(alpha: 0.2),
     );
+  final image = await recorder.endRecording().toImage(400, 400);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+/// Breeze 2.4: a plain sleeve with soft marks, and a moon in [mark] over
+/// about a twelfth of it when given.
+Future<Uint8List> _sleeve(int sleeve, int? mark) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const size = Size(400, 400);
+  final back = Color(sleeve);
+  final light = back.computeLuminance() > 0.5;
+  canvas
+    ..drawRect(Offset.zero & size, Paint()..color = back)
+    ..drawCircle(
+      const Offset(110, 300),
+      120,
+      Paint()
+        ..color = (light ? Colors.black : Colors.white).withValues(alpha: 0.06),
+    )
+    ..drawRect(
+      const Rect.fromLTWH(40, 40, 120, 6),
+      Paint()
+        ..color = (light ? Colors.black : Colors.white).withValues(alpha: 0.18),
+    );
+  if (mark != null) {
+    canvas.drawCircle(const Offset(280, 140), 66, Paint()..color = Color(mark));
+  }
   final image = await recorder.endRecording().toImage(400, 400);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();

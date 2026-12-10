@@ -92,6 +92,7 @@ class OndeaAnimatedArtworkEngine {
   String? shownKey;
 
   Object? _owner;
+  int _ownerOrder = -1;
   String? _wantedKey;
   MediaItem? _wanted;
   AnimatedArtworkState _state = AnimatedArtworkState.off;
@@ -99,17 +100,39 @@ class OndeaAnimatedArtworkEngine {
   bool _loading = false;
   Timer? _start;
   Timer? _release;
-  final _failed = <String>{};
+  final _failedAt = <String, DateTime>{};
 
-  /// What the artwork [owner] wants for [item] now. The last artwork to
-  /// ask is the one served; an earlier one is told nothing more.
-  void update(Object owner, MediaItem item, AnimatedArtworkState state) {
+  /// A song whose loop could not be had is left alone this long (it has
+  /// no official clip, the video did not load).
+  static const _retryAfter = Duration(minutes: 10);
+
+  bool _hasFailed(String? key) {
+    final at = _failedAt[key];
+    if (at == null) return false;
+    if (DateTime.now().difference(at) < _retryAfter) return true;
+    _failedAt.remove(key);
+    return false;
+  }
+
+  void _fail(String key) {
+    if (_failedAt.length > 200) _failedAt.remove(_failedAt.keys.first);
+    _failedAt[key] = DateTime.now();
+  }
+
+  /// What the artwork [owner] wants for [item] now. The artwork shown
+  /// last ([order]: the higher, the later) is the one served: the last
+  /// song's, still fading out under the new one, is told nothing more.
+  void update(
+    Object owner,
+    MediaItem item,
+    AnimatedArtworkState state, {
+    required int order,
+  }) {
     final key = clipSongKey(item);
     if (!identical(owner, _owner)) {
-      // An artwork that is going away (the last song's, fading out) does
-      // not take the loop back from the new one.
-      if (_owner != null && state == AnimatedArtworkState.off) return;
+      if (_owner != null && order < _ownerOrder) return;
       _owner = owner;
+      _ownerOrder = order;
     }
     if (key != _wantedKey) {
       // Another song: its own loop, never the last one's.
@@ -124,6 +147,7 @@ class OndeaAnimatedArtworkEngine {
   void leave(Object owner) {
     if (!identical(owner, _owner)) return;
     _owner = null;
+    _ownerOrder = -1;
     _wantedKey = null;
     _wanted = null;
     _setState(AnimatedArtworkState.off);
@@ -161,7 +185,7 @@ class OndeaAnimatedArtworkEngine {
   /// its way (it asks again when it ends) or the song has none.
   void _schedule() {
     if (_loading || _start != null) return;
-    if (_wantedKey == null || _failed.contains(_wantedKey)) return;
+    if (_wantedKey == null || _hasFailed(_wantedKey)) return;
     _start = Timer(startDelay, () {
       _start = null;
       final item = _wanted;
@@ -195,14 +219,15 @@ class OndeaAnimatedArtworkEngine {
       if (generation != _generation) return;
       final videoId = match?.videoId;
       if (videoId == null) {
-        // No official clip (kept for the session), or not known yet (the
-        // network: asked again the next time the player opens).
-        _failed.add(key);
+        // No official clip: left alone for a while. Not known (no
+        // network): asked again when the conditions next change; the
+        // resolver spaces its own searches.
+        if (match != null) _fail(key);
         return;
       }
       final player = await open(videoId, match!.gaps);
       if (player == null) {
-        if (generation == _generation) _failed.add(key);
+        if (generation == _generation) _fail(key);
         return;
       }
       if (generation != _generation) {
@@ -214,7 +239,7 @@ class OndeaAnimatedArtworkEngine {
       if (_state == AnimatedArtworkState.run) await _quietly(player.play);
     } catch (e) {
       logger.log('Breeze animated artwork: not loaded', error: e);
-      if (generation == _generation) _failed.add(key);
+      if (generation == _generation) _fail(key);
     } finally {
       _loading = false;
       // Dropped on the way, and wanted again since (or another song is).
@@ -343,6 +368,10 @@ class _OndeaAnimatedArtworkFrameState extends State<OndeaAnimatedArtworkFrame>
   bool _resumed = true;
   bool _reduceMotion = false;
 
+  /// The artworks in the order they appeared.
+  static int _shown = 0;
+  final int _order = _shown++;
+
   @override
   void initState() {
     super.initState();
@@ -424,7 +453,7 @@ class _OndeaAnimatedArtworkFrameState extends State<OndeaAnimatedArtworkFrame>
 
   void _decide() {
     if (!mounted) return;
-    _engine.update(this, widget.metadata, _state);
+    _engine.update(this, widget.metadata, _state, order: _order);
   }
 
   @override

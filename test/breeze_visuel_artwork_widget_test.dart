@@ -374,6 +374,7 @@ void main() {
     await tester.pump();
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    // ignore: unawaited_futures, cascade_invocations
     navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
     await tester.pump();
     await tester.pump();
@@ -394,6 +395,7 @@ void main() {
       const MaterialApp(home: Scaffold(body: SizedBox())),
     );
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    // ignore: unawaited_futures, cascade_invocations
     navigator.push(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(seconds: 1),
@@ -452,6 +454,53 @@ void main() {
     await settle(tester);
     expect(log.opens, 3);
     expect(log.loops.last.videoId, 'ccccccccccc');
+    expect(log.mostAlive, 1);
+  });
+
+  testWidgets('the last song\'s artwork, fading out, asks for nothing', (
+    tester,
+  ) async {
+    const other = 'abcdefghijk';
+    clipOf = (item) => ClipMatch(videoId: item.id);
+    // As in the player: each song has its own artwork widget, and the
+    // last one stays a moment under the new one.
+    Widget both({required bool old, required bool next}) => MaterialApp(
+      home: Scaffold(
+        body: Stack(
+          children: [
+            if (old)
+              KeyedSubtree(
+                key: const ValueKey('old'),
+                child: frame(_song(_clipId)),
+              ),
+            if (next)
+              KeyedSubtree(
+                key: const ValueKey('new'),
+                child: frame(_song(other)),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(both(old: true, next: false));
+    await settle(tester);
+    expect(log.loops.single.videoId, _clipId);
+
+    await tester.pumpWidget(both(old: true, next: true));
+    await tester.pump();
+    expect(log.loops.single.disposed, isTrue);
+    // The music stutters between the songs: both artworks hear of it.
+    world.playing.value = false;
+    await tester.pump(const Duration(milliseconds: 100));
+    world.playing.value = true;
+    await settle(tester);
+    expect(log.opens, 2);
+    expect(log.loops.last.videoId, other);
+
+    await tester.pumpWidget(both(old: false, next: true));
+    await tester.pump(const Duration(seconds: 2));
+    expect(log.opens, 2);
+    expect(log.loops.last.disposed, isFalse);
     expect(log.mostAlive, 1);
   });
 

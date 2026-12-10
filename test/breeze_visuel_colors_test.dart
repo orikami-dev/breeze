@@ -145,12 +145,12 @@ void main() {
       colors.addListener(() => notified++);
 
       // The next song of the album: another file, the same cover.
-      source.value = ArtworkPalette(const [
+      source.value = const ArtworkPalette([
         Color(0xFF000001),
         Color(0xFF000002),
         Color(0xFF000003),
         Color(0xFF000004),
-      ], seed: const Color(0xFF2658C4));
+      ], seed: Color(0xFF2658C4));
       await tester.pump(const Duration(seconds: 1));
       expect(notified, 0);
       expect(colors.seed, _blue);

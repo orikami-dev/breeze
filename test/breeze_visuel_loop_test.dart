@@ -60,7 +60,7 @@ List<int> _u32(int value) => [
 /// A fragment: `moof` (with its decode time, 32 or 64 bits) and `mdat`.
 Uint8List _fragment(int time, int payload, {bool wide = false}) {
   final tfdt = _box('tfdt', [
-    wide ? 1 : 0, 0, 0, 0, //
+    if (wide) 1 else 0, 0, 0, 0, //
     if (wide) ..._u32(0),
     ..._u32(time),
   ]);
