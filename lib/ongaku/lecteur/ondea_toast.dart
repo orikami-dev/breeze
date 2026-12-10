@@ -25,6 +25,8 @@ void showOndeaBanner(
   String text, {
   IconData icon = Icons.info_outline_rounded,
   Duration duration = const Duration(milliseconds: 3600),
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   _current?.remove();
   late final OverlayEntry entry;
@@ -33,6 +35,8 @@ void showOndeaBanner(
       text: text,
       icon: icon,
       duration: duration,
+      actionLabel: actionLabel,
+      onAction: onAction,
       onDone: () {
         if (_current == entry) _current = null;
         if (entry.mounted) entry.remove();
@@ -49,12 +53,18 @@ class _Banner extends StatefulWidget {
     required this.icon,
     required this.duration,
     required this.onDone,
+    this.actionLabel,
+    this.onAction,
   });
 
   final String text;
   final IconData icon;
   final Duration duration;
   final VoidCallback onDone;
+
+  /// Breeze 2.3: a word to tap at the end (« Annuler »).
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   State<_Banner> createState() => _BannerState();
@@ -151,6 +161,23 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                                     ),
                                   ),
                                 ),
+                                if (widget.actionLabel != null)
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      visualDensity: VisualDensity.compact,
+                                      textStyle: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      widget.onAction?.call();
+                                      _hide();
+                                    },
+                                    child: Text(widget.actionLabel!),
+                                  ),
                               ],
                             ),
                           ),

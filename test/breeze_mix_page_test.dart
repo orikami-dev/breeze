@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/l10n/mix_strings.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/mix/song_mix.dart';
@@ -24,7 +25,6 @@ import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
-import 'package:musify/widgets/overflow_menu_button.dart';
 import 'package:musify/widgets/song_bar.dart';
 
 String _id(String key) => key.padRight(11, '0').substring(0, 11);
@@ -125,9 +125,7 @@ void main() {
 
   testWidgets('song menu: « Créer un mix » opens the mix page', (tester) async {
     await tester.runAsync(() async {
-      // Musify's song menu is 280 px wide: its rows overflow with the
-      // square test font (not on a phone).
-      _ignoreOverflow();
+      // Breeze 2.3: the glass song menu (nothing overflows any more).
       final source = _FakeSource();
       songMixSource = source;
       addTearDown(() => songMixSource = const YoutubeSongMixSource());
@@ -135,7 +133,7 @@ void main() {
         tester,
         Scaffold(body: ListView(children: [SongBar(_seed, true)])),
       );
-      await tester.tap(find.byType(OverflowMenuButton<String>));
+      await tester.tap(find.byType(OndeaSongMenuButton));
       await _settle(tester);
       expect(find.text(strings.createMix), findsOneWidget);
       await tester.tap(find.text(strings.createMix));
@@ -364,14 +362,4 @@ class _NoEvents extends MockStreamHandler {
 
   @override
   void onCancel(Object? arguments) {}
-}
-
-/// Overflow reports of the test font are left out for this test.
-void _ignoreOverflow() {
-  final previous = FlutterError.onError;
-  FlutterError.onError = (details) {
-    if (details.exceptionAsString().contains('overflowed')) return;
-    previous?.call(details);
-  };
-  addTearDown(() => FlutterError.onError = previous);
 }

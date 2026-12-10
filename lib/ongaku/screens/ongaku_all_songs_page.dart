@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
@@ -343,7 +344,7 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: FilledButton.icon(
                   icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
-                  label: Text(context.l10n!.shuffle),
+                  label: Text(HarmonieStrings.of(context).shuffle),
                   onPressed: onShuffle,
                 ),
               ),

@@ -384,7 +384,7 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
   Future<void> _removeKeys() async {
     final s = ScrobbleStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOndeaDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(s.keysRemoveQuestion),

@@ -217,7 +217,7 @@ class _OndeaPhrasePlaylistPageState extends State<OndeaPhrasePlaylistPage> {
                       filled: true,
                       fillColor: colorScheme.surfaceContainerLow,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
                       ),
                       prefixIcon: Icon(

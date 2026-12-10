@@ -20,7 +20,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart'; // Breeze 2.3
 
 // Ondéa: the sheet is modal, on the root navigator, so the floating dock
 // and mini player never cover it (it was a persistent sheet of the page's
@@ -32,62 +32,21 @@ PersistentBottomSheetController? showCustomBottomSheet(
   Widget content,
 ) {
   final size = MediaQuery.sizeOf(context);
-  final colorScheme = Theme.of(context).colorScheme;
   closeCurrentBottomSheet();
 
   BuildContext? mine;
-  showModalBottomSheet<void>(
+  // Breeze 2.3: on the app's glass (handle, margins and corners come from
+  // the shared sheet).
+  showOndeaModalSheet<void>(
     context: context,
-    useRootNavigator: true,
-    sheetAnimationStyle: ondeaSheetAnimation,
     isScrollControlled: true,
-    // Ongaku: the sheet draws its own handle, not the theme's too.
-    showDragHandle: false,
-    backgroundColor: Colors.transparent,
-    elevation: 0,
     builder: (sheet) {
       _currentSheetContext = mine = sheet;
-      return Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerLow,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
-        ),
-        padding: EdgeInsets.only(
-          left: 12,
-          right: 12,
-          bottom: MediaQuery.paddingOf(sheet).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 8),
-              child: GestureDetector(
-                onTap: () => Navigator.pop(sheet),
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: size.width * 0.92,
-                maxHeight: size.height * 0.65,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: content,
-              ),
-            ),
-          ],
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: size.height * 0.65),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+          child: content,
         ),
       );
     },

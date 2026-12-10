@@ -13,6 +13,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,8 +21,10 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
@@ -41,10 +44,12 @@ import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart' as themes;
+import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
+import 'package:musify/widgets/song_bar.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
 
 const _enabled = bool.fromEnvironment('ONGAKU_SHOTS');
@@ -542,6 +547,227 @@ void main() {
       mode: ThemeMode.light,
       player: false,
       routes: ['/settings/section/playback'],
+    );
+  }, skip: !_enabled);
+
+  // Breeze 2.3 « harmonie »: the glass song menu (phone dark and light,
+  // open foldable), the selection bar, a swipe to remove held half way, a
+  // dialog and a picker. Run alone with --plain-name 'harmonie'.
+  testWidgets('Breeze 2.3, harmonie', (tester) async {
+    Future<void> boot(
+      Size size,
+      EdgeInsets padding,
+      ThemeMode mode,
+      Future<void> Function() body,
+    ) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = FakeViewPadding(
+        top: padding.top * 3,
+        bottom: padding.bottom * 3,
+      );
+      addTearDown(tester.view.reset);
+      themes.themeMode = mode;
+      themes.brightness = mode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+      await tester.runAsync(() async {
+        await audioHandler.addPlaylistToQueue(songs, replace: true);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+        await tester.pumpWidget(_App(key: _rootKey, mode: mode));
+        await _settle(tester);
+        await body();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester, frames: 3);
+      });
+    }
+
+    NavigatorState root() =>
+        tester.state<NavigatorState>(find.byType(Navigator).first);
+
+    Future<bool> tapText(String text) async {
+      final found = find.text(text);
+      if (found.evaluate().isEmpty) return false;
+      await tester.tap(found.last, warnIfMissed: false);
+      await _settle(tester);
+      return true;
+    }
+
+    Future<void> songMenu(String prefix, String route) async {
+      NavigationManager.router.go(route);
+      await _settle(tester);
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -330),
+      );
+      await _settle(tester);
+      await tester.tap(find.byType(OndeaSongMenuButton).first);
+      await _settle(tester, frames: 18);
+      await _capture(tester, '$prefix-song-menu');
+      root().pop();
+      await _settle(tester);
+    }
+
+    // Long press: the selection bar in place of the dock and mini player,
+    // then « Retirer » and its glass dialog.
+    Future<void> selection(String prefix, {bool dialog = false}) async {
+      // Timers are real in runAsync: hold the finger for real.
+      final press = await tester.startGesture(
+        tester.getCenter(find.byType(SongBar).first),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await tester.pump();
+      await press.up();
+      await _settle(tester, frames: 14);
+      if (find.byType(SongBar).evaluate().length > 1) {
+        await tester.tap(find.byType(SongBar).at(1), warnIfMissed: false);
+        await _settle(tester, frames: 6);
+      }
+      await _capture(tester, '$prefix-selection');
+      if (dialog && await tapText('Retirer')) {
+        await _settle(tester, frames: 10);
+        await _capture(tester, '$prefix-dialog');
+        await tapText('Annuler');
+      }
+      ondeaLeaveSelection();
+      await _settle(tester, frames: 10);
+    }
+
+    // A swipe to the left held half way, then past the threshold, the
+    // toast, then « Annuler » puts the song back.
+    Future<void> swipe(String prefix) async {
+      final row = tester.getCenter(find.byType(SongBar).first);
+      final gesture = await tester.startGesture(row);
+      for (var i = 0; i < 6; i++) {
+        await gesture.moveBy(const Offset(-12, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await _settle(tester, frames: 4);
+      await _capture(tester, '$prefix-swipe-remove-1');
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(const Offset(-12, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await _settle(tester, frames: 4);
+      await _capture(tester, '$prefix-swipe-remove-2');
+      await gesture.up();
+      await _settle(tester);
+      await _capture(tester, '$prefix-swipe-removed');
+      await tapText('Annuler');
+      await _settle(tester, frames: 8);
+      await _capture(tester, '$prefix-swipe-undone');
+    }
+
+    // A picker of Settings as Android shows it, a sheet (this host is a
+    // desktop, where Musify shows a dialog instead: captured too): the
+    // audio quality, through the same helper and the same rows. Then a
+    // page menu (the local files' ⋯).
+    Future<void> picker(String prefix) async {
+      NavigationManager.router.go('/settings/section/playback');
+      await _settle(tester);
+      final page = tester.element(find.byType(Scaffold).last);
+      final l10n = AppLocalizations.of(page)!;
+      showCustomBottomSheet(
+        page,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BottomSheetBar(
+              l10n.audioQualityLow,
+              () {},
+              false,
+              icon: FluentIcons.speaker_1_24_regular,
+            ),
+            BottomSheetBar(
+              l10n.audioQualityMedium,
+              () {},
+              false,
+              icon: FluentIcons.speaker_2_24_regular,
+            ),
+            BottomSheetBar(
+              l10n.audioQualityHigh,
+              () {},
+              true,
+              icon: FluentIcons.speaker_2_24_filled,
+            ),
+          ],
+        ),
+      );
+      await _settle(tester, frames: 14);
+      await _capture(tester, '$prefix-picker');
+      closeCurrentBottomSheet();
+      await _settle(tester);
+      if (await tapText(l10n.audioQuality)) {
+        await _settle(tester, frames: 10);
+        await _capture(tester, '$prefix-picker-dialog');
+        root().pop();
+        await _settle(tester);
+      }
+      NavigationManager.router.go('/library/localFiles');
+      await _settle(tester);
+      final menu = find.byIcon(Icons.more_horiz_rounded);
+      if (menu.evaluate().isNotEmpty) {
+        await tester.tap(menu.first);
+        await _settle(tester, frames: 14);
+        await _capture(tester, '$prefix-menu');
+        root().pop();
+        await _settle(tester);
+      }
+      // The segmented control of « Vous » (the theme's, like the chips).
+      NavigationManager.router.go('/home/you');
+      await _settle(tester);
+      await _capture(tester, '$prefix-segments');
+      NavigationManager.router.go('/library');
+      await _settle(tester);
+    }
+
+    const liked = '/library/userSongs/liked';
+    await boot(
+      const Size(390, 844),
+      const EdgeInsets.only(top: 44, bottom: 24),
+      ThemeMode.dark,
+      () async {
+        await songMenu('harmonie-phone-dark', liked);
+        await selection('harmonie-phone-dark', dialog: true);
+        await swipe('harmonie-phone-dark');
+        await songMenu(
+          'harmonie-phone-dark-playlist',
+          '/home/playlist/customId-1',
+        );
+        await swipe('harmonie-phone-dark-playlist');
+        await picker('harmonie-phone-dark');
+      },
+    );
+    await boot(
+      const Size(390, 844),
+      const EdgeInsets.only(top: 44, bottom: 24),
+      ThemeMode.light,
+      () async {
+        await songMenu('harmonie-phone-light', liked);
+        await selection('harmonie-phone-light', dialog: true);
+        await swipe('harmonie-phone-light');
+        await picker('harmonie-phone-light');
+      },
+    );
+    await boot(
+      const Size(673, 841),
+      const EdgeInsets.only(top: 32, bottom: 20),
+      ThemeMode.dark,
+      () async {
+        await songMenu('harmonie-fold-open-dark', liked);
+        await selection('harmonie-fold-open-dark', dialog: true);
+        await picker('harmonie-fold-open-dark');
+      },
+    );
+    await boot(
+      const Size(344, 882),
+      const EdgeInsets.only(top: 32, bottom: 20),
+      ThemeMode.dark,
+      () async {
+        await songMenu('harmonie-fold-closed-dark', liked);
+        await selection('harmonie-fold-closed-dark');
+      },
     );
   }, skip: !_enabled);
 

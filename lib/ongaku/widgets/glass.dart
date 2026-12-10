@@ -51,6 +51,14 @@ class GlassSurface extends StatelessWidget {
   /// Blur of what is behind the glass.
   static const double blurSigma = 20;
 
+  /// The blurred, livelier copy of what is behind the glass. The same
+  /// filter everywhere (bars, sheets, dialogs), so the engine can do the
+  /// blur once for all of them (BackdropGroup).
+  static ImageFilter get backdropFilter => ImageFilter.compose(
+    outer: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+    inner: ColorFilter.matrix(glassSaturation(1.5)),
+  );
+
   /// Colour of the glass: the page's card colour (white by day, the night's
   /// card by night), tinted by the variant's accent.
   static Color tintOf(BuildContext context) {
@@ -87,10 +95,7 @@ class GlassSurface extends StatelessWidget {
 
     final glass = BackdropFilter.grouped(
       enabled: blur,
-      filter: ImageFilter.compose(
-        outer: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-        inner: ColorFilter.matrix(glassSaturation(1.5)),
-      ),
+      filter: backdropFilter,
       child: Container(
         height: height,
         decoration: BoxDecoration(

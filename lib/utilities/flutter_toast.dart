@@ -21,9 +21,8 @@
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/main.dart';
+import 'package:musify/ongaku/harmonie/glass_toast.dart'; // Breeze 2.3
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/widgets/mini_player.dart';
 
 void showToast(
   BuildContext context,
@@ -31,29 +30,15 @@ void showToast(
   Duration duration = const Duration(seconds: 3),
   IconData? icon,
 }) {
-  final colorScheme = Theme.of(context).colorScheme;
-  final isMiniPlayerVisible = audioHandler.mediaItem.value != null;
-  final bottomMargin =
-      12.0 + (isMiniPlayerVisible ? MiniPlayer.playerHeight : 0.0);
-
   // Ongaku: a new message replaces the one on screen instead of queuing
   // behind it, and they come and go faster.
   ScaffoldMessenger.of(context).clearSnackBars();
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      margin: EdgeInsets.fromLTRB(16, 12, 16, bottomMargin),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      content: Row(
-        children: [
-          Icon(
-            icon ?? FluentIcons.checkmark_circle_20_regular,
-            color: colorScheme.onSecondaryContainer,
-            size: 20,
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Text(text)),
-        ],
-      ),
+    // Breeze 2.3: a pane of the app's glass (lib/ongaku/harmonie/).
+    ondeaGlassSnackBar(
+      context,
+      text: text,
+      icon: icon ?? FluentIcons.checkmark_circle_20_regular,
       duration: duration,
     ),
     snackBarAnimationStyle: ongakuToastAnimation,
@@ -68,35 +53,18 @@ void showToastWithButton(
   Duration duration = const Duration(seconds: 3),
   IconData? icon,
 }) {
-  final colorScheme = Theme.of(context).colorScheme;
-  final isMiniPlayerVisible = audioHandler.mediaItem.value != null;
-  final bottomMargin =
-      12.0 + (isMiniPlayerVisible ? MiniPlayer.playerHeight : 0.0);
-
   // Ongaku: a new message replaces the one on screen instead of queuing
   // behind it, and they come and go faster.
   ScaffoldMessenger.of(context).clearSnackBars();
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      margin: EdgeInsets.fromLTRB(16, 12, 16, bottomMargin),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      content: Row(
-        children: [
-          Icon(
-            icon ?? FluentIcons.info_20_regular,
-            color: colorScheme.onSecondaryContainer,
-            size: 20,
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: Text(text)),
-        ],
-      ),
-      action: SnackBarAction(
-        label: buttonName,
-        onPressed: () => onPressedToast(),
-      ),
-      persist: false,
+    // Breeze 2.3: a pane of the app's glass (lib/ongaku/harmonie/).
+    ondeaGlassSnackBar(
+      context,
+      text: text,
+      icon: icon ?? FluentIcons.info_20_regular,
       duration: duration,
+      actionLabel: buttonName,
+      onAction: onPressedToast,
     ),
     snackBarAnimationStyle: ongakuToastAnimation,
   );

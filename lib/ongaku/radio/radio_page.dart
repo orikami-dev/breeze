@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/radio/radio_browser.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
@@ -598,17 +599,10 @@ class _OndeaRadioListPageState extends State<OndeaRadioListPage> {
 
 /// Sheet listing the directory's countries, the phone's country first.
 Future<void> showRadioCountryPicker(BuildContext context) {
-  return showModalBottomSheet<void>(
-    sheetAnimationStyle: ondeaSheetAnimation,
+  return showOndeaModalSheet<void>(
     context: context,
-    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
     builder: (context) => const _CountryPicker(),
   );
 }

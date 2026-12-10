@@ -11,10 +11,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/harmonie/song_swipe.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
@@ -48,6 +49,10 @@ abstract class OndeaQueueSource {
 
   /// Removes every song after the current one.
   Future<void> clearUpNext();
+
+  /// Breeze 2.3: puts [song], just removed, back at [index] of the whole
+  /// queue (« Annuler »).
+  Future<void> restore(Map song, int index);
 
   /// Endless radio: similar songs follow when the queue ends.
   ValueListenable<bool> get autoplay;
@@ -90,6 +95,23 @@ class MusifyQueueSource implements OndeaQueueSource {
     for (var i = length - 1; i > audioHandler.currentQueueIndex; i--) {
       await audioHandler.removeFromQueue(i);
     }
+  }
+
+  @override
+  Future<void> restore(Map song, int index) async {
+    // A new entry at the end, moved to the place the song had.
+    final copy = Map<String, dynamic>.fromEntries(
+      song.entries
+          .where((e) => e.key != 'queueEntryId')
+          .map((e) => MapEntry(e.key.toString(), e.value)),
+    );
+    await audioHandler.addToQueue(copy);
+    final queue = audioHandler.browserQueue;
+    if (queue.isEmpty) return;
+    final target = index.clamp(0, queue.length - 1);
+    if (target == queue.length - 1) return;
+    final id = audioHandler.ensureBrowserQueueEntryId(queue.last);
+    await audioHandler.reorderQueueById(id, target);
   }
 
   @override
@@ -242,6 +264,23 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
     unawaited(_source.remove(index));
   }
 
+  /// Swiped away: removed, with « Annuler » on a banner above the player
+  /// (a snack bar would show behind it).
+  void _removeWithUndo(int upcomingIndex, Map song) {
+    final index = _start + upcomingIndex;
+    if (index >= _queue.length) return;
+    final strings = HarmonieStrings.of(context);
+    _remove(upcomingIndex);
+    showOndeaBanner(
+      Overlay.of(context, rootOverlay: true),
+      strings.removed,
+      icon: Icons.playlist_remove_rounded,
+      duration: const Duration(seconds: 4),
+      actionLabel: strings.undo,
+      onAction: () => unawaited(_source.restore(song, index)),
+    );
+  }
+
   void _clear() {
     if (_upcoming.isEmpty) return;
     setState(() => _queue = _queue.take(_start).toList());
@@ -276,6 +315,7 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
   /// [compact]: little height (small phones, large text, panels).
   Widget _build(BuildContext context, bool compact) {
     final strings = LecteurStrings.of(context);
+    final harmonie = HarmonieStrings.of(context);
     final side = widget.dense ? 0.0 : 24.0;
     final upcoming = _upcoming;
     final played = _played;
@@ -393,40 +433,28 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
               itemBuilder: (context, i) {
                 final song = upcoming[i];
                 final key = queueEntryKey(song, _start + i);
-                return Dismissible(
+                // Breeze 2.3: the swipes of every song row (harmonie/):
+                // right for the favourite, left to remove, with « Annuler ».
+                return OndeaSongSwipe(
                   key: ValueKey(key),
-                  dismissThresholds: const {DismissDirection.startToEnd: 0.3},
-                  confirmDismiss: (direction) async {
-                    if (direction == DismissDirection.endToStart) return true;
-                    // Right: favourite, and the row springs back.
-                    await _source.toggleLike(context, song);
-                    return false;
+                  identity: key,
+                  liked: () => _source.isLiked(song),
+                  likeLabel: _source.isLiked(song)
+                      ? harmonie.removeFromFavourites
+                      : harmonie.addToFavourites,
+                  onLike: () => _source.toggleLike(context, song),
+                  removeLabel: strings.removeFromQueue,
+                  removeIcon: Icons.playlist_remove_rounded,
+                  onRemove: () {
+                    _removeWithUndo(i, song);
+                    return true;
                   },
-                  onDismissed: (_) => _remove(i),
-                  background: OngakuSwipeBackground(
-                    icon: _source.isLiked(song)
-                        ? Icons.star_border_rounded
-                        : Icons.star_rounded,
-                    alignment: Alignment.centerLeft,
-                  ),
-                  secondaryBackground: const OngakuSwipeBackground(
-                    icon: Icons.delete_rounded,
-                    alignment: Alignment.centerRight,
-                  ),
-                  child: Semantics(
-                    customSemanticsActions: {
-                      CustomSemanticsAction(
-                        label: strings.removeFromQueue,
-                      ): () =>
-                          _remove(i),
-                    },
-                    child: _QueueRow(
-                      song: song,
-                      artwork: _artwork(song),
-                      onTap: () => unawaited(_source.play(_start + i)),
-                      dragIndex: i,
-                      dragLabel: strings.reorderHint,
-                    ),
+                  child: _QueueRow(
+                    song: song,
+                    artwork: _artwork(song),
+                    onTap: () => unawaited(_source.play(_start + i)),
+                    dragIndex: i,
+                    dragLabel: strings.reorderHint,
                   ),
                 );
               },

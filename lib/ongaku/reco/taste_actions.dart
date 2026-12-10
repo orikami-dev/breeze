@@ -11,17 +11,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
-import 'package:musify/ongaku/l10n/filtres_strings.dart';
-import 'package:musify/ongaku/l10n/mix_strings.dart';
+import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
-import 'package:musify/ongaku/mix/song_mix_actions.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/utilities/flutter_toast.dart';
-import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/widgets/popup_menu_item.dart';
-import 'package:musify/widgets/song_artwork.dart';
 
 /// "Moins comme ça" and "Ne plus recommander cet artiste": in Musify's song
 /// menu ([ondeaRecoMenuItems] and [ondeaHandleRecoMenuAction]), in the
@@ -112,93 +107,10 @@ void ondeaStopRecommendingArtist(BuildContext context, Map song) {
   );
 }
 
-/// A sheet with the song and the two actions (long press on Home).
+/// The song's menu (long press on Home): Breeze 2.3, the glass song menu
+/// of every list (lib/ongaku/harmonie/song_menu.dart), with « Créer un
+/// mix », « Moins comme ça » and « Ne plus proposer » among its rows.
 Future<void> showOndeaTasteActions(BuildContext context, Map song) async {
   if (!_canAct(song)) return;
-  HapticFeedback.selectionClick().ignore();
-  final strings = RecoStrings.of(context);
-  final artist = ondeaMainArtistName(song);
-  await showModalBottomSheet<void>(
-    sheetAnimationStyle: ondeaSheetAnimation,
-    context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    builder: (sheetContext) {
-      final colorScheme = Theme.of(sheetContext).colorScheme;
-      Widget action(
-        IconData icon,
-        String title,
-        String subtitle,
-        void Function(BuildContext context, Map song) run,
-      ) => ListTile(
-        leading: Icon(icon, color: colorScheme.primary),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        onTap: () {
-          Navigator.of(sheetContext).pop();
-          run(context, song);
-        },
-      );
-
-      return SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: SongArtworkWidget(
-                  metadata: mapToMediaItem(song),
-                  size: 48,
-                  borderRadius: 8,
-                ),
-                title: Text(
-                  song['title']?.toString() ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: artist.isEmpty
-                    ? null
-                    : Text(
-                        artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-              ),
-              const Divider(height: 1),
-              // Breeze 2.1: « Créer un mix » (lib/ongaku/mix/).
-              if (ondeaCanMakeMix(song))
-                action(
-                  ondeaCreateMixIcon,
-                  MixStrings.of(context).createMix,
-                  MixStrings.of(context).createMixDescription,
-                  ondeaOpenSongMix,
-                ),
-              action(
-                Icons.thumb_down_alt_outlined,
-                strings.lessLikeThis,
-                strings.lessLikeThisDesc,
-                ondeaLessLikeThis,
-              ),
-              // Breeze 2.3: « Ne plus proposer » (lib/ongaku/filtres/).
-              action(
-                ondeaHideSongIcon,
-                FiltresStrings.of(context).hideSong,
-                FiltresStrings.of(context).hiddenEntry,
-                ondeaHideSong,
-              ),
-              if (artist.isNotEmpty)
-                action(
-                  ondeaHideArtistIcon,
-                  FiltresStrings.of(context).hideArtist,
-                  artist,
-                  ondeaHideArtist,
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      );
-    },
-  );
+  await showOndeaSongMenu(context, song);
 }

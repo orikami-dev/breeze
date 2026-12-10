@@ -9,7 +9,6 @@
  */
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler;
@@ -17,9 +16,9 @@ import 'package:musify/ongaku/catalogues/catalogue_collection_page.dart';
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
 import 'package:musify/ongaku/explore/explore_widgets.dart';
+import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/app_utils.dart' show getItemBorderRadius;
@@ -145,64 +144,13 @@ void openCatalogueLink(String? url) {
   launchURL(uri);
 }
 
-/// Long press on a catalogue song: its page on the catalogue's site and
-/// its licence, as the catalogues' terms ask.
+/// Long press on a catalogue song: the song menu, with its page on the
+/// catalogue's site and its licence, as the catalogues' terms ask
+/// (Breeze 2.3: the glass menu of every song,
+/// lib/ongaku/harmonie/song_menu.dart).
 Future<void> showCatalogueSongActions(BuildContext context, Map song) async {
-  final catalogue = FreeCatalogue.byId(song['source']);
-  if (catalogue == null) return;
-  HapticFeedback.selectionClick().ignore();
-  final strings = CatalogueStrings.of(context);
-  final page = song['sourceUrl']?.toString();
-  final license = song['license']?.toString();
-  await showModalBottomSheet<void>(
-    sheetAnimationStyle: ondeaSheetAnimation,
-    context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    builder: (sheetContext) {
-      final colorScheme = Theme.of(sheetContext).colorScheme;
-      return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(
-                song['title']?.toString() ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(song['artist']?.toString() ?? ''),
-              trailing: CatalogueBadge(catalogue),
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.open_in_new_rounded,
-                color: colorScheme.primary,
-              ),
-              title: Text(strings.seeOn(catalogue.label)),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                openCatalogueLink(page ?? catalogue.homepage);
-              },
-            ),
-            if (license != null && license.isNotEmpty)
-              ListTile(
-                leading: Icon(
-                  Icons.copyright_rounded,
-                  color: colorScheme.primary,
-                ),
-                title: Text(strings.license),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  openCatalogueLink(license);
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      );
-    },
-  );
+  if (FreeCatalogue.byId(song['source']) == null) return;
+  await showOndeaSongMenu(context, song);
 }
 
 /// Catalogue songs as Breeze's song rows: a tap plays them as a queue

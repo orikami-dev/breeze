@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/ongaku_import.dart';
+import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
@@ -125,9 +126,17 @@ class _OngakuShellState extends State<OngakuShell> {
               // Ondéa: the tab pill sits at the bottom in portrait and at
               // the top in landscape (tablets, open foldables).
               final screen = MediaQuery.sizeOf(context);
-              return screen.width > screen.height
-                  ? _landscape(tabs, hasMiniPlayer)
-                  : _phone(tabs, hasMiniPlayer);
+              // Breeze 2.3: while songs are selected, the selection bar
+              // stands in for the dock and the mini player.
+              return ValueListenableBuilder<bool>(
+                valueListenable: ondeaSelecting,
+                builder: (context, selecting, _) {
+                  _selecting = selecting;
+                  return screen.width > screen.height
+                      ? _landscape(tabs, hasMiniPlayer)
+                      : _phone(tabs, hasMiniPlayer);
+                },
+              );
             },
           );
         },
@@ -137,23 +146,56 @@ class _OngakuShellState extends State<OngakuShell> {
 
   /// Breeze 2.2.1: Settings and its pages are full pages: no dock and no
   /// mini player over them.
-  bool get _fullPage => _current == OndeaBranch.settings;
+  bool get _fullPage => _current == OndeaBranch.settings || _selecting;
+
+  bool _selecting = false;
+  bool _wasSettings = false;
+
+  @override
+  void didUpdateWidget(OngakuShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Another tab: a selection left behind would keep the bars hidden.
+    if (_current != _shownBranch) {
+      _shownBranch = _current;
+      if (ondeaSelecting.value) {
+        SchedulerBinding.instance.addPostFrameCallback(
+          (_) => ondeaLeaveSelection(),
+        );
+      }
+    }
+  }
+
+  late int _shownBranch = _current;
 
   Widget _phone(List<OndeaTab> tabs, bool hasMiniPlayer) {
+    // Settings takes the bars away at once, as before; the selection fades
+    // them.
+    final settings = _current == OndeaBranch.settings;
+    final instant = settings || _wasSettings;
+    _wasSettings = settings;
     return Scaffold(
       // The pages run under the floating glass pills, in every theme. The
       // bars' height is their bottom inset: each page keeps that much room
       // at its end (OndeaBottomInset, or Musify's MiniPlayerBottomSpace).
       extendBody: true,
       body: widget.child,
-      bottomNavigationBar: _fullPage
-          ? null
-          : OndeaPhoneBar(
-              tabs: tabs,
-              selected: _selectedTab,
-              onSelected: _goToBranch,
-              hasMiniPlayer: hasMiniPlayer,
-            ),
+      // Breeze 2.3: the bars fade out for the selection bar and back (a
+      // box of the system inset's height keeps that inset for the page).
+      bottomNavigationBar: AnimatedSwitcher(
+        duration: instant ? Duration.zero : OngakuMotion.quick,
+        child: _fullPage
+            ? SizedBox(
+                key: const ValueKey('no-bars'),
+                height: MediaQuery.paddingOf(context).bottom,
+              )
+            : OndeaPhoneBar(
+                key: const ValueKey('bars'),
+                tabs: tabs,
+                selected: _selectedTab,
+                onSelected: _goToBranch,
+                hasMiniPlayer: hasMiniPlayer,
+              ),
+      ),
     );
   }
 

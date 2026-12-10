@@ -234,7 +234,7 @@ class LecteurStrings {
       'semitoneOne': '{n} demi-ton',
       'semitoneMany': '{n} demi-tons',
       'pitchHelp': 'Change la hauteur, pas la vitesse.',
-      'soundSettings': 'Réglages du son',
+      'soundSettings': 'Paramètres du son',
       'moreOptions': 'Plus',
       'shareImage': 'Partager en image',
       'goToArtist': 'Voir l’artiste',

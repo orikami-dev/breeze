@@ -314,7 +314,6 @@ class _OndeaLastFmImportPageState extends State<OndeaLastFmImportPage> {
             decoration: InputDecoration(
               labelText: s.userLabel,
               counterText: '',
-              border: const OutlineInputBorder(),
             ),
           ),
         ),

@@ -22,6 +22,7 @@ import 'package:musify/ongaku/transfert/transfer_progress.dart';
 import 'package:musify/ongaku/transfert/transfer_queue.dart';
 import 'package:musify/ongaku/transfert/transfer_service.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
+import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
 /// "Transférer ta musique": the music apps found on the phone, each with a
@@ -120,10 +121,10 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
   Future<void> _open(MusicApp app) async {
     final opened = await _transfer.openApp(app);
     if (!opened && mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          content: Text(TransfertStrings.of(context).openFailed(app.name)),
-        ),
+      showToast(
+        context,
+        TransfertStrings.of(context).openFailed(app.name),
+        icon: Icons.error_outline_rounded,
       );
     }
   }
@@ -714,7 +715,7 @@ class _LinkField extends StatelessWidget {
         filled: true,
         fillColor: colorScheme.surfaceContainerLow,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
       ),

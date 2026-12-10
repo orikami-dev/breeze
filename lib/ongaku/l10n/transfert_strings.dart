@@ -247,7 +247,7 @@ class TransfertStrings {
       'errLink': 'Ce lien n’est pas une playlist.',
       'errNotFound': 'Playlist introuvable.',
       'errPrivate': 'Playlist privée ou vide. Rendez-la publique.',
-      'errUnreadable': '{service} bloque ce lien. Importez un export CSV dans Réglages > Sources.',
+      'errUnreadable': '{service} bloque ce lien. Importez un export CSV dans Paramètres > Sources.',
       'errNetwork': 'Pas de connexion ou service indisponible.',
       'errRateLimited': 'YouTube est saturé. Réessayez dans quelques minutes.',
       'errFile': 'Fichier illisible.',

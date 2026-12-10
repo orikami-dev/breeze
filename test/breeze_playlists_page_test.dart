@@ -444,6 +444,12 @@ void main() {
       // Add « Jamais écouté »: nothing left.
       await tester.tap(find.byKey(const ValueKey('breeze-smart-add-rule')));
       await _settle(tester);
+      // Breeze 2.3: the glass sheet floats above the system bar, the last
+      // options are reached by scrolling.
+      await tester.ensureVisible(
+        find.text(strings.field(SmartField.neverPlayed)).last,
+      );
+      await _settle(tester);
       await tester.tap(find.text(strings.field(SmartField.neverPlayed)).last);
       await _settle(tester);
       expect(find.text(strings.songCount(0)), findsOneWidget);

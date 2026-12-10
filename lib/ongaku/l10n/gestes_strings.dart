@@ -42,7 +42,7 @@ class GestesStrings {
     'fr': {
       'doubleTapTitle': 'Toucher deux fois',
       'doubleTapDescription':
-          'Touchez deux fois la pochette pour aimer le titre.',
+          'Touchez deux fois la pochette pour ajouter le titre aux favoris.',
       'shakeTitle': 'Secouer pour passer',
       'shakeDescription': 'Secouez le téléphone pour passer au titre suivant.',
       'terms': 'geste|gestes|double tap|secouer|aimer|suivant|favori',

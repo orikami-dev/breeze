@@ -13,6 +13,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/ongaku/harmonie/song_swipe.dart';
+import 'package:musify/ongaku/harmonie/swipe_remove.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 
@@ -59,39 +62,65 @@ Future<void> ongakuToggleLike(BuildContext context, Map song) async {
   await updateSongLikeStatus(id, liked, songData: song);
 }
 
-/// Swipe a song to the right to add it to the favourite songs. The row
-/// springs back in place: nothing leaves the list.
+/// Swipe a song to the right to add it to the favourite songs: the row
+/// springs back in place, nothing leaves the list.
+///
+/// Breeze 2.3: and to the left to take it out, where that makes sense
+/// ([OndeaSongSwipe], the same swipe as the queue's): out of the user's
+/// playlist the row belongs to ([onRemove], the row's own removal, which
+/// offers its undo), or out of the favourites, the downloads or the
+/// history when the page says its rows are those ([OndeaSongListKind]),
+/// with « Annuler ». Nowhere else: albums, YouTube playlists and search
+/// results only have the swipe to the right.
 class OngakuSwipeToLike extends StatelessWidget {
   const OngakuSwipeToLike({
     super.key,
     required this.song,
     required this.child,
     this.borderRadius,
+    this.onRemove,
   });
 
   final Map song;
   final Widget child;
   final BorderRadius? borderRadius;
 
+  /// Removes the song from the playlist it is shown in.
+  final VoidCallback? onRemove;
+
   @override
   Widget build(BuildContext context) {
     final id = song['ytid']?.toString() ?? '';
     if (id.isEmpty || song['isLive'] == true) return child;
-    return Dismissible(
-      key: ValueKey('ongaku-like-$id-${identityHashCode(song)}'),
-      direction: DismissDirection.startToEnd,
-      dismissThresholds: const {DismissDirection.startToEnd: 0.3},
-      confirmDismiss: (_) async {
-        await ongakuToggleLike(context, song);
-        return false;
-      },
-      background: OngakuSwipeBackground(
-        icon: isSongAlreadyLiked(id)
-            ? Icons.star_border_rounded
-            : Icons.star_rounded,
-        alignment: Alignment.centerLeft,
-        borderRadius: borderRadius,
-      ),
+    final strings = HarmonieStrings.of(context);
+    final liked = isSongAlreadyLiked(id);
+    final remove = onRemove;
+    final kind = remove == null ? OndeaSongListKind.maybeOf(context) : null;
+    return OndeaSongSwipe(
+      identity: id,
+      borderRadius: borderRadius,
+      liked: () => isSongAlreadyLiked(id),
+      likeLabel: liked ? strings.removeFromFavourites : strings.addToFavourites,
+      onLike: () => ongakuToggleLike(context, song),
+      removeLabel: remove != null
+          ? strings.removeFromPlaylist
+          : switch (kind) {
+              OndeaListKind.liked => strings.removeFromFavourites,
+              OndeaListKind.downloads => strings.removeDownload,
+              OndeaListKind.history => strings.removeFromHistory,
+              null => null,
+            },
+      removeIcon: kind == OndeaListKind.downloads
+          ? Icons.cloud_off_rounded
+          : Icons.remove_circle_outline_rounded,
+      onRemove: remove != null
+          ? () {
+              remove();
+              return true;
+            }
+          : kind != null
+          ? () => ondeaSwipeRemove(context, song, kind)
+          : null,
       child: child,
     );
   }

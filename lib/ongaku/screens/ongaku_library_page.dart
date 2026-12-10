@@ -22,6 +22,7 @@ import 'package:musify/ongaku/decouverte/travel_page.dart'
 import 'package:musify/ongaku/filtres/offline_radio_card.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/l10n/serveurs_strings.dart';
@@ -532,7 +533,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     icon: const Icon(FluentIcons.arrow_shuffle_24_filled),
-                    label: Text(l10n.shuffle),
+                    label: Text(HarmonieStrings.of(context).shuffle),
                     onPressed: () => audioHandler.addPlaylistToQueue(
                       songs,
                       replace: true,

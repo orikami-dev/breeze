@@ -9,13 +9,19 @@
  */
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
+import 'package:musify/ongaku/harmonie/glass_parts.dart';
+import 'package:musify/ongaku/harmonie/glass_sheet.dart';
+import 'package:musify/ongaku/harmonie/swipe_remove.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/services/common_services.dart';
@@ -241,6 +247,35 @@ List<Map> ondeaUserSongs(String page) => List<Map>.from(
       .whereType<Map>(),
 );
 
+/// Breeze 2.3: true while a list is in selection mode. The selection bar
+/// then takes the place of the dock and the mini player (OngakuShell hides
+/// them): one glass bar at the bottom, nothing over anything.
+final ValueNotifier<bool> ondeaSelecting = ValueNotifier<bool>(false);
+
+final _selecting = <OndeaSongSelection>{};
+
+void _setSelecting(OndeaSongSelection selection, bool active) {
+  active ? _selecting.add(selection) : _selecting.remove(selection);
+  final value = _selecting.isNotEmpty;
+  if (ondeaSelecting.value == value) return;
+  // Never during a build (a scope leaving the tree).
+  final phase = WidgetsBinding.instance.schedulerPhase;
+  if (phase == SchedulerPhase.persistentCallbacks) {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => ondeaSelecting.value = _selecting.isNotEmpty,
+    );
+  } else {
+    ondeaSelecting.value = value;
+  }
+}
+
+/// Leaves every selection (the tab changed, a page opened over the list).
+void ondeaLeaveSelection() {
+  for (final selection in _selecting.toList()) {
+    selection.clear();
+  }
+}
+
 class _SelectionInherited extends InheritedNotifier<OndeaSongSelection> {
   const _SelectionInherited({required super.notifier, required super.child});
 }
@@ -255,6 +290,7 @@ class OndeaSongSelectionScope extends StatefulWidget {
     required this.child,
     this.removal,
     this.actions,
+    this.listKind,
   });
 
   /// The songs of the list, in their displayed order ("Select All" and the
@@ -262,6 +298,10 @@ class OndeaSongSelectionScope extends StatefulWidget {
   final List<Map> Function() songs;
   final Widget child;
   final OndeaSelectionRemoval? removal;
+
+  /// Breeze 2.3: what the rows' swipe to the left removes them from (the
+  /// favourites, the downloads, the history); null: no such swipe.
+  final OndeaListKind? listKind;
 
   /// Defaults to [OndeaAppSongActions].
   final OndeaSongActions? actions;
@@ -283,7 +323,17 @@ class _OndeaSongSelectionScopeState extends State<OndeaSongSelectionScope> {
       widget.actions ?? const OndeaAppSongActions();
 
   @override
+  void initState() {
+    super.initState();
+    _selection.addListener(_onSelection);
+  }
+
+  void _onSelection() => _setSelecting(_selection, _selection.active);
+
+  @override
   void dispose() {
+    _selection.removeListener(_onSelection);
+    _setSelecting(_selection, false);
     _selection.dispose();
     super.dispose();
   }
@@ -306,13 +356,19 @@ class _OndeaSongSelectionScopeState extends State<OndeaSongSelectionScope> {
               fit: StackFit.passthrough,
               children: [
                 // The list scrolls above the bar while it is shown.
-                MediaQuery(
-                  data: media.copyWith(
-                    padding: media.padding.copyWith(
-                      bottom: media.padding.bottom + (active ? _barHeight : 0),
+                OndeaSongListKind(
+                  kind: widget.listKind,
+                  child: MediaQuery(
+                    data: media.copyWith(
+                      padding: media.padding.copyWith(
+                        // The bar's height holds the system's inset already.
+                        bottom: active
+                            ? math.max(media.padding.bottom, _barHeight + 6)
+                            : media.padding.bottom,
+                      ),
                     ),
+                    child: widget.child,
                   ),
-                  child: widget.child,
                 ),
                 Positioned(
                   left: 0,
@@ -444,7 +500,11 @@ class _OndeaSongSelectionScopeState extends State<OndeaSongSelectionScope> {
             OndeaRemovalKind.liked => strings.removeFromLikedQuestion(n),
             OndeaRemovalKind.history => strings.removeFromHistoryQuestion(n),
           };
-          final ok = await _confirm(question, strings.delete);
+          // The button says what the chip said: « Retirer ».
+          final ok = await _confirm(
+            question,
+            HarmonieStrings.of(context).remove,
+          );
           if (!ok || !mounted) return;
           _selection.clear();
           await removal.onRemove(songs);
@@ -465,7 +525,10 @@ enum _SelectionAction {
   remove,
 }
 
-/// The floating bar of the selection: cross, count, Select All, actions.
+/// The floating glass bar of the selection (Breeze 2.3): cross, count,
+/// Select All, then the actions as compact chips with short labels. It
+/// stands where the dock and the mini player are, which step aside while
+/// songs are selected.
 class _SelectionBar extends StatelessWidget {
   const _SelectionBar({
     required this.selection,
@@ -484,6 +547,7 @@ class _SelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = BibliothequeStrings.of(context);
+    final long = HarmonieStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final all = songs();
     final picked = selection.pick(all);
@@ -495,114 +559,147 @@ class _SelectionBar extends StatelessWidget {
         picked.any((s) => !ondeaIsLocalSong(s) && !actions.isDownloaded(s));
     final anyDownloaded = picked.any(actions.isDownloaded);
 
-    final buttons = <Widget>[
-      _ActionButton(
+    final chips = <Widget>[
+      OndeaActionChip(
         icon: Icons.playlist_play_rounded,
         label: strings.actPlayNext,
+        height: 54,
         onTap: () => onAction(_SelectionAction.playNext),
       ),
-      _ActionButton(
+      OndeaActionChip(
         icon: Icons.queue_music_rounded,
         label: strings.actAddToQueue,
+        semanticLabel: long.addToQueue,
+        height: 54,
         onTap: () => onAction(_SelectionAction.addToQueue),
       ),
       if (!offline)
-        _ActionButton(
+        OndeaActionChip(
           icon: Icons.playlist_add_rounded,
           label: strings.actAddToPlaylist,
+          semanticLabel: long.addToPlaylist,
+          height: 54,
           onTap: () => onAction(_SelectionAction.addToPlaylist),
         ),
       if (canDownload)
-        _ActionButton(
+        OndeaActionChip(
           icon: Icons.arrow_circle_down_rounded,
           label: strings.actDownload,
+          height: 54,
           onTap: () => onAction(_SelectionAction.download),
         ),
       if (anyDownloaded)
-        _ActionButton(
+        OndeaActionChip(
           icon: Icons.cloud_off_rounded,
           label: strings.actRemoveDownload,
+          semanticLabel: long.removeDownloads,
           destructive: true,
+          height: 54,
           onTap: () => onAction(_SelectionAction.removeDownload),
         ),
       if (removal != null)
-        _ActionButton(
+        OndeaActionChip(
           icon: Icons.remove_circle_outline_rounded,
           label: switch (removal!.kind) {
             OndeaRemovalKind.playlist => strings.actRemoveFromPlaylist,
             OndeaRemovalKind.liked => strings.actRemoveFromLiked,
             OndeaRemovalKind.history => strings.actRemoveFromHistory,
           },
+          semanticLabel: switch (removal!.kind) {
+            OndeaRemovalKind.playlist => long.removeFromPlaylist,
+            OndeaRemovalKind.liked => long.removeFromLiked,
+            OndeaRemovalKind.history => long.removeFromHistory,
+          },
           destructive: true,
+          height: 54,
           onTap: () => onAction(_SelectionAction.remove),
         ),
     ];
 
-    return SafeArea(
-      top: false,
+    final media = MediaQuery.of(context);
+    return Padding(
+      // The margins of the dock, above the system's bar.
+      padding: EdgeInsets.fromLTRB(
+        14 + media.padding.left,
+        0,
+        14 + media.padding.right,
+        10 + media.padding.bottom,
+      ),
       child: Align(
         alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: Material(
-              color: colorScheme.surfaceContainerHigh,
-              elevation: 6,
-              shadowColor: Colors.black38,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(22),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 4, 8, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: strings.exitSelection,
-                          onPressed: selection.clear,
-                          icon: const Icon(Icons.close_rounded),
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: OndeaGlassPanel(
+            radius: 26,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: strings.exitSelection,
+                        onPressed: selection.clear,
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 22,
+                          color: colorScheme.onSurface,
                         ),
-                        Expanded(
-                          child: Semantics(
-                            liveRegion: true,
+                      ),
+                      // On a narrow screen or with large fonts both
+                      // shrink a little rather than being cut.
+                      Expanded(
+                        flex: 2,
+                        child: Semantics(
+                          liveRegion: true,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
                             child: Text(
                               strings.selectedCount(count),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              softWrap: false,
                               style: TextStyle(
                                 fontFamily: 'Inter',
-                                fontSize: 17,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: colorScheme.onSurface,
                               ),
                             ),
                           ),
                         ),
-                        TextButton(
-                          onPressed: everything
-                              ? selection.clear
-                              : () => selection.selectAll(all),
-                          child: Text(
-                            everything
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        flex: 3,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _SelectAllPill(
+                            label: everything
                                 ? strings.deselectAll
                                 : strings.selectAll,
+                            onTap: everything
+                                ? selection.clear
+                                : () => selection.selectAll(all),
                           ),
                         ),
-                      ],
-                    ),
-                    // Every action stays in sight: a second row on narrow
-                    // screens rather than a hidden scroll.
-                    Wrap(
-                      alignment: WrapAlignment.spaceEvenly,
-                      runSpacing: 4,
-                      children: buttons,
-                    ),
-                  ],
-                ),
+                      ),
+                      const SizedBox(width: 2),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  // Every action stays in sight: one row when they fit, two
+                  // even rows on the cover screen; labels never cut.
+                  OndeaChipGrid(
+                    maxColumns: 6,
+                    minChipWidth: 64,
+                    gap: 6,
+                    children: chips,
+                  ),
+                ],
               ),
             ),
           ),
@@ -612,63 +709,44 @@ class _SelectionBar extends StatelessWidget {
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.destructive = false,
-  });
+/// « Tout sélectionner » as a small pill on the glass.
+class _SelectAllPill extends StatelessWidget {
+  const _SelectAllPill({required this.label, required this.onTap});
 
-  final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final color = destructive ? colorScheme.error : colorScheme.primary;
     return Semantics(
       button: true,
-      label: label,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 76, maxWidth: 104),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 44,
-                  height: 36,
-                  decoration: ShapeDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Icon(icon, size: 22, color: color),
+      child: Material(
+        color: ondeaGlassFill(context),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: Container(
+            height: 34,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.primary,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.2,
-                    color: destructive
-                        ? colorScheme.error
-                        : colorScheme.onSurface.withValues(alpha: 0.8),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -719,9 +797,10 @@ class OndeaSelectableSong extends StatelessWidget {
         child: AnimatedContainer(
           duration: OngakuMotion.quick,
           curve: OngakuMotion.curve,
-          decoration: BoxDecoration(
+          // Over the row (its own card colour would hide a tint behind).
+          foregroundDecoration: BoxDecoration(
             color: selected
-                ? colorScheme.primary.withValues(alpha: 0.12)
+                ? colorScheme.primary.withValues(alpha: 0.14)
                 : Colors.transparent,
             borderRadius: borderRadius,
           ),
@@ -818,7 +897,15 @@ extension OndeaSelectionHooks on Widget {
   Widget ondeaSongSelection({
     required List<Map> Function() songs,
     OndeaSelectionRemoval? removal,
-  }) => OndeaSongSelectionScope(songs: songs, removal: removal, child: this);
+    String? page,
+  }) => OndeaSongSelectionScope(
+    songs: songs,
+    removal: removal,
+    // Breeze 2.3: the swipe to the left of Musify's liked, downloaded and
+    // history pages.
+    listKind: OndeaSongListKind.ofUserSongsPage(page),
+    child: this,
+  );
 
   Widget ondeaSelectable(
     Map song, {

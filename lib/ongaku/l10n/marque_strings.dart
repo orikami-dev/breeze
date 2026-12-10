@@ -79,9 +79,9 @@ class MarqueStrings {
       'catAppearance': 'Apparence',
       'catSources': 'Sources',
       'catAboutHelp': 'À propos et aide',
-      'searchSettings': 'Rechercher dans les réglages',
+      'searchSettings': 'Rechercher dans les paramètres',
       'clearSearch': 'Effacer',
-      'noSettingFound': 'Aucun réglage pour « {query} »',
+      'noSettingFound': 'Aucun paramètre pour « {query} »',
       'noSettingFoundHint': 'Essayez un autre mot, comme thème ou cache.',
     },
   };
