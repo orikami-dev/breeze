@@ -420,7 +420,7 @@ void main() {
         counts[song['ytid'] as String] =
             (counts[song['ytid'] as String] ?? 0) + 1;
       }
-      expect(counts['a0s0']!, greaterThan(counts['a2s0']!));
+      expect(counts['a0s0'], greaterThan(counts['a2s0']!));
     });
 
     test('from a seed: its artist, album or genre first', () {
