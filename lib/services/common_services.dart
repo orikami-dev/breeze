@@ -297,7 +297,8 @@ Future<List> getRecommendedSongsForPlaylist(
       final stillFresh = cached
           .where((song) => !existingIds.contains(song['ytid']?.toString()))
           .toList();
-      if (stillFresh.isNotEmpty) return ondeaProposals(stillFresh); // Breeze 2.3
+      if (stillFresh.isNotEmpty)
+        return ondeaProposals(stillFresh); // Breeze 2.3
     }
 
     final seeds = _sampleSeedSongs(

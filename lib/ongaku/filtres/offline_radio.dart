@@ -190,12 +190,8 @@ class OfflineRadioPicker {
         now.difference(last) < offlineRadioRecentWindow) {
       score -= 2.5;
     }
-    // Spread artists and albums over the last few songs.
-    final recentArtists = _tail(_artists, 4);
-    final recentAlbums = _tail(_albums, 3);
-    if (artist.isNotEmpty && recentArtists.contains(artist)) score -= 0.9;
-    if (album.isNotEmpty && recentAlbums.contains(album)) score -= 0.7;
     // The seed's neighbourhood first, the whole library after a while.
+    var nearSeed = false;
     final seed = this.seed;
     if (seed != null) {
       final pull = (1 - _picked / 15).clamp(0.0, 1.0);
@@ -203,13 +199,24 @@ class OfflineRadioPicker {
         final seedArtist = mainArtistKey(seed);
         final seedAlbum = _albumOf(seed);
         final seedGenre = _genreOf(seed);
-        if (seedArtist.isNotEmpty && artist == seedArtist) score += 2 * pull;
+        if (seedArtist.isNotEmpty && artist == seedArtist) {
+          score += 2 * pull;
+          nearSeed = true;
+        }
         if (seedAlbum.isNotEmpty && album == seedAlbum) score += 0.8 * pull;
         if (seedGenre.isNotEmpty && _genreOf(song) == seedGenre) {
           score += 1.6 * pull;
         }
       }
     }
+    // Spread artists and albums over the last few songs (the seed's artist
+    // still comes every other song at the start).
+    final recentArtists = _tail(_artists, 4);
+    final recentAlbums = _tail(_albums, 3);
+    if (!nearSeed && artist.isNotEmpty && recentArtists.contains(artist)) {
+      score -= 0.9;
+    }
+    if (album.isNotEmpty && recentAlbums.contains(album)) score -= 0.7;
     return score;
   }
 
