@@ -264,7 +264,7 @@ void main() {
         greetingFlags(now: now, lastOpen: DateTime(2026, 5, 6, 17)),
         isEmpty,
       );
-      expect(greetingFlags(now: now, lastOpen: DateTime(2026, 4, 1)), {
+      expect(greetingFlags(now: now, lastOpen: DateTime(2026, 4, 2)), {
         GreetingFlag.longAbsence,
       });
     });
