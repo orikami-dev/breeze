@@ -133,12 +133,13 @@ void main() {
     });
 
     test('learns how late a seek lands', () {
-      final controller = DriftController()..seekLeadMs = 100;
-      controller.noteSeekResidual(-200); // landed 200 ms behind
+      final controller = DriftController()
+        ..seekLeadMs = 100
+        ..noteSeekResidual(-200); // landed 200 ms behind
       expect(controller.seekLeadMs, 220);
       controller.noteSeekResidual(100); // landed ahead
       expect(controller.seekLeadMs, 160);
-      controller.noteSeekResidual(-1e9);
+      controller.noteSeekResidual(-1000000000);
       expect(controller.seekLeadMs, 1500);
     });
 
@@ -288,8 +289,7 @@ void main() {
         '{"t":"cmd","do":"seek"}',
         '{"t":"cmd","do":"format"}',
         '{"t":"ping","a":"1"}',
-        '{"t":"collabAdd","list":"x","song":{"id":"local:/sdcard/a.mp3",'
-            '"title":"a"}}',
+        '{"t":"collabAdd","list":"x","song":{"id":"local:/a.mp3","title":"a"}}',
         '{"t":"welcome","ticket":"short","host":"x"}',
         '{${'"a":1,' * 10}', // broken JSON
         'x' * (maxEnsembleLineBytes + 1),
@@ -301,7 +301,7 @@ void main() {
                 jsonEncode({
                   't': 'hello',
                   'v': 1,
-                  'name': '‮evil\u0000${'n' * 200}',
+                  'name': '\u202Eevil\u0000${'n' * 200}',
                   'device': 'dev',
                   'key': '../../etc',
                 }),
@@ -448,8 +448,9 @@ void main() {
         expect(queue.add(s('$i'), client: 'c'), PartyAddResult.added);
       }
       expect(queue.add(s('z'), client: 'c'), PartyAddResult.full);
-      queue.nowPlaying(s('0').id);
-      queue.nowPlaying(s('1').id);
+      queue
+        ..nowPlaying(s('0').id)
+        ..nowPlaying(s('1').id);
       expect(queue.add(s('z'), client: 'c'), PartyAddResult.added);
       expect(queue.items.length, PartyQueue.maxItems);
       expect(queue.remove(queue.items.last.id), isTrue);

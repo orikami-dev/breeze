@@ -37,7 +37,9 @@ final _youtubeId = RegExp(r'^[A-Za-z0-9_-]{11}$');
 final _token = RegExp(r'^[A-Za-z0-9_-]{16,64}$');
 final _deviceId = RegExp(r'^[^\x00-\x20:|;\x7f]{1,128}$');
 final _listId = RegExp(r'^[A-Za-z0-9_.-]{1,80}$');
-final _unsafe = RegExp(r'[\x00-\x1F\x7F-\x9F​-‏‪-‮⁦-⁩﻿]');
+final _unsafe = RegExp(
+  r'[\x00-\x1F\x7F-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]',
+);
 
 bool isYoutubeVideoId(Object? id) => id is String && _youtubeId.hasMatch(id);
 
@@ -97,7 +99,7 @@ class EnsembleSong {
     return EnsembleSong(
       id: id,
       title: ensembleText(song['title'], max: 200) ?? '',
-      artist: ensembleText(song['artist'], max: 120) ?? '',
+      artist: ensembleText(song['artist']) ?? '',
       image: ondeaSafeCoverUrl(
         (song['image'] ?? song['highResImage'] ?? song['lowResImage'])
             ?.toString(),
@@ -115,7 +117,7 @@ class EnsembleSong {
     return EnsembleSong(
       id: id,
       title: ensembleText(raw['title'], max: 200) ?? '',
-      artist: ensembleText(raw['artist'], max: 120) ?? '',
+      artist: ensembleText(raw['artist']) ?? '',
       image: ondeaSafeCoverUrl(raw['image'] is String ? raw['image'] : null),
       durationSec: _int(raw['dur'], min: 0, max: 86400),
     );
