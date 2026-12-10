@@ -1,61 +1,98 @@
 <p align="center">
-  <img src="docs/images/ondea-icon.png" width="128" alt="Ondéa">
+  <img src="docs/images/ondea-icon.png" width="128" alt="Breeze">
 </p>
 
-<h1 align="center">Ondéa</h1>
-<p align="center"><b>Listen. Breathe.</b><br>by ORIKAMI · formerly Ongaku</p>
+<h1 align="center">Breeze</h1>
+<p align="center">A free, open-source music player for Android.<br>by ORIKAMI · formerly Ongaku</p>
 
 <p align="center">
-  <a href="https://github.com/orikami-dev/ondea/releases/latest">⬇️ <b>Download the latest version</b></a>
+  <a href="https://github.com/orikami-dev/breeze/releases/latest">⬇️ <b>Download Breeze.apk</b></a>
   ·
-  <a href="https://github.com/orikami-dev/ondea/releases">📦 All versions</a>
+  <a href="https://github.com/orikami-dev/breeze/releases">📦 All versions</a>
   ·
   <a href="CHANGELOG.md">📝 Changelog</a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/home.webp" width="240" alt="Home">
+  <img src="docs/screenshots/player.webp" width="240" alt="Player">
+  <img src="docs/screenshots/settings.webp" width="240" alt="Settings">
+</p>
+
 ---
 
-## 🎵 The project
+## 🎵 What it is
 
-Ondéa is a free, ad-free Android music player in the style of Apple Music. It does everything [Musify](https://github.com/gokadzev/Musify) does (search, streaming, playlists, lyrics, radios, downloads) and gives it an interface made for phones, foldables and tablets.
+Breeze is a light, ad-free music player for Android with a glass design. It is a fork of [Musify](https://github.com/gokadzev/Musify) by Valeri Gokadze, under the GPL-3.0 license. No account, no subscription.
+
+## ✨ Features
 
 | | |
 |---|---|
-| 🏠 **Home** | Mixes made for you, moods (Energy, Chill, Focus...), your recent listening and a "Your year" recap. |
-| 🧭 **Explore** | Charts by country, new releases, genres and moods, and live radios from around the world. |
-| 🎯 **Personal** | Recommendations that learn from what you finish, skip and like. Everything is computed on your phone, nothing leaves it. |
-| 🎧 **Player** | Full screen in the colors of the artwork, synced lyrics, queue, speed and pitch, sleep timer, output switch. |
-| 🔊 **Sound** | Calibrated sound per output, equalizer, even loudness, silence skipping, smart crossfade ("Seamless mix"). |
-| 📁 **Library** | Folders of playlists, filters, multi-select, your phone's files (FLAC, ALAC, WAV played as they are). |
-| 🔁 **Transfer** | Share a playlist from Spotify, Deezer, Apple Music, YouTube Music, SoundCloud, TIDAL, Amazon Music or Qobuz: Ondéa finds every song. |
-| 💾 **Storage** | Space used by category, listening cache with a size limit, downloads on an SD card, full backup and restore. |
-| 🚗 **Android Auto** | Your tabs, radios and voice search in the car. |
-| 📱 **Every screen** | Phones, foldables (open, closed, half folded), tablets; widgets and a Quick Settings tile. |
-| 🔄 **Automatic updates** | New versions download by themselves and are verified before installation. |
+| 🎧 **Sources** | YouTube Music, your phone's files, your own Jellyfin or Navidrome/Subsonic server, podcasts, world radios, and free music from Audius and Jamendo (Jamendo asks for your own free client ID). |
+| ▶️ **Player** | Music videos, synced lyrics with translation, crossfade ("Seamless mix"), sleep timer, speed and pitch, gestures (double tap to like, shake to skip). |
+| 🔊 **Sound** | Equalizer, even loudness, silence skipping. |
+| 📁 **Library** | Smart playlists that update themselves, playlists from a phrase, folders, multi-select, M3U and CSV export, full backup and restore. |
+| 🔁 **Transfer** | Share a playlist from another music app (Spotify, Deezer, Apple Music, YouTube Music, SoundCloud, TIDAL, Amazon Music, Qobuz) or import a text/CSV file: Breeze finds the songs. |
+| 🧭 **Discovery** | A taste profile learned on your phone, a Daily Mix, new releases from the artists you follow, a monthly recap and a yearly one. Hide songs or artists you don't want to hear. |
+| 💾 **Storage** | Space used by category, a storage optimiser (duplicates, never played, lighter downloads), travel mode to download music for a trip, an offline radio made from your downloads. |
+| 📈 **Scrobbling** | Optional: send your listens to ListenBrainz or Last.fm (with your own Last.fm API key), or import your Last.fm history into your statistics. |
+| 🚗 **Everywhere** | Android Auto, home screen widgets, a Quick Settings tile, phones, foldables (open, closed, half folded) and tablets. |
+| 🔄 **Updates** | Offered in the app, checked before installation. |
 
-## 👋 Coming from Ongaku?
+### 🔒 Privacy
 
-Ondéa is Ongaku's new name, from version 2.0. Nothing to do: Ongaku 1.3 offers the update like any other, and Ondéa installs over it as the same app, signed with the same key. Your library, playlists, likes, downloads, local files, statistics and settings are kept, and the theme and accent color you picked stay selected. The app simply gets its new name and its new icon, the wave.
+- No account, no ads, no analytics, no tracking.
+- Your taste profile, statistics and recaps are computed and kept on your phone.
+- Breeze only contacts the services you use (for example YouTube Music to play a song, LRCLIB for lyrics, Google Translate when you ask for a translation, GitHub for updates, your own server).
 
-## ⭐ Major updates
+## 📲 Install
 
-| Version | What it brought |
-|---|---|
-| [2.0 ⭐](https://github.com/orikami-dev/ondea/releases/tag/v2.0) | Ongaku becomes Ondéa: new name and icon, four tabs with Explore, radios, personal recommendations, playlist transfer, storage page, backups, a stronger Android Auto. |
-| [1.3.0 ⭐](https://github.com/orikami-dev/Ongaku/releases/tag/v1.3.0) | Apple Music style library, gestures in the player, redesigned statistics, automatic updates. |
-| [1.0 ⭐](https://github.com/orikami-dev/Ongaku/releases/tag/v1.0) | First public version: split player on foldables, Android Auto, built-in updates. |
+1. Download **Breeze.apk** from the [latest release](https://github.com/orikami-dev/breeze/releases/latest).
+2. Open it and allow installation from your browser or file manager if Android asks.
+3. Google Play Protect may offer to scan an app it has not seen before. This is normal for apps installed outside the Play Store.
 
-## 🛠️ The repository
+Android 7.0 or newer.
+
+### Updates
+
+Breeze offers new versions itself (Settings > About). You can also download the new APK from Releases and install it over the old one.
+
+### Coming from Ongaku or Breeze 2.2 or older?
+
+Breeze 2.3 has a new app id (`dev.orikami.breeze`), so Android installs it **next to** the old app instead of updating it.
+
+1. In the old app, export your library: Breeze 2.0–2.2: Settings > Backup and restore > Export library (a `.ondea` file). Ongaku: Settings > Backup user data (two `.hive` files).
+2. Install Breeze 2.3 and open it: it offers to import from the old app at first launch (or later in Settings > Import from Old App). Pick the exported file(s).
+3. Playlists, likes, statistics and settings come over. Downloads do not: download them again.
+4. Once everything is there, you can uninstall the old app.
+
+## 🛠️ Build from source
+
+Requires Flutter (version in `pubspec.yaml`, currently 3.50 or newer) and the Android SDK.
+
+```sh
+flutter pub get
+flutter build apk --flavor github --release --target-platform android-arm64
+```
+
+The result is in `build/app/outputs/flutter-apk/`. Release builds are signed with your own key (`android/key.properties` and `android/app/key.jks`, both ignored by git); without them, build with `--debug`.
 
 | Folder | Content |
 |---|---|
-| `lib/ongaku/` | All of Ondéa's own code (the folder keeps its old name) |
-| `lib/` (the rest) | Musify's code, kept as is to follow its updates |
-| `packages/` | Bundled packages (audio playback, extraction, sound) |
-| `scripts/` | Sync with Musify, checks, icon (`make_ondea_icon.py`) |
+| `lib/ongaku/` | Breeze's own code (the folder keeps the app's first name) |
+| `lib/` (the rest) | Musify's code, kept close to upstream to follow its updates |
+| `packages/` | Bundled packages (audio playback, extraction, sound, Android widgets) |
+| `scripts/` | Upstream sync, checks, icon |
 
-Build: `flutter build apk --flavor github --release --target-platform android-arm64`. The points where Ondéa touches Musify are listed in [ONGAKU.md](ONGAKU.md).
+The few places where Breeze changes Musify's files are listed in [ONGAKU.md](ONGAKU.md).
 
-## ⚖️ Licenses
+## 🤝 Contributing
 
-Ondéa is a modified version of [Musify](https://github.com/gokadzev/Musify) by Valeri Gokadze and its contributors, distributed like it under the GNU GPL v3.0 license (see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md)). To support Musify: [ko-fi.com/gokadzev](https://ko-fi.com/gokadzev). Ondéa is not affiliated with Apple, YouTube, Google, Spotify or Deezer.
+Bug reports and ideas are welcome in [Issues](https://github.com/orikami-dev/breeze/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## ⚖️ Credits and license
+
+Breeze is a modified version of [Musify](https://github.com/gokadzev/Musify) by Valeri Gokadze and its contributors, distributed like it under the GNU GPL v3.0 (see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md)). Bundled packages keep their own licenses. To support Musify: [ko-fi.com/gokadzev](https://ko-fi.com/gokadzev).
+
+Breeze is not affiliated with or endorsed by YouTube, Google, Apple, Spotify, Deezer or any other service it works with.
