@@ -812,14 +812,21 @@ def main():
         back = 'ic_launcher_adaptive_back' if theme == 'ongaku' else f'ic_launcher_{theme}_back'
         auto = 'ic_launcher_auto' if theme == 'ongaku' else f'ic_launcher_{theme}_auto'
         # Legacy and round tiles (Android 7, before adaptive icons): lossless
-        # WebP; the "_auto" ones by day in mipmap-<dpi>, by night in
-        # mipmap-night-<dpi> (the launcher picks with the phone).
-        for name, day in ((base, False), (auto, True), (auto, False)):
+        # WebP; the "_auto" ones by day (Android 7 has no dark mode). No
+        # mipmap-night-<dpi> tiles any more (2.3): night outranks density and
+        # version when Android picks a resource, so in dark mode they won over
+        # mipmap-anydpi-v26 and the "_auto" icons were flat bitmaps instead of
+        # adaptive ones; the adaptive "_auto" icons take their night tile
+        # colour from values-night/.
+        for dens in DENSITIES:
+            stale += [f'{res}/mipmap-night-{dens}/{auto}{s}.{e}'
+                      for s in ('', '_round', '_fore', '_back') for e in ('png', 'webp')]
+        for name, day in ((base, False), (auto, True)):
             DAY = day
             big_tile = tile(1024, theme)
             big_round = tile(1024, theme, 'circle')
             for dens, f in DENSITIES.items():
-                dd = f'{res}/mipmap-night-{dens}' if name == auto and not day else f'{res}/mipmap-{dens}'
+                dd = f'{res}/mipmap-{dens}'
                 os.makedirs(dd, exist_ok=True)
                 small = big_tile.resize((round(48 * f),) * 2, Image.LANCZOS)
                 if name == 'ic_launcher':
