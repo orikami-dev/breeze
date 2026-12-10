@@ -415,56 +415,56 @@ void main() {
       testWidgets('$name: a swipe up on the panel leaves nothing flying over '
           'its artwork, queue or lyrics', (tester) async {
         await tester.runAsync(() async {
+          await Hive.box('settings').delete('breezeFoldPlayer');
           await start(tester, size);
           await open(tester);
-          // The panel opens with its queue.
+          // Breeze 2.4: the panel keeps its big artwork; the lyrics and the
+          // queue have their own cards beside it, both shown at first.
           _expectAtRest(tester);
-          expect(find.byType(OndeaQueueView), findsOneWidget);
-          expect(tester.getSize(_artTarget).width, 64);
+          final queue = find.byType(OndeaQueueView);
+          final lyrics = find.byType(SyncedLyricsView);
+          expect(queue.hitTestable(), findsOneWidget);
+          expect(lyrics.hitTestable(), findsOneWidget);
+          expect(tester.getSize(_artTarget).width, greaterThan(150));
           final panel = tester.getRect(_frame);
-          _expectNothingOver(tester, find.byType(OndeaQueueView));
+          expect(tester.getRect(queue).right, lessThanOrEqualTo(panel.left));
+          expect(tester.getRect(lyrics).right, lessThanOrEqualTo(panel.left));
+          _expectNothingOver(tester, queue);
+          _expectNothingOver(tester, lyrics);
 
           await swipeUp(tester, panel.topCenter + const Offset(30, 10));
           _expectAtRest(tester);
           expect(tester.getRect(_frame), panel);
+          _expectNothingOver(tester, queue);
 
-          // Queue closed: the big artwork, and only it.
+          // Queue closed: its card stays built, but is not touched; the
+          // panel does not change.
           await toggleQueue(tester);
           _expectAtRest(tester);
-          expect(find.byType(OndeaQueueView), findsNothing);
+          expect(queue.hitTestable(), findsNothing);
+          expect(lyrics.hitTestable(), findsOneWidget);
           expect(_artTarget, findsOneWidget);
           expect(tester.getSize(_artTarget).width, greaterThan(150));
-          expect(_inPlayer(find.text('Song 0')), findsOneWidget);
+          expect(tester.getRect(_frame), panel);
+          _expectNothingOver(tester, lyrics, hidden: queue);
 
           await swipeUp(tester, panel.topCenter + const Offset(30, 10));
           await toggleQueue(tester);
           _expectAtRest(tester);
-          expect(find.byKey(const ValueKey('art')), findsNothing);
-          expect(tester.getSize(_artTarget).width, 64);
-          _expectNothingOver(tester, find.byType(OndeaQueueView));
+          expect(queue.hitTestable(), findsOneWidget);
+          _expectNothingOver(tester, queue);
 
-          // The lyrics have their own card, beside the panel.
+          // The lyrics closed, then back.
           await toggleLyrics(tester);
           _expectAtRest(tester);
-          final lyrics = tester.getRect(find.byType(SyncedLyricsView));
-          expect(lyrics.right, lessThanOrEqualTo(panel.left));
-          _expectNothingOver(tester, find.byType(SyncedLyricsView));
-          _expectNothingOver(tester, find.byType(OndeaQueueView));
-
-          // Closed, the card stays built, but is not drawn nor touched.
+          expect(lyrics.hitTestable(), findsNothing);
+          expect(queue.hitTestable(), findsOneWidget);
+          _expectNothingOver(tester, queue, hidden: lyrics);
           await toggleLyrics(tester);
           _expectAtRest(tester);
-          final card = find.ancestor(
-            of: find.byType(SyncedLyricsView),
-            matching: find.byType(AnimatedOpacity),
-          );
-          expect(tester.widget<AnimatedOpacity>(card.first).opacity, 0);
-          final fade = find.descendant(
-            of: card.first,
-            matching: find.byType(FadeTransition),
-          );
-          expect(tester.widget<FadeTransition>(fade.first).opacity.value, 0);
-          expect(find.byType(SyncedLyricsView).hitTestable(), findsNothing);
+          expect(lyrics.hitTestable(), findsOneWidget);
+          _expectNothingOver(tester, lyrics);
+          _expectNothingOver(tester, queue);
           await finish(tester);
         });
       });
@@ -483,14 +483,17 @@ void main() {
     testWidgets('with the queue open, each screen shows its own layout '
         'alone', (tester) async {
       await tester.runAsync(() async {
+        await Hive.box('settings').delete('breezeFoldPlayer');
         await start(tester, cover);
         await open(tester);
         await toggleQueue(tester);
         _expectAtRest(tester);
 
         await resize(tester, inner);
-        expect(find.byType(OndeaQueueView), findsOneWidget);
+        // Breeze 2.4: unfolded, the queue is in its own card.
+        expect(find.byType(OndeaQueueView).hitTestable(), findsOneWidget);
         expect(_artTarget, findsOneWidget);
+        expect(tester.getSize(_artTarget).width, greaterThan(150));
         final panel = tester.getRect(_frame);
         expect(panel.right, inner.width);
         expect(panel.width, lessThan(inner.width / 2));
@@ -511,7 +514,7 @@ void main() {
         await resize(tester, inner);
         _expectAtRest(tester);
         await toggleQueue(tester);
-        expect(find.byType(OndeaQueueView), findsNothing);
+        expect(find.byType(OndeaQueueView).hitTestable(), findsNothing);
         expect(tester.getSize(_artTarget).width, greaterThan(150));
         await resize(tester, cover);
         _expectAtRest(tester);
@@ -678,13 +681,17 @@ void _expectNothingOver(
   Finder view, {
   int song = 0,
   int parts = 3,
+  Finder? hidden,
 }) {
   expect(view, findsOneWidget);
   final rect = tester.getRect(view);
   expect(rect.height, greaterThan(100));
+  // [hidden]: a card kept built but not drawn (open Fold), whose place the
+  // view may take.
   final own = {
-    for (final type in [SongArtworkWidget, Text])
-      ...find.descendant(of: view, matching: find.byType(type)).evaluate(),
+    for (final of in [view, ?hidden])
+      for (final type in [SongArtworkWidget, Text])
+        ...find.descendant(of: of, matching: find.byType(type)).evaluate(),
   };
   final found = [
     ...find
