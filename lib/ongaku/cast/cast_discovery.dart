@@ -115,7 +115,6 @@ class CastDiscovery {
       final listen = await RawDatagramSocket.bind(
         InternetAddress.anyIPv4,
         mdnsPort,
-        reuseAddress: true,
       );
       listen.joinMulticast(InternetAddress(mdnsAddress));
       listen.listen((event) => _read(listen, event, _onMdns));
