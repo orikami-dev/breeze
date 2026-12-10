@@ -16,7 +16,7 @@ void main() {
       expect(formerAppName, 'Ongaku');
       expect(ongakuVersion, '2.2');
       expect(ongakuVersionCode, 2200);
-      expect(androidApplicationId, 'com.orikami.breeze');
+      expect(androidApplicationId, 'dev.orikami.breeze');
       expect(releaseRepoName, 'breeze');
       expect(updateCheckUrl, contains('/breeze/update/check.json'));
       // The downloaded file keeps to ASCII.

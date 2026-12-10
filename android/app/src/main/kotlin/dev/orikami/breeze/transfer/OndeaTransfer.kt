@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.breeze.voice
+package dev.orikami.breeze.transfer
 
 import android.app.Activity
 import android.app.Application
@@ -20,7 +20,6 @@ import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
-import android.speech.RecognizerIntent
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -28,27 +27,27 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugin.common.PluginRegistry
 
 /**
- * Voice search for the Search tab: Android's own speech recognition screen
- * (RecognizerIntent.ACTION_RECOGNIZE_SPEECH), so the app needs no
- * microphone permission and no speech library.
+ * The music transfer assistant (lib/ongaku/transfert/): which music apps
+ * are installed, and opening one of them so the listener can share a
+ * playlist back to Ondéa.
  *
- * Channel "ondea/voice_search":
- *  - isAvailable() -> Boolean: an app on the phone handles the intent.
- *  - listen({language, prompt}) -> String?: what was said, null if cancelled.
+ * Android does not let an app read another app's data, and Ondéa does not
+ * try: it only asks whether an app of [MUSIC_APPS] can be opened, and opens
+ * it on its home screen. The packages are declared in the manifest's
+ * <queries> (no QUERY_ALL_PACKAGES); any other package is refused here.
+ *
+ * Channel "ondea/transfer":
+ *  - installed({packages}) -> List<String>: those of the list that can be
+ *    opened.
+ *  - open({package}) -> Boolean: the app was opened.
  */
-class OndeaVoiceSearchPlugin :
-    FlutterPlugin,
-    ActivityAware,
-    MethodChannel.MethodCallHandler,
-    PluginRegistry.ActivityResultListener {
+class OndeaTransferPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler {
 
     private var channel: MethodChannel? = null
     private var context: Context? = null
-    private var activityBinding: ActivityPluginBinding? = null
-    private var pending: MethodChannel.Result? = null
+    private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -64,8 +63,7 @@ class OndeaVoiceSearchPlugin :
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
-        activityBinding = binding
-        binding.addActivityResultListener(this)
+        activity = binding.activity
     }
 
     override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
@@ -74,99 +72,86 @@ class OndeaVoiceSearchPlugin :
         onAttachedToActivity(binding)
 
     override fun onDetachedFromActivity() {
-        activityBinding?.removeActivityResultListener(this)
-        activityBinding = null
-        finish(null)
+        activity = null
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "isAvailable" -> {
-                val pm = (activityBinding?.activity ?: context)?.packageManager
-                result.success(pm != null && intent(null, null).resolveActivity(pm) != null)
+            "installed" -> {
+                val asked = call.argument<List<String>>("packages").orEmpty()
+                result.success(asked.filter { it in ALLOWED && launchIntent(it) != null })
             }
-            "listen" -> listen(call, result)
+            "open" -> result.success(open(call.argument<String>("package")))
             else -> result.notImplemented()
         }
     }
 
-    private fun listen(call: MethodCall, result: MethodChannel.Result) {
-        val activity = activityBinding?.activity
-        if (activity == null) {
-            result.success(null)
-            return
-        }
-        if (pending != null) {
-            result.error("busy", "Voice search already running", null)
-            return
-        }
-        val intent = intent(call.argument<String>("language"), call.argument<String>("prompt"))
-        if (intent.resolveActivity(activity.packageManager) == null) {
-            result.success(null)
-            return
-        }
-        pending = result
-        try {
-            activity.startActivityForResult(intent, REQUEST_CODE)
-        } catch (e: ActivityNotFoundException) {
-            finish(null)
+    private fun launchIntent(packageName: String): Intent? {
+        val pm = (activity ?: context)?.packageManager ?: return null
+        return try {
+            pm.getLaunchIntentForPackage(packageName)
         } catch (e: SecurityException) {
-            finish(null)
-        }
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_CODE) return false
-        val text = if (resultCode == Activity.RESULT_OK) {
-            data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        } else {
             null
         }
-        finish(text)
-        return true
     }
 
-    private fun finish(text: String?) {
-        val result = pending ?: return
-        pending = null
-        result.success(text?.take(MAX_LENGTH))
-    }
-
-    private fun intent(language: String?, prompt: String?) =
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH,
-            )
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            if (!language.isNullOrBlank() && language.length <= 35) {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
-            }
-            if (!prompt.isNullOrBlank()) {
-                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt.take(MAX_LENGTH))
-            }
+    private fun open(packageName: String?): Boolean {
+        if (packageName == null || packageName !in ALLOWED) return false
+        val intent = launchIntent(packageName) ?: return false
+        val starter = activity ?: context ?: return false
+        // Their own task: started inside Ondéa's task, the other app sat
+        // above Ondéa's screen, which Android 15 forbids to start activities
+        // (allowCrossUidActivitySwitchFromBelow="false"), and sharing back to
+        // Ondéa (singleTask) cleared it away: both looked closed.
+        intent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
+        )
+        return try {
+            starter.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        } catch (e: SecurityException) {
+            false
         }
+    }
 
     companion object {
-        const val CHANNEL = "ondea/voice_search"
-        private const val REQUEST_CODE = 0x0DEA
-        private const val MAX_LENGTH = 200
+        const val CHANNEL = "ondea/transfer"
+
+        /**
+         * The previous apps (Breeze 2.0–2.2, then Ongaku), opened by
+         * « Importer depuis l'ancienne app » (lib/ongaku/bibliotheque/ongaku_import.dart).
+         * Deliberately the old ids.
+         */
+        val FORMER_APPS = setOf("com.orikami.breeze", "com.orikami.ongaku")
+
+        /** Same list as `musicApps` in lib/ongaku/transfert/transfer_apps.dart. */
+        val MUSIC_APPS = setOf(
+            "com.spotify.music",
+            "deezer.android.app",
+            "com.google.android.apps.youtube.music",
+            "com.apple.android.music",
+            "com.amazon.mp3",
+            "com.aspiro.tidal",
+            "com.soundcloud.android",
+            "com.qobuz.music",
+        )
+
+        val ALLOWED = MUSIC_APPS + FORMER_APPS
     }
 }
 
 /**
- * Registers [OndeaVoiceSearchPlugin] with the app's Flutter engine.
- *
- * The app's screen is audio_service's own AudioServiceActivity (declared in
- * the manifest, its launcher aliases point at it), so there is no activity of
- * ours to register a channel in. This provider runs once when the process
- * starts and adds the plugin to the engine audio_service keeps in
- * FlutterEngineCache as soon as an activity has created it. Not exported,
- * holds no data.
+ * Registers [OndeaTransferPlugin] with the app's Flutter engine, the way
+ * OndeaVoiceSearchInit does for voice search: the app's screen is
+ * audio_service's AudioServiceActivity, so there is no activity of ours to
+ * register a channel in. Not exported, holds no data.
  */
-class OndeaVoiceSearchInit : ContentProvider() {
+class OndeaTransferInit : ContentProvider() {
     override fun onCreate(): Boolean {
         val app = context?.applicationContext as? Application ?: return true
+        OndeaShareShortcut.publish(app)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = attach()
             override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) = attach()
@@ -183,8 +168,8 @@ class OndeaVoiceSearchInit : ContentProvider() {
     private fun attach() {
         val engine = FlutterEngineCache.getInstance().get(AudioServicePlugin.getFlutterEngineId())
             ?: return
-        if (!engine.plugins.has(OndeaVoiceSearchPlugin::class.java)) {
-            engine.plugins.add(OndeaVoiceSearchPlugin())
+        if (!engine.plugins.has(OndeaTransferPlugin::class.java)) {
+            engine.plugins.add(OndeaTransferPlugin())
         }
     }
 

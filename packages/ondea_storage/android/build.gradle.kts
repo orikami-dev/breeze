@@ -1,4 +1,4 @@
-group = "com.orikami.ondea.storage"
+group = "dev.orikami.breeze.storage"
 version = "1.0"
 
 plugins {
@@ -11,7 +11,7 @@ if (agpMajor < 9) {
 }
 
 android {
-    namespace = "com.orikami.ondea.storage"
+    namespace = "dev.orikami.breeze.storage"
     compileSdk = 36
 
     defaultConfig {

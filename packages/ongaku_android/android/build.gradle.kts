@@ -1,4 +1,4 @@
-group = "com.orikami.breeze.platform"
+group = "dev.orikami.breeze.platform"
 version = "1.0"
 
 plugins {
@@ -11,7 +11,7 @@ if (agpMajor < 9) {
 }
 
 android {
-    namespace = "com.orikami.breeze.platform"
+    namespace = "dev.orikami.breeze.platform"
     compileSdk = 36
 
     defaultConfig {

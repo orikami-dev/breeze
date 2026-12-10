@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.breeze.platform
+package dev.orikami.breeze.platform
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -21,10 +21,10 @@ import android.media.session.PlaybackState
 
 /** Buttons of the widgets and the tile. */
 enum class MediaCommand(val action: String, val requestCode: Int) {
-    PLAY_PAUSE("com.orikami.breeze.platform.PLAY_PAUSE", 7101),
-    NEXT("com.orikami.breeze.platform.NEXT", 7102),
-    PREVIOUS("com.orikami.breeze.platform.PREVIOUS", 7103),
-    LIKE("com.orikami.breeze.platform.LIKE", 7104),
+    PLAY_PAUSE("dev.orikami.breeze.platform.PLAY_PAUSE", 7101),
+    NEXT("dev.orikami.breeze.platform.NEXT", 7102),
+    PREVIOUS("dev.orikami.breeze.platform.PREVIOUS", 7103),
+    LIKE("dev.orikami.breeze.platform.LIKE", 7104),
     ;
 
     companion object {

@@ -8,7 +8,7 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-package com.orikami.breeze.platform
+package dev.orikami.breeze.platform
 
 import android.content.ContentProvider
 import android.content.ContentValues

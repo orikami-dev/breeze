@@ -209,7 +209,7 @@ void main() {
       reader.sources[spotify.key] = TransferSource(
         link: spotify,
         name: 'Local',
-        image: 'file:///data/data/com.orikami.breeze/files/secret.png',
+        image: 'file:///data/data/dev.orikami.breeze/files/secret.png',
         tracks: _tracks('a', 2),
       );
       reader.sources[deezer.key] = TransferSource(

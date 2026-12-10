@@ -4,13 +4,13 @@ import 'package:musify/ongaku/services/ongaku_updates.dart';
 
 void main() {
   Map<String, Object?> apk({
-    String package = 'com.orikami.breeze',
+    String package = 'dev.orikami.breeze',
     List<String> signers = const ['aa'],
     int code = 2010,
     String sha = 'abc',
   }) => {
     'package': package,
-    'installedPackage': 'com.orikami.breeze',
+    'installedPackage': 'dev.orikami.breeze',
     'signers': signers,
     'installedSigners': ['aa'],
     'versionCode': code,
@@ -25,12 +25,16 @@ void main() {
     );
   });
 
-  test('Ongaku 1.3 accepts Breeze 2.0: same app id, higher code', () {
-    expect(androidApplicationId, 'com.orikami.breeze');
-    expect(
-      ongakuUpdateProblem(apk(code: ongakuVersionCode), currentCode: 1330),
-      isNull,
-    );
+  test('2.3 has its own app id; the previous Breeze is another app', () {
+    expect(androidApplicationId, 'dev.orikami.breeze');
+    expect(previousAndroidApplicationId, 'com.orikami.breeze');
+    // A newer 2.3.x updates 2.3 as usual: same id, higher code.
+    expect(ongakuUpdateProblem(apk(code: 2310), currentCode: 2300), isNull);
+    // Breeze 2.2 (old id) is refused the new APK: Android could not
+    // install it over the old app.
+    final fromOld = apk(code: 2300)
+      ..['installedPackage'] = previousAndroidApplicationId;
+    expect(ongakuUpdateProblem(fromOld, currentCode: 2200), isNotNull);
   });
 
   test('anything else is refused', () {

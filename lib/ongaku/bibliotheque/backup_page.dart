@@ -22,6 +22,7 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart';
 import 'package:musify/ongaku/bibliotheque/ongaku_import.dart';
 import 'package:musify/ongaku/home/home_layout.dart' show OndeaHomeLayout;
+import 'package:musify/ongaku/l10n/appid_strings.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart'
@@ -84,10 +85,10 @@ class _BackupSettingsEntry extends StatelessWidget {
 
 /// "Sauvegarde": the whole library in one file, out and back in.
 class OndeaBackupPage extends StatefulWidget {
-  const OndeaBackupPage({super.key, this.fromOngaku = false});
+  const OndeaBackupPage({super.key, this.fromFormerApp = false});
 
-  /// Opened from "Importer depuis Ongaku": the Ongaku steps come first.
-  final bool fromOngaku;
+  /// Opened from « Importer depuis l'ancienne app »: its steps come first.
+  final bool fromFormerApp;
 
   @override
   State<OndeaBackupPage> createState() => _OndeaBackupPageState();
@@ -98,14 +99,16 @@ enum _Task { export, share, import, undo }
 class _OndeaBackupPageState extends State<OndeaBackupPage> {
   _Task? _busy;
   DateTime? _undoSince;
-  bool _ongakuInstalled = false;
+
+  /// The old app on this phone (Breeze 2.2 first, otherwise Ongaku).
+  OndeaFormerApp? _formerApp;
 
   @override
   void initState() {
     super.initState();
     _refreshUndo();
-    ongakuInstalled().then((installed) {
-      if (mounted && installed) setState(() => _ongakuInstalled = true);
+    ondeaInstalledFormerApp().then((app) {
+      if (mounted && app != null) setState(() => _formerApp = app);
     });
   }
 
@@ -365,36 +368,57 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
           )
         : null;
 
-    final ongaku = OngakuSettingsGroup(
-      title: strings.ongakuSection,
+    // Breeze 2.3: « Depuis l'ancienne app »: Breeze 2.2's steps, or
+    // Ongaku's when only Ongaku is on the phone.
+    final formerApp = _formerApp;
+    final fromOngaku = formerApp == OndeaFormerApp.ongaku;
+    final appId = AppIdStrings.of(context);
+    final former = OngakuSettingsGroup(
+      title: appId.section,
       tint: const Color(0xFFAF52DE),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Text(
-            strings.ongakuSteps,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.35,
-              color: colorScheme.onSurface.withValues(alpha: 0.75),
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                fromOngaku ? appId.ongakuSteps : appId.breezeSteps,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.35,
+                  color: colorScheme.onSurface.withValues(alpha: 0.75),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                appId.noDownloads,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.3,
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+              ),
+            ],
           ),
         ),
-        if (_ongakuInstalled)
+        if (formerApp != null)
           OngakuSettingsRow(
-            title: strings.ongakuOpen,
+            title: appId.open,
             icon: FluentIcons.open_24_regular,
             onTap: () async {
-              final opened = await openOngaku();
+              final opened = await ondeaOpenFormerApp(formerApp);
               if (!opened && context.mounted) {
-                showToast(context, strings.ongakuNotOpened);
+                showToast(context, appId.notOpened);
               }
             },
           ),
         OngakuSettingsRow(
-          title: strings.ongakuChoose,
+          title: fromOngaku ? appId.chooseFiles : appId.chooseFile,
           icon: FluentIcons.arrow_import_24_regular,
-          description: strings.ongakuChooseBody,
+          description: fromOngaku
+              ? appId.chooseFilesBody
+              : appId.chooseFileBody,
           onTap: idle ? _import : null,
           trailing: spinner(_Task.import),
         ),
@@ -413,7 +437,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
               children: [
                 _Intro(strings: strings),
                 const SizedBox(height: 22),
-                if (widget.fromOngaku) ongaku,
+                if (widget.fromFormerApp) former,
                 OngakuSettingsGroup(
                   title: strings.backupLast,
                   tint: stale
@@ -473,7 +497,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
                       ),
                   ],
                 ),
-                if (!widget.fromOngaku) ongaku,
+                if (!widget.fromFormerApp) former,
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(

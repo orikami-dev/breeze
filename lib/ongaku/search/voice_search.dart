@@ -15,7 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:musify/ongaku/radio/radio_station.dart' show cleanRadioText;
 
 /// Android's speech recognition screen, through the small Kotlin channel in
-/// `android/app/src/main/kotlin/com/orikami/ongaku/voice/`. Nothing is
+/// `android/app/src/main/kotlin/dev/orikami/breeze/voice/`. Nothing is
 /// recorded by the app itself: the phone's recognition service listens and
 /// gives back the text.
 abstract final class OndeaVoiceSearch {

@@ -23,12 +23,18 @@ const formerAppName = 'Ongaku';
 /// ORIKAMI, the studio publishing the app (credited as "Ondéa par ORIKAMI").
 const studioName = 'ORIKAMI';
 
-/// Android application id (must match android/app/build.gradle.kts). Breeze
-/// is a new app for Android (Orikami, 2026-12-08): it installs next to
-/// Ongaku, whose library comes over with "Importer depuis Ongaku".
-const androidApplicationId = 'com.orikami.breeze';
+/// Android application id (must match android/app/build.gradle.kts). From
+/// 2.3 it is `dev.orikami.breeze` (Orikami, 2026-12-10): a new app for
+/// Android, installed next to the previous ones, whose library comes over
+/// with « Importer depuis l'ancienne app » (bibliotheque/ongaku_import.dart).
+const androidApplicationId = 'dev.orikami.breeze';
 
-/// Ongaku's application id, to open it from "Importer depuis Ongaku".
+/// Breeze 2.0–2.2's application id (the previous Breeze, offered first by
+/// the import). Deliberately the old id: do not rename.
+const previousAndroidApplicationId = 'com.orikami.breeze';
+
+/// Ongaku's application id (up to 1.3), offered by the import when the
+/// previous Breeze is not installed.
 const formerAndroidApplicationId = 'com.orikami.ongaku';
 
 /// GitHub repository that publishes Breeze releases (used by update checks).

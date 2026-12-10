@@ -15,5 +15,5 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.orikami.ondea.storage
+        package: dev.orikami.breeze.storage
         pluginClass: OndeaStoragePlugin
