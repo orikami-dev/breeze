@@ -12,6 +12,7 @@ import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/focus/focus_logic.dart';
 import 'package:musify/ongaku/focus/focus_page.dart';
 import 'package:musify/ongaku/focus/focus_service.dart';
+import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/reveil/reveil_channel.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 
@@ -102,7 +103,7 @@ class _Library extends FocusLibrary {
   @override
   bool get online => true;
   @override
-  get profile => null;
+  TasteProfile? get profile => null;
   @override
   List<({String id, String name})> get playlists => const [];
   @override
@@ -272,7 +273,7 @@ void main() {
 
     test('a session: chimes on Android, music, breaks pause it', () async {
       final ok = await BreezeFocus.begin(
-        plan: const FocusPlan(work: 25, rest: 5, rounds: 2),
+        plan: const FocusPlan(rounds: 2),
         music: FocusMusic.calm,
         breakMode: FocusBreakMode.pause,
       );
