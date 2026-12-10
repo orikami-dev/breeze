@@ -140,6 +140,7 @@ check lib/utilities/app_utils.dart "ondeaEconomyStream"
 # Breeze 2.2, gestures
 check lib/screens/settings_page.dart "ondeaDoubleTapSettingsEntry"
 check lib/screens/settings_page.dart "ondeaShakeSettingsEntry"
+check lib/screens/settings_page.dart "ondeaFormerAppImportSettingsEntry"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

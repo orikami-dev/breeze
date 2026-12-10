@@ -17,56 +17,100 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
-import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/l10n/appid_strings.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
+import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/platform_utils.dart';
 
-/// "Importer depuis Ongaku": Breeze has its own application id
-/// (com.orikami.breeze), so Android installs it next to Ongaku and keeps
-/// their data apart. Ongaku already saves its library as Musify's two
-/// `.hive` files (Settings > "Sauvegarder les données utilisateur"); the
-/// Sauvegarde page reads them. This file opens Ongaku and offers the
-/// import once, at the first launch.
+/// « Importer depuis l'ancienne app ». Each application id is a new app
+/// for Android, which keeps the data of each apart: Breeze 2.3
+/// ([androidApplicationId]) installs next to Breeze 2.0–2.2
+/// ([previousAndroidApplicationId]), which installed next to Ongaku
+/// ([formerAndroidApplicationId]). The library comes over through the old
+/// app's own backup: Breeze's `.ondea` file (Sauvegarde page), or Ongaku's
+/// two `.hive` files. The Sauvegarde page reads both; this file picks the
+/// old app, opens it and offers the import once, at the first launch.
 ///
-/// Breeze never reads Ongaku's data itself (Android forbids it): it only
-/// asks whether Ongaku can be opened, through the transfer channel, whose
-/// Kotlin side allows that one package next to the music apps.
+/// Breeze never reads another app's data itself (Android forbids it): it
+/// only asks whether the old apps can be opened, through the transfer
+/// channel, whose Kotlin side allows these two packages next to the music
+/// apps.
 
-/// Path of the Sauvegarde page with the Ongaku steps first.
-const ondeaOngakuImportPath = '/settings/backup?from=ongaku';
+/// An app whose library can be imported.
+enum OndeaFormerApp {
+  /// Breeze 2.0–2.2: its Sauvegarde page exports one `.ondea` file.
+  breeze(previousAndroidApplicationId),
+
+  /// Ongaku up to 1.3: Musify's two `.hive` files.
+  ongaku(formerAndroidApplicationId);
+
+  const OndeaFormerApp(this.packageName);
+
+  final String packageName;
+}
+
+/// The app to import from, given the packages installed: the previous
+/// Breeze first (the newest library), otherwise Ongaku, otherwise none.
+OndeaFormerApp? ondeaChooseFormerApp(Iterable<String> installed) {
+  for (final app in OndeaFormerApp.values) {
+    if (installed.contains(app.packageName)) return app;
+  }
+  return null;
+}
+
+/// Path of the Sauvegarde page with the old app's steps first.
+const ondeaFormerAppImportPath = '/settings/backup?from=former';
 
 /// Set once the first-launch offer was shown (or the library was not empty).
-const _offeredKey = 'breezeOngakuImportOffered';
+const _offeredKey = 'breezeFormerAppImportOffered';
 
 const _channel = MethodChannel('ondea/transfer');
 
-/// Whether Ongaku is installed and can be opened. False off Android.
-Future<bool> ongakuInstalled() async {
-  if (!isAndroidPlatform) return false;
+/// Which old apps are installed, asked of the transfer channel. Tests
+/// replace it.
+@visibleForTesting
+Future<Set<String>> Function() ondeaInstalledFormerPackages =
+    _installedPackages;
+
+Future<Set<String>> _installedPackages() async {
+  if (!isAndroidPlatform) return const {};
   try {
     final found = await _channel
         .invokeListMethod<String>('installed', {
-          'packages': [formerAndroidApplicationId],
+          'packages': [
+            for (final app in OndeaFormerApp.values) app.packageName,
+          ],
         })
         .timeout(const Duration(seconds: 5));
-    return found?.contains(formerAndroidApplicationId) ?? false;
+    return {...?found};
   } on PlatformException {
-    return false;
+    return const {};
   } on MissingPluginException {
-    return false;
+    return const {};
   } on TimeoutException {
-    return false;
+    return const {};
   }
 }
 
-/// Opens Ongaku on its home screen; false when it could not be opened.
-Future<bool> openOngaku() async {
+/// The old app installed on this phone (the previous Breeze first), or
+/// null. Always null off Android.
+Future<OndeaFormerApp?> ondeaInstalledFormerApp() async {
+  try {
+    return ondeaChooseFormerApp(await ondeaInstalledFormerPackages());
+  } catch (e) {
+    logger.log('Breeze: old app lookup failed', error: e);
+    return null;
+  }
+}
+
+/// Opens [app] on its home screen; false when it could not be opened.
+Future<bool> ondeaOpenFormerApp(OndeaFormerApp app) async {
   if (!isAndroidPlatform) return false;
   try {
     final opened = await _channel
-        .invokeMethod<bool>('open', {'package': formerAndroidApplicationId})
+        .invokeMethod<bool>('open', {'package': app.packageName})
         .timeout(const Duration(seconds: 5));
     return opened ?? false;
   } on PlatformException {
@@ -84,8 +128,9 @@ bool _libraryHasContent() =>
     userCustomPlaylists.value.isNotEmpty ||
     userPlaylists.value.isNotEmpty;
 
-/// At the first launch, with an empty library and Ongaku on the phone,
-/// offers to bring Ongaku's library over. Asked once.
+/// At the first launch, with an empty library and an old app on the phone
+/// (the previous Breeze, otherwise Ongaku), offers to bring its library
+/// over. Asked once.
 Future<void> breezeOfferOngakuImport(BuildContext context) async {
   try {
     final settings = Hive.box('settings');
@@ -94,10 +139,12 @@ Future<void> breezeOfferOngakuImport(BuildContext context) async {
       await settings.put(_offeredKey, true);
       return;
     }
-    if (!await ongakuInstalled() || !context.mounted) return;
+    final app = await ondeaInstalledFormerApp();
+    if (app == null || !context.mounted) return;
     await settings.put(_offeredKey, true);
-    final strings = BibliothequeStrings.of(context);
+    final strings = AppIdStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final breeze = app == OndeaFormerApp.breeze;
     final go = await showOndeaDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -105,24 +152,40 @@ Future<void> breezeOfferOngakuImport(BuildContext context) async {
           FluentIcons.arrow_import_24_regular,
           color: colorScheme.primary,
         ),
-        title: Text(strings.ongakuWelcomeTitle),
-        content: Text(strings.ongakuWelcomeBody),
+        title: Text(
+          breeze ? strings.breezeWelcomeTitle : strings.ongakuWelcomeTitle,
+        ),
+        content: Text(
+          breeze ? strings.breezeWelcomeBody : strings.ongakuWelcomeBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(strings.ongakuWelcomeLater),
+            child: Text(strings.welcomeLater),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(strings.ongakuWelcomeImport),
+            child: Text(strings.welcomeImport),
           ),
         ],
       ),
     );
     if (go == true && context.mounted) {
-      unawaited(context.push(ondeaOngakuImportPath));
+      unawaited(context.push(ondeaFormerAppImportPath));
     }
   } catch (e) {
-    logger.log('Breeze: Ongaku import offer failed', error: e);
+    logger.log('Breeze: old app import offer failed', error: e);
   }
+}
+
+/// The « Importer depuis l'ancienne app » row of the Settings: the
+/// Sauvegarde page with the old app's steps first.
+Widget ondeaFormerAppImportSettingsEntry(BuildContext context) {
+  final strings = AppIdStrings.of(context);
+  return OngakuSettingsRow(
+    title: strings.entry,
+    icon: FluentIcons.arrow_import_24_regular,
+    description: strings.entryBody,
+    onTap: () => context.push(ondeaFormerAppImportPath),
+  );
 }

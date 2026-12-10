@@ -21,7 +21,7 @@ export 'package:musify/ongaku/bibliotheque/backup_page.dart'
 export 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener, registerOndeaBackupBox;
 export 'package:musify/ongaku/bibliotheque/ongaku_import.dart'
-    show breezeOfferOngakuImport;
+    show breezeOfferOngakuImport, ondeaFormerAppImportSettingsEntry;
 export 'package:musify/ongaku/recap/recap_banner.dart'
     show OndeaRecapBanner, ondeaRecapPath, openOndeaRecap;
 
@@ -31,7 +31,8 @@ GoRoute ondeaBackupRoute(PushPageBuilder pushPage) => GoRoute(
   path: 'backup',
   pageBuilder: (context, state) => pushPage(
     child: OndeaBackupPage(
-      fromOngaku: state.uri.queryParameters['from'] == 'ongaku',
+      // Breeze 2.3: `?from=former` (`?from=ongaku` from 2.2 links too).
+      fromFormerApp: state.uri.queryParameters['from'] != null,
     ),
     state: state,
   ),

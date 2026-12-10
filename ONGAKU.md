@@ -9,8 +9,10 @@ Ongaku. The code keeps the old name where users never see it: the
 `lib/ongaku/` folder, `Ongaku*` classes and `ongaku*` functions, Hive keys,
 the theme value `ongaku` (the Ondéa theme) and its launcher alias. The
 application id is `dev.orikami.breeze` from 2.3 on (`com.orikami.ongaku` up
-to 1.3, `com.orikami.breeze` for 2.0–2.2): each id is a new app for Android,
-so the library comes over with « Importer depuis l'ancienne app ». Everything the user sees comes from
+to 1.3, `com.orikami.breeze` for 2.0–2.2): each id is a new app for
+Android, so the library comes over with « Importer depuis l'ancienne app »
+(`lib/ongaku/bibliotheque/ongaku_import.dart`). Everything the user sees
+comes from
 `lib/ongaku/brand.dart` (`appName`), `android/.../values/strings.xml`
 (`app_name`) and `scripts/brand_strings.py` (texts).
 
@@ -99,6 +101,8 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/utilities/app_utils.dart` (2.2 stockage) | Breeze 2.2: in `selectAudioOnlyStreamForQuality`, `if (qualitySetting == 'eco') return ondeaEconomyStream(selectionPool);`: the « Économe » download quality takes the lightest good stream (Opus ~50–70 kbit/s, `selectEconomyStream` in `lib/ongaku/storage/optimiser/download_selection.dart`). Downloads only (set through the download quality zone of `ondeaTrackedDownload` and by « Alléger les téléchargements »). Everything else of « Optimiser » (size cap, automatic cleanup, « Libérer de la place », lighten, data mode) lives in `lib/ongaku/storage/optimiser/` and removes songs only through Musify's `removeSongFromOfflineAndResync` |
 | `lib/screens/settings_page.dart` (Lecture: Toucher deux fois, Secouer pour passer) | Breeze 2.2: two `OndeaSettingsItem` rows (`ondeaDoubleTapSettingsEntry`, `ondeaShakeSettingsEntry`, `lib/ongaku/gestes/gesture_settings.dart`); the gestures themselves live in `lib/ongaku/gestes/` (artwork double tap in `ongaku_now_playing_page.dart`, shake started by `ondeaWireZones`) |
 | `pubspec.yaml` (`sensors_plus`) | Breeze 2.2: the accelerometer for « Secouer pour passer », listened to only while the setting is on, music plays and the app is on screen |
+| `lib/screens/settings_page.dart` (2.3 old app import) | Breeze 2.3: « Importer depuis l'ancienne app » row (`ondeaFormerAppImportSettingsEntry`, `lib/ongaku/bibliotheque/ongaku_import.dart`) next to Sauvegarde: opens `/settings/backup?from=former`, the previous Breeze (`com.orikami.breeze`) or else Ongaku (`com.orikami.ongaku`) steps first; one import line |
+| `android/app/build.gradle.kts`, `AndroidManifest.xml`, Kotlin packages (2.3 app id) | Breeze 2.3: application id and Kotlin packages of the app and of `packages/ongaku_android`, `ongaku_sound`, `ondea_storage` are `dev.orikami.breeze` (launcher aliases `dev.orikami.breeze.palette.*`); `<queries>` and the transfer channel's `FORMER_APPS` name `com.orikami.breeze` and `com.orikami.ongaku` on purpose (open the old app for the import) |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |

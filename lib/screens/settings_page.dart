@@ -27,6 +27,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/android/android_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
+import 'package:musify/ongaku/bibliotheque/ongaku_import.dart'; // Breeze 2.3: old app import
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
@@ -321,6 +322,12 @@ class _SettingsPageState extends State<SettingsPage> {
               'importer',
             ],
             builder: ondeaBackupSettingsEntry,
+          ),
+          // Breeze 2.3: « Importer depuis l'ancienne app » (Breeze 2.2 or Ongaku).
+          const OndeaSettingsItem(
+            id: 'formerAppImport',
+            terms: ['ancienne', 'old app', 'ongaku', 'importer', 'migrer'],
+            builder: ondeaFormerAppImportSettingsEntry,
           ),
           // Ongaku: the listening statistics switch, "clear play history"
           // and "clear statistics" live on the Statistiques d'écoute page,
