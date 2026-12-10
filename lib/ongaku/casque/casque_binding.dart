@@ -17,7 +17,6 @@ library;
 import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/android/android_bridge.dart'
