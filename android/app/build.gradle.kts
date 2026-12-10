@@ -124,7 +124,10 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
-            isShrinkResources = false
+            // Breeze 2.3 (léger): drop the library resources no code reaches
+            // (AppCompat/Material layouts, styles, strings: -0.9 MB). Names
+            // that Dart passes at run time are kept by res/raw/keep.xml.
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
