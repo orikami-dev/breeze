@@ -150,7 +150,7 @@ void main() {
 
     test('the release notes file gives bullets by language', () {
       final notes = breezeNotesFromMarkdown(
-        File('docs/releases/2.3.0.md').readAsStringSync(),
+        File('docs/releases/$breezeBundledNotesVersion.md').readAsStringSync(),
       );
       expect(notes['fr'], breezeBundledNotes['fr']);
       expect(notes['en'], breezeBundledNotes['en']);
@@ -171,7 +171,12 @@ void main() {
       expect(info.sha256, _sha);
       expect(info.size, 17345678);
       expect(info.major, isTrue);
-      expect(info.notes['fr'], breezeBundledNotes['fr']);
+      expect(
+        info.notes['fr'],
+        breezeNotesFromMarkdown(
+          File('docs/releases/2.3.0.md').readAsStringSync(),
+        )['fr'],
+      );
       expect(
         info.downloadUrl(arm64: true).toString(),
         'https://github.com/orikami-dev/breeze/releases/download/v2.3.0/Breeze.apk',

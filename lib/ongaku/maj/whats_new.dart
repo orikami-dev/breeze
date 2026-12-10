@@ -20,30 +20,26 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '2.3.0';
+const breezeBundledNotesVersion = '2.4.0';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    'Sources : votre serveur Jellyfin ou Navidrome, podcasts, radios du monde, musique libre (Audius, Jamendo)',
-    'Lecteur : clips vidéo sans pub, paroles traduites, Enchaînement, minuteur, gestes',
-    'Bibliothèque : playlists intelligentes, playlist par phrase, dossiers, export M3U et CSV, sauvegarde .breeze',
-    'Découverte : vos goûts appris sur le téléphone, Mix du jour, sorties des artistes suivis, récap du mois',
-    'Accueil : un bonjour qui change au fil de la journée, de vraies pochettes sur les tuiles de genres',
-    'Stockage : Optimiser, mode voyage, radio hors ligne, téléchargements plus fluides',
-    'Android Auto, nouveaux widgets en verre, écrans pliables et tablettes',
-    "Mises à jour proposées à l'ouverture, avec leur taille et leurs nouveautés",
-    'Aucun compte, aucun pistage',
+    "Paroles mot à mot : la ligne chantée s'allume mot par mot",
+    "Paroles flottantes par-dessus vos autres apps, et sur l'écran verrouillé (en option)",
+    'Partagez des paroles en image, retrouvez un titre avec quelques mots de ses paroles',
+    'Pochette animée : une courte boucle muette du clip officiel dans le lecteur',
+    "Couleurs de la pochette : en option, l'app prend les couleurs du titre en cours",
+    "Fold ouvert et tablettes : paroles et file d'attente à côté du lecteur",
+    "Crédits d'un titre : auteurs, compositeurs, production, label",
   ],
   'en': [
-    'Sources: your Jellyfin or Navidrome server, podcasts, world radios, free music (Audius, Jamendo)',
-    'Player: ad-free music videos, translated lyrics, Seamless mix, sleep timer, gestures',
-    'Library: smart playlists, playlists from a phrase, folders, M3U and CSV export, .breeze backups',
-    'Discovery: your taste learned on the phone, Daily Mix, releases from followed artists, monthly recap',
-    'Home: a greeting that changes through the day, real covers on genre tiles',
-    'Storage: Optimiser, Travel mode, offline radio, smoother downloads',
-    'Android Auto, new glass widgets, foldables and tablets',
-    'Updates offered when the app opens, with their size and what is new',
-    'No account, no tracking',
+    'Word-by-word lyrics: the line being sung lights up word by word',
+    'Floating lyrics over your other apps, and on the lock screen (optional)',
+    'Share lyrics as an image, find a song from a few words of its lyrics',
+    'Animated artwork: a short silent loop of the official music video in the player',
+    'Artwork colours: optionally, the app takes the colours of the song playing',
+    'Open Fold and tablets: lyrics and queue side by side with the player',
+    'Song credits: writers, composers, producers, label',
   ],
 };
 

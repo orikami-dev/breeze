@@ -2,6 +2,17 @@
 
 Studio: ORIKAMI.
 
+## 2.4.0
+
+- Word-by-word lyrics: the line being sung lights up word by word
+- Floating lyrics in a small glass bubble over other apps, and lyrics on the lock screen (both optional)
+- Share 1 to 5 lyric lines as an image (square or story)
+- "Lyrics" filter in Search: find a song from a few words of its lyrics
+- Animated artwork: a short silent loop of the official music video in the player (Wi-Fi by default)
+- Artwork colours: optionally, the app's colours follow the song playing
+- Open Fold and tablets: lyrics and queue side by side with the player
+- Song credits (writers, composers, producers, musicians, label) from MusicBrainz
+
 ## 2.3.0 ⭐
 
 First public release of Breeze (formerly Ongaku). New since Ongaku 1.3:

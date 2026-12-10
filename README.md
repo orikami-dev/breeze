@@ -30,7 +30,8 @@ Breeze is a light, ad-free music player for Android with a glass design. It is a
 | | |
 |---|---|
 | 🎧 **Sources** | YouTube Music, your phone's files, your own Jellyfin or Navidrome/Subsonic server, podcasts, world radios, and free music from Audius and Jamendo (Jamendo asks for your own free client ID). |
-| ▶️ **Player** | Music videos, synced lyrics with translation, crossfade ("Seamless mix"), sleep timer, speed and pitch, gestures (double tap to like, shake to skip). |
+| ▶️ **Player** | Music videos, animated artwork, crossfade ("Seamless mix"), sleep timer, speed and pitch, gestures (double tap to like, shake to skip). |
+| 🎤 **Lyrics** | Word-by-word synced lyrics with translation, floating lyrics over other apps and on the lock screen, lyric cards to share, search by lyrics, song credits. |
 | 🔊 **Sound** | Equalizer, even loudness, silence skipping. |
 | 📁 **Library** | Smart playlists that update themselves, playlists from a phrase, folders, multi-select, M3U and CSV export, full backup and restore. |
 | 🔁 **Transfer** | Share a playlist from another music app (Spotify, Deezer, Apple Music, YouTube Music, SoundCloud, TIDAL, Amazon Music, Qobuz) or import a text/CSV file: Breeze finds the songs. |
@@ -44,7 +45,7 @@ Breeze is a light, ad-free music player for Android with a glass design. It is a
 
 - No account, no ads, no analytics, no tracking.
 - Your taste profile, statistics and recaps are computed and kept on your phone.
-- Breeze only contacts the services you use (for example YouTube Music to play a song, LRCLIB for lyrics, Google Translate when you ask for a translation, GitHub for updates, your own server).
+- Breeze only contacts the services you use (for example YouTube Music to play a song, LRCLIB for lyrics, MusicBrainz when you open a song's credits, Google Translate when you ask for a translation, GitHub for updates, your own server).
 
 ## 📲 Install
 
