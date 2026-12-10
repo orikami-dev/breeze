@@ -224,7 +224,10 @@ class BulleController {
     }
 
     final line = moment != null && item != null && _lockWanted
-        ? (moment.index < 0 ? null : moment.line)
+        // Before the first line and in a gap: the artist, not a note.
+        ? (moment.index < 0 || moment.line == bulleMusicNote
+              ? null
+              : moment.line)
         : null;
     final lock = line == null ? null : '${item!.id}\n$line';
     if (lock != _sentLock) {
