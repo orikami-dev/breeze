@@ -1,10 +1,11 @@
-import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
+import 'package:musify/ongaku/ensemble/collab_store.dart';
 import 'package:musify/ongaku/ensemble/ensemble_controller.dart';
 import 'package:musify/ongaku/ensemble/ensemble_host.dart';
 import 'package:musify/ongaku/ensemble/ensemble_links.dart';
@@ -13,8 +14,9 @@ import 'package:musify/ongaku/ensemble/ensemble_widgets.dart';
 import 'package:musify/ongaku/ensemble/protocol.dart';
 import 'package:musify/ongaku/ensemble/session_state.dart';
 import 'package:musify/ongaku/invite/guest_mode.dart';
+import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
-import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
+import 'package:musify/services/playlists_manager.dart';
 
 import 'fake_player.dart';
 
@@ -136,7 +138,7 @@ void main() {
       client: '192.168.1.30',
       by: 'Léa',
     );
-    final problems = await pump(tester, text: 2.0);
+    final problems = await pump(tester, text: 2);
     expect(problems, isEmpty, reason: '$problems');
     await top(tester);
     expect(find.text('Chanson de Léa'), findsOneWidget);
@@ -199,7 +201,7 @@ void main() {
   });
 
   testWidgets('the options sheet, French, 200 % text', (tester) async {
-    await pump(tester, text: 2.0);
+    await pump(tester, text: 2);
     await top(tester);
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pump(const Duration(milliseconds: 600));
@@ -207,5 +209,46 @@ void main() {
     expect(find.text('Ajouts par personne'), findsOneWidget);
     expect(find.text('Décalage du son'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('shared playlists: live adds without duplicates, link marked', () {
+    userCustomPlaylists.value = [
+      {
+        'ytid': 'customId-1-2',
+        'title': 'Soirée',
+        'source': 'user-created',
+        'list': <dynamic>[
+          {'ytid': 'aaaaaaaaaaa', 'title': 'A'},
+          {'ytid': 'local:/music/b.mp3', 'title': 'B'},
+        ],
+      },
+    ];
+    const song = EnsembleSong(id: 'dQw4w9WgXcQ', title: 'Ensemble');
+    // Not shared yet: guests cannot add.
+    expect(CollabStore.add('customId-1-2', song), isFalse);
+    CollabStore.setCollab('customId-1-2', true);
+    expect(CollabStore.summaries().single.count, 2);
+    expect(CollabStore.add('customId-1-2', song), isTrue);
+    expect(CollabStore.add('customId-1-2', song), isFalse);
+    expect(
+      CollabStore.add(
+        'customId-1-2',
+        const EnsembleSong(id: 'local:/x.mp3', title: 'x'),
+      ),
+      isFalse,
+    );
+    expect(CollabStore.summaries().single.count, 3);
+    final link = Uri.parse(
+      CollabStore.shareLink(CollabStore.playlists().single),
+    );
+    expect(link.scheme, 'musify');
+    expect(link.queryParameters['collab'], '1');
+    final shared = ondeaSafeSharedPlaylist(
+      jsonDecode(utf8.decode(base64Url.decode(link.pathSegments[1]))),
+    )!;
+    // Phone files are not shared.
+    expect(shared['list'], ['aaaaaaaaaaa', 'dQw4w9WgXcQ']);
+    CollabStore.setCollab('customId-1-2', false);
+    expect(CollabStore.summaries(), isEmpty);
   });
 }
