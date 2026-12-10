@@ -77,6 +77,7 @@ void main() {
     '/settings/taste',
     '/settings/transfer',
     '/settings/backup',
+    '/settings/routines', // Breeze 2.5
     '/home/you',
     '/recap',
   ];
