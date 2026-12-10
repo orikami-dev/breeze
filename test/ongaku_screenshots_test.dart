@@ -714,6 +714,10 @@ void main() {
         root().pop();
         await _settle(tester);
       }
+      // The segmented control of « Vous » (the theme's, like the chips).
+      NavigationManager.router.go('/home/you');
+      await _settle(tester);
+      await _capture(tester, '$prefix-segments');
       NavigationManager.router.go('/library');
       await _settle(tester);
     }

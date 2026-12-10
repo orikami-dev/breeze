@@ -154,7 +154,7 @@ void main() {
     }
     // A short line says what is inside.
     expect(find.text('Qualité, égaliseur'), findsOneWidget);
-    expect(find.text('Rechercher dans les réglages'), findsOneWidget);
+    expect(find.text('Rechercher dans les paramètres'), findsOneWidget);
     // The rows themselves wait on their category's page.
     expect(find.text('Qualité audio'), findsNothing);
     expect(find.text('Langue'), findsNothing);
@@ -219,7 +219,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byType(CustomBar), findsNothing);
-    expect(find.textContaining('Aucun réglage'), findsOneWidget);
+    expect(find.textContaining('Aucun paramètre'), findsOneWidget);
 
     // Clearing the field brings the categories back.
     await tester.tap(find.byTooltip('Effacer'));
@@ -319,7 +319,7 @@ void main() {
       app(
         Scaffold(
           body: OndeaSettingsBrowser(
-            title: 'Réglages',
+            title: 'Paramètres',
             showBack: false,
             sections: sections,
             sectionId: 'sources',

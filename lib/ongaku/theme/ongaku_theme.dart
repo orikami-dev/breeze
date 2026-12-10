@@ -293,6 +293,27 @@ ThemeData getOngakuTheme(ColorScheme colorScheme) {
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       thumbIcon: WidgetStateProperty.all(null),
     ),
+    // Breeze 2.3: segmented controls like the filter chips (a soft track,
+    // the chosen segment in the accent colour) instead of Material's
+    // outlined ones.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        backgroundColor: const Color(0xFF767680)
+            .withValues(alpha: isDark ? 0.24 : 0.12),
+        foregroundColor: cs.onSurface,
+        selectedBackgroundColor: cs.primary,
+        selectedForegroundColor: cs.onPrimary,
+        side: BorderSide.none,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        textStyle: const TextStyle(
+          fontFamily: ongakuFontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
     // Breeze 2.3: one corner radius (12) for every text field.
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       filled: true,
