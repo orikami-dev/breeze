@@ -35,6 +35,7 @@ class FocusStrings {
   String get doneBody => _t('doneBody');
   String get paused => _t('paused');
   String get rounds => _t('rounds');
+  String get length => _t('length');
   String get custom => _t('custom');
   String get music => _t('music');
   String get calm => _t('calm');
@@ -90,6 +91,7 @@ class FocusStrings {
       'doneBody': 'Well done, the session is over.',
       'paused': 'Paused',
       'rounds': 'Rounds',
+      'length': 'Length',
       'custom': 'Custom',
       'music': 'Music',
       'calm': 'Calm mix',
@@ -126,6 +128,7 @@ class FocusStrings {
       'doneBody': 'Bravo, la séance est finie.',
       'paused': 'En attente',
       'rounds': 'Tours',
+      'length': 'Durée',
       'custom': 'Sur mesure',
       'music': 'Musique',
       'calm': 'Mix calme',

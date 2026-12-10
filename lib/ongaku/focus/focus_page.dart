@@ -209,7 +209,7 @@ class _SetupState extends State<_Setup> {
             small: strings.total(_plan.total),
           ),
         ),
-        BreezeFieldLabel(strings.work),
+        BreezeFieldLabel(strings.length),
         Wrap(
           spacing: 8,
           runSpacing: 8,
