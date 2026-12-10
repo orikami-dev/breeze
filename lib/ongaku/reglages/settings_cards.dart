@@ -30,6 +30,14 @@ const _minTallWidth = 150.0;
 const _tallMin = 174.0;
 const _tallMax = 212.0;
 const _wideMin = 86.0;
+
+/// Wide cards whose summary holds on one line (wider than this) can be
+/// lower.
+const _wideRoomy = 320.0;
+const _wideMinRoomy = 76.0;
+
+/// Room between two cards of a list (a little less than in the grid).
+const _listGap = 10.0;
 const _wideMax = 118.0;
 
 /// A wide card shows its value under the summary from this height.
@@ -53,10 +61,11 @@ class OndeaCardLayout {
         !forceList && (width - ondeaSettingsCardGap) / 2 >= _minTallWidth;
     final columns = tall ? 2 : 1;
     final rows = math.max(1, (count / columns).ceil());
-    final share = (height - ondeaSettingsCardGap * (rows - 1)) / rows;
+    final gap = tall ? ondeaSettingsCardGap : _listGap;
+    final share = (height - gap * (rows - 1)) / rows;
     final rowHeight = tall
         ? share.clamp(_tallMin, _tallMax)
-        : share.clamp(_wideMin, _wideMax);
+        : share.clamp(width >= _wideRoomy ? _wideMinRoomy : _wideMin, _wideMax);
     return OndeaCardLayout(columns: columns, rowHeight: rowHeight);
   }
 
@@ -64,6 +73,8 @@ class OndeaCardLayout {
   final double rowHeight;
 
   bool get tall => columns > 1;
+
+  double get gap => tall ? ondeaSettingsCardGap : _listGap;
 }
 
 /// One category of the Settings root.
@@ -106,9 +117,7 @@ class OndeaCategoryGrid extends StatelessWidget {
     final columns = layout.columns;
     final rows = <Widget>[];
     for (var start = 0; start < cards.length; start += columns) {
-      if (rows.isNotEmpty) {
-        rows.add(const SizedBox(height: ondeaSettingsCardGap));
-      }
+      if (rows.isNotEmpty) rows.add(SizedBox(height: layout.gap));
       rows.add(
         SizedBox(
           height: layout.rowHeight,

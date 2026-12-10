@@ -129,7 +129,7 @@ void main() {
             ),
     ];
     expect(files, isNotEmpty);
-    final text = RegExp(r'<string[^>]*>([^<]*)</string>');
+    final text = RegExp('<string[^>]*>([^<]*)</string>');
     final found = <String>[];
     for (final file in files) {
       for (final match in text.allMatches(file.readAsStringSync())) {

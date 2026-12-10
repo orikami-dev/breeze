@@ -182,7 +182,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
   }
 
   /// Height of the search field and the room around it, above the cards.
-  static const _searchBlock = 50.0 + 22;
+  static const _searchBlock = 56.0 + 22;
 
   List<OndeaCategoryCardData> _cards(BuildContext context) {
     final strings = ReglagesStrings.of(context);
@@ -334,6 +334,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
                                 ondeaSettingsSelection.value = id;
                               },
                             ),
+                            const SizedBox(height: 20),
                             const MiniPlayerBottomSpace(),
                           ],
                         ),
