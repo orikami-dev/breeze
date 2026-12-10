@@ -18,6 +18,7 @@ import 'package:musify/ongaku/playlists/playlists_store.dart'
     show startBreezePlaylists;
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
+import 'package:musify/ongaku/sauvegarde/sauvegarde_start.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/visuel/animated_artwork.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
@@ -63,4 +64,6 @@ void ondeaWireZones() {
   startBreezePlaylists();
   // Breeze 2.3: Sorties (check at start), Mix du jour, Mode voyage.
   breezeStartDecouverte();
+  // Breeze 2.5: Sauvegarde automatique (when due, a little after start).
+  breezeStartSauvegarde();
 }

@@ -24,7 +24,11 @@ import 'package:musify/ongaku/bibliotheque/ongaku_import.dart';
 import 'package:musify/ongaku/home/home_layout.dart' show OndeaHomeLayout;
 import 'package:musify/ongaku/l10n/appid_strings.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/l10n/sauvegarde_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/sauvegarde/auto_backup_section.dart';
+import 'package:musify/ongaku/sauvegarde/auto_backup_service.dart';
+import 'package:musify/ongaku/sauvegarde/backup_folder.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart'
     show ongakuReloadLibraryLayout;
 import 'package:musify/ongaku/sound/sound_math.dart' show SoundLayer;
@@ -103,10 +107,14 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
   /// The old app on this phone (Breeze 2.2 first, otherwise Ongaku).
   OndeaFormerApp? _formerApp;
 
+  /// Breeze 2.5: automatic backups found in the chosen folder.
+  List<BackupFolderEntry> _found = const [];
+
   @override
   void initState() {
     super.initState();
     _refreshUndo();
+    _refreshFound();
     ondeaInstalledFormerApp().then((app) {
       if (mounted && app != null) setState(() => _formerApp = app);
     });
@@ -116,6 +124,52 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
     final since = await ondeaUndoAvailableSince();
     if (mounted) setState(() => _undoSince = since);
   }
+
+  Future<void> _refreshFound() async {
+    if (!breezeAutoBackupAvailable()) return;
+    try {
+      final found = await BreezeAutoBackup.found();
+      if (mounted) setState(() => _found = found);
+    } catch (_) {
+      // Folder unreachable: the section says so.
+    }
+  }
+
+  /// Breeze 2.5: restores one of the automatic backups of the folder,
+  /// through the same checks and confirmation as a picked file.
+  Future<void> _importAuto() => _run(_Task.import, () async {
+    final strings = BibliothequeStrings.of(context);
+    final name = await showBreezeAutoBackupPicker(context, _found);
+    if (name == null || !mounted) return;
+    final OndeaBackup backup;
+    try {
+      backup = await readOndeaBackup(await BreezeAutoBackup.readFound(name));
+    } on OndeaBackupException catch (e) {
+      if (mounted) {
+        showToast(
+          context,
+          e.error == OndeaBackupError.newer
+              ? strings.restoreNewer
+              : strings.restoreInvalid,
+        );
+      }
+      return;
+    } catch (e, stackTrace) {
+      logger.log('Backup: reading failed', error: e, stackTrace: stackTrace);
+      if (mounted) showToast(context, strings.restoreInvalid);
+      return;
+    }
+    if (!mounted || !await _confirmRestore(backup)) return;
+    try {
+      await listeningStatsService.flush();
+      await restoreOndeaBackup(backup);
+    } catch (e, stackTrace) {
+      logger.log('Backup: restore failed', error: e, stackTrace: stackTrace);
+      if (mounted) showToast(context, strings.restoreFailed);
+      return;
+    }
+    await _afterRestore(strings);
+  });
 
   Future<void> _run(_Task task, Future<void> Function() body) async {
     if (_busy != null) return;
@@ -472,6 +526,14 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
                     ),
                   ],
                 ),
+                // Breeze 2.5: « Sauvegarde automatique ».
+                BreezeAutoBackupSection(
+                  onSaved: () {
+                    _lastBackupChanged.value++;
+                    setState(() {});
+                    _refreshFound();
+                  },
+                ),
                 OngakuSettingsGroup(
                   title: strings.restoreSection,
                   tint: const Color(0xFFFF9500),
@@ -483,6 +545,15 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
                       onTap: idle ? _import : null,
                       trailing: spinner(_Task.import),
                     ),
+                    if (_found.isNotEmpty)
+                      OngakuSettingsRow(
+                        key: const ValueKey('breeze-auto-found'),
+                        title: SauvegardeStrings.of(context).found,
+                        icon: FluentIcons.arrow_sync_24_regular,
+                        description: SauvegardeStrings.of(context)
+                            .foundBody(_found.length),
+                        onTap: idle ? _importAuto : null,
+                      ),
                     if (undoSince != null)
                       OngakuSettingsRow(
                         title: strings.restoreUndo,
