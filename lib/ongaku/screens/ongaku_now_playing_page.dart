@@ -717,6 +717,11 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
       ),
       child: Column(
         children: [
+          // Breeze 2.5: « Invité » while guest mode is on.
+          const BreezeGuestChip(
+            onArtwork: true,
+            margin: EdgeInsets.only(bottom: 10),
+          ),
           Expanded(
             child: Center(child: _BigArtwork(metadata: metadata)),
           ),

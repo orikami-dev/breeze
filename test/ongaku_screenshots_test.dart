@@ -1287,12 +1287,16 @@ void main() {
           if (format == 'phone') {
             // The folder is gone: a quiet notice, the switch stays on.
             folder.folderState = BackupFolderState.missing;
-            NavigationManager.router.go('/home');
+            await BreezeAutoBackup.run();
             await _settle(tester);
-            NavigationManager.router.go(ondeaBackupPath);
-            await _settle(tester);
-            await tester.ensureVisible(
-              find.byKey(const ValueKey('breeze-auto-switch')),
+            final notice = find.byKey(
+              const ValueKey('breeze-auto-unreachable'),
+            );
+            expect(notice, findsOneWidget);
+            await tester.ensureVisible(notice);
+            await tester.drag(
+              find.byType(CustomScrollView).last,
+              const Offset(0, 120),
             );
             await _settle(tester);
             await _capture(tester, '$prefix-backup-unreachable');
