@@ -287,10 +287,9 @@ void paintLyricsCard(Canvas canvas, Size size, LyricsCardData data) {
       ..save()
       ..clipRect(Rect.fromLTRB(0, areaTop, w, areaBottom));
     for (final painter in fitted.painters) {
-      painter
-        ..paint(canvas, Offset(margin, lineTop))
-        ..dispose();
+      painter.paint(canvas, Offset(margin, lineTop));
       lineTop += painter.height + gap;
+      painter.dispose();
     }
     canvas.restore();
   }

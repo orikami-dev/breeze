@@ -444,6 +444,17 @@ lines:
       expect(last, closeTo(truth, 40));
     });
 
+    test('a player that waits (the same report twice) holds the light', () {
+      final head = SmoothPlayhead()..advance(5000, frameMs: 16);
+      var value = 5000;
+      for (var i = 0; i < 100; i++) {
+        value = head.advance(5000, frameMs: 16);
+      }
+      expect(value, 5000);
+      // It goes on when the player does.
+      expect(head.advance(5016, frameMs: 16), greaterThan(5000));
+    });
+
     test('a seek is taken at once, both ways; paused: the report as is', () {
       final head = SmoothPlayhead()..advance(5000, frameMs: 16);
       expect(head.advance(65000, frameMs: 16), 65000);

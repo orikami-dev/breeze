@@ -280,12 +280,16 @@ double wordProgressAt(List<WordSpan> spans, int positionMs) {
 /// at once.
 class SmoothPlayhead {
   double? _ms;
+  int? _reported;
 
   /// The value last returned, or null before the first [advance].
   int? get valueMs => _ms?.round();
 
   /// Forget the position (the next [advance] takes the reported one).
-  void reset() => _ms = null;
+  void reset() {
+    _ms = null;
+    _reported = null;
+  }
 
   /// Moves on by [frameMs] of real time at [rate] and returns the new
   /// position, given the player's [reportedMs]. With [playing] false the
@@ -298,15 +302,22 @@ class SmoothPlayhead {
   }) {
     final current = _ms;
     final speed = rate.isFinite && rate > 0 ? rate : 1.0;
+    final stalled = reportedMs == _reported;
+    _reported = reportedMs;
     if (current == null || !playing) {
       _ms = reportedMs.toDouble();
       return reportedMs;
     }
+    final scale = math.max(1.0, speed);
     // A long frame (the app was in the background) is not played through.
-    final step = frameMs.clamp(0.0, 100.0) * speed;
+    // The same report twice: the player waits (it is loading), and so
+    // does the light.
+    final step = stalled ? 0.0 : frameMs.clamp(0.0, 100.0) * speed;
     final predicted = current + step;
     final error = reportedMs - predicted;
-    if (error.abs() > 350 * math.max(1.0, speed)) {
+    // A jump: a seek or another song. Going back shows sooner than going
+    // on, as the light never moves backwards on its own.
+    if (error > 350 * scale || error < -200 * scale) {
       _ms = reportedMs.toDouble();
       return reportedMs;
     }

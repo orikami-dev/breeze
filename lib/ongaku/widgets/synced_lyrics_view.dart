@@ -305,6 +305,8 @@ class OndeaLyricsLinesState extends State<OndeaLyricsLines>
       _spans[index] ??= lyricWordSpans(widget.lyrics, index);
 
   void _seekTo(int index) {
+    // A seek asked here is taken at once, however short.
+    _head.reset();
     _clock.seek(widget.lyrics.lines[index].time);
     _userScrolledAt = DateTime.fromMillisecondsSinceEpoch(0);
   }
