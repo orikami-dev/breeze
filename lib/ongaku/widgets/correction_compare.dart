@@ -109,7 +109,7 @@ class _CorrectionCompareState extends State<CorrectionCompare> {
       }
       unawaited(demo.play());
     } catch (e) {
-      logger.log('Ongaku compare: play failed', error: e);
+      logger.log('Breeze compare: play failed', error: e);
       await _stop();
     }
   }

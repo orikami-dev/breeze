@@ -315,7 +315,7 @@ Future<void> shareNowPlayingCard(BuildContext context) async {
     logo?.dispose();
     final directory = await getTemporaryDirectory();
     // One file, replaced each time: nothing piles up in the cache.
-    final file = File('${directory.path}/ondea_share_card.png');
+    final file = File('${directory.path}/breeze_share_card.png');
     await file.writeAsBytes(png, flush: true);
     slow.cancel();
     final artist = metadata.artist ?? '';

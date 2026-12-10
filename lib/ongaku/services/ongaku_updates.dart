@@ -48,7 +48,7 @@ Future<void> ongakuCheckUpdatesNow(BuildContext context) async {
       latest = map?['version']?.toString();
     }
   } catch (e) {
-    logger.log('Ongaku update check failed', error: e);
+    logger.log('Breeze update check failed', error: e);
   }
   if (!context.mounted) return;
   if (latest == null) {
@@ -77,7 +77,7 @@ void ongakuEnableAutoUpdatesOnce() {
       ..put('shouldWeCheckUpdates', true);
     shouldWeCheckUpdates.value = true;
   } catch (e) {
-    logger.log('Ongaku auto updates', error: e);
+    logger.log('Breeze auto updates', error: e);
   }
 }
 
@@ -196,7 +196,7 @@ String? ongakuUpdateProblem(
   final installed =
       (info['installedSigners'] as List?)?.map((e) => '$e').toSet() ?? {};
   if (info['package'] == null || info['package'] != info['installedPackage']) {
-    return 'not Ongaku';
+    return 'not Breeze';
   }
   if (signers.isEmpty ||
       signers.length != installed.length ||
@@ -244,12 +244,12 @@ Future<bool> _offerUpdate(
     final url = ondeaHttpsUri(await getDownloadUrl(check));
     if (url == null) {
       // No https link for this phone: nothing to download or to open.
-      logger.log('Ongaku update: no https download link');
+      logger.log('Breeze update: no https download link');
       return true;
     }
     await ondeaDownloadUpdate(url, file);
   } catch (e, stackTrace) {
-    logger.log('Ongaku update download', error: e, stackTrace: stackTrace);
+    logger.log('Breeze update download', error: e, stackTrace: stackTrace);
     return false;
   }
 
@@ -268,7 +268,7 @@ Future<bool> _offerUpdate(
     problem = 'unreadable ($e)';
   }
   if (problem != null) {
-    logger.log('Ongaku update refused: $problem');
+    logger.log('Breeze update refused: $problem');
     try {
       file.deleteSync();
     } catch (_) {}

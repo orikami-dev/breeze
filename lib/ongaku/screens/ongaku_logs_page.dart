@@ -157,7 +157,7 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
       to: ongakuLogsAddress,
       subject: '[$appName $ongakuVersion] Journaux',
       text: note.isEmpty ? strings.logsMailBody : note,
-      fileName: 'ongaku-journaux.txt',
+      fileName: 'breeze-journaux.txt',
       content: _full(),
     );
     if (!mounted) return;

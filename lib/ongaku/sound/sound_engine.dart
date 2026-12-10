@@ -103,7 +103,7 @@ class OngakuSoundEngine {
       await _updateSpectrum();
     } catch (e, stackTrace) {
       logger.log(
-        'Ongaku sound: start failed',
+        'Breeze sound: start failed',
         error: e,
         stackTrace: stackTrace,
       );
@@ -159,7 +159,7 @@ class OngakuSoundEngine {
             : 0,
       );
     } catch (e) {
-      logger.log('Ongaku sound: apply failed', error: e);
+      logger.log('Breeze sound: apply failed', error: e);
     }
   }
 
@@ -172,7 +172,7 @@ class OngakuSoundEngine {
     if (granted && _spectrum == null) {
       _spectrum = OngakuSound.spectrum().listen(
         _onSpectrum,
-        onError: (Object e) => logger.log('Ongaku sound: spectrum', error: e),
+        onError: (Object e) => logger.log('Breeze sound: spectrum', error: e),
       );
     } else if (!granted && _spectrum != null) {
       await _spectrum?.cancel();

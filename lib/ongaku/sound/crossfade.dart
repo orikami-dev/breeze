@@ -377,7 +377,7 @@ class OngakuCrossfade {
         await _disposeGhost();
         return _prepare(at, withEqualizer: false);
       }
-      logger.log('Ongaku crossfade: prepare failed', error: e);
+      logger.log('Breeze crossfade: prepare failed', error: e);
       await _disposeGhost();
     }
   }
@@ -468,7 +468,7 @@ class OngakuCrossfade {
       }
       await _main.setVolume(base);
     } catch (e) {
-      logger.log('Ongaku crossfade failed', error: e);
+      logger.log('Breeze crossfade failed', error: e);
       await _main.setVolume(base);
     } finally {
       _fading = false;
