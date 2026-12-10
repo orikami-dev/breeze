@@ -382,7 +382,8 @@ object NowPlayingWidgets {
             // Artwork, or the « b » on a tile of the accent colour.
             val art = when {
                 !state.hasItem -> null
-                layout == WidgetLayout.TALL -> artLarge
+                // Sized by the bitmap itself: rounded here.
+                layout == WidgetLayout.TALL || layout == WidgetLayout.WIDE -> artLarge
                 clipsArtwork || square -> artPlain
                 layout == WidgetLayout.PILL -> artwork(ROUND_SMALL)
                 else -> artwork(ROUND_CARD)
@@ -392,7 +393,9 @@ object NowPlayingWidgets {
                 views.setViewVisibility(R.id.breeze_w_art, View.VISIBLE)
                 views.setViewVisibility(R.id.breeze_w_logo, View.GONE)
             } else {
-                views.setViewVisibility(R.id.breeze_w_art, View.INVISIBLE)
+                // Gone, not invisible: a bitmap left in a reused view must
+                // not keep its room.
+                views.setViewVisibility(R.id.breeze_w_art, View.GONE)
                 views.setViewVisibility(R.id.breeze_w_logo, View.VISIBLE)
                 image(views, R.id.breeze_w_logo_tile) { glass, _ -> glass.accent }
                 image(views, R.id.breeze_w_logo_glyph) { glass, _ -> glass.onAccent }
@@ -522,8 +525,10 @@ object NowPlayingWidgets {
             )
 
             if (layout == WidgetLayout.WIDE || layout == WidgetLayout.TALL) {
-                // The small « b »: not beside the large one of the idle state.
-                views.setViewVisibility(R.id.breeze_w_brand, if (art != null) View.VISIBLE else View.GONE)
+                views.setViewVisibility(
+                    R.id.breeze_w_brand,
+                    if (WidgetLogic.showsBrand(variant, art != null)) View.VISIBLE else View.GONE,
+                )
                 image(views, R.id.breeze_w_brand) { glass, _ -> glass.textSecondary }
                 times(views, variant)
             }
@@ -684,22 +689,14 @@ object NowPlayingWidgets {
             val label = context.getString(
                 if (state.playing) R.string.breeze_w_pause else R.string.breeze_w_resume,
             )
-            // Two cells wide, there is no room for « Reprendre »: « Lecture »;
-            // and in a row, « Mix » for « Mix du jour » (the tiles wrap it).
-            val narrow = variant.minWidth < NARROW_SHORTCUTS_DP
+            // Short labels where four words do not fit: « Mix », « Lecture ».
             views.setTextViewText(
                 mix.label,
-                context.getString(
-                    if (narrow && variant.layout == WidgetLayout.SHORTCUTS_ROW) {
-                        R.string.breeze_w_sc_mix_short
-                    } else {
-                        R.string.breeze_w_sc_mix
-                    },
-                ),
+                context.getString(if (variant.brief) R.string.breeze_w_sc_mix_short else R.string.breeze_w_sc_mix),
             )
             views.setTextViewText(
                 resume.label,
-                if (narrow && !state.playing) context.getString(R.string.breeze_w_play) else label,
+                if (variant.brief && !state.playing) context.getString(R.string.breeze_w_play) else label,
             )
             views.setContentDescription(resume.box, label)
             views.setImageViewResource(
@@ -712,9 +709,6 @@ object NowPlayingWidgets {
     }
 
     private const val OPAQUE = 0xFF000000.toInt()
-
-    /** Under this width (dp) Raccourcis takes its short labels. */
-    private const val NARROW_SHORTCUTS_DP = 150
 
     private fun openAppIntent(context: Context): PendingIntent? {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)

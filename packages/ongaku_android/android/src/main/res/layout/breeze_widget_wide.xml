@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Breeze · Lecteur, the usual 4 x 2 card: artwork and song on top, the
-     position, then previous / play / next and the favourite star. -->
+<!-- Breeze · Lecteur, the usual 4 x 2 card and the wide ones: artwork and
+     song on top, the position, then previous / play / next and the
+     favourite star. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -23,26 +24,30 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- The artwork is as tall as the room above the position row,
+                 and square (adjustViewBounds); its corners are rounded in
+                 the bitmap by NowPlayingWidgets.kt. -->
             <FrameLayout
                 android:id="@+id/breeze_w_art_box"
-                android:layout_width="@dimen/breeze_w_art_wide"
-                android:layout_height="@dimen/breeze_w_art_wide"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
                 android:contentDescription="@string/breeze_w_open">
 
                 <ImageView
                     android:id="@+id/breeze_w_art"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="match_parent"
-                    android:background="@drawable/breeze_w_art_outline"
-                    android:clipToOutline="true"
+                    android:adjustViewBounds="true"
                     android:importantForAccessibility="no"
-                    android:scaleType="centerCrop"
-                    android:visibility="invisible" />
+                    android:maxWidth="@dimen/breeze_w_art_wide_max"
+                    android:scaleType="fitCenter"
+                    android:visibility="gone" />
 
                 <FrameLayout
                     android:id="@+id/breeze_w_logo"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent">
+                    android:layout_width="@dimen/breeze_w_art_wide"
+                    android:layout_height="@dimen/breeze_w_art_wide"
+                    android:layout_gravity="center_vertical">
 
                     <ImageView
                         android:id="@+id/breeze_w_logo_tile"

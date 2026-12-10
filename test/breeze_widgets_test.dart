@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -170,8 +171,8 @@ void main() {
     test('the scrim rule: the glass gets more opaque only as far as the '
         'contrast needs', () {
       const white = Color(0xFFFFFFFF);
-      // A mid grey under white text: nothing see-through can hold it.
-      const grey = Color(0xFF606060);
+      // A mid grey under white text: even opaque it does not hold it.
+      const grey = Color(0xFF808080);
       expect(widgetScrimAlpha(white, grey, 100), 255);
       // A near-black glass under white text: some transparency is fine,
       // and the answer is the first opacity that passes.
@@ -529,10 +530,8 @@ void main() {
       final first = snapshot();
       final later = now.add(const Duration(seconds: 30));
       // Thirty seconds on, the song is where it should be: nothing to send.
-      final same = snapshot(
-        playback: state(position: const Duration(seconds: 72), ago: Duration.zero),
-        at: later,
-      );
+      final same = snapshot(at: later);
+      expect(same.positionMs, 72000);
       expect(first.showsSameAs(same), isTrue);
       // A seek to 2:00.
       final seek = snapshot(
@@ -620,18 +619,13 @@ void main() {
   });
 
   group('« Widgets » in Paramètres > Apparence', () {
-    late Directory directory;
-
+    // In memory: a write to a file started inside testWidgets (a fake
+    // clock) would never end, and neither would Hive.close().
     setUpAll(() async {
-      directory = await Directory.systemTemp.createTemp('breeze_widgets_test');
-      Hive.init(directory.path);
-      await Hive.openBox('settings');
+      await Hive.openBox('settings', bytes: Uint8List(0));
     });
 
-    tearDownAll(() async {
-      await Hive.close();
-      await directory.delete(recursive: true);
-    });
+    tearDownAll(Hive.close);
 
     for (final locale in const [Locale('fr'), Locale('en')]) {
       testWidgets('${locale.languageCode}: the artwork tint and the three '
@@ -646,10 +640,7 @@ void main() {
           MaterialApp(
             locale: locale,
             supportedLocales: const [Locale('fr'), Locale('en')],
-            localizationsDelegates: const [
-              DefaultMaterialLocalizations.delegate,
-              DefaultWidgetsLocalizations.delegate,
-            ],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             home: const Scaffold(
               body: SingleChildScrollView(child: BreezeWidgetSettingsSheet()),
             ),

@@ -91,6 +91,9 @@ int widgetScrimAlpha(Color content, Color surface, int asked) {
   return alpha;
 }
 
+/// [color], opaque, as its four bytes say it.
+Color _eightBit(Color color) => Color(color.toARGB32() | 0xFF000000);
+
 /// [surface] moved away from [content] (darker under light content,
 /// lighter under dark content) until an opaque glass would give them a
 /// contrast of [target].
@@ -121,21 +124,23 @@ WidgetGlassColors widgetGlass({
   required double asked,
   Color? accent,
 }) {
-  final opaque = _separate(surface.withValues(alpha: 1), text, 7);
-  final alpha = widgetScrimAlpha(text, opaque, (asked * 255).round());
+  // On the 8-bit colours Android gets: what is checked is what is drawn.
+  final ink = _eightBit(text);
+  final opaque = _eightBit(_separate(surface.withValues(alpha: 1), ink, 7));
+  final alpha = widgetScrimAlpha(ink, opaque, (asked * 255).round());
 
   // The artist line: the text colour softened towards the glass, as far as
   // the contrast allows.
-  var secondary = text;
+  var secondary = ink;
   for (var t = 0.4; t > 0; t -= 0.05) {
-    final softened = Color.lerp(text, opaque, t)!.withValues(alpha: 1);
+    final softened = _eightBit(Color.lerp(ink, opaque, t)!);
     if (widgetWorstContrast(softened, opaque, alpha) >= widgetMinContrast) {
       secondary = softened;
       break;
     }
   }
 
-  final button = (accent ?? text).withValues(alpha: 1);
+  final button = _eightBit(accent ?? ink);
   final Color glyph;
   if (accent == null) {
     glyph = opaque;
@@ -151,7 +156,7 @@ WidgetGlassColors widgetGlass({
   return WidgetGlassColors(
     surface: opaque.toARGB32(),
     surfaceAlpha: alpha,
-    text: text.withValues(alpha: 1).toARGB32(),
+    text: ink.toARGB32(),
     textSecondary: secondary.toARGB32(),
     accent: button.toARGB32(),
     onAccent: glyph.toARGB32(),

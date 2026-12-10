@@ -62,6 +62,8 @@ data class WidgetVariant(
     /** Raccourcis: how many chips (2 or 4), and their labels. */
     val chips: Int = 4,
     val labels: Boolean = true,
+    /** Raccourcis: short labels, « Mix » and « Lecture ». */
+    val brief: Boolean = false,
 )
 
 /** What the row under the artist shows. */
@@ -103,32 +105,51 @@ object WidgetLogic {
 
     /**
      * Lecteur: the pill on one row, the artwork square at 2 x 2, then the
-     * cards. Each kind of card is listed at 304dp too: Android picks the
-     * closest size among those that fit, and without them a very wide
-     * widget would get the pill, closer in width.
+     * cards: artwork beside the song when wider than tall, above it when
+     * taller. Each kind of card is listed at several widths: Android picks
+     * the closest size among those that fit, and without them a very wide
+     * widget would get the pill, closer in width. 16 at most: the limit of
+     * Android's size map.
      */
     val player: List<WidgetVariant> = compact + listOf(
         WidgetVariant(110, 110, WidgetLayout.SQUARE, previous = false, next = false, like = false),
         WidgetVariant(190, 110, WidgetLayout.LOW, previous = false, like = false),
         WidgetVariant(250, 110, WidgetLayout.LOW, previous = false),
-        WidgetVariant(304, 110, WidgetLayout.LOW),
         WidgetVariant(190, 192, WidgetLayout.TALL, previous = false),
-        WidgetVariant(250, 192, WidgetLayout.WIDE, times = true),
-        WidgetVariant(304, 192, WidgetLayout.WIDE, times = true),
+        WidgetVariant(250, 176, WidgetLayout.WIDE, times = true),
+        WidgetVariant(304, 176, WidgetLayout.WIDE, times = true),
         WidgetVariant(190, 290, WidgetLayout.TALL, previous = false, times = true),
         WidgetVariant(250, 290, WidgetLayout.TALL, times = true),
         WidgetVariant(304, 290, WidgetLayout.TALL, times = true),
+        WidgetVariant(400, 290, WidgetLayout.WIDE, times = true),
+        WidgetVariant(400, 420, WidgetLayout.TALL, times = true),
     )
 
-    /** Raccourcis: a row of chips, or 2 x 2 tiles from two rows up. */
+    /**
+     * Raccourcis: a row of chips, or 2 x 2 tiles from two rows up. Four
+     * labels in full need 264dp; narrower, the short ones.
+     */
     val shortcuts: List<WidgetVariant> = listOf(
         WidgetVariant(110, 40, WidgetLayout.SHORTCUTS_ROW, chips = 2, labels = false),
         WidgetVariant(196, 40, WidgetLayout.SHORTCUTS_ROW, labels = false),
-        WidgetVariant(110, 76, WidgetLayout.SHORTCUTS_ROW, chips = 2),
-        WidgetVariant(196, 76, WidgetLayout.SHORTCUTS_ROW),
-        WidgetVariant(110, 150, WidgetLayout.SHORTCUTS_GRID),
+        WidgetVariant(110, 80, WidgetLayout.SHORTCUTS_ROW, chips = 2, brief = true),
+        WidgetVariant(196, 80, WidgetLayout.SHORTCUTS_ROW, brief = true),
+        WidgetVariant(264, 80, WidgetLayout.SHORTCUTS_ROW),
+        WidgetVariant(110, 150, WidgetLayout.SHORTCUTS_GRID, brief = true),
         WidgetVariant(196, 150, WidgetLayout.SHORTCUTS_GRID),
+        WidgetVariant(264, 150, WidgetLayout.SHORTCUTS_GRID),
     )
+
+    /**
+     * The small « b » of the cards: with an artwork only (the idle state
+     * shows a large one), and not on the narrow 4 x 2 card, where the
+     * title needs the room.
+     */
+    fun showsBrand(variant: WidgetVariant, artwork: Boolean): Boolean = artwork && when (variant.layout) {
+        WidgetLayout.TALL -> true
+        WidgetLayout.WIDE -> variant.minWidth >= 304
+        else -> false
+    }
 
     /**
      * The variant for a widget of [width] x [height] dp: Android 12's own

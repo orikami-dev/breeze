@@ -142,7 +142,7 @@ def read_variants():
                 'min_width': int(parts[0]), 'min_height': int(parts[1]),
                 'layout': parts[2].split('.')[1],
                 'texts': True, 'previous': True, 'next': True, 'like': True,
-                'times': False, 'chips': 4, 'labels': True,
+                'times': False, 'chips': 4, 'labels': True, 'brief': False,
             }
             for part in parts[3:]:
                 key, value = [side.strip() for side in part.split('=')]
@@ -219,10 +219,10 @@ def scene(variant, state, style, night, res, art_files):
         every = 'visible' if variant['chips'] >= 4 else 'gone'
         put('breeze_w_chip_favorites', visibility=every)
         put('breeze_w_chip_offline', visibility=every)
-        narrow = variant['min_width'] < 150
+        brief = variant['brief']
         put('breeze_w_chip_mix_label', text=res.string(
-            '@string/breeze_w_sc_mix_short' if narrow and layout == 'SHORTCUTS_ROW' else '@string/breeze_w_sc_mix'))
-        resume = '@string/breeze_w_play' if narrow else '@string/breeze_w_resume'
+            '@string/breeze_w_sc_mix_short' if brief else '@string/breeze_w_sc_mix'))
+        resume = '@string/breeze_w_play' if brief else '@string/breeze_w_resume'
         put('breeze_w_chip_resume_label', text=res.string('@string/breeze_w_pause' if playing else resume))
         put('breeze_w_chip_resume_icon', src='breeze_w_ic_pause' if playing else 'breeze_w_ic_play')
         return o
@@ -230,7 +230,7 @@ def scene(variant, state, style, night, res, art_files):
     square = layout == 'SQUARE'
     art = None
     if has_item and state.get('art'):
-        if layout == 'TALL':
+        if layout in ('TALL', 'WIDE'):
             art = art_files[state['art']]['large']
         else:
             art = art_files[state['art']]['plain']
@@ -238,7 +238,7 @@ def scene(variant, state, style, night, res, art_files):
         put('breeze_w_art', bitmap=art, visibility='visible')
         put('breeze_w_logo', visibility='gone')
     else:
-        put('breeze_w_art', visibility='invisible')
+        put('breeze_w_art', visibility='gone')
         put('breeze_w_logo', visibility='visible')
         image('breeze_w_logo_tile', colors['accent'])
         image('breeze_w_logo_glyph', colors['onAccent'])
@@ -292,7 +292,9 @@ def scene(variant, state, style, night, res, art_files):
         tint=colors['text'])
 
     if layout in ('WIDE', 'TALL'):
-        put('breeze_w_brand', visibility='visible' if art else 'gone')
+        # WidgetLogic.showsBrand
+        brand = bool(art) and (layout == 'TALL' or variant['min_width'] >= 304)
+        put('breeze_w_brand', visibility='visible' if brand else 'gone')
         image('breeze_w_brand', colors['textSecondary'])
         # WidgetLogic.timesMode
         speed = state.get('speed', 1.0)
@@ -589,6 +591,13 @@ class Renderer:
             content = ''
             bitmap = o.get('bitmap')
             source = o.get('src') or (get('src', '').split('/')[1] if get('src') else None)
+            adjust = ''
+            if bitmap and get('adjustViewBounds') == 'true' and width == 'wrap':
+                # ImageView.onMeasure: as wide as it is tall (square
+                # bitmaps), up to maxWidth; the page's script sets it.
+                limit = self.res.dimen(get('maxWidth')) if get('maxWidth') else 9999
+                adjust = ' data-adjust="%g"' % limit
+                style.append('width:0px')
             if bitmap:
                 fit = {'centerCrop': 'cover', 'fitXY': 'fill'}.get(scale, 'contain')
                 position = 'left top' if scale == 'fitStart' else 'center'
@@ -606,7 +615,7 @@ class Renderer:
                 else:
                     shape, intrinsic = shape_css(drawable, self.res, tint)
                     content = '<div style="grid-area:1/1;box-sizing:border-box;%s"></div>' % shape
-            return '<div data-id="%s" style="%s">%s</div>' % (view, ';'.join(style), content)
+            return '<div data-id="%s"%s style="%s">%s</div>' % (view, adjust, ';'.join(style), content)
 
         raise ValueError('a view the mock-up does not know: %s' % tag)
 
@@ -662,6 +671,10 @@ WALLPAPERS = {
 }
 NIGHT_WALLPAPERS = {'nuit', 'noir'}
 
+# ImageView's adjustViewBounds: a square bitmap as wide as its view is tall.
+ADJUST_JS = ("<script>document.querySelectorAll('[data-adjust]').forEach(function(e){"
+             "e.style.width=Math.min(e.parentElement.clientHeight,parseFloat(e.dataset.adjust))+'px';});</script>")
+
 PAGE = '''<!doctype html><html><head><meta charset="utf-8"><style>
 %(fonts)s
 html,body{margin:0;background:%(page)s}
@@ -674,7 +687,7 @@ body{font-family:Mock,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   max-width:360px}
 .title{font:700 15px Mock,sans-serif;color:%(ink)s;background:%(label)s;padding:4px 10px;border-radius:10px;
   align-self:flex-start}
-</style></head><body><div class="screen" id="screen">%(body)s</div></body></html>'''
+</style></head><body><div class="screen" id="screen">%(body)s</div>%(script)s</body></html>'''
 
 
 def chrome_shot(markup, target, transparent=False):
@@ -721,7 +734,7 @@ def page(title, rows, wallpaper):
             for markup, note in row)
         body.append('<div class="row">%s</div>' % cells)
     return PAGE % {
-        'fonts': fonts_css(), 'page': '#FF00FE', 'wallpaper': WALLPAPERS[wallpaper],
+        'fonts': fonts_css(), 'script': ADJUST_JS, 'page': '#FF00FE', 'wallpaper': WALLPAPERS[wallpaper],
         'ink': '#f2f2f6' if night else '#15161c',
         'label': 'rgba(0,0,0,.45)' if night else 'rgba(255,255,255,.6)',
         'body': ''.join(body),
@@ -797,7 +810,7 @@ COMPACT_SIZES = [(130, 102, '2 × 1'), (165, 100, '2 × 1 One UI'), (203, 102, '
 PLAYER_SIZES = [(130, 220, '2 × 2'), (203, 220, '3 × 2'), (276, 220, '4 × 2'), (340, 215, '4 × 2 One UI'),
                 (276, 102, '4 × 1'), (276, 150, '4 × 1½'), (203, 337, '3 × 3'), (276, 337, '4 × 3'),
                 (349, 337, '5 × 3')]
-SHORTCUT_SIZES = [(130, 102, '2 × 1'), (276, 102, '4 × 1'), (340, 100, '4 × 1 One UI'), (269, 51, '4 × 1 couché'),
+SHORTCUT_SIZES = [(130, 102, '2 × 1'), (215, 105, '2 × 1 Fold ouvert'), (276, 102, '4 × 1'), (340, 100, '4 × 1 One UI'), (269, 51, '4 × 1 couché'),
                   (130, 220, '2 × 2'), (276, 220, '4 × 2')]
 
 
@@ -872,8 +885,8 @@ def build_all(styles, out):
             rows = [
                 [cell('shortcuts', size, 'idle', 'theme_ongaku', night) for size in SHORTCUT_SIZES[:3]],
                 [cell('shortcuts', size, 'idle', 'theme_ongaku', night) for size in SHORTCUT_SIZES[3:]],
-                [cell('shortcuts', SHORTCUT_SIZES[1], 'playing', 'art_sakura', night),
-                 cell('shortcuts', SHORTCUT_SIZES[4], 'playing', 'art_sakura', night)],
+                [cell('shortcuts', SHORTCUT_SIZES[2], 'playing', 'art_sakura', night),
+                 cell('shortcuts', SHORTCUT_SIZES[5], 'playing', 'art_sakura', night)],
             ]
             shot('widgets-raccourcis-%s' % mode, 'Breeze · Raccourcis — %s (maquette)' % mode, rows, wallpaper)
 
@@ -964,7 +977,8 @@ def build_previews(styles):
             document = ('<!doctype html><html><head><meta charset="utf-8"><style>%s\n'
                         'html,body{margin:0;background:transparent}'
                         'body{font-family:Mock,Roboto,sans-serif;-webkit-font-smoothing:antialiased}'
-                        '.host{position:relative}</style></head><body>%s</body></html>' % (fonts_css(), markup))
+                        '.host{position:relative}</style></head><body>%s' + ADJUST_JS
+                        + '</body></html>') % (fonts_css(), markup)
             target = os.path.join(target_folder, 'breeze_w_preview_%s.webp' % name)
             size = chrome_shot(document, target, transparent=True)
             print('%-34s %4d x %-4d %6d bytes' % (os.path.basename(target), size[0], size[1],

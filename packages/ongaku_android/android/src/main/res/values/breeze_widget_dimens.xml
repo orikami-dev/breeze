@@ -23,6 +23,7 @@
     <dimen name="breeze_w_icon_small">22dp</dimen>
     <dimen name="breeze_w_art_low">86dp</dimen>
     <dimen name="breeze_w_art_wide">92dp</dimen>
+    <dimen name="breeze_w_art_wide_max">220dp</dimen>
     <dimen name="breeze_w_logo_large">96dp</dimen>
     <dimen name="breeze_w_logo_square">56dp</dimen>
     <dimen name="breeze_w_brand">20dp</dimen>

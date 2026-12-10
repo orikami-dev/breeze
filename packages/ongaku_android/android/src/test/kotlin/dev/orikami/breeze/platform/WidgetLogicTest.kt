@@ -113,13 +113,21 @@ fun main() {
             Pair(340, 330) to WidgetLayout.TALL,
             Pair(165, 215) to WidgetLayout.SQUARE,
             Pair(440, 220) to WidgetLayout.WIDE,
+            // The Fold's inner screen, wider than tall on three rows: the
+            // artwork beside the song, not a column with an empty half.
+            Pair(440, 330) to WidgetLayout.WIDE,
+            Pair(440, 500) to WidgetLayout.TALL,
+            Pair(215, 330) to WidgetLayout.TALL,
             // Between one and two rows.
             Pair(276, 150) to WidgetLayout.LOW,
             Pair(203, 150) to WidgetLayout.LOW,
-            // Very wide: the card of its height, not the pill.
+            Pair(300, 180) to WidgetLayout.WIDE,
+            // Very wide: the card of its height, not the pill (but for the
+            // row and a half, where the pill does as well: 16 sizes only).
             Pair(700, 220) to WidgetLayout.WIDE,
-            Pair(700, 120) to WidgetLayout.LOW,
-            Pair(700, 400) to WidgetLayout.TALL,
+            Pair(700, 120) to WidgetLayout.PILL,
+            Pair(700, 400) to WidgetLayout.WIDE,
+            Pair(700, 600) to WidgetLayout.TALL,
         )
         for ((size, layout) in expected) {
             equal("player ${size.first}x${size.second}", pick(player, size.first, size.second).layout, layout)
@@ -130,8 +138,19 @@ fun main() {
         check("player 3x2: no previous", !pick(player, 203, 220).previous)
         check("player 3x3: times, no previous", pick(player, 203, 337).let { it.times && !it.previous && it.like })
         check("player 2x2: play only", pick(player, 130, 220).let { !it.next && !it.previous && !it.like })
+        // Beside an 86dp artwork, 276dp hold play, next and the star.
+        check("player 4x1.5: no previous", pick(player, 276, 150).let { !it.previous && it.next && it.like })
+        check("player 3x1.5: play and next", pick(player, 203, 150).let { !it.previous && it.next && !it.like })
+        check("player Fold 4x3: all buttons, times", pick(player, 440, 330).let { it.previous && it.like && it.times })
+        // The small « b »: with an artwork, where the title keeps its room.
+        check("brand: 4x2 One UI", WidgetLogic.showsBrand(pick(player, 340, 215), true))
+        check("brand: not on the narrow 4x2", !WidgetLogic.showsBrand(pick(player, 276, 220), true))
+        check("brand: tall cards", WidgetLogic.showsBrand(pick(player, 203, 337), true))
+        check("brand: not beside the idle logo", !WidgetLogic.showsBrand(pick(player, 340, 215), false))
+        check("brand: not on the pill", !WidgetLogic.showsBrand(pick(player, 340, 100), true))
         // No size is left without a layout, and the height a layout needs
-        // is there (dp): pill 40, artwork row 86 + 24, card 92 + 100.
+        // is there (dp): pill 40, artwork row 86 + 24, wide card 104 and
+        // an artwork of 72 at least, tall card 192.
         for (width in 60..760 step 7) {
             for (height in 30..620 step 7) {
                 val variant = pick(player, width, height)
@@ -139,7 +158,7 @@ fun main() {
                     WidgetLayout.PILL -> 40
                     WidgetLayout.SQUARE -> 110
                     WidgetLayout.LOW -> 110
-                    WidgetLayout.WIDE -> 192
+                    WidgetLayout.WIDE -> 176
                     WidgetLayout.TALL -> 192
                     else -> 9999
                 }
@@ -156,17 +175,48 @@ fun main() {
     run {
         val shortcuts = WidgetLogic.shortcuts
         var v = pick(shortcuts, 276, 102)
-        check("shortcuts 4x1: row of 4 with labels", v.layout == WidgetLayout.SHORTCUTS_ROW && v.chips == 4 && v.labels)
+        check(
+            "shortcuts 4x1: row of 4, full labels",
+            v.layout == WidgetLayout.SHORTCUTS_ROW && v.chips == 4 && v.labels && !v.brief,
+        )
+        v = pick(shortcuts, 215, 105)
+        check(
+            "shortcuts Fold 2x1: row of 4, short labels",
+            v.layout == WidgetLayout.SHORTCUTS_ROW && v.chips == 4 && v.labels && v.brief,
+        )
         v = pick(shortcuts, 130, 220)
-        check("shortcuts 2x2: grid", v.layout == WidgetLayout.SHORTCUTS_GRID && v.chips == 4)
+        check("shortcuts 2x2: grid, short labels", v.layout == WidgetLayout.SHORTCUTS_GRID && v.chips == 4 && v.brief)
+        v = pick(shortcuts, 165, 215)
+        check("shortcuts One UI 2x2: grid", v.layout == WidgetLayout.SHORTCUTS_GRID)
+        v = pick(shortcuts, 215, 220)
+        check("shortcuts Fold 2x2: grid, full labels", v.layout == WidgetLayout.SHORTCUTS_GRID && !v.brief)
         v = pick(shortcuts, 276, 220)
-        check("shortcuts 4x2: grid", v.layout == WidgetLayout.SHORTCUTS_GRID)
+        check("shortcuts 4x2: grid", v.layout == WidgetLayout.SHORTCUTS_GRID && !v.brief)
+        v = pick(shortcuts, 349, 215)
+        check("shortcuts 5x2: grid", v.layout == WidgetLayout.SHORTCUTS_GRID)
         v = pick(shortcuts, 130, 102)
-        check("shortcuts 2x1: two chips", v.layout == WidgetLayout.SHORTCUTS_ROW && v.chips == 2 && v.labels)
+        check(
+            "shortcuts 2x1: two chips, short labels",
+            v.layout == WidgetLayout.SHORTCUTS_ROW && v.chips == 2 && v.labels && v.brief,
+        )
         v = pick(shortcuts, 269, 51)
         check("shortcuts landscape row: no labels", v.chips == 4 && !v.labels)
         v = pick(shortcuts, 700, 220)
         check("shortcuts very wide: grid", v.layout == WidgetLayout.SHORTCUTS_GRID)
+        v = pick(shortcuts, 700, 100)
+        check("shortcuts very wide row: full labels", v.layout == WidgetLayout.SHORTCUTS_ROW && v.labels && !v.brief)
+        // Every size: labels need two lines of room, four full ones 264dp.
+        for (width in 60..760 step 7) {
+            for (height in 30..420 step 7) {
+                val variant = pick(shortcuts, width, height)
+                if (variant.labels && variant.layout == WidgetLayout.SHORTCUTS_ROW && height >= 40) {
+                    check("shortcuts ${width}x$height: labelled row needs 80dp", height + 1 >= 80)
+                    if (variant.chips == 4 && !variant.brief) {
+                        check("shortcuts ${width}x$height: full labels need 264dp", width + 1 >= 264)
+                    }
+                }
+            }
+        }
     }
 
     // ----------------------------------------------- the launcher's rule
