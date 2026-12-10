@@ -11,6 +11,7 @@
 import 'dart:math' as math;
 
 import 'package:musify/ongaku/filtres/filtres_service.dart';
+import 'package:musify/ongaku/reco/imported_taste.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
 
 /// The taste profile: a score per song and per artist, built from the
@@ -129,7 +130,9 @@ class TasteProfile {
     required this.halfLife,
     required this.lessLiked,
     required this.blockedArtists,
-  });
+    Map<String, double> importedSongs = const {},
+    // ignore: prefer_initializing_formals
+  }) : _importedSongs = importedSongs;
 
   /// A profile with no taste in it: every song scores 0 and every moment is
   /// neutral. [lessLiked] and [blockedArtists] are the user's own choices
@@ -155,6 +158,7 @@ class TasteProfile {
     Set<String> lessLiked = const {},
     Set<String> blockedArtists = const {},
     Duration halfLife = tasteHalfLife,
+    ImportedWeights imported = ImportedWeights.empty,
   }) {
     final songs = <String, double>{};
     final artists = <String, double>{};
@@ -241,6 +245,15 @@ class TasteProfile {
       addArtists(songArtists(raw), value * 0.7);
     }
 
+    // Breeze 2.3: an import (Last.fm), its own source of signals.
+    for (final entry in imported.artists.entries) {
+      artists[entry.key] = (artists[entry.key] ?? 0) + entry.value;
+      names.putIfAbsent(
+        entry.key,
+        () => imported.names[entry.key] ?? entry.key,
+      );
+    }
+
     return TasteProfile._(
       songs,
       artists,
@@ -256,6 +269,7 @@ class TasteProfile {
       halfLife: halfLife,
       lessLiked: lessLiked,
       blockedArtists: blockedArtists,
+      importedSongs: imported.songs,
     );
   }
 
@@ -285,6 +299,24 @@ class TasteProfile {
   List<String> get recentArtists => List.unmodifiable(_recentArtists);
 
   double songScore(String id) => _songs[id] ?? 0;
+
+  final Map<String, double> _importedSongs;
+  final Map<String, double> _importedCache = {};
+
+  /// What an import says of [song] (matched by title and artist).
+  double importedSongScore(Map song) {
+    if (_importedSongs.isEmpty) return 0;
+    final id = '${song['ytid']}\u0000${song['title']}\u0000${song['artist']}';
+    final cached = _importedCache[id];
+    if (cached != null) return cached;
+    final key = songMatchKey(
+      song['title']?.toString() ?? '',
+      song['artist']?.toString() ?? '',
+    );
+    final score = key.isEmpty ? 0.0 : _importedSongs[key] ?? 0.0;
+    if (_importedCache.length > 4000) _importedCache.clear();
+    return _importedCache[id] = score;
+  }
 
   double artistScore(String key) => _artists[key] ?? 0;
 
@@ -336,7 +368,9 @@ class TasteProfile {
   /// The song or its main artist is known.
   bool isFamiliar(Map song) {
     final id = song['ytid']?.toString() ?? '';
-    if (songScore(id) >= familiarSongScore) return true;
+    if (songScore(id) + importedSongScore(song) >= familiarSongScore) {
+      return true;
+    }
     final main = songArtistKeys(song).firstOrNull;
     return main != null && artistScore(main) >= familiarArtistScore;
   }
@@ -396,7 +430,8 @@ class TasteProfile {
   /// artist's, weighted by the moment, minus what was skipped.
   double affinity(Map song, {DateTime? at}) {
     final id = song['ytid']?.toString() ?? '';
-    final base = songScore(id) + 0.5 * artistScoreOf(song);
+    final base =
+        songScore(id) + importedSongScore(song) + 0.5 * artistScoreOf(song);
     final moment = songMoment(song, at ?? now);
     // A good score grows with the moment; a bad one stays bad.
     final weighted = base > 0 ? base * moment : base;

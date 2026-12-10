@@ -17,6 +17,7 @@ import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/scrobble/lastfm_client.dart';
 import 'package:musify/ongaku/scrobble/scrobble_errors.dart';
 import 'package:musify/ongaku/scrobble/scrobble_service.dart';
+import 'package:musify/ongaku/stats/lastfm_import_page.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_key_editor.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -32,6 +33,12 @@ List<GoRoute> ondeaScrobbleRoutes(PushPageBuilder pushPage) => [
     path: 'scrobbling',
     pageBuilder: (context, state) =>
         pushPage(child: const OndeaScrobblePage(), state: state),
+  ),
+  // Breeze 2.3: « Importer depuis Last.fm » (read only).
+  GoRoute(
+    path: 'lastfm-import',
+    pageBuilder: (context, state) =>
+        pushPage(child: const OndeaLastFmImportPage(), state: state),
   ),
 ];
 
@@ -334,6 +341,8 @@ class _OndeaScrobblePageState extends State<OndeaScrobblePage> {
       hint: s.lastFmHint,
       onConnect: _connectLastFm,
       more: [
+        // Breeze 2.3: « Importer depuis Last.fm ».
+        const OndeaLastFmImportRow(),
         OngakuSettingsRow(
           key: const ValueKey('scrobbleKeys'),
           title: s.apiKeys,

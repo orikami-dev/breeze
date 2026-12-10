@@ -15,6 +15,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener, registerOndeaBackupBox;
 import 'package:musify/ongaku/filtres/filtres_service.dart';
+import 'package:musify/ongaku/reco/imported_taste.dart';
 import 'package:musify/ongaku/reco/reco_engine.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
@@ -167,6 +168,8 @@ abstract final class OndeaReco {
             priors: priors,
             lessLiked: less,
             blockedArtists: blocked,
+            // Breeze 2.3: the Last.fm import, if any.
+            imported: importedWeights(store.imported, at),
           )
         : TasteProfile.empty(now: at, lessLiked: less, blockedArtists: blocked);
     if (now == null) {
@@ -206,6 +209,18 @@ abstract final class OndeaReco {
 
   static void restoreSong(String id) {
     store.removeLess(id);
+    _profile = null;
+  }
+
+  /// Breeze 2.3: keeps tastes imported from Last.fm.
+  static void setImported(ImportedTaste taste) {
+    store.setImported(taste);
+    _profile = null;
+  }
+
+  /// « Retirer l'import ».
+  static void removeImported() {
+    store.removeImported();
     _profile = null;
   }
 

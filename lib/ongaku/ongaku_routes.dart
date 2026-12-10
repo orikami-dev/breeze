@@ -24,6 +24,7 @@ import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart';
 import 'package:musify/ongaku/screens/ongaku_you_page.dart';
 import 'package:musify/ongaku/serveurs/servers_library_pages.dart';
+import 'package:musify/ongaku/stats/stats_routes.dart';
 import 'package:musify/screens/library_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 
@@ -111,6 +112,8 @@ GoRoute ongakuYouRoute(PushPageBuilder pushPage) => GoRoute(
   path: 'you',
   pageBuilder: (context, state) =>
       pushPage(child: const OngakuYouPage(), state: state),
+  // Breeze 2.3: « Vos artistes » and an artist's « Vos écoutes ».
+  routes: ondeaStatsRoutes(pushPage),
 );
 
 /// Home > Recently played (a page of its own, so back always works).

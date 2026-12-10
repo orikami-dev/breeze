@@ -10,6 +10,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:musify/ongaku/reco/imported_taste.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
 
 /// Name of the Hive box of the taste signals. Saved in backups (registered
@@ -27,6 +28,7 @@ const maxBlockedArtists = 200;
 
 const _lessKey = 'less';
 const _blockedKey = 'blocked';
+const _importedKey = 'imported';
 
 /// A song set aside with "Moins comme ça".
 class LessLiked {
@@ -78,6 +80,7 @@ class TasteStore extends ChangeNotifier {
   final List<(Object?, TasteEvent)> _events = [];
   final Map<String, LessLiked> _less = {};
   final Map<String, String> _blocked = {};
+  ImportedTaste? _imported;
   int _version = 0;
   int _nextKey = 0;
 
@@ -95,6 +98,24 @@ class TasteStore extends ChangeNotifier {
   /// Artists no longer recommended: key ([artistKey]) to the name shown.
   Map<String, String> get blockedArtists => Map.unmodifiable(_blocked);
 
+  /// Breeze 2.3: tastes imported from Last.fm, if any.
+  ImportedTaste? get imported => _imported;
+
+  /// Keeps [taste] (replaces an earlier import).
+  void setImported(ImportedTaste taste) {
+    _imported = taste;
+    _box?.put(_importedKey, taste.toJson()).ignore();
+    _changed();
+  }
+
+  /// « Retirer l'import ».
+  void removeImported() {
+    if (_imported == null) return;
+    _imported = null;
+    _box?.delete(_importedKey).ignore();
+    _changed();
+  }
+
   /// Reads [box] and keeps writing to it. Signals recorded in memory before
   /// (while the box was opening) are written to it.
   void attach(Box box) {
@@ -104,8 +125,10 @@ class TasteStore extends ChangeNotifier {
     ];
     final pendingLess = Map.of(_less);
     final pendingBlocked = Map.of(_blocked);
+    final pendingImported = _imported;
     _box = box;
     _load();
+    if (pendingImported != null) setImported(pendingImported);
     for (final event in pending) {
       _write(event);
     }
@@ -131,6 +154,7 @@ class TasteStore extends ChangeNotifier {
     _events.clear();
     _less.clear();
     _blocked.clear();
+    _imported = ImportedTaste.fromJson(box.get(_importedKey));
     final entries = <(int, TasteEvent)>[];
     for (final key in box.keys) {
       if (key is! int) continue;
@@ -255,6 +279,7 @@ class TasteStore extends ChangeNotifier {
     _events.clear();
     _less.clear();
     _blocked.clear();
+    _imported = null;
     _changed();
     final box = _box;
     if (box != null) await box.clear();
