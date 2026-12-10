@@ -14,6 +14,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/harmonie/glass_menu.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
@@ -37,6 +38,7 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
   final _searchController = TextEditingController();
   String _query = '';
   _LocalSort _sort = _LocalSort.recent;
+  List<Map> _visible = const [];
 
   @override
   void initState() {
@@ -165,106 +167,121 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
           ),
         ),
       ),
-      body: ValueListenableBuilder<List<Map>>(
-        valueListenable: localSongs,
-        builder: (context, songs, _) {
-          if (songs.isEmpty)
-            return _EmptyState(onAddFiles: _addFiles, onAddFolder: _addFolder);
+      // Breeze 2.5: long press selects songs (« Modifier les infos »...).
+      body: OndeaSongSelectionScope(
+        songs: () => _visible,
+        child: ValueListenableBuilder<List<Map>>(
+          valueListenable: localSongs,
+          builder: (context, songs, _) {
+            if (songs.isEmpty)
+              return _EmptyState(
+                onAddFiles: _addFiles,
+                onAddFolder: _addFolder,
+              );
 
-          final sorted = _sorted(songs);
-          final visible = _query.isEmpty
-              ? sorted
-              : filterSongsByQuery(sorted, _query).cast<Map>().toList();
-          final playlist = _playlist(sorted, strings.localFiles);
+            final sorted = _sorted(songs);
+            final visible = _query.isEmpty
+                ? sorted
+                : filterSongsByQuery(sorted, _query).cast<Map>().toList();
+            final playlist = _playlist(sorted, strings.localFiles);
+            _visible = visible;
 
-          return CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        strings.songCount(songs.length),
-                        style: TextStyle(color: colorScheme.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              icon: const Icon(FluentIcons.play_24_filled),
-                              label: Text(context.l10n!.play),
-                              onPressed: () => audioHandler.playPlaylistSong(
-                                playlist: playlist,
-                                songIndex: 0,
-                                shuffle: false,
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          strings.songCount(songs.length),
+                          style: TextStyle(color: colorScheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                icon: const Icon(FluentIcons.play_24_filled),
+                                label: Text(context.l10n!.play),
+                                onPressed: () => audioHandler.playPlaylistSong(
+                                  playlist: playlist,
+                                  songIndex: 0,
+                                  shuffle: false,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: FilledButton.icon(
-                              icon: const Icon(
-                                FluentIcons.arrow_shuffle_24_filled,
-                              ),
-                              label: Text(HarmonieStrings.of(context).shuffle),
-                              onPressed: () => audioHandler.addPlaylistToQueue(
-                                sorted,
-                                replace: true,
-                                shuffle: true,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton.icon(
+                                icon: const Icon(
+                                  FluentIcons.arrow_shuffle_24_filled,
+                                ),
+                                label: Text(
+                                  HarmonieStrings.of(context).shuffle,
+                                ),
+                                onPressed: () =>
+                                    audioHandler.addPlaylistToQueue(
+                                      sorted,
+                                      replace: true,
+                                      shuffle: true,
+                                    ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _FolderChips(
-                        onAddFiles: _addFiles,
-                        onAddFolder: _addFolder,
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _searchController,
-                        onChanged: (value) => setState(() => _query = value),
-                        decoration: InputDecoration(
-                          hintText: context.l10n!.search,
-                          prefixIcon: const Icon(
-                            FluentIcons.search_24_regular,
-                            size: 20,
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _FolderChips(
+                          onAddFiles: _addFiles,
+                          onAddFolder: _addFolder,
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _searchController,
+                          onChanged: (value) => setState(() => _query = value),
+                          decoration: InputDecoration(
+                            hintText: context.l10n!.search,
+                            prefixIcon: const Icon(
+                              FluentIcons.search_24_regular,
+                              size: 20,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                sliver: SliverList.builder(
-                  itemCount: visible.length,
-                  itemBuilder: (context, index) {
-                    final song = visible[index];
-                    return SongBar(
-                      key: ValueKey(song['ytid']),
-                      song,
-                      true,
-                      backgroundColor: Colors.transparent,
-                      showMusicDuration: true,
-                      onPlay: () => audioHandler.playPlaylistSong(
-                        playlist: playlist,
-                        songIndex: sorted.indexOf(song),
-                      ),
-                      onRemove: () => removeLocalSong(song),
-                    );
-                  },
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  sliver: SliverList.builder(
+                    itemCount: visible.length,
+                    itemBuilder: (context, index) {
+                      final song = visible[index];
+                      return OndeaSelectableSong(
+                        key: ValueKey(song['ytid']),
+                        song: song,
+                        borderRadius: BorderRadius.circular(12),
+                        child: SongBar(
+                          song,
+                          true,
+                          backgroundColor: Colors.transparent,
+                          showMusicDuration: true,
+                          onPlay: () => audioHandler.playPlaylistSong(
+                            playlist: playlist,
+                            songIndex: sorted.indexOf(song),
+                          ),
+                          onRemove: () => removeLocalSong(song),
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
-              const SliverMiniPlayerBottomSpace(),
-            ],
-          );
-        },
+                const SliverMiniPlayerBottomSpace(),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

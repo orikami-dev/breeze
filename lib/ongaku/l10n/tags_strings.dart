@@ -28,6 +28,7 @@ class TagsStrings {
   String _t(String key) => _values[key] ?? _all['en']![key]!;
 
   String get editInfo => _t('editInfo');
+  String get actEdit => _t('actEdit');
   String get save => _t('save');
   String get cancel => _t('cancel');
   String get several => _t('several');
@@ -81,6 +82,7 @@ class TagsStrings {
   static const _all = <String, Map<String, String>>{
     'en': {
       'editInfo': 'Edit info',
+      'actEdit': 'Info',
       'save': 'Save',
       'cancel': 'Cancel',
       'several': 'Multiple values',
@@ -132,6 +134,7 @@ class TagsStrings {
     },
     'fr': {
       'editInfo': 'Modifier les infos',
+      'actEdit': 'Infos',
       'save': 'Enregistrer',
       'cancel': 'Annuler',
       'several': 'Plusieurs valeurs',

@@ -22,6 +22,8 @@ import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/harmonie/swipe_remove.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
+import 'package:musify/ongaku/l10n/tags_strings.dart'; // Breeze 2.5
+import 'package:musify/ongaku/tags/tag_editor_page.dart'; // Breeze 2.5
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/services/common_services.dart';
@@ -492,6 +494,11 @@ class _OndeaSongSelectionScopeState extends State<OndeaSongSelectionScope> {
           }
           if (mounted)
             actions.toast(context, strings.downloadsRemoved(removed));
+        case _SelectionAction.editTags:
+          // Breeze 2.5: « Modifier les infos » of the phone files picked.
+          final files = songs.where(tagEditorAccepts).toList();
+          _selection.clear();
+          await openTagEditor(context, files);
         case _SelectionAction.remove:
           final removal = widget.removal;
           if (removal == null) return;
@@ -523,6 +530,7 @@ enum _SelectionAction {
   download,
   removeDownload,
   remove,
+  editTags, // Breeze 2.5
 }
 
 /// The floating glass bar of the selection (Breeze 2.3): cross, count,
@@ -596,6 +604,15 @@ class _SelectionBar extends StatelessWidget {
           destructive: true,
           height: 54,
           onTap: () => onAction(_SelectionAction.removeDownload),
+        ),
+      // Breeze 2.5: « Modifier les infos » when phone files are picked.
+      if (picked.any(tagEditorAccepts))
+        OndeaActionChip(
+          icon: Icons.edit_note_rounded,
+          label: TagsStrings.of(context).actEdit,
+          semanticLabel: TagsStrings.of(context).editInfo,
+          height: 54,
+          onTap: () => onAction(_SelectionAction.editTags),
         ),
       if (removal != null)
         OndeaActionChip(

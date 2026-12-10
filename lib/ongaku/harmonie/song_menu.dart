@@ -29,6 +29,7 @@ import 'package:musify/ongaku/l10n/credits_strings.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/mix_strings.dart';
+import 'package:musify/ongaku/l10n/tags_strings.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/mix/song_mix_actions.dart';
 import 'package:musify/ongaku/navigation/ondea_links.dart';
@@ -37,6 +38,7 @@ import 'package:musify/ongaku/reco/taste_signals.dart' show isSignalId;
 import 'package:musify/ongaku/sources/source_ids.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart'
     show ondeaDisplayArtist, ondeaDisplayTitle;
+import 'package:musify/ongaku/tags/tag_editor_page.dart';
 import 'package:musify/ongaku/widgets/swipe_to_like.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -78,6 +80,8 @@ abstract final class OndeaSongAction {
   static const catalogueLicense = 'ondea_catalogue_license';
   // Breeze 2.4: « Crédits » (lib/ongaku/credits/).
   static const credits = 'ondea_credits';
+  // Breeze 2.5: « Modifier les infos » of a phone file (lib/ongaku/tags/).
+  static const editTags = 'breeze_edit_tags';
 
   /// The main actions, shown as chips, in this order.
   static const chips = [
@@ -94,6 +98,7 @@ abstract final class OndeaSongAction {
     goToArtist,
     goToAlbum,
     credits,
+    editTags,
     rename,
     remove,
     removeFromRecents,
@@ -191,6 +196,7 @@ List<String> ondeaSongMenuExtras(Map song, {required bool offline}) {
       OndeaSongAction.goToAlbum,
     if (song['isLive'] != true && (song['title']?.toString() ?? '').isNotEmpty)
       OndeaSongAction.credits,
+    if (tagEditorAccepts(song)) OndeaSongAction.editTags,
     if (catalogue != null) OndeaSongAction.catalogueSite,
     if (catalogue != null && license.isNotEmpty)
       OndeaSongAction.catalogueLicense,
@@ -288,6 +294,8 @@ OndeaSongMenuItem ondeaSongMenuItem(
       return item(Icons.album_rounded, s.goToAlbum);
     case OndeaSongAction.credits:
       return item(ondeaCreditsIcon, CreditsStrings.of(context).credits);
+    case OndeaSongAction.editTags:
+      return item(Icons.edit_note_rounded, TagsStrings.of(context).editInfo);
     case OndeaSongAction.rename:
       return item(Icons.edit_rounded, s.rename);
     case OndeaSongAction.remove:
@@ -418,6 +426,8 @@ Future<void> showOndeaSongMenu(
       _openAlbum(context, song);
     case OndeaSongAction.credits:
       await showOndeaCredits(context, song, anchor: anchor);
+    case OndeaSongAction.editTags:
+      await openTagEditor(context, [song]);
     case OndeaSongAction.catalogueSite:
       openCatalogueLink(
         song['sourceUrl']?.toString() ??
