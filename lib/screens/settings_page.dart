@@ -45,6 +45,7 @@ import 'package:musify/ongaku/reglages/settings_browser.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reglages/settings_routes.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reglages/settings_values.dart'; // Breeze 2.3
 import 'package:musify/ongaku/reprise/resume_settings.dart';
+import 'package:musify/ongaku/routines/routines_page.dart'; // Breeze 2.5
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/scrobble/scrobble_page.dart';
 import 'package:musify/ongaku/serveurs/servers_settings_page.dart';
@@ -220,6 +221,13 @@ class _SettingsPageState extends State<SettingsPage> {
               id: 'androidAuto',
               terms: ['Android Auto', 'voiture', 'car', 'auto'],
               builder: androidAutoSettingsEntry,
+            ),
+          // Breeze 2.5: « Commandes vocales et routines » (lib/ongaku/routines/).
+          if (isAndroidPlatform)
+            OndeaSettingsItem(
+              id: 'routines',
+              terms: breezeRoutinesTerms(context),
+              builder: breezeRoutinesEntry,
             ),
           // Breeze 2.1: Reprendre la lecture (lib/ongaku/reprise/).
           if (isMobilePlatform)

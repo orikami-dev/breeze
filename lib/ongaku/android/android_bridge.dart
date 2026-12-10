@@ -20,6 +20,7 @@ import 'package:musify/ongaku/android/widget_glass.dart';
 import 'package:musify/ongaku/android/widget_settings.dart';
 import 'package:musify/ongaku/android/widget_shortcuts.dart';
 import 'package:musify/ongaku/bulle/bulle_binding.dart'; // Breeze 2.4
+import 'package:musify/ongaku/routines/routine_runner.dart'; // Breeze 2.5
 import 'package:musify/ongaku/services/ongaku_notification.dart'
     show ongakuIsLiked;
 import 'package:musify/ongaku/theme/artwork_palette.dart';
@@ -78,6 +79,7 @@ Future<void> ongakuStartAndroidBridge() async {
   OngakuAndroid.onLaunchAction(() => unawaited(_takeLaunchAction()));
   AppLifecycleListener(onResume: () => unawaited(_takeLaunchAction()));
   breezeStartBulle(); // Breeze 2.4: lyrics outside the app (lib/ongaku/bulle/)
+  breezeStartRoutineShortcuts(); // Breeze 2.5: playlist app shortcuts
 }
 
 Future<void> _takeLaunchAction() async {
@@ -88,6 +90,7 @@ Future<void> _takeLaunchAction() async {
       if (!audioHandler.playbackState.value.playing) await audioHandler.play();
       return;
     }
+    if (await breezeRunLaunchLink(action)) return; // Breeze 2.5: breeze:// links
     // Breeze 2.3: the « Raccourcis » widget.
     await breezeRunWidgetShortcut(action);
   } catch (error) {
