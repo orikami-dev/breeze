@@ -24,6 +24,7 @@ import 'dart:async';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/stats/monthly_service.dart'; // Breeze 2.3: monthly store
 import 'package:musify/ongaku/sources/source_ids.dart' show ondeaSourceOf;
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/local_sync/sync_security.dart';
@@ -136,6 +137,8 @@ class ListeningStatsService {
       listenedDuration: Duration(seconds: wholeSeconds),
       listenedAt: now,
     );
+    // Breeze 2.3: month by month store (lib/ongaku/stats/).
+    ondeaMonthlyStats.recordTime(wholeSeconds, now);
     _markDirty();
   }
 
@@ -156,6 +159,13 @@ class ListeningStatsService {
       listenedAt: now,
       incrementPlayCount: incrementPlayCount,
       countTotalSeconds: countTotalSeconds,
+    );
+    // Breeze 2.3: month by month store (lib/ongaku/stats/).
+    ondeaMonthlyStats.recordSong(
+      song,
+      listenedDuration.inSeconds,
+      now,
+      play: incrementPlayCount,
     );
     if (incrementPlayCount || listenedDuration > Duration.zero) {
       _markDirty();
@@ -369,6 +379,7 @@ class ListeningStatsService {
     cleared['syncResetId'] = SyncSecurity.randomToken(16);
     _stats = cleared;
     await deleteData('user', storageKey);
+    await ondeaMonthlyStats.clear(); // Breeze 2.3: monthly store
     // Persist the cleared map last so an in-flight checkpoint flush can't
     // resurrect the deleted stats (skipped if a new recording replaced _stats).
     if (identical(_stats, cleared)) {
@@ -390,6 +401,7 @@ class ListeningStatsService {
   /// Called at playback checkpoints and when the app is backgrounded/closed.
   Future<void> flush() async {
     await _persist();
+    await ondeaMonthlyStats.flush(); // Breeze 2.3: monthly store
   }
 
   Map<String, dynamic> _readStats([DateTime? now]) {
