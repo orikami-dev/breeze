@@ -119,19 +119,28 @@ void main() {
         isTrue,
         reason: launcher,
       );
+      // Legacy tile (Android 7): lossless WebP (the main one stays PNG, it is
+      // also the Windows icon).
       expect(
-        File('$res/mipmap-xxxhdpi/$launcher.png').existsSync(),
+        File('$res/mipmap-xxxhdpi/$launcher.png').existsSync() ||
+            File('$res/mipmap-xxxhdpi/$launcher.webp').existsSync(),
         isTrue,
         reason: launcher,
       );
     }
-    // Ondéa Glass: the glass wave over its aurora night (both bitmaps).
+    // Breeze 2.3 (léger): flat adaptive layers, a vector b on a tile colour.
     final adaptive = File('$res/mipmap-anydpi-v26/ic_launcher.xml')
         .readAsStringSync();
-    expect(adaptive, contains('@mipmap/ic_launcher_adaptive_back'));
+    expect(adaptive, contains('@color/ic_launcher_adaptive_back'));
+    expect(adaptive, contains('@drawable/ic_launcher_adaptive_fore'));
+    expect(adaptive, contains('@drawable/ic_launcher_monochrome'));
     expect(
-      File('$res/mipmap-xxxhdpi/ic_launcher_adaptive_back.png').existsSync(),
+      File('$res/drawable/ic_launcher_adaptive_fore.xml').existsSync(),
       isTrue,
+    );
+    expect(
+      File('$res/values/ic_launcher_tiles.xml').readAsStringSync(),
+      contains('name="ic_launcher_adaptive_back"'),
     );
   });
 }

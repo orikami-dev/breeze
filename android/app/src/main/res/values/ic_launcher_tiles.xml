@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze: icon tiles, made by scripts/make_ondea_icon.py -->
+<resources>
+    <color name="ic_launcher_adaptive_back">#10121D</color>
+    <color name="ic_launcher_auto_back">#FFF9FB</color>
+    <color name="ic_launcher_washi_back">#1B1212</color>
+    <color name="ic_launcher_washi_auto_back">#FFFAF9</color>
+    <color name="ic_launcher_sumi_back">#131217</color>
+    <color name="ic_launcher_sumi_auto_back">#FCFCFF</color>
+    <color name="ic_launcher_ai_back">#0D111E</color>
+    <color name="ic_launcher_ai_auto_back">#FBFCFE</color>
+    <color name="ic_launcher_matcha_back">#0D1510</color>
+    <color name="ic_launcher_matcha_auto_back">#FCFDFB</color>
+    <color name="ic_launcher_sakura_back">#191014</color>
+    <color name="ic_launcher_sakura_auto_back">#FFFCFC</color>
+    <color name="ic_launcher_kin_back">#17130B</color>
+    <color name="ic_launcher_kin_auto_back">#FEFDF9</color>
+</resources>

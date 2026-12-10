@@ -46,6 +46,21 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // Breeze 2.3 (léger): only the ABIs Flutter builds for. A prebuilt
+            // plugin library (libdartjni.so) otherwise adds armeabi-v7a and
+            // x86_64 copies to an arm64-only APK: dead weight, and a phone of
+            // another ABI would install an APK it cannot run. (The Flutter
+            // plugin resets ndk.abiFilters, hence excludes.)
+            val flutterAbis = mapOf(
+                "android-arm" to "armeabi-v7a",
+                "android-arm64" to "arm64-v8a",
+                "android-x64" to "x86_64",
+            )
+            val targets = (project.findProperty("target-platform") as String?)
+                ?.split(",")?.mapNotNull { flutterAbis[it.trim()] }.orEmpty()
+            if (targets.isNotEmpty()) {
+                excludes += flutterAbis.values.filter { it !in targets }.map { "lib/$it/**" }
+            }
         }
     }
 
@@ -55,6 +70,19 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Breeze 2.3 (léger): Android resources only in the app's languages
+    // (lib/localization/app_*.arb); libraries ship ~80 more. he/iw and id/in
+    // are the same languages under their old codes; regional variants must be
+    // listed (a bare "zh" keeps none of zh-rCN, zh-rTW, zh-rHK).
+    androidResources {
+        localeFilters += listOf(
+            "en", "en-rGB", "en-rAU", "en-rCA", "en-rIN", "de", "el", "es", "et",
+            "fr", "he", "iw", "hi", "hu", "id", "in", "it", "ja", "ko", "pl", "pt",
+            "pt-rBR", "pt-rPT", "ru", "sv", "ta", "tr", "uk", "zh", "zh-rCN",
+            "zh-rTW", "zh-rHK",
+        )
     }
 
     flavorDimensions += "flavor"
@@ -96,7 +124,10 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
-            isShrinkResources = false
+            // Breeze 2.3 (léger): drop the library resources no code reaches
+            // (AppCompat/Material layouts, styles, strings: -0.9 MB). Names
+            // that Dart passes at run time are kept by res/raw/keep.xml.
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

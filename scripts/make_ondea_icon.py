@@ -535,17 +535,144 @@ def max_radius_dp():
     return far * 108 / S
 
 
-def adaptive_xml(background, foreground_name):
-    """background: a drawable or mipmap reference, without the @."""
+def adaptive_xml(background, foreground):
+    """background, foreground: resource references, without the @."""
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<!-- Ondéa: made by scripts/make_ondea_icon.py -->\n'
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
         f'  <background android:drawable="@{background}"/>\n'
-        f'  <foreground android:drawable="@mipmap/{foreground_name}"/>\n'
-        '  <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n'
+        f'  <foreground android:drawable="@{foreground}"/>\n'
+        '  <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>\n'
         '</adaptive-icon>\n'
     )
+
+
+# ------------------------------------------------- vector layers (Breeze 2.3)
+# The adaptive layers are flat (a plain tile, the b in a linear gradient), so
+# they are vector drawables and colours rather than 5 bitmaps per layer and
+# theme: the same drawing, sharp at every density, a fraction of the size
+# (« léger », 2.3). VectorDrawable gradients need API 24 (minSdk 24). Only the
+# legacy tiles (Android 7, no adaptive icons) stay bitmaps, in lossless WebP.
+
+def _f(v):
+    return f'{v:.3f}'.rstrip('0').rstrip('.')
+
+
+def _arc_cubics(cx, cy, r, a0, a1):
+    """Cubic Béziers along a circle arc from angle a0 to a1 (radians, y down),
+    at most a quarter turn each: 'C' commands, the pen already at a0."""
+    n = max(1, math.ceil(abs(a1 - a0) / (math.pi / 2) - 1e-9))
+    out = []
+    for i in range(n):
+        s = a0 + (a1 - a0) * i / n
+        e = a0 + (a1 - a0) * (i + 1) / n
+        k = 4 / 3 * math.tan((e - s) / 4)
+        p0 = (cx + r * math.cos(s), cy + r * math.sin(s))
+        p3 = (cx + r * math.cos(e), cy + r * math.sin(e))
+        p1 = (p0[0] - k * r * math.sin(s), p0[1] + k * r * math.cos(s))
+        p2 = (p3[0] + k * r * math.sin(e), p3[1] - k * r * math.cos(e))
+        out.append('C' + ' '.join(f'{_f(x)},{_f(y)}' for x, y in (p1, p2, p3)))
+    return out
+
+
+def b_vector_paths(size, scale=1.0, thicken=1.0):
+    """The b of b_mask as vector geometry, in a size x size viewport:
+    (stroke path data, stroke width, speaker dot path data)."""
+    def xy(x, y):
+        return _b_xy(size, scale, x, y)
+    k = B_SCALE * scale * size
+    sx, y0 = xy(B_SX, B_C[1] + B_R)
+    _, ytop = xy(B_SX, B_TOP)
+    hx, hy = xy(B_SX + B_BAND, B_TOP)
+    cx, cy = xy(*B_C)
+    stroke = [f'M{_f(sx)},{_f(y0)}', f'L{_f(sx)},{_f(ytop)}']
+    stroke += _arc_cubics(hx, hy, B_BAND * k, math.pi, B_END * math.pi)
+    r = B_R * k
+    stroke += [f'M{_f(cx + r)},{_f(cy)}'] + _arc_cubics(cx, cy, r, 0, 2 * math.pi) + ['Z']
+    rd = B_DOT * k
+    dot = [f'M{_f(cx + rd)},{_f(cy)}'] + _arc_cubics(cx, cy, rd, 0, 2 * math.pi) + ['Z']
+    return ''.join(stroke), B_W * thicken * k, ''.join(dot)
+
+
+def b_gradient_line(size, scale=1.0):
+    """b_gradient as an Android linear gradient: (startX, startY, endX, endY).
+    b_gradient's t is linear in x and y (t = a x + b y + c, clamped), so it
+    is the projection on the line from the point where t = 0 along (a, b)."""
+    x0, y0 = _b_xy(size, scale, B_BOX[0], B_BOX[1])
+    x1, y1 = _b_xy(size, scale, B_BOX[2], B_BOX[3])
+    a = 0.6 / (x1 - x0)
+    b = -0.4 / (y1 - y0)
+    c = -0.6 * x0 / (x1 - x0) + 0.4 * y1 / (y1 - y0)
+    n2 = a * a + b * b
+    sx, sy = -c * a / n2, -c * b / n2
+    return sx, sy, sx + a / n2, sy + b / n2
+
+
+def _gradient_attr(attr, size, stops, scale, indent):
+    sx, sy, ex, ey = b_gradient_line(size, scale)
+    items = ''.join(
+        f'{indent}      <item android:offset="{_f(i / (len(stops) - 1))}" android:color="#FF{c.lstrip("#").upper()}"/>\n'
+        for i, c in enumerate(stops))
+    return (
+        f'{indent}<aapt:attr name="android:{attr}">\n'
+        f'{indent}  <gradient android:type="linear" android:startX="{_f(sx)}" android:startY="{_f(sy)}"'
+        f' android:endX="{_f(ex)}" android:endY="{_f(ey)}">\n'
+        f'{items}'
+        f'{indent}  </gradient>\n'
+        f'{indent}</aapt:attr>\n')
+
+
+def b_vector_xml(size_dp, scale, stops=None, thicken=1.0):
+    """The b as a VectorDrawable: in the theme's gradient (stops), or in one
+    colour (monochrome layer, notification icon)."""
+    stroke, width, dot = b_vector_paths(size_dp, scale, thicken)
+    head = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<!-- Breeze: made by scripts/make_ondea_icon.py -->\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        + ('    xmlns:aapt="http://schemas.android.com/aapt"\n' if stops else '')
+        + f'    android:width="{size_dp}dp" android:height="{size_dp}dp"\n'
+        f'    android:viewportWidth="{size_dp}" android:viewportHeight="{size_dp}">\n')
+    if stops:
+        body = (
+            f'  <path android:pathData="{stroke}"\n'
+            f'      android:strokeWidth="{_f(width)}" android:strokeLineCap="round" android:strokeLineJoin="round">\n'
+            + _gradient_attr('strokeColor', size_dp, stops, scale, '    ')
+            + '  </path>\n'
+            f'  <path android:pathData="{dot}">\n'
+            + _gradient_attr('fillColor', size_dp, stops, scale, '    ')
+            + '  </path>\n')
+    else:
+        body = (
+            f'  <path android:pathData="{stroke}" android:strokeColor="#FFFFFFFF"\n'
+            f'      android:strokeWidth="{_f(width)}" android:strokeLineCap="round" android:strokeLineJoin="round"/>\n'
+            f'  <path android:pathData="{dot}" android:fillColor="#FFFFFFFF"/>\n')
+    return head + body + '</vector>\n'
+
+
+def colors_xml(colours):
+    """colours: {name: '#RRGGBB'}, the adaptive backgrounds (plain tiles)."""
+    rows = ''.join(f'    <color name="{n}">{c}</color>\n' for n, c in colours.items())
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<!-- Breeze: icon tiles, made by scripts/make_ondea_icon.py -->\n'
+        f'<resources>\n{rows}</resources>\n')
+
+
+def hexcolour(c):
+    return '#%02X%02X%02X' % tuple(c)
+
+
+def save_webp(img, path):
+    """Lossless WebP: the same pixels as the PNG, smaller (Android 4.3+)."""
+    img.save(path, 'WEBP', lossless=True, quality=100, method=6)
+
+
+def remove_files(paths):
+    for p in paths:
+        if os.path.exists(p):
+            os.remove(p)
 
 
 def gradient_xml(top, bottom):
@@ -604,7 +731,7 @@ def banner(path, font_path, icon):
     base = font.getbbox('n')[3]
     ty = H // 2 - (cap_top + base) // 2
     d.text((x0 + size + gap - left, ty), text, font=font, fill=rgb('#F4F3F8'))
-    bg.convert('RGB').save(path, optimize=True)
+    save_webp(bg.convert('RGB'), path)
 
 
 def find_font(arg):
@@ -676,69 +803,77 @@ def main():
 
     assert max_radius_dp() <= 33, max_radius_dp()
 
-    for theme, (_, top, bottom) in THEMES.items():
+    global DAY
+    stale = []  # bitmaps of 2.2 and before, now vectors, colours or WebP
+    night_colours, day_colours_ = {}, {}
+    for theme, (stops, top, bottom) in THEMES.items():
         base = 'ic_launcher' if theme == 'ongaku' else f'ic_launcher_{theme}'
         fore = 'ic_launcher_adaptive_fore' if theme == 'ongaku' else f'ic_launcher_{theme}_fore'
-        glass = theme in GLASS
-        big_tile = tile(1024, theme)
-        big_round = tile(1024, theme, 'circle')
-        big_fore = glass_foreground(1024, theme) if glass else foreground(1024, theme)
-        big_back = glass_background(1024, theme) if glass else None
         back = 'ic_launcher_adaptive_back' if theme == 'ongaku' else f'ic_launcher_{theme}_back'
-        for dens, f in DENSITIES.items():
-            dd = f'{res}/mipmap-{dens}'
-            os.makedirs(dd, exist_ok=True)
-            big_tile.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{base}.png', optimize=True)
-            big_round.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{base}_round.png', optimize=True)
-            big_fore.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{fore}.png', optimize=True)
-            if glass:
-                big_back.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{back}.png', optimize=True)
-        bgname = f'ondea_icon_bg_{theme}'
-        if glass:
-            # The aurora night is a bitmap; no gradient drawable.
-            background = f'mipmap/{back}'
-            if os.path.exists(f'{res}/drawable/{bgname}.xml'):
-                os.remove(f'{res}/drawable/{bgname}.xml')
-        else:
-            background = f'drawable/{bgname}'
-            with open(f'{res}/drawable/{bgname}.xml', 'w') as x:
-                x.write(gradient_xml(top, bottom))
-        for suffix in ('', '_round'):
-            with open(f'{res}/mipmap-anydpi-v26/{base}{suffix}.xml', 'w') as x:
-                x.write(adaptive_xml(background, fore))
-        big_tile.resize((192, 192), Image.LANCZOS).save(
-            f'assets/icons/palettes/{theme}.png', optimize=True)
-
-    # The "_auto" icons (theme mode Système): day tile in mipmap-<dpi>,
-    # night tile in mipmap-night-<dpi>; the launcher picks with the phone.
-    global DAY
-    for theme in THEMES:
-        name = 'ic_launcher_auto' if theme == 'ongaku' else f'ic_launcher_{theme}_auto'
-        for day in (True, False):
+        auto = 'ic_launcher_auto' if theme == 'ongaku' else f'ic_launcher_{theme}_auto'
+        # Legacy and round tiles (Android 7, before adaptive icons): lossless
+        # WebP; the "_auto" ones by day (Android 7 has no dark mode). No
+        # mipmap-night-<dpi> tiles any more (2.3): night outranks density and
+        # version when Android picks a resource, so in dark mode they won over
+        # mipmap-anydpi-v26 and the "_auto" icons were flat bitmaps instead of
+        # adaptive ones; the adaptive "_auto" icons take their night tile
+        # colour from values-night/.
+        for dens in DENSITIES:
+            stale += [f'{res}/mipmap-night-{dens}/{auto}{s}.{e}'
+                      for s in ('', '_round', '_fore', '_back') for e in ('png', 'webp')]
+        for name, day in ((base, False), (auto, True)):
             DAY = day
             big_tile = tile(1024, theme)
             big_round = tile(1024, theme, 'circle')
-            big_fore = glass_foreground(1024, theme)
-            big_back = glass_background(1024, theme)
             for dens, f in DENSITIES.items():
-                dd = f'{res}/mipmap-{dens}' if day else f'{res}/mipmap-night-{dens}'
+                dd = f'{res}/mipmap-{dens}'
                 os.makedirs(dd, exist_ok=True)
-                big_tile.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}.png', optimize=True)
-                big_round.resize((round(48 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}_round.png', optimize=True)
-                big_fore.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}_fore.png', optimize=True)
-                big_back.resize((round(108 * f),) * 2, Image.LANCZOS).save(f'{dd}/{name}_back.png', optimize=True)
+                small = big_tile.resize((round(48 * f),) * 2, Image.LANCZOS)
+                if name == 'ic_launcher':
+                    # PNG: the Windows icon is this file, byte for byte
+                    # (.github/scripts/check_windows_icons.py).
+                    small.save(f'{dd}/{name}.png', optimize=True)
+                else:
+                    save_webp(small, f'{dd}/{name}.webp')
+                    stale.append(f'{dd}/{name}.png')
+                save_webp(big_round.resize((round(48 * f),) * 2, Image.LANCZOS), f'{dd}/{name}_round.webp')
+                stale += [f'{dd}/{n}.png' for n in (f'{name}_round', f'{name}_fore', f'{name}_back', fore, back)]
+            if name == base:
+                big_tile.resize((192, 192), Image.LANCZOS).save(
+                    f'assets/icons/palettes/{theme}.png', optimize=True)
         DAY = False
-        for suffix in ('', '_round'):
-            with open(f'{res}/mipmap-anydpi-v26/{name}{suffix}.xml', 'w') as x:
-                x.write(adaptive_xml(f'mipmap/{name}_back', f'{name}_fore'))
+        # Adaptive layers: the b in the theme's gradient (the same by day and
+        # by night) on a plain tile colour (night, or white for "_auto" by day).
+        with open(f'{res}/drawable/{fore}.xml', 'w') as x:
+            x.write(b_vector_xml(108, ADAPTIVE_SCALE, stops))
+        night_colours[back] = hexcolour(b_tile_colour(theme))
+        night_colours[f'{auto}_back'] = hexcolour(b_tile_colour(theme))
+        DAY = True
+        day_colours_[f'{auto}_back'] = hexcolour(b_tile_colour(theme))
+        DAY = False
+        stale.append(f'{res}/drawable/ondea_icon_bg_{theme}.xml')
+        for name, bg in ((base, back), (auto, f'{auto}_back')):
+            for suffix in ('', '_round'):
+                with open(f'{res}/mipmap-anydpi-v26/{name}{suffix}.xml', 'w') as x:
+                    x.write(adaptive_xml(f'color/{bg}', f'drawable/{fore}'))
 
-    mono = monochrome(1024)
+    # Tile colours: values/ (night tiles, "_auto" by day), values-night/
+    # ("_auto" by night).
+    with open(f'{res}/values/ic_launcher_tiles.xml', 'w') as x:
+        x.write(colors_xml({**night_colours, **day_colours_}))
+    os.makedirs(f'{res}/values-night', exist_ok=True)
+    with open(f'{res}/values-night/ic_launcher_tiles.xml', 'w') as x:
+        x.write(colors_xml({n: c for n, c in night_colours.items() if n in day_colours_}))
+
+    # Themed icons (Android 13+): only the alpha counts, the b alone.
+    with open(f'{res}/drawable/ic_launcher_monochrome.xml', 'w') as x:
+        x.write(b_vector_xml(108, ADAPTIVE_SCALE))
     for dens, f in DENSITIES.items():
-        mono.resize((round(108 * f),) * 2, Image.LANCZOS).save(
-            f'{res}/mipmap-{dens}/ic_launcher_monochrome.png', optimize=True)
+        stale.append(f'{res}/mipmap-{dens}/ic_launcher_monochrome.png')
         # Notification icon: 24 dp, the wave within 20 dp.
         silhouette(round(24 * f), 20 / 24).save(
             f'{res}/drawable-{dens}/ic_launcher_foreground.png', optimize=True)
+    remove_files(stale)
 
     icon = tile(1024, 'ongaku')
     icon.save('assets/icons/ondea_icon.png', optimize=True)
@@ -754,7 +889,7 @@ def main():
     icon.resize((256, 256), Image.LANCZOS).save(
         'windows/runner/resources/app_icon.ico',
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    banner('assets/icons/ondea_banner.png', find_font(args.font), icon)
+    banner('assets/icons/ondea_banner.webp', find_font(args.font), icon)
     print(f'Breeze icons written (strokes reach {max_radius_dp():.1f} dp of the 33 dp safe zone)')
 
 

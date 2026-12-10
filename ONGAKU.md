@@ -153,6 +153,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/io_service.dart` (`FilePaths`) | Ondéa: `ondeaSafeFileId(songId)` (`lib/ongaku/securite/safe_paths.dart`): a song id stays one file name, a `../` in it cannot reach a file outside `tracks/` or `artworks/` |
 | `lib/screens/settings_page.dart` (Mode sombre OLED) | Ondéa: Musify's pure black switch is always shown as "Mode sombre OLED" and applies at once (no toast); `ongaku_theme.dart` turns every theme's night greys to black with it (`ondeaOledNight`) |
 | `packages/audio_service` (copy of 0.18.19, `pubspec.yaml` `dependency_overrides`) | Ondéa: `OndeaCallerCheck.java`: only the app, the system, system apps (Android Auto, Automotive, media controls) and apps signed like Google Play services browse the library; other apps get an empty root and cannot edit the queue. See `packages/audio_service/ONDEA.md` |
+| `android/app/build.gradle.kts` (léger) | Breeze 2.3: `isShrinkResources = true` in release (was `false` upstream), `androidResources.localeFilters` = the app's 21 languages (+ regional variants, he/iw, id/in), `packaging.jniLibs.excludes` for ABIs Flutter did not build (`-Ptarget-platform`). See « Breeze 2.3: léger » |
+| `android/app/src/main/res/raw/keep.xml` | Breeze 2.3: keeps every `@drawable`, `@mipmap`, `@xml` for the resource shrinker (Dart names drawables at run time: audio_service actions, notification icon); upstream's `tools:discard="@drawable/audio_service_*"` is gone (Dart uses them) |
+| `pubspec.yaml` (léger) | Breeze 2.3: About banners in WebP (`musify_banner.webp`, `ondea_banner.webp`), `musify_icon.png` no longer bundled (unused) |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -887,3 +890,45 @@ Code in `lib/ongaku/stats/`, strings in `lib/ongaku/l10n/stats_strings.dart`.
 * Tests: `test/breeze_stats_monthly_test.dart`,
   `test/breeze_stats_widgets_test.dart`, `test/breeze_lastfm_import_test.dart`,
   `test/breeze_lastfm_import_page_test.dart`.
+
+## Breeze 2.3: léger
+
+Release APK (`flutter build apk --release --flavor github --target-platform
+android-arm64`): 20.9 MB in 2.2 -> 17.4 MB. `scripts/apk_size.sh` prints
+the breakdown and fails above the budget (18.5 MB) or when a native library
+of another ABI slips in: run it after every release build.
+
+* Icons (`scripts/make_ondea_icon.py`): the adaptive layers are flat, so
+  the foreground is one VectorDrawable per theme (`drawable/ic_launcher_*_fore.xml`,
+  gradient as `aapt:attr`, API 24+) and the background a colour
+  (`values/ic_launcher_tiles.xml`, `values-night/` for the "_auto" icons);
+  monochrome is a vector too. Legacy tiles (Android 7 only) are lossless
+  WebP; `mipmap-xxxhdpi/ic_launcher.png` stays PNG (it is the Windows icon,
+  byte for byte). No `mipmap-night-*` bitmaps: night outranks density and
+  version, they used to beat `mipmap-anydpi-v26` in dark mode.
+* Android: resources shrunk in release (`raw/keep.xml`), resources only in
+  the app's languages, no stray ABIs. Native libraries stay compressed
+  (`useLegacyPackaging = true`): 17.4 MB to download and about 45 MB on the
+  phone, against 32.8 MB for both when stored; every update downloads the
+  whole APK, so the download wins.
+* Not done (decided against, or for later): `--split-debug-info` (-1.2 MB,
+  -2.3 MB on the phone; `--obfuscate` only 0.08 MB more) makes the stack
+  traces of exported logs unreadable without the build's symbols file and
+  `flutter symbolize`; demo loops in Opus (about -0.6 MB at 64 kbit/s, but
+  they are for hearing a correction); Inter as one variable font or subset
+  (needs fontTools and a visual check); `media_kit`'s web `hls.js` (108 KB,
+  package asset, cannot be excluded).
+
+What keeps Breeze light:
+* No new dependency (pub or Gradle) without building the APK before and
+  after and writing the difference in the commit.
+* Images: vector (XML or Flutter widgets) when flat, else WebP (lossless for
+  drawn art); no PNG over a few KB, no image bigger than it is shown.
+* Icons from `fluentui_system_icons` as `const` (tree shaking keeps the font
+  at ~12 KB); no `IconData` built at run time.
+* New Android strings or resources only in the app's languages; names that
+  Dart passes at run time go in `res/raw/keep.xml`.
+* Sounds and fonts are the biggest assets: add one only with a reason, the
+  smallest codec or weight that does the job.
+* Run `scripts/apk_size.sh` on every release build; raise its budget only on
+  purpose.

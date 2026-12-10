@@ -35,7 +35,7 @@ class OngakuAboutHeader extends StatelessWidget {
           label: appName,
           image: true,
           child: const ExcludeSemantics(
-            child: _Banner('assets/icons/ondea_banner.png'),
+            child: _Banner('assets/icons/ondea_banner.webp'),
           ),
         ),
         const SizedBox(height: 14),
@@ -113,7 +113,7 @@ class OngakuUpstreamHeader extends StatelessWidget {
       children: [
         GestureDetector(
           onTap: () => launchURL(Uri.parse(upstreamUrl)),
-          child: const _Banner('assets/icons/musify_banner.png'),
+          child: const _Banner('assets/icons/musify_banner.webp'),
         ),
         const SizedBox(height: 12),
       ],
