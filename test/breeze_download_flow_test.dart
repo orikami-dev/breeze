@@ -7,9 +7,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/storage/download_flow.dart';
 import 'package:musify/ongaku/storage/download_queue.dart';
@@ -37,9 +37,7 @@ class _CountingStore extends MemoryDownloadQueueStore {
 
 /// A fake fetcher: counts downloads running at once and the start order.
 class _Fetcher {
-  _Fetcher({this.duration = const Duration(milliseconds: 4)});
-
-  final Duration duration;
+  static const duration = Duration(milliseconds: 4);
   int running = 0;
   int peak = 0;
   final started = <String>[];

@@ -104,6 +104,13 @@ class DownloadTracker {
   /// Songs waiting or downloading, for the Stockage page.
   final pending = ValueNotifier<int>(0);
 
+  /// Breeze 2.3: [pending] for pages, at most once per second during a
+  /// batch (the Stockage page rebuilds whole).
+  late final pendingView = CoalescedValueListenable<int>(
+    pending,
+    interval: const Duration(seconds: 1),
+  );
+
   bool _resuming = false;
 
   bool isRunning(String id) => _running.containsKey(id);

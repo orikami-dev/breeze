@@ -21,7 +21,6 @@ import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/services/common_services.dart';
-import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/proxy_manager.dart' show ytClient;
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
@@ -448,7 +447,8 @@ class LightenDownloads {
       ...fields,
     };
     userOfflineSongs.value = updated;
-    await addOrUpdateData<List>('userNoBackup', 'offlineSongs', updated);
+    // Breeze 2.3: written with the next songs of the pass, not per song.
+    await ondeaSaveOfflineSongs();
   }
 }
 
