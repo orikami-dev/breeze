@@ -38,8 +38,7 @@ List<int> _le32(int v) => [
 Uint8List mpegFrames({int count = 100}) {
   final out = BytesBuilder();
   for (var i = 0; i < count; i++) {
-    final frame = Uint8List(104);
-    frame.setAll(0, [0xFF, 0xFB, 0x10, 0xC4]);
+    final frame = Uint8List(104)..setAll(0, [0xFF, 0xFB, 0x10, 0xC4]);
     for (var j = 4; j < frame.length; j++) {
       frame[j] = (i * 7 + j) & 0x7F;
     }
@@ -98,8 +97,8 @@ Uint8List mp3Fixture({
 /// A FLAC of 3 s (44.1 kHz, stereo, 16 bit) with a Vorbis comment
 /// (title, ReplayGain, lyrics) and fake frames after it.
 Uint8List flacFixture() {
-  final info = Uint8List(34);
-  info.setAll(0, [0x10, 0x00, 0x10, 0x00]); // block sizes 4096
+  // Block sizes 4096.
+  final info = Uint8List(34)..setAll(0, [0x10, 0x00, 0x10, 0x00]);
   // sample rate 44100 (20 bits) | channels-1 = 1 (3) | bps-1 = 15 (5) |
   // total samples (36 bits).
   const rate = 44100;
@@ -132,9 +131,7 @@ Uint8List flacFixture() {
     data.length & 0xFF,
     ...data,
   ];
-  final frames = [
-    for (var i = 0; i < 2048; i++) i == 0 ? 0xFF : (i == 1 ? 0xF8 : i & 0xFF),
-  ];
+  final frames = [0xFF, 0xF8, for (var i = 2; i < 2048; i++) i & 0xFF];
   return Uint8List.fromList([
     ...ascii.encode('fLaC'),
     ...block(0, info),

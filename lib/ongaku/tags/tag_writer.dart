@@ -404,9 +404,9 @@ Future<void> _writeJournal(String workDir, Map<String, String> entries) async {
     if (file.existsSync()) file.deleteSync();
     return;
   }
-  final temp = File('${file.path}.tmp');
-  temp.writeAsStringSync(jsonEncode(entries), flush: true);
-  temp.renameSync(file.path);
+  File('${file.path}.tmp')
+    ..writeAsStringSync(jsonEncode(entries), flush: true)
+    ..renameSync(file.path);
 }
 
 Future<void> _journalAdd(String workDir, String path, String backup) =>

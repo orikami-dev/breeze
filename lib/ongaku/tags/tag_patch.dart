@@ -162,7 +162,7 @@ class _Id3Patcher {
       if (body[pos] == 0) break; // padding
       final id = String.fromCharCodes(body.sublist(pos, pos + 4));
       if (!RegExp(r'^[A-Z0-9]{4}$').hasMatch(id)) {
-        throw TagUnsupported(TagSkipReason.damaged, 'frame id');
+        throw const TagUnsupported(TagSkipReason.damaged, 'frame id');
       }
       final int size;
       if (major == 4) {
