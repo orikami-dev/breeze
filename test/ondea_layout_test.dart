@@ -198,11 +198,21 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\n'));
   });
 
+  // Breeze 2.4: the open Fold's player with the largest text.
+  testWidgets('open Fold 880x700, text at 200 %: no overflow', (tester) async {
+    final problems = await visit(tester, const Size(880, 700), textScale: 2);
+    expect(problems, isEmpty, reason: problems.join('\n'));
+  });
+
   for (final (name, size) in [
     ('small phone 320', const Size(320, 640)),
     ('phone 360', const Size(360, 740)),
     ('landscape phone', const Size(844, 390)),
     ('tablet', const Size(1280, 800)),
+    // Breeze 2.4: the open Fold, where the player shows the lyrics and the
+    // queue in cards beside it.
+    ('open Fold portrait', const Size(700, 840)),
+    ('open Fold landscape', const Size(880, 700)),
   ]) {
     testWidgets('$name, text at 130 %: no overflow', (tester) async {
       final problems = await visit(tester, size);

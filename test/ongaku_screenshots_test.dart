@@ -18,10 +18,15 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/credits/credits_service.dart';
+import 'package:musify/ongaku/credits/credits_sheet.dart';
+import 'package:musify/ongaku/credits/musicbrainz_credits.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/tile_art.dart';
@@ -34,6 +39,8 @@ import 'package:musify/ongaku/screens/ongaku_shell.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_math.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/storage/artwork/cover_lookup.dart'
+    show PoliteRateLimiter;
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
@@ -1014,6 +1021,86 @@ void main() {
       routes: ['/home'],
       hingeAt: 457.5,
     );
+  }, skip: !_enabled);
+
+  // Breeze 2.4 « fold »: the wide player with the lyrics and the queue in
+  // cards of their own (lecteur/fold_layout.dart), and « Crédits ». Run
+  // alone with --plain-name 'Breeze 2.4 fold'; ONGAKU_SHOTS_ONLY picks
+  // formats by name prefix.
+  testWidgets('Breeze 2.4 fold', (tester) async {
+    const formats = <(String, Size, ThemeMode, bool)>[
+      ('fold-portrait-dark', Size(700, 840), ThemeMode.dark, true),
+      ('fold-portrait-light', Size(700, 840), ThemeMode.light, false),
+      ('fold-landscape-dark', Size(880, 700), ThemeMode.dark, true),
+      ('fold-landscape-light', Size(880, 700), ThemeMode.light, false),
+      ('tablet-dark', Size(1280, 800), ThemeMode.dark, false),
+      ('tablet-light', Size(1280, 800), ThemeMode.light, false),
+      ('small-tablet-dark', Size(600, 960), ThemeMode.dark, false),
+      ('credits-phone-dark', Size(390, 844), ThemeMode.dark, false),
+      ('credits-fold-light', Size(700, 840), ThemeMode.light, false),
+    ];
+    const only = String.fromEnvironment('ONGAKU_SHOTS_ONLY');
+    for (final (name, size, mode, toggles) in formats) {
+      if (only.isNotEmpty && !name.startsWith(only)) continue;
+      tester.view.physicalSize = size * 2;
+      tester.view.devicePixelRatio = 2;
+      tester.view.padding = const FakeViewPadding(top: 56, bottom: 36);
+      addTearDown(tester.view.reset);
+      themes.themeMode = mode;
+      themes.brightness = mode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+      await tester.runAsync(() async {
+        await Hive.box('settings').delete('breezeFoldPlayer');
+        await audioHandler.addPlaylistToQueue(songs, replace: true);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+        await tester.pumpWidget(_App(key: _rootKey, mode: mode));
+        await _settle(tester);
+        NavigationManager.router.go('/home');
+        await _settle(tester);
+        final context = tester.element(find.byType(OngakuShell));
+        // ignore: unawaited_futures
+        openOngakuNowPlaying(context);
+        await _settle(tester, frames: 25);
+        if (name.startsWith('credits')) {
+          // ignore: unawaited_futures
+          showOndeaCredits(
+            tester.element(find.byType(OngakuNowPlayingPage)),
+            songs.first,
+            service: OndeaCredits(
+              musicBrainz: MusicBrainzCredits(
+                client: _fakeMusicBrainz(),
+                limiter: PoliteRateLimiter(Duration.zero),
+              ),
+              store: MemoryCreditsStore(),
+            ),
+          );
+          await _settle(tester, frames: 25);
+          await _capture(tester, 'fold-$name');
+        } else {
+          await _capture(tester, 'fold-$name-both');
+          if (toggles) {
+            // The lyrics hidden: the queue takes the room.
+            await tester.tap(find.byIcon(Icons.format_quote_rounded).first);
+            await _settle(tester, frames: 15);
+            await _capture(tester, 'fold-$name-queue');
+            // The lyrics back, the queue hidden.
+            await tester.tap(find.byIcon(Icons.format_quote_rounded).first);
+            await _settle(tester, frames: 8);
+            await tester.tap(
+              find.byIcon(Icons.format_list_bulleted_rounded).first,
+            );
+            await _settle(tester, frames: 15);
+            await _capture(tester, 'fold-$name-lyrics');
+          }
+        }
+        Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+        await _settle(tester);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester, frames: 3);
+      });
+    }
   }, skip: !_enabled);
 
   // Ondéa 2.0: the main screens on five screen formats, dark then light
@@ -2083,4 +2170,83 @@ class _TileShotExplore extends _ShotExplore {
   Future<List<ExploreSection>> searchPlaylists(String query) async => [
     ExploreSection(title: query, items: _covers(query)),
   ];
+}
+
+/// Breeze 2.4: a MusicBrainz that knows the credits of the first song.
+MockClient _fakeMusicBrainz() {
+  Map<String, Object?> artist(String type, String name, [List? attributes]) => {
+    'type': type,
+    'target-type': 'artist',
+    'artist': {'name': name},
+    'attributes': ?attributes,
+  };
+  return MockClient((request) async {
+    final path = request.url.path;
+    final Object body;
+    const id = '11111111-2222-3333-4444-555555555555';
+    const release = 'aaaaaaaa-2222-3333-4444-555555555555';
+    if (path == '/ws/2/recording') {
+      final title = RegExp('recording:"([^"]*)"')
+          .firstMatch(request.url.queryParameters['query'] ?? '')
+          ?.group(1);
+      final artistName = RegExp('artist:"([^"]*)"')
+          .firstMatch(request.url.queryParameters['query'] ?? '')
+          ?.group(1);
+      body = {
+        'recordings': [
+          {
+            'id': id,
+            'score': 100,
+            'title': title,
+            'length': 200000,
+            'artist-credit': [
+              {'name': artistName},
+            ],
+            'releases': [
+              {
+                'id': release,
+                'title': 'Paper Lanterns',
+                'status': 'Official',
+                'date': '2024-04-12',
+                'release-group': {'primary-type': 'Album'},
+              },
+            ],
+          },
+        ],
+      };
+    } else if (path.startsWith('/ws/2/recording/')) {
+      body = {
+        'id': id,
+        'first-release-date': '2024-04-12',
+        'artist-credit': [
+          {'name': 'Hikari Ensemble'},
+        ],
+        'relations': [
+          artist('producer', 'Mika Sato'),
+          artist('vocal', 'Aiko Mori', ['lead vocals']),
+          artist('instrument', 'Ken Ito', ['guitar']),
+          artist('instrument', 'Rina Abe', ['piano']),
+          {
+            'type': 'performance',
+            'target-type': 'work',
+            'work': {
+              'relations': [
+                artist('composer', 'Yuki Tanaka'),
+                artist('lyricist', 'Aiko Mori'),
+              ],
+            },
+          },
+        ],
+      };
+    } else {
+      body = {
+        'label-info': [
+          {
+            'label': {'name': 'Lantern Records'},
+          },
+        ],
+      };
+    }
+    return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+  });
 }

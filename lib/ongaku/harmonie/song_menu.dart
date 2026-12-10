@@ -17,6 +17,7 @@ import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_widgets.dart'
     show CatalogueBadge, openCatalogueLink;
+import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/filtres/explicit_badge.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
 import 'package:musify/ongaku/filtres/filtres_service.dart';
@@ -24,6 +25,7 @@ import 'package:musify/ongaku/filtres/offline_radio_service.dart';
 import 'package:musify/ongaku/harmonie/glass_parts.dart';
 import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
+import 'package:musify/ongaku/l10n/credits_strings.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/mix_strings.dart';
@@ -74,6 +76,8 @@ abstract final class OndeaSongAction {
   static const goToAlbum = 'ondea_go_to_album';
   static const catalogueSite = 'ondea_catalogue_site';
   static const catalogueLicense = 'ondea_catalogue_license';
+  // Breeze 2.4: « Crédits » (lib/ongaku/credits/).
+  static const credits = 'ondea_credits';
 
   /// The main actions, shown as chips, in this order.
   static const chips = [
@@ -89,6 +93,7 @@ abstract final class OndeaSongAction {
   static const rows = [
     goToArtist,
     goToAlbum,
+    credits,
     rename,
     remove,
     removeFromRecents,
@@ -184,6 +189,8 @@ List<String> ondeaSongMenuExtras(Map song, {required bool offline}) {
         song['isLocal'] != true &&
         !isNotYoutubeSongId(id))
       OndeaSongAction.goToAlbum,
+    if (song['isLive'] != true && (song['title']?.toString() ?? '').isNotEmpty)
+      OndeaSongAction.credits,
     if (catalogue != null) OndeaSongAction.catalogueSite,
     if (catalogue != null && license.isNotEmpty)
       OndeaSongAction.catalogueLicense,
@@ -279,6 +286,8 @@ OndeaSongMenuItem ondeaSongMenuItem(
       return item(Icons.person_rounded, s.goToArtist);
     case OndeaSongAction.goToAlbum:
       return item(Icons.album_rounded, s.goToAlbum);
+    case OndeaSongAction.credits:
+      return item(ondeaCreditsIcon, CreditsStrings.of(context).credits);
     case OndeaSongAction.rename:
       return item(Icons.edit_rounded, s.rename);
     case OndeaSongAction.remove:
@@ -407,6 +416,8 @@ Future<void> showOndeaSongMenu(
   switch (picked) {
     case OndeaSongAction.goToAlbum:
       _openAlbum(context, song);
+    case OndeaSongAction.credits:
+      await showOndeaCredits(context, song, anchor: anchor);
     case OndeaSongAction.catalogueSite:
       openCatalogueLink(
         song['sourceUrl']?.toString() ??
