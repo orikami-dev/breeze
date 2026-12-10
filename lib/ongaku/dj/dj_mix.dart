@@ -244,12 +244,13 @@ class OndeaDjMix {
         DateTime.now().difference(failed) < const Duration(minutes: 1)) {
       return Future.value();
     }
-    return _running[key] ??= _measureNow(
-      id,
-      edge,
-      length,
-      source,
-    ).whenComplete(() => _running.remove(key));
+    return _running[key] ??= _measureNow(id, edge, length, source).whenComplete(
+      () {
+        // A block: the removed future, returned by an arrow, would be
+        // awaited by whenComplete (itself).
+        _running.remove(key);
+      },
+    );
   }
 
   static Future<DjMeasure?> _measureNow(
@@ -335,9 +336,11 @@ class OndeaDjMix {
     return outcome != DjOutcome.notReady;
   }
 
-  /// Forgets the decisions (the setting changed).
+  /// Forgets the decisions and what is held in memory (Hive keeps the
+  /// measures).
   static void reset() {
     _decisions.clear();
+    _measures.clear();
     _failed.clear();
     matched.value = const {};
   }
