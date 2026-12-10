@@ -17,6 +17,8 @@ import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/reco/taste_store.dart';
+import 'package:musify/ongaku/stats/lastfm_import_page.dart'
+    show OndeaLastFmImportRow;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -178,6 +180,8 @@ class OndeaTastePage extends StatelessWidget {
           iconColor: const Color(0xFF34C759),
           description: count > 0 ? strings.signals(count) : null,
         ),
+        // Breeze 2.3: « Importer depuis Last.fm ».
+        if (personal) const OndeaLastFmImportRow(),
       ],
     );
   }
