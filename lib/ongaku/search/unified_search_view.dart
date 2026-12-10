@@ -21,6 +21,8 @@ import 'package:musify/ongaku/explore/explore_tiles.dart'
     show breezeTileTitleStyle;
 import 'package:musify/ongaku/explore/tile_art.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
+import 'package:musify/ongaku/lyrics/lyrics_search.dart';
+import 'package:musify/ongaku/lyrics/lyrics_search_view.dart';
 import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
     show PodcastSearchSliver;
 import 'package:musify/ongaku/radio/radio_genres.dart';
@@ -51,9 +53,16 @@ import 'package:musify/widgets/song_bar.dart';
 /// from the phone at once, with filter chips; recent searches and a
 /// "Browse" grid while the field is empty; voice search on Android.
 class OndeaUnifiedSearch extends StatefulWidget {
-  const OndeaUnifiedSearch({super.key, required this.sources});
+  const OndeaUnifiedSearch({
+    super.key,
+    required this.sources,
+    this.lyricsSearch,
+  });
 
   final OndeaSearchSources sources;
+
+  /// Breeze 2.4: the search by lyrics (tests give their own).
+  final LyricsSearch? lyricsSearch;
 
   @override
   State<OndeaUnifiedSearch> createState() => _OndeaUnifiedSearchState();
@@ -174,6 +183,10 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
         : null;
     setState(() {
       _query = query;
+      // Breeze 2.4: « Paroles » only stays for a phrase.
+      if (_filter == SearchFilter.lyrics && !looksLikeLyrics(query)) {
+        _filter = SearchFilter.all;
+      }
       _suggestions = const [];
       _songs = const [];
       _artists = const [];
@@ -341,6 +354,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
                               ? _FilterChips(
                                   showFree: widget.sources.hasFree,
                                   servers: widget.sources.serversAvailable(),
+                                  lyrics: !_offline && looksLikeLyrics(_query),
                                   selected: _filter,
                                   onSelected: (filter) =>
                                       setState(() => _filter = filter),
@@ -508,6 +522,10 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     // Breeze 2.1: the « Podcasts » chip searches Apple's directory.
     if (_filter == SearchFilter.podcasts) {
       return [PodcastSearchSliver(query: _query)];
+    }
+    // Breeze 2.4: the « Paroles » chip finds songs from their lyrics.
+    if (_filter == SearchFilter.lyrics) {
+      return [LyricsSearchSliver(query: _query, search: widget.lyricsSearch)];
     }
     final kind = _filter.kind;
     if (kind != null) return _kindSlivers(context, kind);
@@ -788,7 +806,11 @@ class _FilterChips extends StatelessWidget {
     required this.onSelected,
     this.showFree = false,
     this.servers = false,
+    this.lyrics = false,
   });
+
+  /// Breeze 2.4: the « Paroles » chip.
+  final bool lyrics;
 
   /// Breeze 2.1: the « Serveurs » chip, once a server is added.
   final bool servers;
@@ -808,7 +830,15 @@ class _FilterChips extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(margin, 0, margin, 10),
       child: Row(
         children: [
-          for (final filter in SearchFilter.values)
+          // Breeze 2.4: « Paroles » comes right after « Tout », when the
+          // query reads like a phrase of lyrics.
+          for (final filter in [
+            SearchFilter.all,
+            if (lyrics) SearchFilter.lyrics,
+            ...SearchFilter.values.where(
+              (f) => f != SearchFilter.all && f != SearchFilter.lyrics,
+            ),
+          ])
             if ((filter != SearchFilter.free || showFree) &&
                 (filter != SearchFilter.servers || servers))
               Padding(
@@ -820,6 +850,7 @@ class _FilterChips extends StatelessWidget {
                     SearchFilter.phone => FluentIcons.phone_24_regular,
                     SearchFilter.podcasts => Icons.podcasts_rounded,
                     SearchFilter.servers => FluentIcons.server_24_regular,
+                    SearchFilter.lyrics => Icons.lyrics_outlined,
                     _ => null,
                   },
                   onTap: () => onSelected(filter),

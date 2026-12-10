@@ -308,11 +308,11 @@ class SmoothPlayhead {
       _ms = reportedMs.toDouble();
       return reportedMs;
     }
-    final scale = math.max(1.0, speed);
+    final scale = math.max<double>(1, speed);
     // A long frame (the app was in the background) is not played through.
     // The same report twice: the player waits (it is loading), and so
     // does the light.
-    final step = stalled ? 0.0 : frameMs.clamp(0.0, 100.0) * speed;
+    final step = stalled ? 0.0 : frameMs.clamp(0, 100) * speed;
     final predicted = current + step;
     final error = reportedMs - predicted;
     // A jump: a seek or another song. Going back shows sooner than going

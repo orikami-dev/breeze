@@ -15,6 +15,7 @@ import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
 import 'package:musify/ongaku/catalogues/free_music.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
+import 'package:musify/ongaku/l10n/karaoke_strings.dart';
 import 'package:musify/ongaku/l10n/serveurs_strings.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart' show localSongs;
@@ -46,6 +47,9 @@ enum SearchFilter {
   podcasts,
   // Breeze 2.1: Jellyfin / Navidrome servers.
   servers,
+  // Breeze 2.4: songs found from their lyrics (lib/ongaku/lyrics/); the
+  // chip shows, after « Tout », when the query reads like a phrase.
+  lyrics,
 }
 
 /// One kind of result, in the order of the chips.
@@ -72,6 +76,7 @@ extension SearchFilterKind on SearchFilter {
     SearchFilter.free => SearchKind.free,
     SearchFilter.podcasts => null,
     SearchFilter.servers => SearchKind.servers,
+    SearchFilter.lyrics => null,
   };
 
   /// [catalogue] names the « Musique libre » chip (English without it).
@@ -90,12 +95,16 @@ extension SearchFilterKind on SearchFilter {
         SearchFilter.podcasts => 'Podcasts',
         // Breeze 2.1: the servers' own strings ([labelIn] gives the language).
         SearchFilter.servers => ServeursStrings.forLanguage('en').servers,
+        // Breeze 2.4: its own strings ([labelIn] gives the language).
+        SearchFilter.lyrics => KaraokeStrings.forLanguage('en').lyricsFilter,
       };
 
   /// The chip's label in the app's language.
-  String labelIn(BuildContext context) => this == SearchFilter.servers
-      ? ServeursStrings.of(context).servers
-      : label(SourcesStrings.of(context), CatalogueStrings.of(context));
+  String labelIn(BuildContext context) => switch (this) {
+    SearchFilter.servers => ServeursStrings.of(context).servers,
+    SearchFilter.lyrics => KaraokeStrings.of(context).lyricsFilter,
+    _ => label(SourcesStrings.of(context), CatalogueStrings.of(context)),
+  };
 }
 
 /// Where each kind of result comes from. [OndeaSearchSources.live] asks
