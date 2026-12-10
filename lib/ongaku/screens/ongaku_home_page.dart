@@ -28,6 +28,7 @@ import 'package:musify/ongaku/home/home_layout_page.dart'
     show ondeaHomeLayoutPath;
 import 'package:musify/ongaku/home/home_resume.dart';
 import 'package:musify/ongaku/home/home_widgets.dart';
+import 'package:musify/ongaku/invite/guest_widgets.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
@@ -767,6 +768,8 @@ class _GreetingTitle extends StatelessWidget {
                   ),
                 ),
               ),
+              // Breeze 2.5: « Invité » while guest mode is on.
+              const BreezeGuestChip(margin: EdgeInsets.only(left: 8)),
               const SizedBox(width: 8),
               const OngakuYouButton(),
               const SizedBox(width: 8),

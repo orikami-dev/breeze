@@ -14,6 +14,7 @@ import 'package:musify/ongaku/bibliotheque/backup_service.dart'
 import 'package:musify/ongaku/decouverte/decouverte_start.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/gestes/shake_to_skip.dart';
+import 'package:musify/ongaku/invite/guest_start.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart'
     show startBreezePlaylists;
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
@@ -66,4 +67,6 @@ void ondeaWireZones() {
   breezeStartDecouverte();
   // Breeze 2.5: Sauvegarde automatique (when due, a little after start).
   breezeStartSauvegarde();
+  // Breeze 2.5: Mode invité (a session within its time comes back).
+  breezeStartGuestMode();
 }

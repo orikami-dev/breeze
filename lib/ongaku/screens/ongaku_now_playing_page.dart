@@ -21,6 +21,7 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/gestes/double_tap_like.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
+import 'package:musify/ongaku/invite/guest_widgets.dart';
 import 'package:musify/ongaku/l10n/fold_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
@@ -214,6 +215,11 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
       children: [
         SizedBox(height: padding.top + 8),
         const _Grabber(),
+        // Breeze 2.5: « Invité » while guest mode is on.
+        const BreezeGuestChip(
+          onArtwork: true,
+          margin: EdgeInsets.only(bottom: 6),
+        ),
         Expanded(
           child: AnimatedSwitcher(
             duration: OngakuMotion.slow,
@@ -434,6 +440,10 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
             child: Column(
               children: [
                 const _Grabber(),
+                const BreezeGuestChip(
+                  onArtwork: true,
+                  margin: EdgeInsets.only(bottom: 6),
+                ), // Breeze 2.5
                 Expanded(child: top),
               ],
             ),
@@ -502,6 +512,11 @@ class _OngakuNowPlayingPageState extends State<OngakuNowPlayingPage> {
       ),
       child: Column(
         children: [
+          // Breeze 2.5: « Invité » while guest mode is on.
+          const BreezeGuestChip(
+            onArtwork: true,
+            margin: EdgeInsets.only(bottom: 10),
+          ),
           // Header and modes come with the queue; with the big artwork
           // the title goes under it, so the artwork shows once.
           AnimatedSize(
