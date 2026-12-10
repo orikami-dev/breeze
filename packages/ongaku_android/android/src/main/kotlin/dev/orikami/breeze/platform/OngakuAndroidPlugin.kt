@@ -76,6 +76,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 carWatcher = null
             }
         })
+        BackupFolderChannel.attach(context, binding.binaryMessenger) // Breeze 2.5: Sauvegarde automatique
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -85,6 +86,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         car.setStreamHandler(null)
         carWatcher?.stop()
         carWatcher = null
+        BackupFolderChannel.detach() // Breeze 2.5: Sauvegarde automatique
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
