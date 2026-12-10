@@ -135,6 +135,26 @@ void main() {
       await _pump(tester);
       expect(find.byType(AboutPage), findsOneWidget);
 
+      // Breeze 2.3: a category opens inside Settings, the system back
+      // returns to the categories; its link works too.
+      NavigationManager.router.go('/settings');
+      await _pump(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('ondea-settings-category-sound')),
+      );
+      await _pump(tester);
+      expect(find.text('Qualité audio'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await _pump(tester);
+      expect(find.text('Qualité audio'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('ondea-settings-category-sound')),
+        findsOneWidget,
+      );
+      NavigationManager.router.go('/settings/section/appearance');
+      await _pump(tester);
+      expect(find.text('Langue'), findsOneWidget);
+
       // Offline, Recherche leaves the bar.
       NavigationManager.router.go('/home');
       offlineMode.value = true;
