@@ -75,14 +75,14 @@ class RoutinesStrings {
       'control_previous': 'Previous song',
       'sleep': 'Sleep timer, {n} min',
       'howSamsung':
-          'Samsung: Modes and Routines, add the action “Open an app or do '
-          'an app action”, then a Breeze shortcut.',
+          'Samsung: in Modes and Routines, action Apps, then a Breeze '
+          'shortcut (also for a double press of the side button).',
       'howAssistant':
           'Google Assistant: “Play Daft Punk on Breeze”. Gemini does not '
-          'always offer it; “pause” and “next” work while music plays.',
+          'start Breeze; “pause” and “next” work while music plays.',
       'howApps':
-          'Tasker, MacroDroid…: open the copied link (sleep timer: 1 to '
-          '480 min).',
+          'Tasker, MacroDroid…: send the copied link (VIEW action). Sleep '
+          'timer: 1 to 480 min.',
     },
     'fr': {
       'title': 'Commandes vocales et routines',
@@ -106,15 +106,15 @@ class RoutinesStrings {
       'control_previous': 'Titre précédent',
       'sleep': 'Minuteur de {n} min',
       'howSamsung':
-          'Samsung : dans Modes et routines, ajoutez l’action « Ouvrir une '
-          'application ou une action », puis un raccourci de Breeze.',
+          'Samsung : dans Modes et routines, action Applications, puis un '
+          'raccourci de Breeze (aussi pour le double appui du bouton '
+          'latéral).',
       'howAssistant':
-          'Assistant Google : « Mets Daft Punk sur Breeze ». Gemini ne le '
-          'propose pas toujours ; « pause » et « suivant » marchent pendant '
-          'la lecture.',
+          'Assistant Google : « Mets Daft Punk sur Breeze ». Gemini ne lance '
+          'pas Breeze ; « pause » et « suivant » marchent pendant la lecture.',
       'howApps':
-          'Tasker, MacroDroid… : ouvrez le lien copié (minuteur : 1 à '
-          '480 min).',
+          'Tasker, MacroDroid… : envoyez le lien copié (action VIEW). '
+          'Minuteur : 1 à 480 min.',
     },
   };
 }
