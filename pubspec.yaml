@@ -97,6 +97,9 @@ flutter:
     # correction.
     - assets/icons/palettes/
     - assets/sounds/
+    # Breeze 2.5: AutoEq's list of models and its licence (MIT), for
+    # « Égaliseur automatique » (lib/ongaku/casque/).
+    - assets/casque/
 
   fonts:
     - family: paytoneOne

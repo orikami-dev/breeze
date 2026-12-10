@@ -26,6 +26,7 @@ import 'package:musify/ongaku/casque/autoeq_index.dart';
 import 'package:musify/ongaku/sound/sound_math.dart' show bandCentres;
 
 const autoEqIndexAsset = 'assets/casque/autoeq_index.txt.gz';
+const autoEqLicenseAsset = 'assets/casque/AUTOEQ_LICENSE.txt';
 const _cacheKey = 'breezeAutoEqIndex';
 
 abstract final class AutoEqLibrary {

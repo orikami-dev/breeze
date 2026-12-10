@@ -11,6 +11,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/casque/casque_widgets.dart'
+    show breezeAudioDevicesItem;
 import 'package:musify/ongaku/l10n/clip_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
@@ -98,6 +100,9 @@ List<OndeaSettingsItem> ondeaSoundSettingsItems(BuildContext context) {
         ),
       ),
     ),
+    // Breeze 2.5: pause at removal, play on connection, a profile per
+    // headphone model (lib/ongaku/casque/).
+    if (_android) breezeAudioDevicesItem(context),
     OndeaSettingsItem(
       id: 'evenVolume',
       group: strings.groupVolume,

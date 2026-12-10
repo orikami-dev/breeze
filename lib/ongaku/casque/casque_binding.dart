@@ -17,6 +17,9 @@ library;
 import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/android/android_bridge.dart'
@@ -50,6 +53,14 @@ abstract final class BreezeCasque {
   /// Starts following the output (Android only, once).
   static void start(MusifyAudioHandler handler) {
     if (_controller != null || !isAndroidPlatform) return;
+    // AutoEq's licence (MIT) in Paramètres > À propos > Licences: its list
+    // of models is bundled.
+    LicenseRegistry.addLicense(() async* {
+      try {
+        final text = await rootBundle.loadString(autoEqLicenseAsset);
+        yield LicenseEntryWithLineBreaks(['AutoEq'], text);
+      } catch (_) {}
+    });
     final controller = CasqueController(
       host: _HandlerHost(handler),
       channel: channel,
