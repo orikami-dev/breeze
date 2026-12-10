@@ -338,7 +338,8 @@ abstract final class BreezeFocus {
     required FocusMusic music,
     required FocusBreakMode breakMode,
   }) async {
-    await saveChoices(plan: plan, music: music, breakMode: breakMode);
+    // Written in the background: the page never waits for the disk.
+    unawaited(saveChoices(plan: plan, music: music, breakMode: breakMode));
     final value = FocusSession(
       plan: plan,
       startedAt: clock(),
@@ -347,7 +348,7 @@ abstract final class BreezeFocus {
     );
     session.value = value;
     _applied = (FocusPhase.work, 1);
-    await _store(value);
+    unawaited(_store(value));
     await _schedule(value);
     tick();
     return _startMusic(music);
@@ -462,7 +463,7 @@ abstract final class BreezeFocus {
 
   static Future<void> _replace(FocusSession value) async {
     session.value = value;
-    await _store(value);
+    unawaited(_store(value));
     await _schedule(value);
     tick();
   }
@@ -503,7 +504,7 @@ abstract final class BreezeFocus {
       if (value.breakMode == FocusBreakMode.lower) player.setLevel(1);
     }
     _applied = null;
-    await _store(null);
+    unawaited(_store(null));
     await _schedule(null);
     await notifier.cancel();
   }
