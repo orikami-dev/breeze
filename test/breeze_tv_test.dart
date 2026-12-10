@@ -443,6 +443,7 @@ class _App extends StatelessWidget {
         .copyWith(platform: TargetPlatform.android);
     return RepaintBoundary(
       child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
         theme: theme,
         localizationsDelegates: [
           AppLocalizations.delegate,
