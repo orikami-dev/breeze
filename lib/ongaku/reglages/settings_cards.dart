@@ -43,11 +43,24 @@ const _wideMax = 118.0;
 /// A wide card shows its value under the summary from this height.
 const _wideValueFrom = 104.0;
 
+/// Height of the text lines of a card at the normal text size (title, two
+/// lines of summary, and the value): what grows with the system text size.
+const _tallTextHeight = 74.0;
+const _wideTextHeight = 80.0;
+const _wideValueTextHeight = 104.0;
+
+/// Tall cards are kept up to this much larger text (1.25 x).
+const _tallTextGrow = 0.25;
+
 /// How the cards are laid out in a given room (scrolling takes over below
 /// the smallest card).
 @immutable
 class OndeaCardLayout {
-  const OndeaCardLayout({required this.columns, required this.rowHeight});
+  const OndeaCardLayout({
+    required this.columns,
+    required this.rowHeight,
+    this.wideValue = true,
+  });
 
   /// Two columns of tall cards when they fit, otherwise one wide card per
   /// line. [forceList]: always one per line (the left pane).
@@ -56,21 +69,39 @@ class OndeaCardLayout {
     required double width,
     required double height,
     bool forceList = false,
+    double textScale = 1,
   }) {
+    // Larger system text: the lines of a card get taller, so the cards do
+    // too, and the two columns give way to one card per line (their
+    // summaries would be cut).
+    final grow = (textScale - 1).clamp(0.0, 2.0);
     final tall =
-        !forceList && (width - ondeaSettingsCardGap) / 2 >= _minTallWidth;
+        !forceList &&
+        grow <= _tallTextGrow &&
+        (width - ondeaSettingsCardGap) / 2 >= _minTallWidth;
     final columns = tall ? 2 : 1;
     final rows = math.max(1, (count / columns).ceil());
     final gap = tall ? ondeaSettingsCardGap : _listGap;
     final share = (height - gap * (rows - 1)) / rows;
+    final more = (tall ? _tallTextHeight : _wideTextHeight) * grow;
     final rowHeight = tall
-        ? share.clamp(_tallMin, _tallMax)
-        : share.clamp(width >= _wideRoomy ? _wideMinRoomy : _wideMin, _wideMax);
-    return OndeaCardLayout(columns: columns, rowHeight: rowHeight);
+        ? share.clamp(_tallMin + more, _tallMax + more)
+        : share.clamp(
+            (width >= _wideRoomy ? _wideMinRoomy : _wideMin) + more,
+            _wideMax + more,
+          );
+    return OndeaCardLayout(
+      columns: columns,
+      rowHeight: rowHeight,
+      wideValue: rowHeight >= _wideValueFrom + _wideValueTextHeight * grow,
+    );
   }
 
   final int columns;
   final double rowHeight;
+
+  /// A wide card has room for its value under the summary.
+  final bool wideValue;
 
   bool get tall => columns > 1;
 
@@ -134,8 +165,7 @@ class OndeaCategoryGrid extends StatelessWidget {
                           ),
                           data: cards[i],
                           tall: layout.tall,
-                          showValue:
-                              layout.tall || layout.rowHeight >= _wideValueFrom,
+                          showValue: layout.tall || layout.wideValue,
                           selected: cards[i].id == selectedId,
                           onTap: () => onTap(cards[i].id),
                         )

@@ -223,6 +223,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
         width: width,
         height: room,
         forceList: list,
+        textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
       ),
       selectedId: selectedId,
       onTap: onTap,
