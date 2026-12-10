@@ -19,6 +19,7 @@ import 'package:musify/ongaku/android/car_art.dart';
 import 'package:musify/ongaku/android/widget_glass.dart';
 import 'package:musify/ongaku/android/widget_settings.dart';
 import 'package:musify/ongaku/android/widget_shortcuts.dart';
+import 'package:musify/ongaku/bulle/bulle_binding.dart'; // Breeze 2.4
 import 'package:musify/ongaku/services/ongaku_notification.dart'
     show ongakuIsLiked;
 import 'package:musify/ongaku/theme/artwork_palette.dart';
@@ -76,6 +77,7 @@ Future<void> ongakuStartAndroidBridge() async {
   unawaited(_takeLaunchAction());
   OngakuAndroid.onLaunchAction(() => unawaited(_takeLaunchAction()));
   AppLifecycleListener(onResume: () => unawaited(_takeLaunchAction()));
+  breezeStartBulle(); // Breeze 2.4: lyrics outside the app (lib/ongaku/bulle/)
 }
 
 Future<void> _takeLaunchAction() async {
@@ -95,11 +97,16 @@ Future<void> _takeLaunchAction() async {
 
 bool? _carConnected;
 
+/// Breeze 2.4: true while Android Auto (or car mode) is connected, for the
+/// lock screen lyrics, which leave the car's metadata alone.
+final breezeCarConnected = ValueNotifier<bool>(false);
+
 void _watchCar() {
   OngakuAndroid.carConnected.listen(
     (connected) {
       final wasConnected = _carConnected;
       _carConnected = connected;
+      breezeCarConnected.value = connected;
       if (connected && wasConnected != true && resumeOnCarConnect.value) {
         unawaited(_resumeInCar());
       }

@@ -29,10 +29,12 @@ import 'package:musify/ongaku/android/android_settings.dart';
 import 'package:musify/ongaku/android/widget_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/bulle/bulle_settings_rows.dart'; // Breeze 2.4: lyrics outside the app
 import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
 import 'package:musify/ongaku/decouverte/sorties_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/filtres/hidden_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
+import 'package:musify/ongaku/l10n/bulle_strings.dart'; // Breeze 2.4
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/reglages_strings.dart'; // Breeze 2.3: groups
@@ -265,6 +267,22 @@ class _SettingsPageState extends State<SettingsPage> {
                   );
                 },
               ),
+            ),
+          // Breeze 2.4: « Paroles flottantes » (lib/ongaku/bulle/).
+          if (isAndroidPlatform)
+            OndeaSettingsItem(
+              id: 'floatingLyrics',
+              group: BulleStrings.of(context).groupLyrics,
+              terms: breezeFloatingLyricsTerms(context),
+              builder: breezeFloatingLyricsEntry,
+            ),
+          // Breeze 2.4: « Paroles sur l'écran verrouillé » (lib/ongaku/bulle/).
+          if (isAndroidPlatform)
+            OndeaSettingsItem(
+              id: 'lockScreenLyrics',
+              group: BulleStrings.of(context).groupLyrics,
+              terms: breezeLockScreenLyricsTerms(context),
+              builder: breezeLockScreenLyricsEntry,
             ),
           // Breeze 2.3: SponsorBlock lives in Son > Clips only.
         ],

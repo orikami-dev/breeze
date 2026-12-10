@@ -268,6 +268,8 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
         clientInterface = new ClientInterface(flutterPluginBinding.getBinaryMessenger());
         clientInterface.setContext(flutterPluginBinding.getApplicationContext());
         clientInterfaces.add(clientInterface);
+        // Breeze 2.4: lyrics on the lock screen (BreezeLockLyrics).
+        BreezeLockLyrics.attach(flutterPluginBinding.getBinaryMessenger(), flutterPluginBinding.getApplicationContext());
         if (applicationContext == null) {
             applicationContext = flutterPluginBinding.getApplicationContext();
         }

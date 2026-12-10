@@ -273,3 +273,56 @@ class OngakuAndroid {
   static Stream<bool> get carConnected =>
       _car.receiveBroadcastStream().map((event) => event == true);
 }
+
+/// Breeze 2.4: the floating lyrics bubble over other apps (« Paroles
+/// flottantes »). The app sends a line only when it changes; Android draws
+/// it and reports the bubble's buttons back.
+class BreezeLyricsBubble {
+  BreezeLyricsBubble._();
+
+  static const _channel = MethodChannel('ongaku_android/bulle');
+
+  /// Whether Android lets the app draw over other apps.
+  static Future<bool> canDrawOverlays() async =>
+      await _channel.invokeMethod<bool>('canDrawOverlays') ?? false;
+
+  /// Opens Android's « Afficher par-dessus les autres applis » page for the
+  /// app; false when it could not open.
+  static Future<bool> openOverlaySettings() async =>
+      await _channel.invokeMethod<bool>('openOverlaySettings') ?? false;
+
+  /// Shows or updates the bubble. [size] is `small`, `medium` or `large`;
+  /// [labels] are the texts Android shows (`close`, `open`).
+  static Future<void> show({
+    required String mediaId,
+    required String line,
+    required String next,
+    required String size,
+    required Map<String, String> labels,
+  }) => _channel.invokeMethod<void>('show', {
+    'mediaId': mediaId,
+    'line': line,
+    'next': next,
+    'size': size,
+    'labels': labels,
+  });
+
+  static Future<void> hide() => _channel.invokeMethod<void>('hide');
+
+  /// [onClosed]: the bubble was dropped on « Fermer » (with the song's id);
+  /// [onOpenPlayer]: its open button or a double tap.
+  static void listen({
+    required void Function(String mediaId) onClosed,
+    required void Function() onOpenPlayer,
+  }) {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'closed':
+          final args = call.arguments;
+          onClosed(args is Map ? (args['mediaId']?.toString() ?? '') : '');
+        case 'openPlayer':
+          onOpenPlayer();
+      }
+    });
+  }
+}
