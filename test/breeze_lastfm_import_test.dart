@@ -276,7 +276,7 @@ void main() {
       expect(first, closeTo(2.8, 0.01));
       expect(fortieth, closeTo(1.55, 0.01));
       expect(last, lessThan(0.5));
-      expect(weights.artists[artistKey('Adele')]!, lessThanOrEqualTo(3));
+      expect(weights.artists[artistKey('Adele')], lessThanOrEqualTo(3));
       final hello = weights.songs[songMatchKey('hello', 'ADELE')]!;
       expect(hello, maxImportedSongScore);
       expect(
@@ -290,7 +290,7 @@ void main() {
         taste(at: now.subtract(importedHalfLife)),
         now,
       );
-      expect(old.artists[artistKey('Artist 0')]!, closeTo(1.4, 0.01));
+      expect(old.artists[artistKey('Artist 0')], closeTo(1.4, 0.01));
       expect(importedWeights(null, now).isEmpty, isTrue);
     });
 

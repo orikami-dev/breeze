@@ -133,13 +133,13 @@ void main() {
       // November: b and d tie (same seconds and plays): by title.
       _listen(stats, d, DateTime(2026, 11, 14, 21), plays: 3);
       _listen(stats, b, DateTime(2026, 11, 14, 22), plays: 3);
-      _listen(stats, a, DateTime(2026, 11, 2, 21), plays: 1);
-      _listen(stats, c, DateTime(2026, 11, 3, 20), plays: 1);
+      _listen(stats, a, DateTime(2026, 11, 2, 21));
+      _listen(stats, c, DateTime(2026, 11, 3, 20));
 
       final recap = OndeaMonthRecap.of(
         stats,
         '2026-11',
-        now: DateTime(2026, 12, 1),
+        now: DateTime(2026, 12),
       );
       expect(recap.partialSince, isNull);
       expect(recap.running, isFalse);
@@ -169,7 +169,7 @@ void main() {
       final october = OndeaMonthRecap.of(
         stats,
         '2026-10',
-        now: DateTime(2026, 12, 1),
+        now: DateTime(2026, 12),
       );
       // First month recorded: no discovery count, no comparison.
       expect(october.newSongs, isNull);
@@ -205,7 +205,7 @@ void main() {
         DateTime(2026, 11, 5),
         plays: 4,
       );
-      expect(monthToAnnounce(stats, DateTime(2026, 12, 1)), '2026-11');
+      expect(monthToAnnounce(stats, DateTime(2026, 12)), '2026-11');
       expect(monthToAnnounce(stats, DateTime(2026, 12, 7, 23)), '2026-11');
       expect(monthToAnnounce(stats, DateTime(2026, 12, 8)), isNull);
       expect(monthToAnnounce(stats, DateTime(2027, 1, 2)), isNull);

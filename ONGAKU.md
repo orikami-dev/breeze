@@ -98,6 +98,8 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/utilities/app_utils.dart` (2.2 stockage) | Breeze 2.2: in `selectAudioOnlyStreamForQuality`, `if (qualitySetting == 'eco') return ondeaEconomyStream(selectionPool);`: the « Économe » download quality takes the lightest good stream (Opus ~50–70 kbit/s, `selectEconomyStream` in `lib/ongaku/storage/optimiser/download_selection.dart`). Downloads only (set through the download quality zone of `ondeaTrackedDownload` and by « Alléger les téléchargements »). Everything else of « Optimiser » (size cap, automatic cleanup, « Libérer de la place », lighten, data mode) lives in `lib/ongaku/storage/optimiser/` and removes songs only through Musify's `removeSongFromOfflineAndResync` |
 | `lib/screens/settings_page.dart` (Lecture: Toucher deux fois, Secouer pour passer) | Breeze 2.2: two `OndeaSettingsItem` rows (`ondeaDoubleTapSettingsEntry`, `ondeaShakeSettingsEntry`, `lib/ongaku/gestes/gesture_settings.dart`); the gestures themselves live in `lib/ongaku/gestes/` (artwork double tap in `ongaku_now_playing_page.dart`, shake started by `ondeaWireZones`) |
 | `pubspec.yaml` (`sensors_plus`) | Breeze 2.2: the accelerometer for « Secouer pour passer », listened to only while the setting is on, music plays and the app is on screen |
+| `lib/services/listening_stats_service.dart` (2.3 stats) | Breeze 2.3: `ondeaMonthlyStats` (`lib/ongaku/stats/`) gets the same time (`recordListeningTime`) and plays (`recordListening`) as Musify's statistics, is written at the same checkpoints (`flush`) and cleared with them (`clearStats`) |
+| `lib/screens/artist_page.dart` (2.3 stats) | Breeze 2.3: `OndeaArtistListeningBlock` « Vos écoutes » under the top songs (nothing when the artist was never played) |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -799,3 +801,43 @@ Code in `lib/ongaku/storage/optimiser/`; choices are pure functions in
   `ondeaDataMode` in `data_mode.dart`): on a metered network, low stream
   quality, no clip or live radio video (`ondeaClipVideos` untouched), no HD
   artwork, no preloading.
+
+## Breeze 2.3: statistics
+
+Code in `lib/ongaku/stats/`, strings in `lib/ongaku/l10n/stats_strings.dart`.
+
+* Month by month store (`monthly_store.dart`, `monthly_service.dart`):
+  Hive `user` key `ondeaMonthlyStats` (in backups). Fed by two hooks in
+  `listening_stats_service.dart`, so it follows the statistics switch and
+  counts what Musify counts. Per month (24 kept): seconds, per song
+  `[plays, seconds]` (2,000 songs at most), seconds by hour and by day of
+  the month; once per song its title, artist, album, artwork and first
+  play; once per artist (5,000) its name and first play. Local time.
+  Recorded from 2.3 on: the first month is partial (« Depuis le … »), it
+  has no discovery count and is not compared with the month before.
+* Aggregation (`stats_aggregates.dart`, pure): `OndeaMonthRecap`,
+  `rankSongs` / `rankArtists` (seconds, then plays, then name),
+  `artistListening` (artists matched with `artistKey`, guests included,
+  any source), `monthToAnnounce` (first 7 days of a month).
+* « Récap du mois »: `OndeaStoryPage` (the year recap's page, made
+  generic in `recap_page.dart`) with `OndeaRecapFrame` and the card parts
+  of `recap_cards.dart`; home card `OndeaMonthRecapBanner` in the
+  « Votre année en musique » slot, hidden once opened or closed (Hive
+  `settings` `ondeaMonthRecapSeen`); entry on Statistiques d'écoute.
+* « Vos écoutes »: block on the artist page; « Vos artistes »
+  (`/home/you/artists`) and one artist (`/home/you/artist?name=`) under the
+  statistics page (`ongaku_routes.dart`).
+* « Importer depuis Last.fm » (`/settings/lastfm-import`, rows on the
+  Scrobbling page and on « Vos goûts »): `lastfm_import_client.dart`,
+  unsigned GETs only (`user.getTopArtists`, `user.getTopTracks` 12 months
+  then all time, `user.getLovedTracks`), 200 / 500 / 500 at most, 350 ms
+  between requests, error 29 and 5xx retried twice; the user's own API key
+  from Scrobbling, never logged nor in the URL of a log. The result is an
+  `ImportedTaste` in the `ondea_reco` box (key `imported`), turned into
+  scores by `importedWeights` (`lib/ongaku/reco/imported_taste.dart`,
+  capped, half-life 90 days) and added by `TasteProfile.build`;
+  « Retirer l'import » deletes it. The loved tracks playlist uses the
+  transfer assistant's `matchTracks` and `MusifyTransferLibrary`.
+* Tests: `test/breeze_stats_monthly_test.dart`,
+  `test/breeze_stats_widgets_test.dart`, `test/breeze_lastfm_import_test.dart`,
+  `test/breeze_lastfm_import_page_test.dart`.
