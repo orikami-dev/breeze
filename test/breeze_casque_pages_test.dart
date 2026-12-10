@@ -186,6 +186,7 @@ void main() {
         .copyWith(platform: TargetPlatform.android);
     return RepaintBoundary(
       child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
         themeMode: mode,
         theme: theme,
         darkTheme: theme,
@@ -367,7 +368,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('casque-auto-eq')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Modèle du casque'), findsOneWidget);
+    expect(find.text('Modèle'), findsOneWidget);
     // The Bluetooth name's model, shown, never applied by itself.
     expect(find.text('Sony WH-1000XM4'), findsOneWidget);
     expect(casqueDevices.value[_sony.id]!.profile, isNull);
