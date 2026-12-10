@@ -32,9 +32,8 @@ import 'package:musify/ongaku/cast/cast_models.dart';
 import 'package:musify/ongaku/cast/cast_proxy.dart';
 import 'package:musify/ongaku/cast/chromecast_connection.dart';
 import 'package:musify/ongaku/cast/dlna_connection.dart';
-import 'package:rxdart/rxdart.dart';
 
-enum CastNotice { connectFailed, lost, cantPlay }
+enum CastNotice { connectFailed, lost, cantPlay, skipped }
 
 /// What the controller needs of the player.
 abstract class CastHost {
@@ -133,7 +132,6 @@ class BreezeCast {
   int _failures = 0;
   bool _ending = false;
   bool _leaving = false;
-  final _activeChanges = BehaviorSubject<bool>.seeded(false);
 
   CastStatus get status => _status;
   CastDevice? get device => session.value?.device;
@@ -164,10 +162,7 @@ class BreezeCast {
     _statusAt = DateTime.now();
   }
 
-  void _setSession(CastSession? value) {
-    session.value = value;
-    _activeChanges.add(value != null);
-  }
+  void _setSession(CastSession? value) => session.value = value;
 
   // ------------------------------------------------------------ session
 
@@ -342,7 +337,7 @@ class BreezeCast {
           unawaited(_giveUp().whenComplete(() => _ending = false));
           return;
         }
-        host.notify(CastNotice.cantPlay, device?.name ?? '');
+        host.notify(CastNotice.skipped, device?.name ?? '');
         unawaited(host.songEnded().whenComplete(() => _ending = false));
         return;
       default:
@@ -451,15 +446,4 @@ class BreezeCast {
 
   PositionData get positionData =>
       PositionData(position, position, _status.duration ?? Duration.zero);
-
-  /// The player's positions, or the receiver's while casting.
-  Stream<PositionData> positions(Stream<PositionData> local) =>
-      _activeChanges.distinct().switchMap(
-        (on) => on
-            ? Stream<PositionData>.periodic(
-                const Duration(milliseconds: 500),
-                (_) => positionData,
-              ).startWith(positionData)
-            : local,
-      );
 }

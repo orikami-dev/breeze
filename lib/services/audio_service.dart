@@ -31,6 +31,7 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/casque/casque_binding.dart'; // Breeze 2.5
+import 'package:musify/ongaku/cast/cast_binding.dart'; // Breeze 3.0
 import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
 import 'package:musify/ongaku/filtres/offline_radio_service.dart'; // Breeze 2.3
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
@@ -171,18 +172,22 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
                 _positionDataThreshold;
       }).asBroadcastStream();
 
-  Stream<PositionData> get positionDataStream => _positionDataStream;
+  // Breeze 3.0: a TV or speaker's position while casting.
+  Stream<PositionData> get positionDataStream =>
+      breezeCastPositions(_positionDataStream);
 
   Stream<double> get volumeStream => audioPlayer.volumeStream;
   double get volume => audioPlayer.volume;
 
   /// Current snapshot, for listeners that subscribe while paused and would
   /// otherwise see nothing until the next position event.
-  PositionData get currentPositionData => PositionData(
-    audioPlayer.position,
-    audioPlayer.bufferedPosition,
-    audioPlayer.duration ?? Duration.zero,
-  );
+  PositionData get currentPositionData =>
+      breezeCastPositionData() ?? // Breeze 3.0
+      PositionData(
+        audioPlayer.position,
+        audioPlayer.bufferedPosition,
+        audioPlayer.duration ?? Duration.zero,
+      );
 
   late final Stream<PlaybackState> _playbackStateStream = playbackState
       .distinct((prev, curr) {
@@ -274,6 +279,21 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       }
     }
   }
+
+  // Breeze 3.0 « Diffuser » (lib/ongaku/cast/): the state published again
+  // from a TV or speaker, its end of song, and the volume keys.
+  void ondeaRefreshState() => _updatePlaybackState(force: true);
+
+  void ondeaCastEnded() =>
+      _handleProcessingStateChange(ProcessingState.completed);
+
+  @override
+  Future<void> androidSetRemoteVolume(int volumeIndex) =>
+      breezeCastSetVolumeIndex(volumeIndex);
+
+  @override
+  Future<void> androidAdjustRemoteVolume(AndroidVolumeDirection direction) =>
+      breezeCastAdjustVolume(direction.index);
 
   bool get canSkipToNext =>
       _hasCurrentQueueIndex &&
@@ -821,25 +841,29 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
       if (force || shouldUpdate) {
         playbackState.add(
-          PlaybackState(
-            controls: _controls(isPlaying),
-            systemActions: const {
-              MediaAction.seek,
-              MediaAction.seekForward,
-              MediaAction.seekBackward,
-            },
-            androidCompactActionIndices: ongakuCompactActionIndices,
-            processingState: newProcessingState,
-            playing: isPlaying,
-            updatePosition: currentPosition,
-            bufferedPosition: bufferedPosition,
-            speed: audioPlayer.speed,
-            queueIndex:
-                _currentQueueIndex >= 0 &&
-                    _currentQueueIndex < _queueList.length
-                ? _currentQueueIndex
-                : null,
-            updateTime: now,
+          // Breeze 3.0: a TV or speaker's state while casting.
+          breezeCastState(
+            PlaybackState(
+              controls: _controls(isPlaying),
+              systemActions: const {
+                MediaAction.seek,
+                MediaAction.seekForward,
+                MediaAction.seekBackward,
+              },
+              androidCompactActionIndices: ongakuCompactActionIndices,
+              processingState: newProcessingState,
+              playing: isPlaying,
+              updatePosition: currentPosition,
+              bufferedPosition: bufferedPosition,
+              speed: audioPlayer.speed,
+              queueIndex:
+                  _currentQueueIndex >= 0 &&
+                      _currentQueueIndex < _queueList.length
+                  ? _currentQueueIndex
+                  : null,
+              updateTime: now,
+            ),
+            _controls,
           ),
         );
       }
@@ -1806,6 +1830,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> play() async {
+    // Breeze 3.0: while casting, the TV or speaker plays (lib/ongaku/cast/).
+    final cast = breezeCastPlay();
+    if (cast != null) return cast;
     if (isDesktopPlatform && _currentLoadingIndex >= 0)
       _queuePlayWhenReady = true;
     try {
@@ -1844,6 +1871,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> pause() async {
+    final cast = breezeCastPause(); // Breeze 3.0
+    if (cast != null) return cast;
     if (isDesktopPlatform && _currentLoadingIndex >= 0)
       _queuePlayWhenReady = false;
     try {
@@ -1868,6 +1897,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> stop() async {
+    await breezeCastPause(); // Breeze 3.0: the TV or speaker stops too
     _debounceTimer?.cancel();
     _completionEventPending = false;
     _currentLoadingIndex = -1;
@@ -1912,6 +1942,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> seek(Duration position) async {
+    final cast = breezeCastSeek(position); // Breeze 3.0
+    if (cast != null) return cast;
     try {
       listeningStatsService.recordListeningSessionProgress(
         wasPlaying: audioPlayer.playing,
@@ -2032,6 +2064,15 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         includeMediaItem: true,
         mediaId: mediaId,
       );
+
+      // Breeze 3.0: while casting, the song goes to the TV or speaker.
+      final cast = breezeCastLoad(
+        songData,
+        playback.songUrl,
+        playback.isOffline,
+        playWhenReady,
+      );
+      if (cast != null) return await cast;
 
       final audioSource = await buildAudioSource(
         songData,
@@ -2617,7 +2658,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     try {
       // Ondéa: past 3 s, or with nothing before, "previous" restarts the
       // current song (like Apple Music and Spotify).
-      if (audioPlayer.position > const Duration(seconds: 3) ||
+      if (currentPositionData.position >
+              const Duration(seconds: 3) || // Breeze 3.0
           (_currentQueueIndex <= 0 && _historyList.isEmpty)) {
         await playAgain();
         return;
@@ -2648,6 +2690,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   }
 
   Future<void> playAgain() async {
+    final cast = breezeCastRestart(); // Breeze 3.0
+    if (cast != null) return cast;
     try {
       listeningStatsService.finishListeningSession(
         countCurrentTick: true,
