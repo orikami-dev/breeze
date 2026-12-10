@@ -21,7 +21,6 @@ import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/cast/cast_controller.dart';
 import 'package:musify/ongaku/cast/cast_media.dart';
-import 'package:musify/ongaku/cast/cast_models.dart';
 import 'package:musify/ongaku/l10n/cast_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
 import 'package:musify/ongaku/sources/source_ids.dart';
@@ -179,8 +178,8 @@ class _HandlerHost implements CastHost {
 
   void watch(BreezeCast cast) {
     _cast = cast;
-    cast.session.addListener(() {
-      _activeChanges.add(cast.session.value != null);
+    BreezeCast.session.addListener(() {
+      _activeChanges.add(BreezeCast.session.value != null);
       _tagMediaItem(handler.mediaItem.valueOrNull);
     });
     handler.mediaItem.listen(_tagMediaItem);
@@ -200,7 +199,7 @@ class _HandlerHost implements CastHost {
   /// « Artiste · Sur Salon » under the title, where Android shows it.
   void _tagMediaItem(MediaItem? item) {
     if (item == null) return;
-    final device = _cast?.session.value?.device;
+    final device = BreezeCast.session.value?.device;
     final want = device == null
         ? null
         : [
@@ -306,9 +305,29 @@ class _HandlerHost implements CastHost {
       castLocalAddress(deviceHost);
 }
 
-/// The icon of a device in the lists.
-IconData castDeviceIcon(CastDevice device) => switch (device.type) {
-  CastDeviceType.tv => Icons.tv_rounded,
-  CastDeviceType.speaker => Icons.speaker_rounded,
-  CastDeviceType.group => Icons.speaker_group_rounded,
-};
+/// The volume bar of the player: the TV or speaker's volume while
+/// casting, else [local] (the phone's).
+Stream<double> breezeCastVolumes(Stream<double> local) =>
+    _activeChanges.distinct().switchMap((on) {
+      final cast = BreezeCast.instance;
+      if (!on || cast == null) return local;
+      late final StreamController<double> controller;
+      void push() => controller.add(cast.volume ?? 0.5);
+      controller = StreamController<double>(
+        onListen: () {
+          push();
+          cast.revision.addListener(push);
+        },
+        onCancel: () => cast.revision.removeListener(push),
+      );
+      return controller.stream.distinct();
+    });
+
+/// The volume bar moved while casting: true when the TV or speaker took
+/// it.
+bool breezeCastSetVolume(double level) {
+  final cast = BreezeCast.instance;
+  if (cast == null || !BreezeCast.active) return false;
+  unawaited(cast.setVolume(level));
+  return true;
+}

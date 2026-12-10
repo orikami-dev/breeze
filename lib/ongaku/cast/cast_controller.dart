@@ -111,16 +111,21 @@ class BreezeCast {
   /// Set once by the binding (and by tests).
   static BreezeCast? instance;
 
+  /// The device songs go to (connecting or playing), or null: one for
+  /// the app, so widgets can listen before the first search.
+  static final session = ValueNotifier<CastSession?>(null);
+
   /// True while songs go to a device (connecting included).
-  static bool get active => instance?.session.value != null;
+  static bool get active => session.value != null;
+
+  /// Bumped at every news from the receiver (volume, position, state).
+  final revision = ValueNotifier<int>(0);
 
   final CastHost host;
   final CastMediaResolver resolver;
   final CastProxy proxy;
   final CastConnection Function(CastDevice device) _connect;
   final Duration connectTimeout;
-
-  final session = ValueNotifier<CastSession?>(null);
 
   CastConnection? _connection;
   StreamSubscription<CastStatus>? _statuses;
@@ -160,6 +165,7 @@ class BreezeCast {
   void _setStatus(CastStatus status) {
     _status = status;
     _statusAt = DateTime.now();
+    revision.value++;
   }
 
   void _setSession(CastSession? value) => session.value = value;

@@ -44,8 +44,7 @@ class CastStrings {
   String lost(String device) => _t('lost').replaceAll('{device}', device);
   String cantPlay(String device) =>
       _t('cantPlay').replaceAll('{device}', device);
-  String skipped(String device) =>
-      _t('skipped').replaceAll('{device}', device);
+  String skipped(String device) => _t('skipped').replaceAll('{device}', device);
 
   String kind(CastDevice device) => switch (device.type) {
     CastDeviceType.tv => _t('tv'),
