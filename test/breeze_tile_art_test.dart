@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
-import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_parser.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
 import 'package:musify/ongaku/explore/tile_art.dart';
