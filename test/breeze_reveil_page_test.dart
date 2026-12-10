@@ -5,7 +5,6 @@
 
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,7 +35,7 @@ class FakeReveilChannel extends ReveilChannel {
     lastJson = alarmsJson;
     // Android forgets the once-only alarms the app has read.
     if (clearSpent.isNotEmpty) {
-      answer = ReveilStatus(next: answer.next, spent: const []);
+      answer = ReveilStatus(next: answer.next);
     }
     return answer;
   }
@@ -248,7 +247,7 @@ void main() {
         await BreezeReveil.start();
         player.isPlaying = true;
         final answer = await channel.listener!.onRingStart(
-          const ReveilRing(id: 1, hour: 6, minute: 0, rampMs: 60000),
+          const ReveilRing(id: 1, hour: 6, minute: 0),
         );
         expect(answer, 'playing');
         expect(player.alarmOutput, isTrue, reason: 'alarm volume');
