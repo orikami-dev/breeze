@@ -358,7 +358,7 @@ double _tempoPrior(double bpm) {
 Float64List? _floored(List<double> levels) {
   final reference = _reference(levels);
   if (reference < -60) return null;
-  final floor = math.max(reference - 45, -80.0);
+  final floor = math.max<double>(reference - 45, -80);
   return Float64List.fromList([for (final l in levels) math.max(l, floor)]);
 }
 
@@ -473,7 +473,7 @@ class _Comb {
 _Comb? _bestComb(Float64List x, double around) {
   final n = x.length;
   _Comb? best;
-  final steps = 120;
+  const steps = 120;
   for (var s = 0; s <= steps; s++) {
     final period = around * (0.975 + 0.05 * s / steps);
     if (period < 2) continue;
@@ -594,7 +594,7 @@ BeatEnvelope envelopeFromPcm(
     var energy = 0.0;
     var lowEnergy = 0.0;
     for (var i = w * per; i < (w + 1) * per; i++) {
-      final s = samples[i].toDouble();
+      final s = samples[i];
       y1 += a * (s - y1);
       y2 += a * (y1 - y2);
       energy += s * s;
