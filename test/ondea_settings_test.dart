@@ -269,7 +269,7 @@ void main() {
   });
 
   testWidgets('unfolding on a category page shows both panes', (tester) async {
-    await pumpSettings(tester, size: const Size(400, 3000));
+    await pumpSettings(tester);
     await tester.tap(category('storage'));
     await tester.pumpAndSettle();
     expect(find.byType(OngakuBackButton), findsOneWidget);
