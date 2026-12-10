@@ -26,7 +26,7 @@ import 'package:musify/services/listening_stats_service.dart';
 /// week or month into a folder the user picked.
 ///
 /// When it runs: while the app is open or playing, never in the
-/// background on its own. A due backup starts [startDelay] after the app
+/// background on its own. A due backup starts `startDelay` after the app
 /// starts, when the app comes back to the screen, and every few hours
 /// while music plays. No WorkManager: a music app opened most days gets
 /// its backup on time without a background job, a dependency, or battery
@@ -381,7 +381,7 @@ class BreezeAutoBackup {
       // A folder that went away during the run.
       try {
         if (await folder.state() != BackupFolderState.ok) {
-          return _unreachable();
+          return await _unreachable();
         }
       } catch (_) {
         return _unreachable();
@@ -436,7 +436,7 @@ class BreezeAutoBackup {
       await _save(
         config.value.copyWith(
           unreachable: unreachable,
-          notified: unreachable ? config.value.notified : false,
+          notified: unreachable && config.value.notified,
         ),
       );
     }

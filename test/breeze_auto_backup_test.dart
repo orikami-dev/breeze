@@ -87,7 +87,7 @@ class FakeFolder implements BackupFolder {
 Uint8List _backup({int size = 1000}) => encodeOndeaBackup({
   'user': Uint8List(size),
   'settings': Uint8List(10),
-}, createdAt: DateTime(2026, 12, 1));
+}, createdAt: DateTime(2026, 12, 2));
 
 void main() {
   group('due', () {
@@ -100,7 +100,7 @@ void main() {
         );
 
     test('first run is due', () {
-      expect(due(null, DateTime(2026, 12, 1)), isTrue);
+      expect(due(null, DateTime(2026, 12, 2)), isTrue);
     });
 
     test(

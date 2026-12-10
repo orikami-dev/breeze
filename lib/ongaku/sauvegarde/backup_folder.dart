@@ -8,8 +8,6 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 
 /// Breeze 2.5: the folder chosen for automatic backups, seen through the
