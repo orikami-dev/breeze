@@ -226,6 +226,8 @@ void main() {
       expect(off('Symphony No. 5 in C minor, Op. 67'), isTrue);
       expect(off('Prélude in E minor'), isTrue);
       expect(off('Episode 12: interview'), isTrue);
+      expect(off('Épisode 3 : la suite'), isTrue);
+      expect(off('Talk'), isFalse);
       expect(off('Any', live: true), isTrue);
       expect(off('Any', id: 'src:podcast:123'), isTrue);
       expect(off('Long mix', length: const Duration(minutes: 40)), isTrue);

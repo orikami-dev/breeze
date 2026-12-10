@@ -301,9 +301,9 @@ final _classical = RegExp(
 );
 
 final _speech = RegExp(
-  r'\b(podcast|episode|épisode|interview|audiobook|livre audio|chapter|'
-  r'chapitre|lecture|conférence|conference|talk|speech|discours|asmr|'
-  r'meditation|méditation|sleep sounds|white noise|bruit blanc)\b',
+  r'\b(podcast|episode|interview|audiobook|livre audio|chapter|chapitre|'
+  'conférence|conference|discours|asmr|meditation|méditation|'
+  r'sleep sounds|white noise|bruit blanc)\b|épisode',
   caseSensitive: false,
 );
 
