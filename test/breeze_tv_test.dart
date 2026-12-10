@@ -36,6 +36,7 @@ import 'package:musify/services/common_services.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart' as themes;
+import 'package:xml/xml.dart';
 
 const _shots = bool.fromEnvironment('ONGAKU_SHOTS');
 const _shotsDir = String.fromEnvironment(
@@ -285,6 +286,63 @@ void main() {
         find.byKey(const ValueKey('ondea-tab-${OndeaBranch.home}')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('manifest', () {
+    const android = 'http://schemas.android.com/apk/res/android';
+    final manifest = XmlDocument.parse(
+      File('android/app/src/main/AndroidManifest.xml').readAsStringSync(),
+    );
+    String? attr(XmlElement e, String name) =>
+        e.getAttribute(name, namespace: android);
+
+    test('the TV launcher opens the app, with a banner', () {
+      final activity = manifest
+          .findAllElements('activity')
+          .singleWhere(
+            (a) => attr(a, 'name')!.endsWith('AudioServiceActivity'),
+          );
+      final categories = {
+        for (final c in activity.findAllElements('category')) attr(c, 'name'),
+      };
+      expect(categories, contains('android.intent.category.LEANBACK_LAUNCHER'));
+      // Not a phone launcher entry: those are the theme aliases.
+      expect(categories, isNot(contains('android.intent.category.LAUNCHER')));
+      final application = manifest.findAllElements('application').single;
+      expect(attr(application, 'banner'), '@drawable/breeze_tv_banner');
+      final banner = File(
+        'android/app/src/main/res/drawable-xhdpi/breeze_tv_banner.webp',
+      );
+      expect(banner.existsSync(), isTrue);
+      expect(banner.lengthSync(), lessThan(12 * 1024));
+    });
+
+    test('nothing a TV lacks is required', () {
+      final features = {
+        for (final f in manifest.findAllElements('uses-feature'))
+          attr(f, 'name'): attr(f, 'required'),
+      };
+      for (final name in [
+        'android.software.leanback',
+        'android.hardware.touchscreen',
+        'android.hardware.wifi',
+        'android.hardware.bluetooth',
+      ]) {
+        expect(features[name], 'false', reason: name);
+      }
+      // A permission that would make a microphone or a camera required
+      // needs its uses-feature too.
+      final permissions = {
+        for (final p in manifest.findAllElements('uses-permission'))
+          attr(p, 'name'),
+      };
+      if (permissions.contains('android.permission.RECORD_AUDIO')) {
+        expect(features['android.hardware.microphone'], 'false');
+      }
+      if (permissions.contains('android.permission.CAMERA')) {
+        expect(features['android.hardware.camera'], 'false');
+      }
     });
   });
 

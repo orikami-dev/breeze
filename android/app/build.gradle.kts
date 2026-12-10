@@ -144,6 +144,21 @@ flutter {
     source = "../.."
 }
 
+// Breeze 3.0 (léger): media_kit (the desktop player, through
+// just_audio_media_kit) bundles hls.js for the web; nothing on Android reads
+// it (-108 KB). Flutter adds its assets after AGP's merge (so
+// androidResources.ignoreAssetsPatterns does not see them): the file is
+// taken out of the copy's output instead.
+tasks.matching { it.name.startsWith("copyFlutterAssets") }.configureEach {
+    doLast {
+        outputs.files.forEach { dir ->
+            dir.walkTopDown()
+                .filter { it.isFile && it.invariantSeparatorsPath.contains("/packages/media_kit/assets/web/") }
+                .forEach { it.delete() }
+        }
+    }
+}
+
 // Breeze 2.3: desugaring library for flutter_local_notifications.
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")

@@ -16,6 +16,7 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/android/android_bridge.dart';
 import 'package:musify/ongaku/l10n/android_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/montre/montre_actions.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -74,6 +75,8 @@ List<MediaControl> ongakuControls({
   final liked = ongakuIsLiked(currentSong);
   final shuffled = shuffleNotifier.value;
   final repeat = repeatNotifier.value;
+  // Breeze 3.0: a live radio keeps J'aime only (lib/ongaku/montre/).
+  final queueActions = breezeSessionQueueActions(currentSong);
   return [
     MediaControl.custom(
       androidIcon: liked
@@ -88,33 +91,36 @@ List<MediaControl> ongakuControls({
       MediaControl.skipToNext
     else
       MediaControl.fastForward,
-    MediaControl.custom(
-      androidIcon: shuffled
-          ? 'drawable/ic_ongaku_shuffle'
-          : 'drawable/ic_ongaku_shuffle_off',
-      label: shuffled ? strings.shuffleOn : strings.shuffleOff,
-      name: ongakuShuffleAction,
-    ),
-    MediaControl.custom(
-      androidIcon: switch (repeat) {
-        AudioServiceRepeatMode.none => 'drawable/ic_ongaku_repeat_off',
-        AudioServiceRepeatMode.one => 'drawable/ic_ongaku_repeat_one',
-        _ => 'drawable/ic_ongaku_repeat',
-      },
-      label: switch (repeat) {
-        AudioServiceRepeatMode.none => strings.repeatOff,
-        AudioServiceRepeatMode.one => strings.repeatOne,
-        _ => strings.repeatAll,
-      },
-      name: ongakuRepeatAction,
-    ),
-    MediaControl.custom(
-      androidIcon: crossfadeMode.value == CrossfadeMode.off
-          ? 'drawable/ic_ongaku_crossfade_off'
-          : 'drawable/ic_ongaku_crossfade',
-      label: OngakuStrings.forLanguage(languageSetting.languageCode).crossfade,
-      name: _crossfadeAction,
-    ),
+    if (queueActions) ...[
+      MediaControl.custom(
+        androidIcon: shuffled
+            ? 'drawable/ic_ongaku_shuffle'
+            : 'drawable/ic_ongaku_shuffle_off',
+        label: shuffled ? strings.shuffleOn : strings.shuffleOff,
+        name: ongakuShuffleAction,
+      ),
+      MediaControl.custom(
+        androidIcon: switch (repeat) {
+          AudioServiceRepeatMode.none => 'drawable/ic_ongaku_repeat_off',
+          AudioServiceRepeatMode.one => 'drawable/ic_ongaku_repeat_one',
+          _ => 'drawable/ic_ongaku_repeat',
+        },
+        label: switch (repeat) {
+          AudioServiceRepeatMode.none => strings.repeatOff,
+          AudioServiceRepeatMode.one => strings.repeatOne,
+          _ => strings.repeatAll,
+        },
+        name: ongakuRepeatAction,
+      ),
+      MediaControl.custom(
+        androidIcon: crossfadeMode.value == CrossfadeMode.off
+            ? 'drawable/ic_ongaku_crossfade_off'
+            : 'drawable/ic_ongaku_crossfade',
+        label: OngakuStrings.forLanguage(languageSetting.languageCode)
+            .crossfade,
+        name: _crossfadeAction,
+      ),
+    ],
   ];
 }
 
