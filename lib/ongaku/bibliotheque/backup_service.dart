@@ -221,12 +221,20 @@ Uint8List encodeOndeaBackup(
 }
 
 /// The current library as one backup file.
-Future<Uint8List> createOndeaBackup({DateTime? now}) async {
+Future<Uint8List> createOndeaBackup({DateTime? now}) async => encodeOndeaBackup(
+  await ondeaBackupBoxBytes(),
+  createdAt: now ?? DateTime.now(),
+);
+
+/// Breeze 2.5: the boxes a backup holds, read and checked, before they are
+/// put together ([encodeOndeaBackup]); the automatic backup encodes them
+/// away from the UI thread.
+Future<Map<String, Uint8List>> ondeaBackupBoxBytes() async {
   final boxes = <String, Uint8List>{};
   for (final name in _backupBoxes) {
     boxes[name] = await _boxBytes(name);
   }
-  return encodeOndeaBackup(boxes, createdAt: now ?? DateTime.now());
+  return boxes;
 }
 
 Future<Box> _open(String name) async =>

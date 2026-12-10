@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/l10n/reprise_strings.dart';
 import 'package:musify/ongaku/reprise/resume_controller.dart';
 import 'package:musify/ongaku/reprise/resume_session.dart';
@@ -290,6 +291,61 @@ void main() {
       final session = ResumeSession.fromRecords(store.queue, store.spot)!;
       expect(session.current['ytid'], 'b');
       expect(session.position, const Duration(seconds: 33));
+    });
+
+    // Breeze 2.5 « Mode invité ».
+    test('a guest\'s queue never becomes the resume point', () async {
+      await make().start();
+      host
+        ..setQueue([_song('a'), _song('b')], 0)
+        ..holds = true;
+      await settle();
+      final queueWrites = store.queueWrites;
+      final spotWrites = store.spotWrites;
+      OndeaGuestMode.active.value = true;
+      addTearDown(() => OndeaGuestMode.active.value = false);
+      host
+        ..setQueue([_song('x'), _song('y'), _song('z')], 2)
+        ..moveTo(const Duration(seconds: 40))
+        ..pause();
+      await settle();
+      await controller!.flush();
+      expect(store.queueWrites, queueWrites);
+      expect(store.spotWrites, spotWrites);
+      expect(
+        ResumeSession.fromRecords(store.queue, store.spot)!.current['ytid'],
+        'a',
+      );
+      OndeaGuestMode.active.value = false;
+    });
+
+    test('after the guest leaves, the point put back stays until the next '
+        'song', () async {
+      await make().start();
+      host
+        ..setQueue([_song('a'), _song('b')], 0)
+        ..holds = true;
+      await settle();
+      OndeaGuestMode.active.value = true;
+      addTearDown(() => OndeaGuestMode.active.value = false);
+      host.setQueue([_song('x'), _song('y'), _song('z')], 1);
+      await settle();
+      OndeaGuestMode.active.value = false;
+      // The guest's song goes on: nothing written over the owner's point.
+      host
+        ..moveTo(const Duration(seconds: 50))
+        ..pause();
+      await settle();
+      await controller!.flush();
+      expect(
+        ResumeSession.fromRecords(store.queue, store.spot)!.current['ytid'],
+        'a',
+      );
+      // The next song: the queue as it is now is kept, whole and coherent.
+      host.select(2);
+      await settle();
+      final session = ResumeSession.fromRecords(store.queue, store.spot)!;
+      expect(session.current['ytid'], 'z');
     });
 
     test('a song change writes the small record only', () async {

@@ -15,6 +15,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart'
     show addOndeaRestoreListener, registerOndeaBackupBox;
 import 'package:musify/ongaku/filtres/filtres_service.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/reco/imported_taste.dart';
 import 'package:musify/ongaku/reco/reco_engine.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
@@ -124,7 +125,9 @@ abstract final class OndeaReco {
   }
 
   /// Signals are recorded: personalisation on and statistics on.
-  static bool get recording => recoPersonalize.value && statsEnabled();
+  /// Breeze 2.5: and no guest session (« Mode invité »).
+  static bool get recording =>
+      recoPersonalize.value && statsEnabled() && !OndeaGuestMode.isGuest;
 
   /// Changes when the profile may change (signals, choices, switches).
   static final Listenable changes = Listenable.merge([
@@ -190,6 +193,7 @@ abstract final class OndeaReco {
   /// "Moins comme ça": [song] stays out of recommendations; as a signal,
   /// its artist comes a little less.
   static void lessLikeThis(Map song) {
+    if (OndeaGuestMode.isGuest) return; // Breeze 2.5: not the owner's
     final now = clock();
     store.addLess(song, at: now);
     record(TasteEvent.about(TasteKind.less, song, at: now));
@@ -198,6 +202,7 @@ abstract final class OndeaReco {
 
   /// "Ne plus recommander cet artiste".
   static void blockArtist(String name) {
+    if (OndeaGuestMode.isGuest) return; // Breeze 2.5: not the owner's
     store.block(name);
     _profile = null;
   }

@@ -34,6 +34,7 @@ import 'package:musify/ongaku/catalogues/catalogue_settings_entry.dart';
 import 'package:musify/ongaku/decouverte/sorties_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/filtres/hidden_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
+import 'package:musify/ongaku/invite/guest_widgets.dart'; // Breeze 2.5
 import 'package:musify/ongaku/l10n/bulle_strings.dart'; // Breeze 2.4
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
@@ -214,6 +215,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
             ),
+          // Breeze 2.5: « Mode invité » (lib/ongaku/invite/).
+          OndeaSettingsItem(
+            id: 'guestMode',
+            group: reglages.groupRecommendations,
+            terms: breezeGuestSettingsTerms(context),
+            builder: breezeGuestSettingsEntry,
+          ),
           // Ondéa: Android Auto options.
           if (isAndroidPlatform)
             const OndeaSettingsItem(

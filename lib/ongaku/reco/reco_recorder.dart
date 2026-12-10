@@ -14,6 +14,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/ongaku/filtres/filtres_binding.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
 import 'package:musify/ongaku/scrobble/scrobble_binding.dart';
@@ -81,6 +82,8 @@ class OndeaListeningRecorder {
       // Library not loaded (tests): no like or playlist signal.
     }
     recoPersonalize.addListener(_onSwitch);
+    // Breeze 2.5: a song begun by a guest is not the owner's afterwards.
+    OndeaGuestMode.active.addListener(_onSwitch);
     try {
       wrappedEnabled.addListener(_onSwitch);
     } catch (_) {}
@@ -94,6 +97,7 @@ class OndeaListeningRecorder {
       userCustomPlaylists.removeListener(_onPlaylists);
     } catch (_) {}
     recoPersonalize.removeListener(_onSwitch);
+    OndeaGuestMode.active.removeListener(_onSwitch);
     try {
       wrappedEnabled.removeListener(_onSwitch);
     } catch (_) {}

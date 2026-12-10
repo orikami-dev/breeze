@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/filtres/filtres_service.dart';
 import 'package:musify/ongaku/filtres/offline_radio_service.dart';
+import 'package:musify/ongaku/invite/guest_widgets.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart'
     show artistKey, isSignalId, mainArtistKey;
@@ -103,7 +104,7 @@ void _skipIfPlaying(bool Function(Map current) matches) {
 /// « Ne plus proposer ce titre », with an undo. From the player
 /// ([fromPlayer]), the song playing is skipped.
 void ondeaHideSong(BuildContext context, Map song, {bool fromPlayer = false}) {
-  if (!ondeaCanHide(song)) return;
+  if (!ondeaCanHide(song) || breezeGuestRefuses(context)) return; // 2.5
   final strings = FiltresStrings.of(context);
   final id = song['ytid'].toString();
   final wasHidden = OndeaFiltres.isSongHidden(song);
@@ -124,7 +125,7 @@ void ondeaHideArtist(
   bool fromPlayer = false,
 }) {
   final name = OndeaFiltres.mainArtist(song);
-  if (name.isEmpty) return;
+  if (name.isEmpty || breezeGuestRefuses(context)) return; // Breeze 2.5
   final strings = FiltresStrings.of(context);
   final key = artistKey(name);
   final wasHidden = OndeaFiltres.isArtistHidden(name);

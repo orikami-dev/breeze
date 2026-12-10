@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:musify/ongaku/reprise/resume_session.dart';
 import 'package:musify/ongaku/reprise/resume_store.dart';
 
@@ -102,6 +103,11 @@ class ResumeController {
   Timer? _spotTimer;
   bool _live = false;
   bool _disposed = false;
+
+  // Breeze 2.5: the song playing was started during « Mode invité ». After
+  // the guest leaves, the music goes on but the resume point put back at
+  // exit stays until the next song.
+  bool _guestHold = false;
 
   /// Done once the stored session was read (and put back, if any).
   Future<void> get ready => _ready ?? Future.value();
@@ -242,7 +248,12 @@ class ResumeController {
   void _follow() {
     if (_disposed) return;
     _subscriptions
-      ..add(_host.queueChanges.listen((_) => _scheduleQueue()))
+      ..add(
+        _host.queueChanges.listen((_) {
+          if (OndeaGuestMode.isGuest) _guestHold = true; // Breeze 2.5
+          _scheduleQueue();
+        }),
+      )
       ..add(_host.itemChanges.listen(_onItem))
       ..add(
         _host.playingChanges.listen((playing) {
@@ -263,6 +274,14 @@ class ResumeController {
   }
 
   void _onItem(MediaItem? item) {
+    // Breeze 2.5: a song begun by a guest is held; the first one after the
+    // guest left saves the queue as it is now (it changed unseen).
+    if (OndeaGuestMode.isGuest) {
+      _guestHold = true;
+    } else if (_guestHold) {
+      _guestHold = false;
+      _scheduleQueue();
+    }
     if (item?.extras?['isLive'] == true) {
       // A radio is not kept: nothing comes back after it.
       if (!_live) {
@@ -311,7 +330,14 @@ class ResumeController {
     await _writes;
   }
 
-  bool get _canSave => !_disposed && enabled && !_live && _ready != null;
+  // Breeze 2.5: a guest's queue never becomes the resume point.
+  bool get _canSave =>
+      !_disposed &&
+      enabled &&
+      !_live &&
+      _ready != null &&
+      !OndeaGuestMode.isGuest &&
+      !_guestHold;
 
   Future<void> _saveQueue() async {
     if (!_canSave) return;
