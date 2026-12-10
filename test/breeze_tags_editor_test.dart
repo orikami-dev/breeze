@@ -8,7 +8,6 @@
 //     --dart-define=ONGAKU_SHOTS_DIR=/tmp/tags-shots
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -16,9 +15,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/tags/tag_editor_page.dart';
 import 'package:musify/ongaku/tags/tag_batch.dart';
 import 'package:musify/ongaku/tags/tag_edit.dart';
+import 'package:musify/ongaku/tags/tag_editor_page.dart';
 import 'package:musify/ongaku/tags/tag_filename_page.dart';
 import 'package:musify/ongaku/tags/tag_patch.dart';
 import 'package:musify/ongaku/tags/tag_services.dart';
@@ -35,11 +34,10 @@ const _outDir = String.fromEnvironment(
 );
 
 class _FakeServices extends TagEditorServices {
-  _FakeServices(this.tags, {this.skipped = const {}, this.consent = true});
+  _FakeServices(this.tags, {this.skipped = const {}});
 
   final Map<String, TagSnapshot> tags;
   final Map<String, TagSkipReason> skipped;
-  final bool consent;
   final writes = <List<TagJob>>[];
   final synced = <List<String>>[];
 
@@ -55,7 +53,7 @@ class _FakeServices extends TagEditorServices {
   };
 
   @override
-  bool needsConsent(List<String> paths) => consent;
+  bool needsConsent(List<String> paths) => true;
 
   @override
   Future<Uint8List?> pickCover() async => _shotCover ?? tinyJpeg();
@@ -428,20 +426,21 @@ Future<Uint8List> _drawCover() async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   const rect = Rect.fromLTWH(0, 0, 300, 300);
-  canvas.drawRect(
-    rect,
-    Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF1B2A6B), Color(0xFFE0457B), Color(0xFFFFC46B)],
-      ).createShader(rect),
-  );
-  canvas.drawCircle(
-    const Offset(200, 110),
-    46,
-    Paint()..color = const Color(0xFFFFF1C9),
-  );
+  canvas
+    ..drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1B2A6B), Color(0xFFE0457B), Color(0xFFFFC46B)],
+        ).createShader(rect),
+    )
+    ..drawCircle(
+      const Offset(200, 110),
+      46,
+      Paint()..color = const Color(0xFFFFF1C9),
+    );
   final image = await recorder.endRecording().toImage(300, 300);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();

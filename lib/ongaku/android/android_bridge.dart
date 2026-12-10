@@ -90,7 +90,8 @@ Future<void> _takeLaunchAction() async {
       if (!audioHandler.playbackState.value.playing) await audioHandler.play();
       return;
     }
-    if (await breezeRunLaunchLink(action)) return; // Breeze 2.5: breeze:// links
+    // Breeze 2.5: breeze:// links and « play from search » (routines/).
+    if (await breezeRunLaunchLink(action)) return;
     // Breeze 2.3: the « Raccourcis » widget.
     await breezeRunWidgetShortcut(action);
   } catch (error) {
