@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/home/you_stats.dart';
+import 'package:musify/ongaku/invite/guest_widgets.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/recap/recap_banner.dart';
 import 'package:musify/ongaku/stats/artist_listening_view.dart'
@@ -898,6 +899,9 @@ class _StatsSettings extends StatelessWidget {
         title: strings.statsSettings,
         tint: Theme.of(context).colorScheme.primary,
         children: [
+          // Breeze 2.5: shortcut to « Mode invité » (its home is
+          // Paramètres > Lecture).
+          breezeGuestSettingsEntry(context),
           OngakuSettingsRow(
             title: strings.statsRecord,
             icon: FluentIcons.data_bar_vertical_24_regular,

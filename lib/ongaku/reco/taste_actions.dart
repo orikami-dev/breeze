@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
 import 'package:musify/ongaku/harmonie/song_menu.dart';
+import 'package:musify/ongaku/invite/guest_widgets.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
 import 'package:musify/ongaku/reco/reco_service.dart';
 import 'package:musify/ongaku/reco/taste_signals.dart';
@@ -77,7 +78,7 @@ bool ondeaHandleRecoMenuAction(BuildContext context, String value, Map song) {
 
 /// "Moins comme ça", with an undo.
 void ondeaLessLikeThis(BuildContext context, Map song) {
-  if (!_canAct(song)) return;
+  if (!_canAct(song) || breezeGuestRefuses(context)) return; // Breeze 2.5
   final strings = RecoStrings.of(context);
   final id = song['ytid'].toString();
   HapticFeedback.lightImpact().ignore();
@@ -94,7 +95,7 @@ void ondeaLessLikeThis(BuildContext context, Map song) {
 /// "Ne plus recommander cet artiste", with an undo.
 void ondeaStopRecommendingArtist(BuildContext context, Map song) {
   final artist = ondeaMainArtistName(song);
-  if (artist.isEmpty) return;
+  if (artist.isEmpty || breezeGuestRefuses(context)) return; // Breeze 2.5
   final strings = RecoStrings.of(context);
   HapticFeedback.lightImpact().ignore();
   OndeaReco.blockArtist(artist);
