@@ -221,8 +221,10 @@ class DjMixRun {
       if (locked) {
         worstLockedError = math.max(worstLockedError, error.abs());
       }
-      // At the downbeat the beats must be together, else a plain fade.
+      // At the downbeat the beats must be together, else a plain fade; a
+      // big jump once together is a seek by the user: a plain fade too.
       if (!locked && beat >= 0) return _plainFade();
+      if (locked && error.abs() > 250) return _plainFade();
       // Ahead: slower for a moment; behind: faster (about 1.5 s to close),
       // more freely while it is still muted.
       var nudge = 0.0;

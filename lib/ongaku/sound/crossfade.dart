@@ -16,6 +16,9 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musify/constants/clients.dart' show streamPlaybackHeaders;
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/dj/dj_decks.dart';
+import 'package:musify/ongaku/dj/dj_mix.dart';
+import 'package:musify/ongaku/dj/dj_plan.dart';
 import 'package:musify/ongaku/lecteur/player_fader.dart';
 import 'package:musify/ongaku/lecteur/smart_sleep.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
@@ -122,6 +125,27 @@ class OngakuCrossfade {
   /// Enchaînement off: only the short joint between songs.
   static bool get _seamless => crossfadeMode.value == CrossfadeMode.off;
 
+  /// Breeze 3.0: Auto, or « Mix DJ » (Auto when it cannot beat-match).
+  static bool get _auto =>
+      crossfadeMode.value == CrossfadeMode.auto ||
+      crossfadeMode.value == CrossfadeMode.dj;
+
+  /// The id the mix measures a song by.
+  static String _songId(MediaItem item) =>
+      item.extras?['ytid']?.toString() ?? item.id;
+
+  static DjSongRef _djRef(MediaItem item) => DjSongRef(
+    id: _songId(item),
+    title: item.extras?['ondeaRawTitle']?.toString() ?? item.title,
+    album: item.album ?? '',
+    artist: item.extras?['ondeaRawArtist']?.toString() ?? item.artist ?? '',
+    length: item.duration,
+    isLive: item.extras?['isLive'] == true,
+  );
+
+  /// The ghost player's effects (its equalizer, for the bass swap).
+  static ExtraPlayerEffects? _ghostEffects;
+
   /// Seconds the songs overlap when Enchaînement is off.
   static const _joint = 0.25;
 
@@ -157,23 +181,41 @@ class OngakuCrossfade {
     // Ondéa: fade on the music, not on the silence after it, and start the
     // next song on its first sound.
     final smart = smartTransitions.value && !_seamless;
-    if (smart && length - position <= const Duration(seconds: 90)) {
-      _measure(current, next, length);
+    // Breeze 3.0: « Mix DJ » measures the two songs itself (tempo, beats
+    // and where the music is), once (lib/ongaku/dj/).
+    final djOn = OndeaDjMix.on;
+    if (length - position <= const Duration(seconds: 90)) {
+      if (djOn) {
+        _prepareDj(current, next, length);
+      } else if (smart) {
+        _measure(current, next, length);
+      }
     }
     final plan = planCrossfade(
       length: length,
       fadeSeconds: fade,
-      auto: crossfadeMode.value == CrossfadeMode.auto,
-      current: smart ? _tails[current.id] : null,
-      next: smart ? _heads[next.id] : null,
+      auto: _auto,
+      current: smart
+          ? _tails[current.id] ?? OndeaDjMix.tailBounds(_songId(current))
+          : null,
+      next: smart
+          ? _heads[next.id] ?? OndeaDjMix.headBounds(_songId(next))
+          : null,
     );
-    fade = plan.seconds;
-    final musicEnd = plan.fadeEnd;
+    // Breeze 3.0: two songs whose beats can be matched.
+    final dj = djOn
+        ? OndeaDjMix.transitionFor(_songId(current), _songId(next))
+        : null;
+    fade = dj != null
+        ? (dj.mixEnd - dj.fadeAt).inMilliseconds / 1000
+        : plan.seconds;
+    final musicEnd = dj?.mixEnd ?? plan.fadeEnd;
     final remaining = musicEnd - position;
-    final fadeAt = plan.fadeAt;
+    final fadeAt = dj?.fadeAt ?? plan.fadeAt;
+    final nextStart = dj?.inStart ?? plan.nextStart;
 
     // Auto: a song that is already fading out starts the transition there.
-    if (crossfadeMode.value == CrossfadeMode.auto) {
+    if (_auto && dj == null) {
       final level = OngakuSoundEngine.loudness.value;
       if (_loudnessFor != current.id) {
         _loudnessFor = current.id;
@@ -197,12 +239,7 @@ class OngakuCrossfade {
           if (DateTime.now().difference(since) >= const Duration(seconds: 2)) {
             fade = math.min(10, remaining.inMilliseconds / 1000);
             unawaited(
-              _begin(
-                fade,
-                position,
-                fadeEnd: musicEnd,
-                nextStart: plan.nextStart,
-              ),
+              _begin(fade, position, fadeEnd: musicEnd, nextStart: nextStart),
             );
             return;
           }
@@ -213,7 +250,7 @@ class OngakuCrossfade {
     }
 
     // Load the ending song in the second player a bit before.
-    final prepareFrom = crossfadeMode.value == CrossfadeMode.auto
+    final prepareFrom = _auto
         ? const Duration(seconds: 32)
         : Duration(milliseconds: (fade * 1000).round()) +
               _leadTime +
@@ -233,10 +270,30 @@ class OngakuCrossfade {
           position,
           fadeAt: fadeAt,
           fadeEnd: musicEnd,
-          nextStart: plan.nextStart,
+          nextStart: nextStart,
+          dj: dj,
         ),
       );
     }
+  }
+
+  /// Breeze 3.0: « Mix DJ » measures the end of [current] and the start
+  /// of [next] (once; nothing for radios, podcasts, live recordings...).
+  static void _prepareDj(MediaItem current, MediaItem next, Duration length) {
+    unawaited(
+      OndeaDjMix.prepare(
+        current: _djRef(current),
+        next: _djRef(next),
+        currentLength: length,
+        tailSource: () async {
+          final source = _main.audioSource;
+          return source is UriAudioSource
+              ? (source.uri.toString(), source.headers)
+              : null;
+        },
+        headSource: () => _sourceOf(next),
+      ),
+    );
   }
 
   /// Measures, once, the end of [current] and the start of [next].
@@ -353,6 +410,7 @@ class OngakuCrossfade {
       final effects = OndeaPlaybackEffects.forExtraPlayer(
         withEqualizer: withEqualizer,
       );
+      _ghostEffects = effects;
       final ghost = AudioPlayer(
         handleInterruptions: false,
         handleAudioSessionActivation: false,
@@ -391,11 +449,14 @@ class OngakuCrossfade {
     Duration? fadeAt,
     Duration? fadeEnd,
     Duration nextStart = Duration.zero,
+    DjTransition? dj,
   }) async {
     final ghost = _ghost;
     if (ghost == null || _fading) return;
     _fading = true;
     _switching = true;
+    // Breeze 3.0: the user's speed, kept around the mix's stretch.
+    final speed = _main.speed;
     // Breeze 2.2: the gain the user had, should a pause or resume fade
     // hold it lower right now.
     final base = OndeaPlayerFader.handBack(_main);
@@ -408,6 +469,9 @@ class OngakuCrossfade {
       // one takes to start as a short cut.
       await _handOver(ghost, base);
       await _handler!.skipToNext();
+
+      // Breeze 3.0: « Mix DJ »: the two songs on the same beats.
+      if (dj != null && await _mixDj(ghost, dj, base, speed)) return;
 
       // The ending song fades out on its own clock, from the fade point to
       // its last second, so it never stops short even if the next song is
@@ -478,6 +542,43 @@ class OngakuCrossfade {
     }
   }
 
+  /// Breeze 3.0: the beat-matched transition (lib/ongaku/dj/). False when
+  /// the next song was not ready in time: the usual fade goes on.
+  static Future<bool> _mixDj(
+    AudioPlayer ghost,
+    DjTransition dj,
+    double base,
+    double speed,
+  ) async {
+    final equalizer = _ghostEffects?.equalizer;
+    final handler = _handler!;
+    // A skip during the mix: the next song is no longer this one.
+    final next = handler.mediaItem.valueOrNull?.id;
+    final handled = await OndeaDjMix.mix(
+      out: JustAudioDjDeck(
+        ghost,
+        equalizer: equalizer == null
+            ? null
+            : () => equalizer.parameters.then<AndroidEqualizerParameters?>(
+                (p) => p,
+              ),
+      ),
+      into: _DjMainDeck(_main, handler.getEqualizerParameters, () {
+        _switching = false;
+      }),
+      plan: dj,
+      volume: base,
+      speed: speed,
+      cancelled: () => !_fading || handler.mediaItem.valueOrNull?.id != next,
+      onProgress: (p) => progress.value = p,
+    );
+    if (!handled) {
+      // Back to the usual fade, at the user's speed.
+      await _main.setSpeed(speed);
+    }
+    return handled;
+  }
+
   static Future<void> _handOver(AudioPlayer ghost, double base) async {
     await ghost.setVolume(0);
     if ((ghost.position - _main.position).abs() >
@@ -530,6 +631,7 @@ class OngakuCrossfade {
   static Future<void> _disposeGhost() async {
     final ghost = _ghost;
     _ghost = null;
+    _ghostEffects = null;
     if (ghost == null) return;
     final session = ghost.androidAudioSessionId;
     try {
@@ -537,6 +639,29 @@ class OngakuCrossfade {
       await ghost.dispose();
       if (session != null) await OngakuSound.detachExtra(session);
     } catch (_) {}
+  }
+}
+
+/// Breeze 3.0: Musify's player in the mix; tells the crossfade once it
+/// plays the next song (a pause from then stops the mix).
+class _DjMainDeck extends JustAudioDjDeck {
+  _DjMainDeck(
+    super.player,
+    Future<AndroidEqualizerParameters?> Function() eq,
+    this.onRunning,
+  ) : super(equalizer: eq);
+
+  final void Function() onRunning;
+  bool _told = false;
+
+  @override
+  bool get running {
+    final value = super.running;
+    if (value && !_told) {
+      _told = true;
+      onRunning();
+    }
+    return value;
   }
 }
 
