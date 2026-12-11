@@ -19,21 +19,29 @@ import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart'
     show openOngakuNowPlaying;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/tv/tv_focus.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_settings.dart' show BreezeTvBack;
+import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
-import 'package:musify/ongaku/widgets/ongaku_mini_player.dart'
-    show OngakuMiniPlayer;
 
-/// Breeze 3.0: the app shell on a TV (10-foot layout). A glass side rail on
-/// the left (Accueil, Explorer, Bibliothèque, Recherche, then À l'écoute and
-/// Paramètres), the page beside it within the TV's safe area, and the mini
-/// player floating at the bottom of the page. Everything is reached with the
-/// remote's arrows; the rail is focused at start.
+/// Breeze 3.0: the app shell on a TV (10-foot layout).
 ///
-/// Back: closes Settings, then brings the remote to the rail, then goes to
-/// Accueil, then leaves the app (pages pushed in a tab go back first, as on
-/// a phone).
+/// tv10: a slim rail of icons on the left (Accueil, Explorer, Bibliothèque,
+/// Recherche, then « À l'écoute » while something plays, and Paramètres)
+/// that opens with its labels over the page only while it has the remote,
+/// like the TV apps of YouTube or Netflix: the page keeps the whole width
+/// for its rows and its hero, and the rail is one press of Left away (a
+/// row of tabs at the top would take the hero's place and scroll away with
+/// it). No mini player: what plays is the hero of Accueil and the rail's
+/// « À l'écoute ».
+///
+/// The remote starts in the page (its hero). OK on an entry opens it and
+/// gives the remote to the page; Right goes back to the page.
+///
+/// Back: a page's own step first (Settings' rows to its categories), then
+/// Settings closes, then the remote goes to the rail, then Accueil, then
+/// the app closes (pages pushed in a tab, sheets and the player go back
+/// first, as on a phone).
 class BreezeTvShell extends StatefulWidget {
   const BreezeTvShell({
     super.key,
@@ -48,9 +56,16 @@ class BreezeTvShell extends StatefulWidget {
   final List<OndeaTab> tabs;
   final int selected;
   final ValueChanged<int> onSelected;
+
+  /// Something plays: « À l'écoute » shows in the rail.
   final bool hasMiniPlayer;
 
-  static const double railWidth = 212;
+  /// Width of the rail, closed and open.
+  static const double railWidth = 84;
+  static const double railOpenWidth = 272;
+
+  /// Left edge of the rail (its icons stay in the TV's safe area).
+  static const double railStart = 22;
 
   @override
   State<BreezeTvShell> createState() => _BreezeTvShellState();
@@ -64,8 +79,14 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
     skipTraversal: true,
   );
 
-  /// The tabs' entries, to bring the remote back to the current one.
+  /// Holds the pages: the remote comes back to where it was in them.
+  final _content = FocusScopeNode(debugLabel: 'Breeze TV content');
+
   final _tabNodes = <int, FocusNode>{};
+  final _nowPlaying = FocusNode(debugLabel: 'Breeze TV rail now playing');
+  final _settings = FocusNode(debugLabel: 'Breeze TV rail settings');
+
+  final _open = ValueNotifier<bool>(false);
 
   FocusNode _tabNode(int branch) =>
       _tabNodes[branch] ??= FocusNode(debugLabel: 'Breeze TV tab $branch');
@@ -75,18 +96,18 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
     super.initState();
     // A TV never turns: no portrait lock from the phone shell.
     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
+    _rail.addListener(_railFocus);
     SchedulerBinding.instance.addPostFrameCallback((_) => _ensureFocus());
   }
 
-  /// The remote always has something selected: the current tab's entry
-  /// when nothing else is (at start, or after the route took the focus
-  /// back to itself).
+  void _railFocus() => _open.value = _rail.hasFocus;
+
+  /// The remote always has something selected: the page's, else the
+  /// current tab's entry.
   void _ensureFocus() {
     if (!mounted) return;
     final focused = FocusManager.instance.primaryFocus;
-    if (focused == null || focused is FocusScopeNode) {
-      _tabNode(widget.selected).requestFocus();
-    }
+    if (focused == null || focused is FocusScopeNode) _focusContent();
   }
 
   @override
@@ -97,7 +118,13 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
 
   @override
   void dispose() {
-    _rail.dispose();
+    _rail
+      ..removeListener(_railFocus)
+      ..dispose();
+    _content.dispose();
+    _nowPlaying.dispose();
+    _settings.dispose();
+    _open.dispose();
     for (final node in _tabNodes.values) {
       node.dispose();
     }
@@ -105,69 +132,145 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
   }
 
   int get _current => widget.shell.currentIndex;
+  bool get _inSettings => _current == OndeaBranch.settings;
+
+  /// The entries of the rail, top to bottom.
+  List<FocusNode> get _entries => [
+    for (final tab in widget.tabs) _tabNode(tab.branch),
+    if (widget.hasMiniPlayer) _nowPlaying,
+    _settings,
+  ];
+
+  FocusNode get _currentEntry =>
+      _inSettings ? _settings : _tabNode(widget.selected);
+
+  void _openRail() => _currentEntry.requestFocus();
+
+  /// Gives the remote to the page in view: where it was, else its first
+  /// row (a TV page), else its first focusable widget (a pushed page).
+  void _focusContent() {
+    if (!mounted) return;
+    if (BreezeTvPage.focusVisible()) return;
+    _content.requestFocus();
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (BreezeTvPage.focusVisible()) return;
+      final focused = FocusManager.instance.primaryFocus;
+      if (focused != null && focused is! FocusScopeNode) return;
+      final first = breezeTvFirstFocus(_content);
+      if (first != null) {
+        first.requestFocus();
+      } else {
+        // An empty page: the rail keeps the remote.
+        _openRail();
+      }
+    });
+  }
+
+  void _select(int branch) {
+    widget.onSelected(branch);
+    SchedulerBinding.instance.addPostFrameCallback((_) => _focusContent());
+  }
+
+  void _toggleSettings() {
+    if (_inSettings) {
+      ondeaCloseSettings(context);
+    } else {
+      ondeaOpenSettings(context);
+    }
+    SchedulerBinding.instance.addPostFrameCallback((_) => _focusContent());
+  }
 
   void _back() {
-    if (_current == OndeaBranch.settings) {
+    if (BreezeTvBack.handle()) return;
+    if (_inSettings) {
       ondeaCloseSettings(context);
+      SchedulerBinding.instance.addPostFrameCallback((_) => _focusContent());
     } else if (!_rail.hasFocus) {
-      _tabNode(widget.selected).requestFocus();
+      _openRail();
     } else if (_current != OndeaBranch.home) {
       widget.onSelected(OndeaBranch.home);
+      _tabNode(OndeaBranch.home).requestFocus();
     } else {
       SystemNavigator.pop();
     }
   }
 
+  KeyEventResult _onRailKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final entries = _entries;
+    final at = entries.indexWhere((n) => n.hasPrimaryFocus);
+    if (at < 0) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.arrowDown) {
+      if (at < entries.length - 1) entries[at + 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      if (at > 0) entries[at - 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      _focusContent();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft) return KeyEventResult.handled;
+    return KeyEventResult.ignored;
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final settings = _current == OndeaBranch.settings;
     final strings = NavigationStrings.of(context);
-    final bottom = widget.hasMiniPlayer
-        ? 16 + OngakuMiniPlayer.height + BreezeTv.safeVertical
-        : BreezeTv.safeVertical;
-    final pagePadding = EdgeInsets.only(
+    final settings = _inSettings;
+    const pagePadding = EdgeInsets.only(
       top: BreezeTv.safeVertical,
-      bottom: bottom,
+      bottom: BreezeTv.safeVertical,
     );
+    const contentStart = BreezeTvShell.railStart + BreezeTvShell.railWidth + 4;
 
-    // A traversal group, not a focus scope: the arrows must be able to
-    // leave the rail for the page and come back.
     final rail = Focus(
       focusNode: _rail,
+      onKeyEvent: _onRailKey,
       child: FocusTraversalGroup(
-        child: _TvRail(
-          children: [
-            for (final tab in widget.tabs)
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _open,
+          builder: (context, open, _) => _TvRail(
+            open: open,
+            children: [
+              for (final tab in widget.tabs)
+                _TvRailItem(
+                  key: ValueKey('breeze-tv-tab-${tab.branch}'),
+                  focusNode: _tabNode(tab.branch),
+                  open: open,
+                  icon: tab.branch == widget.selected && !settings
+                      ? tab.selectedIcon
+                      : tab.icon,
+                  label: tab.label,
+                  selected: tab.branch == widget.selected && !settings,
+                  onTap: () => _select(tab.branch),
+                ),
+              const Spacer(),
+              if (widget.hasMiniPlayer)
+                _TvRailItem(
+                  key: const ValueKey('breeze-tv-now-playing'),
+                  focusNode: _nowPlaying,
+                  open: open,
+                  icon: Icons.graphic_eq_rounded,
+                  label: TvStrings.of(context).nowPlaying,
+                  onTap: () => openOngakuNowPlaying(context),
+                ),
               _TvRailItem(
-                key: ValueKey('breeze-tv-tab-${tab.branch}'),
-                focusNode: _tabNode(tab.branch),
-                icon: tab.branch == widget.selected && !settings
-                    ? tab.selectedIcon
-                    : tab.icon,
-                label: tab.label,
-                selected: tab.branch == widget.selected && !settings,
-                autofocus: tab.branch == widget.selected,
-                onTap: () => widget.onSelected(tab.branch),
+                key: const ValueKey('breeze-tv-settings'),
+                focusNode: _settings,
+                open: open,
+                icon: Icons.settings_rounded,
+                label: strings.settings,
+                selected: settings,
+                onTap: _toggleSettings,
               ),
-            const Spacer(),
-            if (widget.hasMiniPlayer)
-              _TvRailItem(
-                key: const ValueKey('breeze-tv-now-playing'),
-                icon: Icons.graphic_eq_rounded,
-                label: TvStrings.of(context).nowPlaying,
-                onTap: () => openOngakuNowPlaying(context),
-              ),
-            _TvRailItem(
-              key: const ValueKey('breeze-tv-settings'),
-              icon: Icons.settings_rounded,
-              label: strings.settings,
-              selected: settings,
-              onTap: () => settings
-                  ? ondeaCloseSettings(context)
-                  : ondeaOpenSettings(context),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -178,82 +281,125 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                BreezeTv.safeHorizontal - 16 + media.padding.left,
-                BreezeTv.safeVertical,
-                8,
-                BreezeTv.safeVertical,
-              ),
-              child: SizedBox(width: BreezeTvShell.railWidth, child: rail),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    right: BreezeTv.safeHorizontal - 24,
-                    child: FocusTraversalGroup(
-                      child: MediaQuery(
-                        data: media.copyWith(
-                          padding: pagePadding,
-                          viewPadding: pagePadding,
-                        ),
-                        child: widget.shell,
-                      ),
+        body: BreezeTvNavigation(
+          onRail: _openRail,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                left: contentStart + media.padding.left,
+                child: FocusScope(
+                  node: _content,
+                  child: MediaQuery(
+                    data: media.copyWith(
+                      padding: pagePadding,
+                      viewPadding: pagePadding,
                     ),
+                    child: widget.shell,
                   ),
-                  if (widget.hasMiniPlayer && !settings)
-                    Positioned(
-                      left: 16,
-                      right: BreezeTv.safeHorizontal,
-                      bottom: BreezeTv.safeVertical,
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 640),
-                          child: BreezeTvFocusable(
-                            onTap: () => openOngakuNowPlaying(context),
-                            child: const OndeaMiniPlayerPill(),
+                ),
+              ),
+              // The open rail darkens the page beside it a little.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _open,
+                    builder: (context, open, _) => AnimatedOpacity(
+                      opacity: open ? 1 : 0,
+                      duration: OngakuMotion.medium,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Theme.of(context).colorScheme.surface
+                                  .withValues(alpha: 0.92),
+                              Theme.of(context).colorScheme.surface
+                                  .withValues(alpha: 0),
+                            ],
+                            stops: const [0.25, 0.7],
                           ),
                         ),
                       ),
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
-          ],
+              Positioned(
+                left: BreezeTvShell.railStart + media.padding.left,
+                top: BreezeTv.safeVertical,
+                bottom: BreezeTv.safeVertical,
+                child: rail,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The rail itself: a column of entries on a pane of glass.
-class _TvRail extends StatelessWidget {
-  const _TvRail({required this.children});
+/// The first focusable widget of [scope], top to bottom and left to right
+/// (a page pushed in a tab, a sheet), or null.
+FocusNode? breezeTvFirstFocus(FocusNode scope) {
+  final nodes = [
+    for (final node in scope.traversalDescendants)
+      if (node.canRequestFocus &&
+          node is! FocusScopeNode &&
+          node.context != null)
+        node,
+  ];
+  if (nodes.isEmpty) return null;
+  Rect rectOf(FocusNode node) {
+    try {
+      return node.rect;
+    } on Object {
+      return Rect.zero;
+    }
+  }
 
+  nodes.sort((a, b) {
+    final ra = rectOf(a);
+    final rb = rectOf(b);
+    final dy = ra.top.compareTo(rb.top);
+    return dy != 0 ? dy : ra.left.compareTo(rb.left);
+  });
+  return nodes.first;
+}
+
+/// The rail itself: a slim column of icons on a pane of glass, which widens
+/// with the labels while it has the remote.
+class _TvRail extends StatelessWidget {
+  const _TvRail({required this.open, required this.children});
+
+  final bool open;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      blur: false,
-      borderRadius: 28,
-      // Scrolls only when a very large system text makes it taller than
-      // the screen.
-      child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: (constraints.maxHeight - 28).clamp(0, double.infinity),
-            ),
-            child: IntrinsicHeight(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children,
+    return AnimatedContainer(
+      duration: OngakuMotion.medium,
+      curve: OngakuMotion.curve,
+      width: open ? BreezeTvShell.railOpenWidth : BreezeTvShell.railWidth,
+      child: GlassSurface(
+        blur: false,
+        borderRadius: 30,
+        showShadow: open,
+        // Scrolls only when a very large system text makes it taller than
+        // the screen.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - 32).clamp(
+                  0,
+                  double.infinity,
+                ),
+              ),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
               ),
             ),
           ),
@@ -263,89 +409,98 @@ class _TvRail extends StatelessWidget {
   }
 }
 
-/// One entry of the rail: icon and label; the selected tab in the theme's
-/// colour on a light tint. The remote's ring (BreezeTvLayer) shows which
-/// one is under the remote.
+/// One entry of the rail: its icon, and its label while the rail is open.
+/// The current tab is in the theme's colour with a dot; the entry under
+/// the remote fills with that colour.
 class _TvRailItem extends StatelessWidget {
   const _TvRailItem({
     super.key,
+    required this.focusNode,
+    required this.open,
     required this.icon,
     required this.label,
     required this.onTap,
     this.selected = false,
-    this.autofocus = false,
-    this.focusNode,
   });
 
-  final FocusNode? focusNode;
+  final FocusNode focusNode;
+  final bool open;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool selected;
-  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final color = selected
-        ? colorScheme.primary
-        : colorScheme.onSurface.withValues(alpha: 0.78);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        excludeSemantics: true,
-        child: FocusableActionDetector(
-          focusNode: focusNode,
-          autofocus: autofocus,
-          mouseCursor: SystemMouseCursors.click,
-          actions: <Type, Action<Intent>>{
-            ActivateIntent: CallbackAction<ActivateIntent>(
-              onInvoke: (_) {
-                onTap();
-                return null;
-              },
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: BreezeTvPressable(
+        focusNode: focusNode,
+        onTap: onTap,
+        semanticLabel: label,
+        builder: (context, focused) {
+          final color = focused
+              ? colorScheme.onPrimary
+              : selected
+              ? colorScheme.primary
+              : colorScheme.onSurface.withValues(alpha: 0.72);
+          return AnimatedContainer(
+            duration: OngakuMotion.quick,
+            curve: OngakuMotion.curve,
+            height: 56,
+            decoration: BoxDecoration(
+              color: focused
+                  ? colorScheme.primary
+                  : selected
+                  ? colorScheme.primary.withValues(alpha: 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                if (focused)
+                  BoxShadow(
+                    color: colorScheme.primary.withValues(alpha: 0.45),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+              ],
             ),
-          },
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: OngakuMotion.quick,
-              curve: OngakuMotion.curve,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: selected
-                    ? colorScheme.primary.withValues(alpha: 0.16)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: 26, color: color),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: color,
-                        fontSize: 17,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: 0,
+                maxWidth: BreezeTvShell.railOpenWidth - 24,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 60,
+                      child: Icon(icon, size: 28, color: color),
+                    ),
+                    Expanded(
+                      child: AnimatedOpacity(
+                        opacity: open ? 1 : 0,
+                        duration: OngakuMotion.quick,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: color,
+                            fontSize: 19,
+                            fontWeight: selected || focused
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

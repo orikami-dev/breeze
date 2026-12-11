@@ -9,6 +9,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart';
 
@@ -131,6 +132,17 @@ class OngakuSettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // Breeze 3.0: on a TV, larger rows, and a row with a switch is one
+    // focusable row whose OK turns the switch (lib/ongaku/tv/).
+    final tv = BreezeTv.active.value;
+    final z = tv ? 1.2 : 1.0;
+    var onTap = this.onTap;
+    var trailing = this.trailing;
+    final toggle = trailing;
+    if (tv && onTap == null && toggle is Switch && toggle.onChanged != null) {
+      onTap = () => toggle.onChanged!(!toggle.value);
+      trailing = ExcludeFocus(child: toggle);
+    }
     // A row's own colour (a brand logo) wins over its group's.
     final tile =
         iconColor ??
@@ -145,23 +157,23 @@ class OngakuSettingsRow extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
+          constraints: BoxConstraints(minHeight: 52 * z),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+            padding: EdgeInsets.symmetric(vertical: 8 * z, horizontal: 16 * z),
             child: Row(
               children: [
                 Container(
-                  width: 30,
-                  height: 30,
+                  width: 30 * z,
+                  height: 30 * z,
                   decoration: ShapeDecoration(
                     color: tile,
                     shape: RoundedSuperellipseBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: Icon(icon, size: 18, color: Colors.white),
+                  child: Icon(icon, size: 18 * z, color: Colors.white),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: 14 * z),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,7 +182,7 @@ class OngakuSettingsRow extends StatelessWidget {
                       Text(
                         title,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 16 * z,
                           color: textColor ?? colorScheme.onSurface,
                         ),
                       ),
@@ -179,7 +191,7 @@ class OngakuSettingsRow extends StatelessWidget {
                         Text(
                           description!,
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 12.5 * z,
                             height: 1.25,
                             color: colorScheme.onSurface.withValues(
                               alpha: 0.55,
@@ -192,7 +204,7 @@ class OngakuSettingsRow extends StatelessWidget {
                 ),
                 if (trailing != null) ...[
                   const SizedBox(width: 10),
-                  trailing!,
+                  trailing,
                 ] else if (onTap != null)
                   Icon(
                     Icons.chevron_right_rounded,

@@ -44,6 +44,7 @@ import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/synchro/synchro_page.dart'; // Breeze 3.0
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
+import 'package:musify/ongaku/tv/tv_pages.dart'; // Breeze 3.0: TV pages
 import 'package:musify/screens/about_page.dart';
 import 'package:musify/screens/artist_page.dart';
 import 'package:musify/screens/equalizer_page.dart';
@@ -184,7 +185,11 @@ class NavigationManager {
             path: homePath,
             pageBuilder: (context, GoRouterState state) {
               // Ondéa: Home handles offline mode itself (downloads first).
-              return getPage(child: const OngakuHomePage(), state: state);
+              // Breeze 3.0: on a TV, the remote-first page (lib/ongaku/tv/).
+              return getPage(
+                child: breezeTvOr(BreezeTvRoot.home, const OngakuHomePage()),
+                state: state,
+              );
             },
             routes: [
               GoRoute(
@@ -258,7 +263,14 @@ class NavigationManager {
             path: libraryPath,
             pageBuilder: (context, GoRouterState state) {
               // Ongaku: Apple Music library (pins, categories, recents).
-              return getPage(child: const OngakuLibraryPage(), state: state);
+              // Breeze 3.0: on a TV, the remote-first page (lib/ongaku/tv/).
+              return getPage(
+                child: breezeTvOr(
+                  BreezeTvRoot.library,
+                  const OngakuLibraryPage(),
+                ),
+                state: state,
+              );
             },
             routes: [
               GoRoute(
