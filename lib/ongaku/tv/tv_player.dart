@@ -960,8 +960,11 @@ class _ProgressBar extends StatelessWidget {
                     ),
                     child: Align(
                       alignment: Alignment.centerLeft,
+                      // The bar's full height: Align alone would give the
+                      // fill no height at all.
                       child: FractionallySizedBox(
                         widthFactor: value,
+                        heightFactor: 1,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: focused ? primary : Colors.white,
