@@ -150,6 +150,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/settings_page.dart` (2.5 routines) | Breeze 2.5: one `OndeaSettingsItem` (`id: 'routines'`, Android only, `breezeRoutinesEntry`) in Lecture after Android Auto: « Commandes vocales et routines » (`lib/ongaku/routines/routines_page.dart`) |
 | `lib/services/router_service.dart` (2.5 routines) | Breeze 2.5: `...breezeRoutinesRoutes(_pushPage)` under `/settings` (`/settings/routines`) |
 | `android/app/src/main/res/xml/shortcuts.xml` (2.5 routines) | Breeze 2.5: four static app shortcuts (Favoris, Mix du jour, Hors ligne, Reprendre) opening `breeze://play/...` and `breeze://control/play` (VIEW, no package: it changes with the flavour), icons `drawable/breeze_sc_*.xml` (+ `drawable-anydpi-v26`); handled by `BreezeLinkActivity` (`packages/ongaku_android`, `BreezeLinks.kt`), read again in Dart by `lib/ongaku/routines/routine_links.dart` |
+| `packages/ongaku_sound/.../OndeaPlayerBridge.kt` (3.0 dj) | Breeze 3.0 « Mix DJ »: `audioEnvelope` takes an optional `lowHz`; with it the answer also holds `low`, the bass level of every window (mono, two one-pole low-pass filters, the same as `envelopeFromPcm` in `lib/ongaku/dj/beat_analysis.dart`). Without it nothing changes |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1262,3 +1263,30 @@ Léger 3.0 (release APK, arm64, measured build by build): 18 178 430 -> 16 858 4
 Still not done: `--split-debug-info` (refused: readable logs), dropping Dart packages (the biggest
 optional ones, `html`+`csslib` ≈ 240 KB and `dbus` ≈ 100 KB of AOT code before compression, are
 used).
+## Breeze 3.0: Mix DJ
+
+* « Mix DJ » is the fourth mode of « Enchaînement » (`CrossfadeMode.dj`, same Hive key
+  `ongakuCrossfadeMode`): Paramètres > Son, the player's Enchaînement panel, and a switch in the
+  queue's header (`lib/ongaku/dj/dj_widgets.dart`, back to the mode chosen before). Off-Android it
+  stays Auto.
+* Measure (`dj_mix.dart`): 90 s before a song ends, the crossfade asks for the last 30 s of the song
+  playing and the first 30 s of the next one, through the native `audioEnvelope` (10 ms windows, bass
+  under 150 Hz). Files and HTTPS only; skipped with the data saver on mobile data. Analysis in an
+  isolate (`beat_analysis.dart`, pure Dart: log-energy flux, autocorrelation 58-185 BPM, the fastest
+  period whose midpoints also carry onsets, comb refinement, steadiness over three thirds, downbeat
+  from the bass accent or the first/last strong beat). Kept in Hive `cache` (`breezeDj1:h|t:<id>` +
+  `_date`), so a song is measured once; the same measure gives the smart crossfade its music bounds.
+* Decision (`dj_plan.dart`): both confidences ≥ 0.5, tempos within 8 % (half/double tempo allowed),
+  not live/classical/speech/radio/podcast, 1 to 15 min. Mix on 16 beats (8 when 16 last over 14 s),
+  ending on the last downbeat before the music ends (or 8 beats into the song's own fade out), the
+  incoming song's first downbeat on a downbeat of the outgoing one, its pickup (≤ 3 beats) in time.
+* Run (`dj_engine.dart`, fake two-player tests): seek aimed at where the song must be once the seek is
+  done (its delay measured, 3 tries), then a phase lock (speed nudges, ±12 % while muted, ±4 % after,
+  pitch kept), volumes by beat, bass swap at the middle when the user's equalizer is on (else volume
+  curves only), speed back to the user's over 8 beats. Not lined up at the downbeat, or the user
+  seeks: a plain crossfade; paused/skipped: speed, bass and gain back at once.
+* Hooks inside Breeze code: `crossfade.dart` (`_prepareDj`, `_mixDj`, `_DjMainDeck`, `_auto`),
+  `sound_engine.dart` (dj counts as Auto), `queue_view.dart` (switch + `DjMixGap`),
+  `player_controls.dart` and `screens/ongaku_sound_page.dart` (the fourth choice).
+* Tests: `test/breeze_dj_beats_test.dart`, `test/breeze_dj_plan_test.dart`,
+  `test/breeze_dj_widgets_test.dart` (captures: `--plain-name 'Breeze 3.0, dj captures'`).

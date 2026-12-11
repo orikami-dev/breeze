@@ -194,7 +194,9 @@ class OngakuSoundEngine {
   static Future<void> _updateSpectrum() async {
     final wanted =
         (soundEnabled.value && soundLayer.value == SoundLayer.auto) ||
-        crossfadeMode.value == CrossfadeMode.auto;
+        crossfadeMode.value == CrossfadeMode.auto ||
+        // Breeze 3.0: « Mix DJ » falls back to Auto.
+        crossfadeMode.value == CrossfadeMode.dj;
     final granted = wanted && await Permission.microphone.isGranted;
     if (granted && _spectrum == null) {
       _spectrum = OngakuSound.spectrum().listen(

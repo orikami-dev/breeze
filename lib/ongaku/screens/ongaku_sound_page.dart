@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/l10n/dj_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_math.dart';
@@ -363,17 +364,28 @@ class CrossfadeControls extends StatelessWidget {
                 segments: [
                   ButtonSegment(
                     value: CrossfadeMode.off,
-                    label: Text(strings.crossfadeOff),
+                    label: _segment(strings.crossfadeOff),
                   ),
                   ButtonSegment(
                     value: CrossfadeMode.auto,
-                    label: Text(strings.crossfadeAuto),
+                    label: _segment(strings.crossfadeAuto),
                   ),
                   ButtonSegment(
                     value: CrossfadeMode.manual,
-                    label: Text(strings.crossfadeManual),
+                    label: _segment(strings.crossfadeManual),
+                  ),
+                  // Breeze 3.0: « Mix DJ » (lib/ongaku/dj/).
+                  ButtonSegment(
+                    value: CrossfadeMode.dj,
+                    label: _segment(DjStrings.of(context).mixDj),
                   ),
                 ],
+                // Breeze 3.0: four choices, a little tighter.
+                style: const ButtonStyle(
+                  padding: WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                ),
                 selected: {mode},
                 onSelectionChanged: (s) => crossfadeMode.value = s.first,
               ),
@@ -403,7 +415,9 @@ class CrossfadeControls extends StatelessWidget {
               )
             else
               Text(
-                mode == CrossfadeMode.auto
+                mode == CrossfadeMode.dj
+                    ? DjStrings.of(context).mixDjHelp
+                    : mode == CrossfadeMode.auto
                     ? strings.crossfadeAutoHelp
                     : strings.crossfadeDesc,
                 style: TextStyle(fontSize: 13, color: muted),
@@ -414,6 +428,13 @@ class CrossfadeControls extends StatelessWidget {
     );
   }
 }
+
+/// Breeze 3.0: a choice's label that shrinks rather than wraps or gets cut
+/// (four choices on a narrow screen, large text).
+Widget _segment(String label) => FittedBox(
+  fit: BoxFit.scaleDown,
+  child: Text(label, maxLines: 1, softWrap: false),
+);
 
 /// Profiles of the other outputs, to delete one.
 class _SavedProfiles extends StatelessWidget {

@@ -52,7 +52,9 @@ class SoundProfile {
 }
 
 /// Smooth transitions between songs.
-enum CrossfadeMode { off, auto, manual }
+/// Breeze 3.0: [dj], « Mix DJ » (lib/ongaku/dj/): beat-matched when the
+/// tempos allow, else like [auto].
+enum CrossfadeMode { off, auto, manual, dj }
 
 Box get _box => Hive.box('settings');
 

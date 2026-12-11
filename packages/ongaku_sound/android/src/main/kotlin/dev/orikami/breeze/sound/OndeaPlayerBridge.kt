@@ -27,6 +27,8 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.log10
 import kotlin.math.max
 
@@ -66,9 +68,11 @@ class OndeaPlayerBridge(
                     val tail = call.argument<Boolean>("tail") ?: false
                     val spanMs = (call.argument<Number>("spanMs") ?: 30000).toLong()
                     val windowMs = (call.argument<Number>("windowMs") ?: 50).toInt().coerceIn(10, 1000)
+                    // Breeze 3.0 (Mix DJ): the bass level too, under lowHz.
+                    val lowHz = (call.argument<Number>("lowHz") ?: 0).toDouble().coerceIn(0.0, 1000.0)
                     Thread {
                         val value = try {
-                            envelope(source, headers, tail, spanMs, windowMs)
+                            envelope(source, headers, tail, spanMs, windowMs, lowHz)
                         } catch (e: Exception) {
                             null
                         }
@@ -146,6 +150,7 @@ class OndeaPlayerBridge(
         tail: Boolean,
         spanMs: Long,
         windowMs: Int,
+        lowHz: Double = 0.0,
     ): Map<String, Any>? {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
@@ -207,6 +212,13 @@ class OndeaPlayerBridge(
             val count = ((toUs - fromUs) / windowUs + 1).toInt().coerceIn(1, 20000)
             val energy = DoubleArray(count)
             val samples = IntArray(count)
+            // Breeze 3.0: bass energy, mono through two one-pole low-pass
+            // filters (lib/ongaku/dj/beat_analysis.dart envelopeFromPcm).
+            val lowEnergy = if (lowHz > 0) DoubleArray(count) else null
+            var low1 = 0.0
+            var low2 = 0.0
+            var lowA = 0.0
+            var lowRate = 0
             val info = MediaCodec.BufferInfo()
             var inputDone = false
             var outputDone = false
@@ -251,6 +263,7 @@ class OndeaPlayerBridge(
                         for (frame in 0 until frames) {
                             val t = info.presentationTimeUs + frame * 1_000_000L / rate
                             var power = 0.0
+                            var mono = 0.0
                             for (c in 0 until channels) {
                                 val s = if (floatPcm) {
                                     out.getFloat().toDouble()
@@ -258,11 +271,21 @@ class OndeaPlayerBridge(
                                     out.getShort() / 32768.0
                                 }
                                 power += s * s
+                                mono += s
+                            }
+                            if (lowEnergy != null) {
+                                if (lowRate != rate) {
+                                    lowRate = rate
+                                    lowA = 1 - exp(-2 * PI * lowHz / rate)
+                                }
+                                low1 += lowA * (mono / channels - low1)
+                                low2 += lowA * (low1 - low2)
                             }
                             if (t < fromUs) continue
                             val window = ((t - fromUs) / windowUs).toInt()
                             if (window >= count) continue
                             energy[window] += power / channels
+                            if (lowEnergy != null) lowEnergy[window] += low2 * low2
                             samples[window]++
                         }
                     }
@@ -279,12 +302,22 @@ class OndeaPlayerBridge(
                     if (samples[i] == 0) -120.0 else 10 * log10(energy[i] / samples[i] + 1e-12),
                 )
             }
-            return mapOf(
+            val result = mutableMapOf<String, Any>(
                 "startMs" to fromUs / 1000,
                 "windowMs" to windowMs,
                 "durationMs" to (if (durationUs > 0) durationUs / 1000 else -1L),
                 "levels" to levels,
             )
+            if (lowEnergy != null) {
+                val low = ArrayList<Double>(last + 1)
+                for (i in 0..last) {
+                    low.add(
+                        if (samples[i] == 0) -120.0 else 10 * log10(lowEnergy[i] / samples[i] + 1e-12),
+                    )
+                }
+                result["low"] = low
+            }
+            return result
         } finally {
             try {
                 codec?.stop()

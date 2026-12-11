@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/dj/dj_widgets.dart';
 import 'package:musify/ongaku/harmonie/song_swipe.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
@@ -390,6 +391,8 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                // Breeze 3.0: « Mix DJ » (lib/ongaku/dj/).
+                                const DjQueueToggle(),
                                 // Breeze 2.2: songs played before, to go
                                 // back to one skipped by mistake.
                                 if (widget.showRecent)
@@ -465,12 +468,21 @@ class _OndeaQueueViewState extends State<OndeaQueueView> {
                     _removeWithUndo(i, song);
                     return true;
                   },
-                  child: _QueueRow(
-                    song: song,
-                    artwork: _artwork(song),
-                    onTap: () => unawaited(_source.play(_start + i)),
-                    dragIndex: i,
-                    dragLabel: strings.reorderHint,
+                  // Breeze 3.0: the « Mix DJ » badge (lib/ongaku/dj/).
+                  child: DjMixGap(
+                    out: i > 0
+                        ? upcoming[i - 1]
+                        : (_current >= 0 && _current < _queue.length
+                              ? _queue[_current]
+                              : null),
+                    into: song,
+                    child: _QueueRow(
+                      song: song,
+                      artwork: _artwork(song),
+                      onTap: () => unawaited(_source.play(_start + i)),
+                      dragIndex: i,
+                      dragLabel: strings.reorderHint,
+                    ),
                   ),
                 );
               },

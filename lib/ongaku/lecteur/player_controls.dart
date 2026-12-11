@@ -21,6 +21,7 @@ import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
 import 'package:musify/ongaku/focus/focus_page.dart' show breezeFocusPath;
 import 'package:musify/ongaku/l10n/credits_strings.dart';
+import 'package:musify/ongaku/l10n/dj_strings.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
 import 'package:musify/ongaku/l10n/focus_strings.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
@@ -991,6 +992,8 @@ class _CrossfadePanel extends StatelessWidget {
                     CrossfadeMode.off => strings.crossfadeOff,
                     CrossfadeMode.auto => strings.crossfadeAuto,
                     CrossfadeMode.manual => strings.seconds(seconds),
+                    // Breeze 3.0: « Mix DJ » (lib/ongaku/dj/).
+                    CrossfadeMode.dj => DjStrings.of(context).mixDj,
                   },
                   style: TextStyle(
                     color: _whiteA(0.6),
@@ -1002,12 +1005,13 @@ class _CrossfadePanel extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _ChipGrid(
-              columns: 3,
+              columns: 2,
               children: [
                 for (final (value, label) in [
                   (CrossfadeMode.off, strings.crossfadeOff),
                   (CrossfadeMode.auto, strings.crossfadeAuto),
                   (CrossfadeMode.manual, strings.crossfadeManual),
+                  (CrossfadeMode.dj, DjStrings.of(context).mixDj),
                 ])
                   _Pill(
                     label: label,
@@ -1058,11 +1062,13 @@ class _CrossfadePanel extends StatelessWidget {
                         ),
                       ),
                     )
-                  : mode == CrossfadeMode.auto
+                  : mode == CrossfadeMode.auto || mode == CrossfadeMode.dj
                   ? Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        strings.crossfadeAutoHelp,
+                        mode == CrossfadeMode.dj
+                            ? DjStrings.of(context).mixDjHelp
+                            : strings.crossfadeAutoHelp,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
