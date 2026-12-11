@@ -1,10 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/invite/guest_mode.dart';
-import 'package:hive_ce/hive_ce.dart';
-import 'package:musify/main.dart' show applicationDirPath;
 import 'package:musify/ongaku/profils/profils_data.dart';
 import 'package:musify/ongaku/profils/profils_engine.dart';
 import 'package:musify/ongaku/profils/profils_service.dart';
