@@ -222,7 +222,7 @@ void main() {
 
   testWidgets('synchro page: off, then on with a device seen', (tester) async {
     await pump(tester, const BreezeSynchroPage());
-    expect(find.text('Synchro entre appareils'), findsOneWidget);
+    expect(find.text('Synchro'), findsOneWidget);
     expect(find.textContaining('dossier de votre cloud'), findsOneWidget);
     expect(find.textContaining('quelques minutes'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -246,10 +246,7 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Synchronise le profil « Moi »'),
-      findsOneWidget,
-    );
+    expect(find.text('Profil « Moi »'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Appareil BBBB'), 200);
     expect(find.text('APPAREILS VUS'), findsOneWidget);
     await tester.scrollUntilVisible(

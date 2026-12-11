@@ -188,7 +188,10 @@ class _BreezeSynchroPageState extends State<BreezeSynchroPage> {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: OngakuLargeTitle(title: strings.title, showBack: true),
+                child: OngakuLargeTitle(
+                  title: strings.pageTitle,
+                  showBack: true,
+                ),
               ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(margin, 8, margin, 0),

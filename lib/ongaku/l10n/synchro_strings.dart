@@ -27,6 +27,7 @@ class SynchroStrings {
 
   String _t(String key) => _values[key] ?? _all['en']![key]!;
   String get title => _t('title');
+  String get pageTitle => _t('pageTitle');
   String get description => _t('description');
   String get intro => _t('intro');
   String get how => _t('how');
@@ -66,6 +67,7 @@ class SynchroStrings {
   static const Map<String, Map<String, String>> _all = {
     'en': {
       'title': 'Sync Between Devices',
+      'pageTitle': 'Device Sync',
       'description': 'Through a cloud folder, such as Google Drive.',
       'intro': 'Your favourites, playlists, history and statistics go from one device to another through a folder of your cloud.',
       'how': 'Choose the same folder on each device, and give the profile the same name.',
@@ -90,7 +92,7 @@ class SynchroStrings {
       'ignoredOne': '1 file left aside (damaged or from a newer app).',
       'unreachable': 'Folder not found. Choose it again.',
       'limit': 'Your cloud app sends files when it can: a change may take a few minutes to arrive.',
-      'profileNote': 'Syncs the profile “{name}”.',
+      'profileNote': 'Profile “{name}”',
       'running': 'Syncing…',
       'done': 'Synced',
       'failed': 'Sync failed.',
@@ -99,10 +101,11 @@ class SynchroStrings {
     },
     'fr': {
       'title': 'Synchro entre appareils',
+      'pageTitle': 'Synchro',
       'description': 'Par un dossier du cloud, comme Google Drive.',
       'intro': 'Vos favoris, playlists, historique et statistiques passent d\'un appareil à l\'autre par un dossier de votre cloud.',
       'how': 'Choisissez le même dossier sur chaque appareil, et donnez au profil le même nom.',
-      'enable': 'Synchro',
+      'enable': 'Synchroniser',
       'folder': 'Dossier',
       'chooseFolder': 'Choisir un dossier',
       'changeFolder': 'Changer de dossier',
@@ -124,7 +127,7 @@ class SynchroStrings {
           '1 fichier mis de côté (abîmé ou d\'une version plus récente).',
       'unreachable': 'Dossier introuvable. Choisissez-le à nouveau.',
       'limit': 'Votre app de cloud envoie les fichiers quand elle peut : un changement peut mettre quelques minutes à arriver.',
-      'profileNote': 'Synchronise le profil « {name} ».',
+      'profileNote': 'Profil « {name} »',
       'running': 'Synchro en cours…',
       'done': 'Synchro terminée',
       'failed': 'La synchro a échoué.',
