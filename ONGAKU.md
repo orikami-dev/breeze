@@ -1207,3 +1207,40 @@ Paramètres > Apparence (`visuel_settings.dart`).
   an app's shortcuts under its « app action »; Google's routines cannot open them.
 * Page: Paramètres > Lecture > « Commandes vocales et routines » (`routines_page.dart`). Tests:
   `test/breeze_routines_test.dart` (captures: `--plain-name 'Breeze 2.5, routines captures'`).
+
+## Breeze 3.0: profils et synchro entre appareils
+
+* Profils (`lib/ongaku/profils/`): the app keeps reading its usual boxes, which always hold the
+  profile in use. The others wait as snapshots: `breeze_profils` (in backups) has `registry` and
+  `library:<id>` (whole boxes `user`, `ondea_reco`, `ondea_filtres`, `ondea_podcasts`,
+  `ondea_resume`, `breezeDecouverte`, plus the personal keys of `settings`);
+  `userNoBackup` has `breezeProfil:<id>` (downloads list, download queue, smart downloads,
+  scrobbling, Local Sync document; never in a backup), `breezeProfilsLive` and the journal
+  `breezeProfilsSwitch`. The split is `profils_data.dart`: theme, colours, layouts, sound and
+  playback modes per profile; language, storage, quality, updates, servers, catalogues keys,
+  Local Sync pairing, automatic backup folder, alarms, audio devices, routines stay with the
+  device.
+* Switch (`ProfilsEngine.switchTo`): the profile in use is saved whole, the switch is noted, the
+  next one is put in place (idempotent), then marked in use; `BreezeProfils.start()` (main.dart,
+  before anything reads the boxes) finishes one cut short. Before it: resume point written and its
+  controller stopped, player stopped and queue cleared, statistics, downloads list, scrobbles,
+  Local Sync and the synchro written or waited for. After it: the reload of a backup import
+  (`ondeaReloadAfterRestore`), the device-side lists, the next profile's resume point. Refused
+  during guest mode or while songs download.
+* The first profile (`main`) is the library as it was before 3.0: no data moves on update.
+* Downloads: one file per song (`FilePaths`), shared; a profile that downloads a song another one
+  has takes its file; a file stays while a profile keeps it (deleting a profile frees only the
+  others). The next profile's list is checked against the files at each switch.
+* Backups: a `.breeze` (manual or automatic) holds the whole family (`breeze_profils` is a backup
+  box); importing it brings every profile back. A backup made before 3.0 goes into the profile in
+  use. The device-side keys follow the profile in use after an import (`ProfilsEngine.recover`).
+* Synchro (`lib/ongaku/synchro/`): a folder picked with the system picker (the 2.5 automatic
+  backup's SAF channel, `BackupFolderChannel.kt`, no new native code); each device writes
+  `breeze-sync-<profile name folded>-<12 hex of its Local Sync id>.json` (written as `.part`,
+  then renamed) and reads the others' of the same profile name, merged with Local Sync's rules
+  (`LibraryMergeService.mergeLibrary`: records per item, tombstones, counters rather than clocks).
+  At start (+20 s), when the app leaves the screen or comes back, after a switch; at most every
+  5 min; « Synchroniser maintenant ». Files over 16 MB, damaged, of a newer version, or whose name
+  and inside disagree are left aside; JSON is read and written off the UI thread.
+* Tests: `test/breeze_profils_*_test.dart`, `test/breeze_synchro_test.dart`; captures with
+  `test/breeze_profils_captures_test.dart --dart-define=ONGAKU_SHOTS=true`.
