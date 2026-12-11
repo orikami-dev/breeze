@@ -17,6 +17,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/maj/update_widgets.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+// Breeze 3.0: no touch chevron on a TV (Back and the rail close Settings).
+import 'package:musify/ongaku/tv/tv_mode.dart' show BreezeTv;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
@@ -452,6 +454,13 @@ class OndeaSettingsHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Breeze 3.0: on a TV, Back and the rail close Settings: no chevron.
+    if (BreezeTv.active.value) {
+      return Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: child,
+      );
+    }
     final media = MediaQuery.of(context);
     final top = media.padding.top;
     final margin = ongakuPageMargin(context);

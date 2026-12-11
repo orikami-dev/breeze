@@ -163,6 +163,13 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/common_services.dart` (3.0 profils) | Breeze 3.0: `_makeSongOffline` takes the file another profile already downloaded (`BreezeProfils.adoptSharedDownload`); `removeSongFromOffline` keeps a file another profile keeps (`BreezeProfils.keptByAnotherProfile`) |
 | `lib/screens/settings_page.dart` (3.0 profils, synchro) | Breeze 3.0: « Profils » and « Synchro entre appareils » rows at the end of the storage category (`breezeProfilsSettingsEntry`, `breezeSynchroSettingsEntry`) |
 | `lib/services/router_service.dart` (3.0 synchro) | Breeze 3.0: `breezeSynchroRoutes(_pushPage)`: `/settings/synchro` |
+| `lib/services/router_service.dart` (3.0 tv) | Breeze 3.0: Home and Library branch pages are `breezeTvOr(BreezeTvRoot.home/library, …)` (the TV pages only while `BreezeTv.active`); one import line |
+| `lib/ongaku/navigation/ondea_routes.dart` (3.0 tv) | Breeze 3.0: Explore root is `breezeTvOr(BreezeTvRoot.explore, const OndeaExplorePage())` |
+| `lib/screens/search_page.dart` (3.0 tv) | Breeze 3.0: `build` returns `breezeTvOr(BreezeTvRoot.search, OndeaUnifiedSearch(…))` |
+| `lib/ongaku/screens/ongaku_now_playing_page.dart` (3.0 tv) | Breeze 3.0: first line of `openOngakuNowPlaying`: on a TV, `openBreezeTvPlayer` |
+| `lib/ongaku/reglages/settings_browser.dart` (3.0 tv) | Breeze 3.0: first lines of `build`: on a TV, `BreezeTvSettings` (two columns) |
+| `lib/ongaku/widgets/ongaku_settings_ui.dart` (3.0 tv) | Breeze 3.0: `OngakuSettingsRow` on a TV: bigger sizes, a switch row toggled by OK on the row (the switch in `ExcludeFocus`); phone sizes unchanged |
+| `lib/ongaku/navigation/ondea_navigation.dart` (3.0 tv) | Breeze 3.0: `OndeaSettingsHost` without its back chevron on a TV |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1229,29 +1236,60 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
 * The same APK. `BreezeTv.detect()` (from `ondeaWireZones`) asks `TvChannel.kt` (UiModeManager TV
   mode, or `FEATURE_LEANBACK`); `BreezeTv.active` switches `OngakuShell` to `BreezeTvShell` and turns
   `BreezeTvLayer` on. Phones, foldables and tablets never see any of it (`a phone keeps its dock`).
-* `BreezeTvShell`: a glass side rail (Accueil, Explorer, Bibliothèque, Recherche, then « À l'écoute »
-  while something plays, and Paramètres), the page beside it inside the TV safe area (48 x 27 dp on
-  960 x 540), the mini player pill at the bottom of the page. The current tab's entry has the remote
-  at start (and whenever nothing has it). No portrait lock.
-* Remote: Flutter's directional traversal (arrows) and `ActivateIntent` (OK / select). The rail is a
-  `FocusTraversalGroup`, not a scope, so the arrows leave it and come back. Hidden tabs are
-  `ExcludeFocus` (`OndeaBranchContainer`), so the arrows never wander into them. Widgets built on a
-  bare GestureDetector are wrapped in `BreezeTvFocusable` (a no-op off TV): `OngakuPressable`,
-  section titles, the player's round, transport and square buttons. Material buttons, InkWells and
-  fields are focusable already.
-* `BreezeTvLayer` (MaterialApp builder): text × 1.12, `NavigationMode.directional`, and one glass ring
-  (theme colour, light rim, soft glow) around `FocusManager.primaryFocus`, drawn over everything and
-  moved after scrolls and focus changes; none in touch mode, none around a scope or a whole page.
-* Back: Settings closes, then the remote goes back to the rail, then Accueil, then the app closes;
-  pages pushed in a tab and the player go back first, as on a phone.
+* Breeze 3.0 « TV à la télécommande » (tv10): on a TV every tab has a page of its own, made for the
+  remote at 3 m, over the same data as the phone (home feed, Explore client, library, search). Phones,
+  Fold and tablets keep their pages: `breezeTvOr(root, page)` (`tv_pages.dart`) picks the TV page only
+  while `BreezeTv.active`.
+* `BreezeTvShell` (`tv_shell.dart`): a slim glass rail of icons (84 dp) that widens with its labels
+  (272 dp, opaque backing, the page dimmed beside it) only while it has the remote; Accueil, Explorer,
+  Bibliothèque, Recherche, « À l'écoute » while something plays, Paramètres. A rail rather than tabs at
+  the top: the hero and the rows keep the whole width and height, the rail never scrolls away, and it
+  is what Google TV and YouTube do on a TV. No mini player pill (« À l'écoute » and the media keys).
+* Pages (`tv_widgets.dart`): `BreezeTvPage` (vertical list of rows) and `BreezeTvRow` (shelf of large
+  cards, lazy). The page handles the arrows itself: Left/Right in the row (Left on the first card goes
+  to the rail, Right stops at the end), Up/Down to the next row on screen, back on the card it had
+  last (row memory); the row in focus is scrolled to a fixed band near the top (the first row leaves
+  the page at its start), the card in focus to the left. `BreezeTvCard`: scale 1.1, outer halo and a
+  3 dp rim (white at night, theme colour by day), the others dimmed, the title only under the card in
+  focus. Empty shelves take no room. `BreezeTvPressable`: OK plays/opens; OK held 550 ms or the menu
+  key opens `showBreezeTvActions` (`tv_actions.dart`, a glass sheet with big buttons: Lire, Lire
+  ensuite, Ajouter à la file, Favori, Aller à l'artiste; Back closes it, focus back on the card).
+* Accueil (`tv_home.dart`): a hero (now playing with Lire/Pause and « Ouvrir le lecteur », else the
+  first mix), then Mixes, Ambiances, Reprendre, Nouveautés, « Parce que vous avez écouté », Découvertes,
+  Écouté récemment, Téléchargés. Explorer (`tv_explore.dart`): hero of the first release, Nouveautés,
+  Classements, Genres, theme rows. Bibliothèque (`tv_library.dart`): Collections (the categories of the
+  phone, in their order), Épinglés, Playlists, Ajoutés récemment, Favoris, Téléchargés. Recherche
+  (`tv_search.dart`): « Parler » first (the search key too), then the field (OK to type with the
+  system keyboard, Up/Down to leave it and search), results as rows Titres, Artistes, Albums,
+  Playlists; before a search, recent searches and genres.
+* Lecteur (`tv_player.dart`, from `openOngakuNowPlaying` on a TV): full screen over the blurred cover,
+  cover + title + artist, the progress bar (Left/Right: ±10 s), one row of round buttons (précédent,
+  lecture/pause with the remote at start, suivant, J'aime, Paroles, File d'attente); Paroles and File
+  d'attente open as large panels beside the cover (Back closes the panel, then the player).
+  `BreezeTvTransport` is the one door to the player (tests replace it).
+* Paramètres (`tv_settings.dart`, from `OndeaSettingsBrowser` on a TV): two columns, categories on the
+  left, their rows on the right (Left/Back go back to the categories); a switch row is toggled by OK on
+  the row (`OngakuSettingsRow`, the switch itself out of focus), every row is a bigger target on a TV.
+  `OndeaSettingsHost` has no back chevron on a TV.
+* `BreezeTvLayer` (MaterialApp builder): text × 1.12, `NavigationMode.directional`, media keys
+  everywhere (play/pause, play, pause, stop, next, previous, fast-forward/rewind ±10 s), and one glass
+  ring around `FocusManager.primaryFocus` for the widgets that do not draw their own focus (cards and
+  TV buttons draw theirs, `breezeTvMarkSelfDrawn`); a dialog or sheet that opens without a focused
+  widget gets its first one.
+* Back: a panel or a page's own step first (`BreezeTvBack`), Settings closes, then the remote goes
+  back to the rail, then Accueil, then the app closes; pages pushed in a tab and the player go back
+  first, as on a phone. Pages pushed from a TV page (playlist, artist, album) are the phone pages,
+  reached by the focus ring.
 * Search key of the remote (KEYCODE_SEARCH): Android's speech recognition (`OndeaVoiceSearch`), then
   the words in Search; without a recognition service, Search alone. « Ok Google, mets X sur Breeze »
   goes through `BreezeLinkActivity`'s `MEDIA_PLAY_FROM_SEARCH` (2.5) and the media session.
 * Manifest: `LEANBACK_LAUNCHER` on `AudioServiceActivity`, banner `drawable-xhdpi/breeze_tv_banner.webp`
   (320 x 180, lossless, 6 KB; « Breeze » is the same word in every language), leanback, touchscreen,
   Wi-Fi, Bluetooth and microphone not required (RECORD_AUDIO comes from `ongaku_sound`).
-* Tests: `test/breeze_tv_test.dart` (960 x 540 and 1920 x 1080, arrows through the tabs and back to
-  the rail, the player, Back, search key, manifest); captures with `--dart-define=ONGAKU_SHOTS=true`.
+* Tests: `test/breeze_tv_test.dart` (960 x 540 and 1920 x 1080: TV pages, rows with memory, rail
+  open/close, OK held and menu key, player focus/seek/panels, media keys on every page, Settings with
+  OK, Back down to closing the app, no focus trap on any page, a phone keeps its dock, manifest);
+  captures with `--dart-define=ONGAKU_SHOTS=true` (`captures-3.0/tv/`).
 
 Montre (`lib/ongaku/montre/montre_actions.dart`): Wear OS shows Breeze in its system « Media
 controls » from the phone's media session, nothing to install on the watch: title, artist, cover,

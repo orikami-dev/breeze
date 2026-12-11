@@ -15,7 +15,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show RenderRepaintBoundary, debugDisableShadows;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -774,6 +775,8 @@ void main() {
   group('captures', () {
     for (final mode in [ThemeMode.dark, ThemeMode.light]) {
       testWidgets('TV ${mode.name}', (tester) async {
+        // The real, blurred shadows (tests draw them solid by default).
+        debugDisableShadows = false;
         await tester.runAsync(() async {
           final m = mode.name;
           audioHandler.mediaItem.add(
@@ -860,6 +863,7 @@ void main() {
           audioHandler.mediaItem.add(null);
           await _pump(tester);
         });
+        debugDisableShadows = true;
       });
     }
   }, skip: !_shots);

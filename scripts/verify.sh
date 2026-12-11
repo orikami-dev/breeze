@@ -210,6 +210,13 @@ check lib/services/common_services.dart "BreezeProfils.keptByAnotherProfile"
 check lib/screens/settings_page.dart "breezeProfilsSettingsEntry"
 check lib/screens/settings_page.dart "breezeSynchroSettingsEntry"
 check lib/services/router_service.dart "breezeSynchroRoutes(_pushPage)"
+# Breeze 3.0, tv (remote-first pages on a TV)
+check lib/services/router_service.dart "breezeTvOr(BreezeTvRoot.home"
+check lib/services/router_service.dart "BreezeTvRoot.library"
+check lib/ongaku/navigation/ondea_routes.dart "breezeTvOr(BreezeTvRoot.explore"
+check lib/screens/search_page.dart "BreezeTvRoot.search"
+check lib/ongaku/screens/ongaku_now_playing_page.dart "openBreezeTvPlayer(context)"
+check lib/ongaku/reglages/settings_browser.dart "BreezeTvSettings("
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

@@ -379,6 +379,12 @@ class _TvRail extends StatelessWidget {
       duration: OngakuMotion.medium,
       curve: OngakuMotion.curve,
       width: open ? BreezeTvShell.railOpenWidth : BreezeTvShell.railWidth,
+      // An opaque backing: the open rail lies over the page, whose titles
+      // must not show through its labels.
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(30),
+      ),
       child: GlassSurface(
         blur: false,
         borderRadius: 30,

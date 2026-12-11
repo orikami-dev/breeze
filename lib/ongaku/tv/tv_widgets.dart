@@ -186,10 +186,14 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
     if (box is! RenderBox || content is! RenderBox || !box.attached) return;
     final top = box.localToGlobal(Offset.zero, ancestor: content).dy;
     final position = _scroll.position;
-    final target = (top + widget.padding.top - TvMetrics.band).clamp(
-      0.0,
-      position.maxScrollExtent,
-    );
+    // The first row keeps the page at its start, with its title in view.
+    final first = _ordered.firstOrNull == row;
+    final target = first
+        ? 0.0
+        : (top + widget.padding.top - TvMetrics.band).clamp(
+            0.0,
+            position.maxScrollExtent,
+          );
     if ((target - position.pixels).abs() < 1) return;
     if (OngakuMotion.reduced(context)) {
       _scroll.jumpTo(target);
@@ -344,6 +348,10 @@ class BreezeTvRow extends StatefulWidget {
 }
 
 class _BreezeTvRowState extends State<BreezeTvRow> {
+  /// Room left of the first card for it to grow when in focus; less than
+  /// [TvMetrics.gap], so the card before it is hidden once scrolled away.
+  static const double _growRoom = 20;
+
   final _nodes = <int, FocusNode>{};
   final _scroll = ScrollController();
   _BreezeTvPageState? _page;
@@ -454,6 +462,8 @@ class _BreezeTvRowState extends State<BreezeTvRow> {
     if (child != null) {
       return _RowScope(row: this, child: child);
     }
+    // A shelf with nothing in it takes no room (no lonely title).
+    if (count == 0) return _RowScope(row: this, child: const SizedBox.shrink());
     final title = widget.title;
     final colorScheme = Theme.of(context).colorScheme;
     return _RowScope(
@@ -482,13 +492,19 @@ class _BreezeTvRowState extends State<BreezeTvRow> {
                 ),
               ),
             ),
-          SizedBox(
+          // The shelf is clipped a little before the margin: the card that
+          // has scrolled away on the left does not show a sliver, and the
+          // card in focus has room to grow.
+          Container(
             height: widget.height,
+            padding: const EdgeInsets.only(
+              left: TvMetrics.pageStart - _growRoom,
+            ),
             child: ListView.builder(
               controller: _scroll,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(
-                TvMetrics.pageStart,
+                _growRoom,
                 0,
                 TvMetrics.pageStart,
                 0,
@@ -746,6 +762,8 @@ class BreezeTvCard extends StatelessWidget {
     final art = width / aspectRatio;
     return art * TvMetrics.focusScale +
         18 +
+        // Room above and below for the halo of the card in focus.
+        24 +
         scaler.scale(17) * 1.3 +
         scaler.scale(15) * 1.3 +
         16;
@@ -797,12 +815,13 @@ class BreezeTvCard extends StatelessWidget {
                         ),
                         boxShadow: [
                           if (focused)
+                            // A halo around the card only (outer): it does
+                            // not darken a cover that lets light through.
                             BoxShadow(
                               color: (dark ? colorScheme.primary : Colors.black)
-                                  .withValues(alpha: dark ? 0.55 : 0.3),
-                              blurRadius: 28,
-                              spreadRadius: 2,
-                              offset: const Offset(0, 12),
+                                  .withValues(alpha: dark ? 0.6 : 0.22),
+                              blurRadius: 16,
+                              blurStyle: BlurStyle.outer,
                             ),
                         ],
                       ),

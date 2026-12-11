@@ -178,7 +178,7 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: 320,
+              width: 380,
               child: FocusScope(
                 node: _categories,
                 onKeyEvent: _onMenuKey,
@@ -362,7 +362,7 @@ class _Category extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Inter',
