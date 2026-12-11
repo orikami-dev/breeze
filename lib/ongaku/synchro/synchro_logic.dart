@@ -69,6 +69,13 @@ String? synchroDeviceOf(String name, String profile) {
   return match.group(2);
 }
 
+/// The profile key and device tag of a synchro file name, else null.
+({String profile, String device})? synchroNameParts(String name) {
+  final match = _name.firstMatch(name);
+  if (match == null) return null;
+  return (profile: match.group(1)!, device: match.group(2)!);
+}
+
 /// One device's file, read and checked.
 class SynchroFile {
   const SynchroFile({

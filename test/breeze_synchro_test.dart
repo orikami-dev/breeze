@@ -305,6 +305,19 @@ void main() {
     expect(status.devices, isEmpty);
   });
 
+  test('this device\'s file of a renamed profile goes, others stay', () async {
+    final myTag = synchroDeviceTag('a' * 32);
+    folder.files[synchroFileName('ancien', myTag)] = Uint8List(3);
+    folder.files[synchroFileName('ancien', otherTag)] = Uint8List(3);
+    await BreezeSynchro.run();
+    expect(folder.files.containsKey(synchroFileName('ancien', myTag)), isFalse);
+    expect(
+      folder.files.containsKey(synchroFileName('ancien', otherTag)),
+      isTrue,
+    );
+    expect(folder.files.containsKey(synchroFileName(key, myTag)), isTrue);
+  });
+
   test('a folder gone is said, nothing breaks', () async {
     folder.current = BackupFolderState.missing;
     expect(await BreezeSynchro.run(), SynchroResult.unreachable);

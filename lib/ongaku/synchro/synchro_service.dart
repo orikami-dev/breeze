@@ -374,6 +374,24 @@ abstract final class BreezeSynchro {
       await _write(folder, myName, bytes);
     }
 
+    // This device's files for names no profile has any more (renamed or
+    // deleted): the other devices would read them for ever.
+    final keys = {
+      key,
+      for (final p in BreezeProfils.registry.value?.profiles ?? const [])
+        profilSyncKey(p.name),
+    };
+    for (final entry in entries) {
+      final parts = synchroNameParts(entry.name);
+      if (parts != null &&
+          parts.device == myTag &&
+          !keys.contains(parts.profile)) {
+        try {
+          await folder.delete(entry.name);
+        } catch (_) {}
+      }
+    }
+
     devices.sort((a, b) => b.writtenAt.compareTo(a.writtenAt));
     await _save(
       config.value.copyWith(
