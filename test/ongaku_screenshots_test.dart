@@ -13,6 +13,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:audio_service/audio_service.dart';
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
@@ -152,6 +154,13 @@ void main() {
       await audioHandler.addPlaylistToQueue(songs, replace: true);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+      // Paused and ready: the play buttons show their icon, not a spinner.
+      audioHandler.playbackState.add(
+        audioHandler.playbackState.value.copyWith(
+          processingState: AudioProcessingState.ready,
+          playing: false,
+        ),
+      );
 
       await tester.pumpWidget(_App(key: _rootKey, mode: mode));
       await _settle(tester);
@@ -1588,6 +1597,7 @@ class _App extends StatelessWidget {
         .copyWith(platform: TargetPlatform.android);
     return RepaintBoundary(
       child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
         themeMode: mode,
         theme: theme,
         darkTheme: theme,
