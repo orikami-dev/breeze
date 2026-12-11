@@ -48,9 +48,11 @@ import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/screens/settings_page.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart' as themes;
+import 'package:musify/utilities/mediaitem.dart';
 import 'package:xml/xml.dart';
 
 const _shots = bool.fromEnvironment('ONGAKU_SHOTS');
@@ -73,6 +75,87 @@ List<Map<String, dynamic>> _songs(String prefix, int count) => [
     },
 ];
 
+// Captures only: covers drawn here (no network in tests) and invented
+// French titles, so the README pictures show a lived-in app. The tests
+// themselves keep the plain fixtures above.
+final _shotCovers = <String>[];
+
+const _shotPalette = [
+  (0xFF3949AB, 0xFFE91E63),
+  (0xFF00897B, 0xFF1A237E),
+  (0xFFFF8F00, 0xFFC62828),
+  (0xFF8E24AA, 0xFF00ACC1),
+  (0xFF43A047, 0xFF0D47A1),
+  (0xFFF06292, 0xFFFFB74D),
+  (0xFF5E35B1, 0xFF26A69A),
+  (0xFF0277BD, 0xFF80DEEA),
+  (0xFFD84315, 0xFF4A148C),
+  (0xFF2E7D32, 0xFFCDDC39),
+  (0xFF37474F, 0xFF90A4AE),
+  (0xFFAD1457, 0xFF311B92),
+];
+
+const _shotTitles = [
+  ('Nuit sur la ville', 'Les Ondes', 'Lumières'),
+  ('Rue des Lilas', 'Clémence Arnaud', 'Printemps'),
+  ('Marée basse', 'Port-Neuf', 'Marées'),
+  ('Les heures bleues', 'Élise Garnier', 'Heures'),
+  ('Soleil de minuit', 'Atelier Nord', 'Boréal'),
+  ('Café des sables', 'Jules Marchal', 'Escales'),
+  ('Dernier métro', 'Brume Lente', 'Quais'),
+  ('Vent du large', 'Port-Neuf', 'Marées'),
+];
+
+/// The songs of the captures: local files with a cover each.
+List<Map<String, dynamic>> _shotSongs(String dir) => [
+  for (var i = 0; i < _shotTitles.length; i++)
+    {
+      'id': 'local_tv$i',
+      'ytid': 'local_tv$i',
+      'title': _shotTitles[i].$1,
+      'artist': _shotTitles[i].$2,
+      'album': _shotTitles[i].$3,
+      'audioPath': '$dir/tv$i.mp3',
+      'artworkPath': _shotCovers[i],
+      'image': _shotCovers[i],
+      'highResImage': _shotCovers[i],
+      'lowResImage': _shotCovers[i],
+      'isLive': false,
+      'isLocal': true,
+      'duration': 222,
+    },
+];
+
+/// A square cover: a gradient and two soft discs, placed by [seed].
+Future<Uint8List> _shotCover(int from, int to, int seed) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const size = Size(400, 400);
+  const spots = [
+    (Offset(260, 150), 90.0, Offset(120, 290), 60.0),
+    (Offset(130, 130), 70.0, Offset(280, 280), 100.0),
+    (Offset(200, 210), 120.0, Offset(320, 90), 40.0),
+    (Offset(300, 300), 80.0, Offset(90, 110), 55.0),
+  ];
+  final (a, ra, b, rb) = spots[seed % spots.length];
+  canvas
+    ..drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          seed.isEven ? Offset.zero : const Offset(400, 0),
+          seed.isEven ? const Offset(400, 400) : const Offset(0, 400),
+          [Color(from), Color(to)],
+        ),
+    )
+    ..drawCircle(a, ra, Paint()..color = Colors.white.withValues(alpha: 0.25))
+    ..drawCircle(b, rb, Paint()..color = Colors.black.withValues(alpha: 0.2));
+  final image = await recorder.endRecording().toImage(400, 400);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory directory;
@@ -91,7 +174,18 @@ void main() {
     OndeaVoiceSearch.debugAvailable = false;
     BreezeTvTransport.instance = _transport;
     breezeTvSearchSources = _fakeSearch;
-    if (_shots) await _loadFonts();
+    if (_shots) {
+      await _loadFonts();
+      for (var i = 0; i < _shotPalette.length; i++) {
+        final (from, to) = _shotPalette[i];
+        final path = '${directory.path}/tv-cover-$i.png';
+        await File(path).writeAsBytes(await _shotCover(from, to, i));
+        _shotCovers.add(path);
+      }
+      for (var i = 0; i < _shotTitles.length; i++) {
+        await File('${directory.path}/tv$i.mp3').writeAsString('');
+      }
+    }
   });
 
   tearDownAll(() async {
@@ -779,16 +873,60 @@ void main() {
         debugDisableShadows = false;
         await tester.runAsync(() async {
           final m = mode.name;
-          audioHandler.mediaItem.add(
-            const MediaItem(
-              id: 'tv-demo',
-              title: 'Nuit sur la ville',
-              artist: 'Les Ondes',
-              album: 'Lumières',
-              duration: Duration(minutes: 3, seconds: 42),
+          // The captures' own library: covers and French titles.
+          final songs = _shotSongs(directory.path);
+          final explore = ondeaExploreSource;
+          final search = breezeTvSearchSources;
+          ondeaExploreSource = _ShotExplore();
+          breezeTvSearchSources = _shotSearch(songs);
+          addTearDown(() {
+            ondeaExploreSource = explore;
+            breezeTvSearchSources = search;
+            userLikedSongsList.value = [];
+            userCustomPlaylists.value = [];
+          });
+          _mockReadyPlayer();
+          // A song paused at 1:24, so the player has a cover, a backdrop
+          // and a progress bar.
+          await audioHandler.addPlaylistToQueue(songs, replace: true);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          audioHandler.mediaItem.add(mapToMediaItem(songs.first));
+          audioHandler.playbackState.add(
+            audioHandler.playbackState.value.copyWith(
+              processingState: AudioProcessingState.ready,
+              playing: false,
             ),
           );
+          userRecentlyPlayed.value = [...songs.skip(1), songs.first];
+          userLikedSongsList.value = songs.take(5).toList();
+          userCustomPlaylists.value = [
+            {
+              'ytid': 'customId-tv1',
+              'title': 'Soirée vinyle',
+              'source': 'user-created',
+              'image': _shotCovers[8],
+              'list': songs,
+            },
+            {
+              'ytid': 'customId-tv2',
+              'title': 'Dimanche lent',
+              'source': 'user-created',
+              'image': _shotCovers[9],
+              'list': songs.take(4).toList(),
+            },
+          ];
           await start(tester, mode: mode);
+          // Home: the hero, then the remote on the first card below it.
+          await _capture(tester, 'tv-home-hero-$m');
+          for (var i = 1; i <= 4; i++) {
+            await key(tester, LogicalKeyboardKey.arrowDown);
+            await _pump(tester);
+            await _capture(tester, 'tv-home-row-$i-$m');
+          }
+          for (var i = 1; i <= 4; i++) {
+            await key(tester, LogicalKeyboardKey.arrowUp);
+          }
+          await _pump(tester);
           // Home, the remote on a card of the second row.
           await key(tester, LogicalKeyboardKey.arrowDown);
           await key(tester, LogicalKeyboardKey.arrowDown);
@@ -868,6 +1006,151 @@ void main() {
     }
   }, skip: !_shots);
 }
+
+/// Captures only: a player that loads at once, paused at 1:24 of 3:42.
+void _mockReadyPlayer() {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(
+    const MethodChannel('com.ryanheise.just_audio.methods'),
+    (call) async {
+      if (call.method == 'init') {
+        final id = (call.arguments as Map)['id'] as String;
+        messenger
+          ..setMockMethodCallHandler(
+            MethodChannel('com.ryanheise.just_audio.methods.$id'),
+            (c) async => c.method == 'load'
+                ? {'duration': 222 * 1000 * 1000}
+                : <String, dynamic>{},
+          )
+          ..setMockStreamHandler(
+            EventChannel('com.ryanheise.just_audio.events.$id'),
+            _ReadyEvents(),
+          )
+          ..setMockStreamHandler(
+            EventChannel('com.ryanheise.just_audio.data.$id'),
+            _NoEvents(),
+          );
+      }
+      return <String, dynamic>{};
+    },
+  );
+}
+
+class _ReadyEvents extends MockStreamHandler {
+  @override
+  void onListen(Object? arguments, MockStreamHandlerEventSink events) {
+    events.success({
+      'processingState': 2, // ready
+      'updateTime': DateTime.now().millisecondsSinceEpoch,
+      'updatePosition': 84 * 1000 * 1000,
+      'bufferedPosition': 120 * 1000 * 1000,
+      'duration': 222 * 1000 * 1000,
+      'currentIndex': 0,
+      'icyMetadata': null,
+      'androidAudioSessionId': null,
+    });
+  }
+
+  @override
+  void onCancel(Object? arguments) {}
+}
+
+/// Captures only: Explore with covers and French names.
+class _ShotExplore implements ExploreSource {
+  static List<ExploreItem> _playlists() => [
+    for (final (i, title) in const [
+      'Route de nuit',
+      'Chanson douce',
+      'Café crème',
+      'Pluie d’été',
+      'Grand large',
+    ].indexed)
+      ExploreItem(
+        kind: ExploreKind.playlist,
+        id: 'PLshot000$i',
+        title: title,
+        subtitle: 'Breeze',
+        image: _shotCovers[(i + 3) % _shotCovers.length],
+      ),
+  ];
+
+  @override
+  Future<List<ExploreSection>> category(String params, String hl) async => [
+    ExploreSection(title: 'Playlists', items: _playlists()),
+  ];
+
+  @override
+  Future<List<ExploreSection>> charts(String country, String hl) async => [
+    ExploreSection(title: 'Top', items: _playlists()),
+  ];
+
+  @override
+  Future<List<ExploreCategory>> moodsAndGenres(String hl) async => const [
+    ExploreCategory(title: 'Chill', params: 'ggMPOg1uX1', group: 'Moods'),
+    ExploreCategory(title: 'Rock', params: 'ggMPOg1uX2', group: 'Genres'),
+  ];
+
+  @override
+  Future<List<ExploreSection>> newReleases(String hl) async => [
+    ExploreSection(
+      title: 'Nouveaux albums',
+      items: [
+        for (var i = 0; i < 6; i++)
+          ExploreItem(
+            kind: ExploreKind.album,
+            id: 'MPREb_shot$i',
+            title: _shotTitles[i].$3,
+            subtitle: _shotTitles[i].$2,
+            image: _shotCovers[i],
+          ),
+      ],
+    ),
+  ];
+
+  @override
+  Future<List<ExploreSection>> searchPlaylists(String query) async => [
+    ExploreSection(title: 'Playlists', items: _playlists()),
+  ];
+}
+
+/// Captures only: search results with covers and French names.
+OndeaSearchSources _shotSearch(List<Map<String, dynamic>> songs) =>
+    OndeaSearchSources(
+      songs: (q) async => songs,
+      artists: (q) async => [
+        for (var i = 0; i < 5; i++)
+          {
+            'ytid': 'UCshot$i',
+            'title': _shotTitles[i].$2,
+            'image': _shotCovers[(i + 6) % _shotCovers.length],
+          },
+      ],
+      albums: (q) async => [
+        for (var i = 0; i < 5; i++)
+          {
+            'ytid': 'MPREshot$i',
+            'title': _shotTitles[i].$3,
+            'artist': _shotTitles[i].$2,
+            'image': _shotCovers[i],
+          },
+      ],
+      playlists: (q) async => [
+        for (final (i, title) in const [
+          'Nuits blanches',
+          'Ville la nuit',
+          'Retour de soirée',
+        ].indexed)
+          {
+            'ytid': 'PLshot$i',
+            'title': title,
+            'image': _shotCovers[(i + 9) % _shotCovers.length],
+          },
+      ],
+      radios: (q, {online = true}) async => const [],
+      phone: (q) => const [],
+      suggestions: (q) async => const [],
+    );
 
 class _Canvas extends Fake implements Canvas {
   final radii = <double>[];

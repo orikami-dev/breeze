@@ -14,9 +14,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.webp" width="240" alt="Home">
-  <img src="docs/screenshots/player.webp" width="240" alt="Player">
-  <img src="docs/screenshots/settings.webp" width="240" alt="Settings">
+  <img src="docs/screenshots/home.webp" width="200" alt="Home">
+  <img src="docs/screenshots/player.webp" width="200" alt="Player">
+  <img src="docs/screenshots/lyrics.webp" width="200" alt="Synced lyrics">
+  <img src="docs/screenshots/library.webp" width="200" alt="Library">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/tv-home.webp" width="420" alt="Home on Android TV">
+  <img src="docs/screenshots/tv-player.webp" width="420" alt="Player on Android TV">
+  <br><sub>On Android TV</sub>
 </p>
 
 ---

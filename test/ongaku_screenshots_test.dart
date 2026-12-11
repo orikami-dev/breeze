@@ -16,7 +16,8 @@ import 'dart:ui' as ui;
 import 'package:audio_service/audio_service.dart';
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show RenderRepaintBoundary, debugDisableShadows;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -141,6 +142,9 @@ void main() {
       ];
     }
     addTearDown(tester.view.reset);
+    // The real, blurred shadows (tests draw them solid by default).
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
     themes.themeMode = mode;
     themes.brightness = mode == ThemeMode.dark
         ? Brightness.dark
@@ -1832,7 +1836,8 @@ class _ReadyEvents extends MockStreamHandler {
     events.success({
       'processingState': 2, // ready
       'updateTime': DateTime.now().millisecondsSinceEpoch,
-      'updatePosition': 0,
+      // A little into the song: a lyric line is lit, the bar has moved.
+      'updatePosition': 13 * 1000 * 1000,
       'bufferedPosition': 30 * 1000 * 1000,
       'duration': 200 * 1000 * 1000,
       'currentIndex': 0,
