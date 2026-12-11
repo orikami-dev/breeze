@@ -29,13 +29,12 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/credits/search_request.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_player.dart'
-    show breezeTvSeekBy, breezeTvSeekStep;
+    show BreezeTvTransport, breezeTvSeekBy, breezeTvSeekStep;
 import 'package:musify/ongaku/tv/tv_shell.dart' show breezeTvFirstFocus;
 import 'package:musify/ongaku/tv/tv_widgets.dart' show breezeTvDrawsOwnFocus;
 import 'package:musify/services/router_service.dart';
@@ -151,15 +150,15 @@ bool breezeTvMediaKey(LogicalKeyboardKey key, {bool repeat = false}) {
   if (!toggle && !play && !pause && !next && !previous) return false;
   // Held: once is enough.
   if (repeat) return true;
-  final playing = audioHandler.playbackState.valueOrNull?.playing ?? false;
+  final transport = BreezeTvTransport.instance;
   if (next) {
-    unawaited(audioHandler.skipToNext());
+    unawaited(transport.next());
   } else if (previous) {
-    unawaited(audioHandler.skipToPrevious());
-  } else if (play || (toggle && !playing)) {
-    unawaited(audioHandler.play());
+    unawaited(transport.previous());
+  } else if (play || (toggle && !transport.playing)) {
+    unawaited(transport.play());
   } else {
-    unawaited(audioHandler.pause());
+    unawaited(transport.pause());
   }
   return true;
 }

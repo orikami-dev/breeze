@@ -1058,6 +1058,9 @@ class BreezeTvRoundButton extends StatelessWidget {
 
   /// Lit (lyrics shown, song liked).
   final bool active;
+
+  /// Room under the button for its label.
+  static const double labelHeight = 30;
   final bool autofocus;
   final FocusNode? focusNode;
 
@@ -1069,61 +1072,71 @@ class BreezeTvRoundButton extends StatelessWidget {
       autofocus: autofocus,
       onTap: onTap,
       semanticLabel: label,
-      builder: (context, focused) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedScale(
-            scale: focused ? 1.14 : 1,
-            duration: OngakuMotion.quick,
-            curve: OngakuMotion.curve,
-            child: AnimatedContainer(
+      builder: (context, focused) => SizedBox(
+        width: size,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedScale(
+              scale: focused ? 1.14 : 1,
               duration: OngakuMotion.quick,
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: focused
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: active ? 0.3 : 0.14),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: focused ? 0 : 0.18),
+              curve: OngakuMotion.curve,
+              child: AnimatedContainer(
+                duration: OngakuMotion.quick,
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: focused
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: active ? 0.3 : 0.14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: focused ? 0 : 0.18),
+                  ),
+                  boxShadow: [
+                    if (focused)
+                      BoxShadow(
+                        color: colorScheme.primary.withValues(alpha: 0.6),
+                        blurRadius: 26,
+                        spreadRadius: 2,
+                      ),
+                  ],
                 ),
-                boxShadow: [
-                  if (focused)
-                    BoxShadow(
-                      color: colorScheme.primary.withValues(alpha: 0.6),
-                      blurRadius: 26,
-                      spreadRadius: 2,
+                child: Icon(
+                  icon,
+                  size: size * 0.48,
+                  color: focused
+                      ? (active ? colorScheme.primary : Colors.black)
+                      : active
+                      ? colorScheme.primary
+                      : Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            // The label does not widen the button: it may pass its sides.
+            SizedBox(
+              height: labelHeight,
+              child: OverflowBox(
+                maxWidth: 220,
+                child: AnimatedOpacity(
+                  opacity: focused ? 1 : 0,
+                  duration: OngakuMotion.quick,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
                     ),
-                ],
-              ),
-              child: Icon(
-                icon,
-                size: size * 0.48,
-                color: focused
-                    ? (active ? colorScheme.primary : Colors.black)
-                    : active
-                    ? colorScheme.primary
-                    : Colors.white,
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          AnimatedOpacity(
-            opacity: focused ? 1 : 0,
-            duration: OngakuMotion.quick,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -46,15 +46,34 @@ Future<void> openBreezeTvPlayer(BuildContext context) {
   );
 }
 
-/// Moves the song playing by [by] (the progress bar, ⏪ ⏩).
-Future<void> breezeTvSeekBy(Duration by) async {
-  final player = audioHandler.audioPlayer;
-  final duration = player.duration;
-  var target = player.position + by;
-  if (target < Duration.zero) target = Duration.zero;
-  if (duration != null && target > duration) target = duration;
-  await audioHandler.seek(target);
+/// What the remote's keys and the player's buttons drive: the audio
+/// handler (tests give a recorder).
+class BreezeTvTransport {
+  const BreezeTvTransport();
+
+  static BreezeTvTransport instance = const BreezeTvTransport();
+
+  bool get playing => audioHandler.playbackState.valueOrNull?.playing ?? false;
+
+  Future<void> play() => audioHandler.play();
+  Future<void> pause() => audioHandler.pause();
+  Future<void> next() => audioHandler.skipToNext();
+  Future<void> previous() => audioHandler.skipToPrevious();
+
+  /// Moves the song playing by [by] (the progress bar, ⏪ ⏩).
+  Future<void> seekBy(Duration by) async {
+    final player = audioHandler.audioPlayer;
+    final duration = player.duration;
+    var target = player.position + by;
+    if (target < Duration.zero) target = Duration.zero;
+    if (duration != null && target > duration) target = duration;
+    await audioHandler.seek(target);
+  }
 }
+
+/// Moves the song playing by [by].
+Future<void> breezeTvSeekBy(Duration by) =>
+    BreezeTvTransport.instance.seekBy(by);
 
 enum _Panel { none, lyrics, queue }
 
@@ -306,7 +325,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     final media = MediaQuery.of(context);
     final tv = TvStrings.of(context);
     final side = _panel != _Panel.none;
-    final art = side ? 200.0 : 300.0;
+    final art = side ? 150.0 : 260.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         BreezeTv.safeHorizontal + 8 + media.padding.left,
@@ -323,7 +342,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
                 AnimatedContainer(
                   duration: OngakuMotion.medium,
                   curve: OngakuMotion.curve,
-                  width: side ? 220 : art,
+                  width: side ? 200 : art,
                   child: side
                       ? _SideInfo(item: item, size: art)
                       : _Artwork(item: item, size: art),
@@ -362,7 +381,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     final id = item.extras?['ytid']?.toString();
     final isRadio = item.extras?['isLive'] == true;
     return SizedBox(
-      height: 124,
+      height: 92 + 14 + BreezeTvRoundButton.labelHeight,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,7 +391,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
             focusNode: _buttons[0],
             icon: Icons.skip_previous_rounded,
             label: tv.previous,
-            onTap: audioHandler.skipToPrevious,
+            onTap: BreezeTvTransport.instance.previous,
           ),
           const SizedBox(width: 30),
           StreamBuilder<bool>(
@@ -387,7 +406,9 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
                 size: 92,
                 icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 label: playing ? tv.pause : tv.play,
-                onTap: playing ? audioHandler.pause : audioHandler.play,
+                onTap: playing
+                    ? BreezeTvTransport.instance.pause
+                    : BreezeTvTransport.instance.play,
               );
             },
           ),
@@ -397,7 +418,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
             focusNode: _buttons[2],
             icon: Icons.skip_next_rounded,
             label: tv.next,
-            onTap: audioHandler.skipToNext,
+            onTap: BreezeTvTransport.instance.next,
           ),
           const SizedBox(width: 30),
           ListenableBuilder(

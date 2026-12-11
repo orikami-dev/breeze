@@ -32,6 +32,7 @@ import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart'
 import 'package:musify/ongaku/storage/storage_hooks.dart'
     show ondeaOfflineSongsView;
 import 'package:musify/ongaku/tv/tv_actions.dart';
+import 'package:musify/ongaku/tv/tv_player.dart' show BreezeTvTransport;
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
@@ -492,7 +493,9 @@ class _BreezeTvHomeHero extends StatelessWidget {
               autofocus: true,
               icon: on ? Icons.pause_rounded : Icons.play_arrow_rounded,
               label: on ? tv.pause : tv.play,
-              onTap: on ? audioHandler.pause : audioHandler.play,
+              onTap: on
+                  ? BreezeTvTransport.instance.pause
+                  : BreezeTvTransport.instance.play,
             );
           },
         ),
