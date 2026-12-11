@@ -185,7 +185,7 @@ abstract final class BreezeProfils {
       await _quiet();
       registry.value = await engine.switchTo(id);
       await _repairDownloads();
-      if (context.mounted) await ondeaReloadAfterRestore(context);
+      if (context.mounted) await reloadApp(context);
       _reloadDeviceSide();
       OndeaResume.reattachAfterSwitch();
       logger.log('Profils: switched');
@@ -196,7 +196,7 @@ abstract final class BreezeProfils {
       // the app shows what the boxes hold now.
       try {
         registry.value = await engine.recover(firstName: _firstName());
-        if (context.mounted) await ondeaReloadAfterRestore(context);
+        if (context.mounted) await reloadApp(context);
         _reloadDeviceSide();
         OndeaResume.reattachAfterSwitch();
       } catch (_) {}
@@ -206,10 +206,18 @@ abstract final class BreezeProfils {
     }
   }
 
-  /// Stops what writes the profile in use: the player (its last minutes
-  /// are counted first), the resume point, downloads list, statistics,
-  /// scrobbles, Local Sync and the synchro.
-  static Future<void> _quiet() async {
+  /// Stops the player (its queue is the profile's resume point, written
+  /// first). Tests replace it.
+  @visibleForTesting
+  static Future<void> Function() stopPlayback = _stopPlayback;
+
+  /// Reloads the whole app from the boxes (as after a backup import).
+  /// Tests replace it.
+  @visibleForTesting
+  static Future<void> Function(BuildContext context) reloadApp =
+      ondeaReloadAfterRestore;
+
+  static Future<void> _stopPlayback() async {
     await OndeaResume.detachForSwitch();
     try {
       await audioHandler.stop();
@@ -217,6 +225,13 @@ abstract final class BreezeProfils {
     } catch (e) {
       logger.log('Profils: stopping playback', error: e);
     }
+  }
+
+  /// Stops what writes the profile in use: the player (its last minutes
+  /// are counted first), the resume point, downloads list, statistics,
+  /// scrobbles, Local Sync and the synchro.
+  static Future<void> _quiet() async {
+    await stopPlayback();
     await listeningStatsService.prepareForSync();
     await ondeaMonthlyStats.flush();
     await OndeaStorage.instance.flushDownloads();

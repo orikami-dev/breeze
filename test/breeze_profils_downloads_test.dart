@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/invite/guest_mode.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/main.dart' show applicationDirPath;
 import 'package:musify/ongaku/profils/profils_data.dart';
@@ -91,5 +93,60 @@ void main() {
     expect(await BreezeProfils.delete(lea.id), isTrue);
     expect(File(FilePaths.getAudioPath('aaaaaaaaaaa')).existsSync(), isTrue);
     expect(File(FilePaths.getAudioPath('ccccccccccc')).existsSync(), isFalse);
+  });
+
+  testWidgets('a switch stops playback, swaps the boxes and reloads the '
+      'lists the pages show', (tester) async {
+    final calls = <String>[];
+    BreezeProfils.stopPlayback = () async => calls.add('stop');
+    BreezeProfils.reloadApp = (_) async => calls.add('reload');
+    addTearDown(() {
+      BreezeProfils.stopPlayback = () async {};
+      OndeaGuestMode.active.value = false;
+    });
+    late BuildContext context;
+    await tester.pumpWidget(
+      Builder(
+        builder: (c) {
+          context = c;
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.runAsync(() async {
+      await BreezeProfils.start();
+      await Hive.box('user').put('likedSongs', [
+        {'ytid': 'aaaaaaaaaaa'},
+      ]);
+      await download('aaaaaaaaaaa');
+      userOfflineSongs.value = List.of(
+        Hive.box('userNoBackup').get('offlineSongs') as List,
+      );
+      final lea = (await BreezeProfils.add(name: 'Léa'))!;
+
+      // Guest mode on: refused, nothing moves.
+      OndeaGuestMode.active.value = true;
+      expect(
+        await BreezeProfils.switchTo(context, lea.id),
+        ProfilSwitchBlock.guest,
+      );
+      expect(calls, isEmpty);
+      OndeaGuestMode.active.value = false;
+
+      expect(await BreezeProfils.switchTo(context, lea.id), isNull);
+      expect(calls, ['stop', 'reload']);
+      expect(BreezeProfils.current?.name, 'Léa');
+      expect(BreezeProfils.switching.value, isFalse);
+      expect(Hive.box('user').get('likedSongs'), isNull);
+      expect(userOfflineSongs.value, isEmpty);
+
+      await BreezeProfils.switchTo(context, 'main');
+      expect(BreezeProfils.current?.id, 'main');
+      expect(
+        (Hive.box('user').get('likedSongs') as List).single['ytid'],
+        'aaaaaaaaaaa',
+      );
+      expect(userOfflineSongs.value.single['ytid'], 'aaaaaaaaaaa');
+    });
   });
 }
