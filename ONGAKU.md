@@ -196,6 +196,10 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/screens/library_page.dart`, `lib/screens/user_songs_page.dart`, `lib/services/audio_service_android_auto.dart` (2.3 téléchargements fluides) | Breeze 2.3: listen to `ondeaOfflineSongsView` (storage_hooks.dart) instead of `userOfflineSongs`: same value, changes at most once every 2 s during a batch of downloads; one import line each |
 | `lib/main.dart` (mises à jour) | Breeze 2.3: `BreezeUpdates.atStart(mayCheck: kReleaseMode)` after the first frame (quiet check, update pop-up, « Quoi de neuf »; `lib/ongaku/maj/`); Musify's `checkAppUpdates()` no longer runs at start. `ongakuEnableAutoUpdatesOnce()` now only sets the default (on) when no choice is stored |
 | `lib/screens/settings_page.dart` (mises à jour) | Breeze 2.3: « Rechercher une mise à jour » is `BreezeCheckUpdateRow` (says « Breeze 2.4 disponible » with a dot when one waits; the tap still calls `ongakuCheckUpdatesNow`, now the pop-up); « Vérifier au démarrage » shows on when unset (`value ?? true`) |
+| `lib/main.dart` (écrans) | Breeze 3.0: MaterialApp's `builder` wraps `OndeaTransferHost` in `BreezeTvLayer` (`lib/ongaku/tv/tv_focus.dart`): nothing on a phone; on a TV the 10-foot text, the remote's focus ring and its search key |
+| `android/app/src/main/AndroidManifest.xml` (écrans) | Breeze 3.0: `uses-feature` leanback, touchscreen, wifi, bluetooth and microphone not required; `android:banner` on the application; a MAIN + `LEANBACK_LAUNCHER` filter on `AudioServiceActivity` (the TV launcher's entry; phone launchers keep the theme aliases) |
+| `android/app/build.gradle.kts` (léger 3.0) | Breeze 3.0: `copyFlutterAssets*` tasks delete `packages/media_kit/assets/web/` (hls.js, web only) from their output (-108 KB) |
+| `packages/ongaku_android/.../OngakuAndroidPlugin.kt` (écrans) | Breeze 3.0: `TvChannel.attach` / `detach` (channel `ongaku_android/tv`, `TvChannel.kt`) |
 
 Everything else (playback, YouTube extraction, library, playlists, stats, proxy,
 equalizer, downloads...) is untouched Musify code, so upstream bug fixes and API
@@ -1038,7 +1042,8 @@ of another ABI slips in: run it after every release build.
   `flutter symbolize`; demo loops in Opus (about -0.6 MB at 64 kbit/s, but
   they are for hearing a correction); Inter as one variable font or subset
   (needs fontTools and a visual check); `media_kit`'s web `hls.js` (108 KB,
-  package asset, cannot be excluded).
+  package asset, cannot be excluded). The last three were done in 3.0 (see
+  « Breeze 3.0: écrans »).
 
 What keeps Breeze light:
 * No new dependency (pub or Gradle) without building the APK before and
@@ -1203,3 +1208,57 @@ Paramètres > Apparence (`visuel_settings.dart`).
   an app's shortcuts under its « app action »; Google's routines cannot open them.
 * Page: Paramètres > Lecture > « Commandes vocales et routines » (`routines_page.dart`). Tests:
   `test/breeze_routines_test.dart` (captures: `--plain-name 'Breeze 2.5, routines captures'`).
+
+## Breeze 3.0: écrans (TV, montre, léger)
+
+TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
+
+* The same APK. `BreezeTv.detect()` (from `ondeaWireZones`) asks `TvChannel.kt` (UiModeManager TV
+  mode, or `FEATURE_LEANBACK`); `BreezeTv.active` switches `OngakuShell` to `BreezeTvShell` and turns
+  `BreezeTvLayer` on. Phones, foldables and tablets never see any of it (`a phone keeps its dock`).
+* `BreezeTvShell`: a glass side rail (Accueil, Explorer, Bibliothèque, Recherche, then « À l'écoute »
+  while something plays, and Paramètres), the page beside it inside the TV safe area (48 x 27 dp on
+  960 x 540), the mini player pill at the bottom of the page. The current tab's entry has the remote
+  at start (and whenever nothing has it). No portrait lock.
+* Remote: Flutter's directional traversal (arrows) and `ActivateIntent` (OK / select). The rail is a
+  `FocusTraversalGroup`, not a scope, so the arrows leave it and come back. Hidden tabs are
+  `ExcludeFocus` (`OndeaBranchContainer`), so the arrows never wander into them. Widgets built on a
+  bare GestureDetector are wrapped in `BreezeTvFocusable` (a no-op off TV): `OngakuPressable`,
+  section titles, the player's round, transport and square buttons. Material buttons, InkWells and
+  fields are focusable already.
+* `BreezeTvLayer` (MaterialApp builder): text × 1.12, `NavigationMode.directional`, and one glass ring
+  (theme colour, light rim, soft glow) around `FocusManager.primaryFocus`, drawn over everything and
+  moved after scrolls and focus changes; none in touch mode, none around a scope or a whole page.
+* Back: Settings closes, then the remote goes back to the rail, then Accueil, then the app closes;
+  pages pushed in a tab and the player go back first, as on a phone.
+* Search key of the remote (KEYCODE_SEARCH): Android's speech recognition (`OndeaVoiceSearch`), then
+  the words in Search; without a recognition service, Search alone. « Ok Google, mets X sur Breeze »
+  goes through `BreezeLinkActivity`'s `MEDIA_PLAY_FROM_SEARCH` (2.5) and the media session.
+* Manifest: `LEANBACK_LAUNCHER` on `AudioServiceActivity`, banner `drawable-xhdpi/breeze_tv_banner.webp`
+  (320 x 180, lossless, 6 KB; « Breeze » is the same word in every language), leanback, touchscreen,
+  Wi-Fi, Bluetooth and microphone not required (RECORD_AUDIO comes from `ongaku_sound`).
+* Tests: `test/breeze_tv_test.dart` (960 x 540 and 1920 x 1080, arrows through the tabs and back to
+  the rail, the player, Back, search key, manifest); captures with `--dart-define=ONGAKU_SHOTS=true`.
+
+Montre (`lib/ongaku/montre/montre_actions.dart`): Wear OS shows Breeze in its system « Media
+controls » from the phone's media session, nothing to install on the watch: title, artist, cover,
+play/pause, previous/next, volume with the crown, the custom actions (J'aime first, then Aléatoire,
+Répéter, Mode doux) behind « ⋯ », and « À suivre » from the session's queue (Wear Media 1.6+). A live
+radio now keeps J'aime only (shuffle, repeat and transitions mean nothing there), on every surface.
+A Wear app of our own was not made: a Wear module needs Google Play services' Data Layer on the phone
+(heavier APK) and a second app to publish, for what the system already shows. Tests:
+`test/breeze_montre_test.dart`.
+
+Léger 3.0 (release APK, arm64, measured build by build): 18 178 430 -> 16 858 484 bytes.
+
+| Change | Saved in the APK |
+| --- | --- |
+| Demo loops in Opus 64 kb/s, same `.ogg` names (`scripts/make_demo_sample.py`, was Vorbis q4 ≈ 90 kb/s) | 533 KB |
+| Legacy launcher bitmaps (Android 7 only) at xxxhdpi only (`LEGACY_DENSITIES` in `make_ondea_icon.py`) | 399 KB |
+| Inter subset (`scripts/subset_inter.sh`: Latin + Vietnamese, Greek, Cyrillic, symbols; kerning, ligatures, `tnum`, `case`, `zero` kept) | 283 KB |
+| `media_kit`'s web `hls.js` taken out after Flutter's asset copy (`build.gradle.kts`) | 111 KB |
+| TV banner, TV code (added) | +20 KB |
+
+Still not done: `--split-debug-info` (refused: readable logs), dropping Dart packages (the biggest
+optional ones, `html`+`csslib` ≈ 240 KB and `dbus` ≈ 100 KB of AOT code before compression, are
+used).

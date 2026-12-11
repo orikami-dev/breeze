@@ -374,47 +374,52 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
       final scrolls = slot != null && !opening && previous == null;
       return KeyedSubtree(
         key: ValueKey<int>(index),
-        child: IgnorePointer(
-          ignoring: !isCurrent,
-          child: AnimatedBuilder(
-            animation: _motion,
-            builder: (context, child) {
-              var dx = 0.0;
-              var opacity = 1.0;
-              if (fading) {
-                opacity = isCurrent ? _push.value : 1 - _push.value;
-              } else if (pushed) {
-                dx = opening ? 1 - _pushed.value : _pushed.value;
-              } else if (scrolls && shown) {
-                dx = slot - _page.value;
-              }
-              return FractionalTranslation(
-                translation: Offset(dx, 0),
-                child: Opacity(opacity: opacity, child: child),
-              );
-            },
-            child: DecoratedBox(
-              decoration: pushed ? shadow : const BoxDecoration(),
-              child: Offstage(
-                offstage: !shown,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    TickerMode(
-                      key: const ValueKey('page'),
-                      enabled: isCurrent,
-                      child: widget.children[index],
-                    ),
-                    // Not opened yet: there is no page to show under the
-                    // lens, a still outline of one stands for it.
-                    if (shown &&
-                        widget.placeholder != null &&
-                        !_opened.contains(index))
+        // Breeze 3.0: the other tabs cannot take the keyboard's or the TV
+        // remote's focus either (they keep their state).
+        child: ExcludeFocus(
+          excluding: !isCurrent,
+          child: IgnorePointer(
+            ignoring: !isCurrent,
+            child: AnimatedBuilder(
+              animation: _motion,
+              builder: (context, child) {
+                var dx = 0.0;
+                var opacity = 1.0;
+                if (fading) {
+                  opacity = isCurrent ? _push.value : 1 - _push.value;
+                } else if (pushed) {
+                  dx = opening ? 1 - _pushed.value : _pushed.value;
+                } else if (scrolls && shown) {
+                  dx = slot - _page.value;
+                }
+                return FractionalTranslation(
+                  translation: Offset(dx, 0),
+                  child: Opacity(opacity: opacity, child: child),
+                );
+              },
+              child: DecoratedBox(
+                decoration: pushed ? shadow : const BoxDecoration(),
+                child: Offstage(
+                  offstage: !shown,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
                       TickerMode(
-                        enabled: false,
-                        child: widget.placeholder!(context, index),
+                        key: const ValueKey('page'),
+                        enabled: isCurrent,
+                        child: widget.children[index],
                       ),
-                  ],
+                      // Not opened yet: there is no page to show under the
+                      // lens, a still outline of one stands for it.
+                      if (shown &&
+                          widget.placeholder != null &&
+                          !_opened.contains(index))
+                        TickerMode(
+                          enabled: false,
+                          child: widget.placeholder!(context, index),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

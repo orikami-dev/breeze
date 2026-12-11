@@ -194,6 +194,11 @@ check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platfor
 check lib/services/audio_service.dart "case breezeMediaKeyAction"
 check pubspec.yaml "assets/casque/"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java 'breezeMediaKey("pause")'
+# Breeze 3.0, écrans (TV) and léger
+check lib/main.dart "BreezeTvLayer"
+check android/app/src/main/AndroidManifest.xml "LEANBACK_LAUNCHER"
+check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platform/OngakuAndroidPlugin.kt "TvChannel.attach"
+check android/app/build.gradle.kts "packages/media_kit/assets/web"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

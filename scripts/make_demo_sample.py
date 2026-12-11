@@ -303,9 +303,14 @@ def render(name, style):
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes((stereo * 32767).astype("<i2").tobytes())
+    # Breeze 3.0 (léger): Opus at 64 kb/s in the same .ogg container (was
+    # Vorbis -q:a 4, about 90 kb/s): a third smaller, as clear for these
+    # synthesised loops. ExoPlayer (just_audio) reads Ogg Opus on every
+    # Android version Breeze supports.
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-c:a",
-         "libvorbis", "-q:a", "4", str(out)],
+         "libopus", "-b:a", "64k", "-vbr", "on", "-compression_level", "10",
+         "-map_metadata", "-1", str(out)],
         check=True,
     )
     wav.unlink()

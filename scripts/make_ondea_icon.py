@@ -73,6 +73,11 @@ THEMES = {
 GLASS = set(THEMES)  # themes whose wave is made of glass (all, since 2026-12-08)
 GLASS_STROKE = 104  # the glass tube, a little thicker than the wave
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
+# Breeze 3.0 (léger): the bitmap launcher icons are only for Android 7.x
+# (8.0+ draws the adaptive icons of mipmap-anydpi-v26), and Android scales a
+# 192 px xxxhdpi icon down cleanly for lower densities: one density instead
+# of five (-0.5 MB for the 14 theme icons and their round versions).
+LEGACY_DENSITIES = {'xxxhdpi': 4}
 
 
 def rgb(h):
@@ -825,7 +830,11 @@ def main():
             DAY = day
             big_tile = tile(1024, theme)
             big_round = tile(1024, theme, 'circle')
-            for dens, f in DENSITIES.items():
+            for dens in DENSITIES:
+                if dens not in LEGACY_DENSITIES:
+                    stale += [f'{res}/mipmap-{dens}/{name}{s}.{e}'
+                              for s in ('', '_round') for e in ('png', 'webp')]
+            for dens, f in LEGACY_DENSITIES.items():
                 dd = f'{res}/mipmap-{dens}'
                 os.makedirs(dd, exist_ok=True)
                 small = big_tile.resize((round(48 * f),) * 2, Image.LANCZOS)

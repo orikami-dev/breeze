@@ -40,6 +40,7 @@ import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
     show PodcastSkipGlyph;
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_focus.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/ongaku/video/radio_live_button.dart';
@@ -1531,25 +1532,29 @@ class _CircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip ?? '',
-      child: GestureDetector(
+      // Breeze 3.0: reachable with a TV remote.
+      child: BreezeTvFocusable(
         onTap: onPressed,
-        child: AnimatedContainer(
-          duration: OngakuMotion.quick,
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: filled ? _white : _whiteA(0.16),
-          ),
-          child: AnimatedSwitcher(
+        child: GestureDetector(
+          onTap: onPressed,
+          child: AnimatedContainer(
             duration: OngakuMotion.quick,
-            transitionBuilder: (child, a) =>
-                ScaleTransition(scale: a, child: child),
-            child: Icon(
-              icon,
-              key: ValueKey(icon),
-              size: 22,
-              color: filled ? Colors.black87 : _white,
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: filled ? _white : _whiteA(0.16),
+            ),
+            child: AnimatedSwitcher(
+              duration: OngakuMotion.quick,
+              transitionBuilder: (child, a) =>
+                  ScaleTransition(scale: a, child: child),
+              child: Icon(
+                icon,
+                key: ValueKey(icon),
+                size: 22,
+                color: filled ? Colors.black87 : _white,
+              ),
             ),
           ),
         ),
@@ -1941,27 +1946,31 @@ class _PressIconState extends State<_PressIcon> {
     return Semantics(
       button: true,
       label: widget.tooltip,
-      child: GestureDetector(
-        onTapDown: (_) => _set(true),
-        onTapCancel: () => _set(false),
-        onTapUp: (_) {
-          _set(false);
-          HapticFeedback.lightImpact();
-          widget.onTap();
-        },
-        child: AnimatedContainer(
-          duration: OngakuMotion.fast,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: _down ? _whiteA(0.14) : Colors.transparent,
-          ),
-          child: AnimatedScale(
-            scale: _down ? 0.86 : 1,
+      // Breeze 3.0: reachable with a TV remote.
+      child: BreezeTvFocusable(
+        onTap: widget.onTap,
+        child: GestureDetector(
+          onTapDown: (_) => _set(true),
+          onTapCancel: () => _set(false),
+          onTapUp: (_) {
+            _set(false);
+            HapticFeedback.lightImpact();
+            widget.onTap();
+          },
+          child: AnimatedContainer(
             duration: OngakuMotion.fast,
-            child:
-                widget.glyph ??
-                Icon(widget.icon, size: widget.size, color: _white),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _down ? _whiteA(0.14) : Colors.transparent,
+            ),
+            child: AnimatedScale(
+              scale: _down ? 0.86 : 1,
+              duration: OngakuMotion.fast,
+              child:
+                  widget.glyph ??
+                  Icon(widget.icon, size: widget.size, color: _white),
+            ),
           ),
         ),
       ),
