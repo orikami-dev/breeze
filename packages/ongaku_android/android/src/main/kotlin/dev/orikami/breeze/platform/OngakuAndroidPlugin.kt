@@ -86,6 +86,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Acti
         BreezeTagsPlugin.register(binding) // Breeze 2.5: « Modifier les infos » (BreezeTags.kt)
         BreezeRoutines.attach(binding) // Breeze 2.5: shortcuts of the playlists (BreezeLinks.kt)
         TvChannel.attach(context, binding.binaryMessenger) // Breeze 3.0: TV mode (TvChannel.kt)
+        BreezeCastLocks.attach(context, binding.binaryMessenger) // Breeze 3.0: « Diffuser »
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -99,6 +100,7 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Acti
         carWatcher = null
         BackupFolderChannel.detach() // Breeze 2.5: Sauvegarde automatique
         TvChannel.detach() // Breeze 3.0
+        BreezeCastLocks.detach() // Breeze 3.0: « Diffuser »
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

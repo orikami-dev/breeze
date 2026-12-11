@@ -199,6 +199,10 @@ check lib/main.dart "BreezeTvLayer"
 check android/app/src/main/AndroidManifest.xml "LEANBACK_LAUNCHER"
 check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platform/OngakuAndroidPlugin.kt "TvChannel.attach"
 check android/app/build.gradle.kts "packages/media_kit/assets/web"
+# Breeze 3.0, diffuser (Google Cast and DLNA)
+check lib/services/audio_service.dart "breezeCastLoad("
+check lib/services/audio_service.dart "breezeCastState("
+check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platform/OngakuAndroidPlugin.kt "BreezeCastLocks.attach"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

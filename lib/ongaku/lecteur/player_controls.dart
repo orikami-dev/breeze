@@ -17,9 +17,13 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/cast/cast_binding.dart'; // Breeze 3.0
+import 'package:musify/ongaku/cast/cast_controller.dart';
+import 'package:musify/ongaku/cast/cast_switcher.dart';
 import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
 import 'package:musify/ongaku/focus/focus_page.dart' show breezeFocusPath;
+import 'package:musify/ongaku/l10n/cast_strings.dart';
 import 'package:musify/ongaku/l10n/credits_strings.dart';
 import 'package:musify/ongaku/l10n/dj_strings.dart';
 import 'package:musify/ongaku/l10n/filtres_strings.dart';
@@ -147,9 +151,24 @@ IconData ondeaOutputIcon(OutputType type) => switch (type) {
   OutputType.bluetooth => Icons.headphones_rounded,
 };
 
+/// Breeze 3.0 « Diffuser »: the output list (this phone, Bluetooth and
+/// more, the TVs and speakers of the Wi-Fi; lib/ongaku/cast/).
+Future<void> openOndeaOutputSwitcher(BuildContext context) =>
+    showBreezeCastSwitcher(
+      context,
+      controller: breezeCastController,
+      phoneOutput: outputLabel(
+        OngakuStrings.of(context),
+        OngakuSoundEngine.route.value,
+      ),
+      otherOutputs: kIsWeb || defaultTargetPlatform != TargetPlatform.android
+          ? null
+          : () => unawaited(openOndeaSystemOutputs(context)),
+    );
+
 /// Opens Android's media output panel (phone, earbuds, speakers), or the
 /// Bluetooth settings on older phones; says where to look otherwise.
-Future<void> openOndeaOutputSwitcher(BuildContext context) async {
+Future<void> openOndeaSystemOutputs(BuildContext context) async {
   final overlay = Overlay.of(context, rootOverlay: true);
   final strings = LecteurStrings.of(context);
   final opened = await OndeaPlayerBridge.showOutputSwitcher();
@@ -168,15 +187,20 @@ class OndeaOutputButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<OutputRoute>(
-      valueListenable: OngakuSoundEngine.route,
-      builder: (context, route, _) => OndeaSquareButton(
-        icon: ondeaOutputIcon(route.type),
-        on: false,
-        tooltip:
-            '${LecteurStrings.of(context).audioOutput}: '
-            '${outputLabel(OngakuStrings.of(context), route)}',
-        onTap: () => unawaited(openOndeaOutputSwitcher(context)),
+    return ValueListenableBuilder<CastSession?>(
+      valueListenable: BreezeCast.session, // Breeze 3.0: TV or speaker
+      builder: (context, cast, _) => ValueListenableBuilder<OutputRoute>(
+        valueListenable: OngakuSoundEngine.route,
+        builder: (context, route, _) => OndeaSquareButton(
+          icon: cast != null
+              ? Icons.cast_connected_rounded
+              : ondeaOutputIcon(route.type),
+          on: cast != null,
+          tooltip:
+              '${LecteurStrings.of(context).audioOutput}: '
+              '${cast != null ? cast.device.name : outputLabel(OngakuStrings.of(context), route)}',
+          onTap: () => unawaited(openOndeaOutputSwitcher(context)),
+        ),
       ),
     );
   }
@@ -189,53 +213,58 @@ class OndeaOutputCaption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<OutputRoute>(
-      valueListenable: OngakuSoundEngine.route,
-      builder: (context, route, _) {
-        final away = route.type != OutputType.speaker;
-        final name = outputLabel(OngakuStrings.of(context), route);
-        return AnimatedSize(
-          duration: OngakuMotion.medium,
-          curve: OngakuMotion.curve,
-          alignment: Alignment.topCenter,
-          child: !away
-              ? const SizedBox(width: double.infinity)
-              : Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Semantics(
-                    button: true,
-                    label: LecteurStrings.of(context).playingOn(name),
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: () => unawaited(openOndeaOutputSwitcher(context)),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            ondeaOutputIcon(route.type),
-                            size: 15,
-                            color: _whiteA(0.72),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: _whiteA(0.72),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+    return ValueListenableBuilder<CastSession?>(
+      valueListenable: BreezeCast.session, // Breeze 3.0: « Sur Salon »
+      builder: (context, cast, _) => ValueListenableBuilder<OutputRoute>(
+        valueListenable: OngakuSoundEngine.route,
+        builder: (context, route, _) {
+          final away = cast != null || route.type != OutputType.speaker;
+          final name = cast != null
+              ? CastStrings.of(context).playingOn(cast.device.name)
+              : outputLabel(OngakuStrings.of(context), route);
+          final icon = cast != null
+              ? castDeviceIcon(cast.device)
+              : ondeaOutputIcon(route.type);
+          return AnimatedSize(
+            duration: OngakuMotion.medium,
+            curve: OngakuMotion.curve,
+            alignment: Alignment.topCenter,
+            child: !away
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Semantics(
+                      button: true,
+                      label: LecteurStrings.of(context).playingOn(name),
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        onTap: () =>
+                            unawaited(openOndeaOutputSwitcher(context)),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(icon, size: 15, color: _whiteA(0.72)),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: _whiteA(0.72),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

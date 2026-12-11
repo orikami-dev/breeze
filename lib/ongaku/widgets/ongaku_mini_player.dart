@@ -12,6 +12,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/cast/cast_switcher.dart';
 import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
@@ -199,10 +200,9 @@ class _MiniPlayerBarState extends State<_MiniPlayerBar> {
                             part: OndeaMorphPart.artist,
                             text: metadata.artist!.trim(),
                             style: artistStyle,
-                            child: Text(
-                              metadata.artist!.trim(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            // Breeze 3.0: « Salon · Artiste » while casting.
+                            child: BreezeCastArtistLine(
+                              artist: metadata.artist!.trim(),
                               style: artistStyle,
                             ),
                           ),

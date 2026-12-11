@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
+import 'package:musify/ongaku/cast/cast_binding.dart';
 import 'package:musify/ongaku/gestes/double_tap_like.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/invite/guest_widgets.dart';
@@ -1990,9 +1991,10 @@ class _VolumeBar extends StatefulWidget {
 class _VolumeBarState extends State<_VolumeBar> {
   static final _android = !kIsWeb && Platform.isAndroid;
 
-  late final Stream<double> _volume = _android
-      ? OngakuSound.mediaVolume()
-      : audioHandler.volumeStream;
+  // Breeze 3.0: a TV or speaker's volume while casting (lib/ongaku/cast/).
+  late final Stream<double> _volume = breezeCastVolumes(
+    _android ? OngakuSound.mediaVolume() : audioHandler.volumeStream,
+  );
 
   /// While the finger is on the bar, and a moment after, the bar shows
   /// the finger's place, not the phone's volume steps (Ondéa: it jumped
@@ -2008,6 +2010,7 @@ class _VolumeBarState extends State<_VolumeBar> {
     setState(() => _held = value);
     if (_sent != null && (value - _sent!).abs() < 0.01) return;
     _sent = value;
+    if (breezeCastSetVolume(value)) return; // Breeze 3.0
     _android
         ? OngakuSound.setMediaVolume(value)
         : audioHandler.setVolume(value);
