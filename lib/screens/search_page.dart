@@ -23,6 +23,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/search/unified_search_view.dart';
+import 'package:musify/ongaku/tv/tv_pages.dart'; // Breeze 3.0: TV
 
 // Ondéa: one search for songs, artists, albums, playlists, radios and the
 // files on the phone, with filters, a top result, recent searches, a Browse
@@ -35,8 +36,10 @@ class SearchPage extends StatelessWidget {
   final OndeaSearchSources? sources;
 
   @override
-  Widget build(BuildContext context) =>
-      OndeaUnifiedSearch(sources: sources ?? OndeaSearchSources.live);
+  Widget build(BuildContext context) => breezeTvOr(
+    BreezeTvRoot.search, // Breeze 3.0: on a TV, the remote-first page
+    OndeaUnifiedSearch(sources: sources ?? OndeaSearchSources.live),
+  );
 }
 
 // Global ValueNotifier for search history to make it reactive

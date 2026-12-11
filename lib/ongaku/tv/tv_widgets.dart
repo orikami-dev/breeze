@@ -1,0 +1,1397 @@
+/*
+ *     Breeze — an Apple Music style edition of Musify.
+ *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
+ */
+
+/// Breeze 3.0 (tv10): the building blocks of the remote-first TV pages.
+///
+/// * [BreezeTvPage]: a page of rows. Up and Down go from row to row (each
+///   row keeps the card it had), Left and Right stay inside a row, Left on
+///   the first card opens the rail. The page scrolls so the row in focus
+///   keeps the same place on the screen.
+/// * [BreezeTvRow]: a row of the page, a shelf of large cards scrolled
+///   sideways (the card in focus stays on the left) or any widget whose
+///   focusable parts are [BreezeTvRowItem]s (the hero's buttons).
+/// * [BreezeTvPressable]: OK runs `onTap`; a long press on OK, or the
+///   remote's menu key, runs `onMenu` (the action list).
+/// * [BreezeTvCard], [BreezeTvButton], [BreezeTvRoundButton]: the focused
+///   one grows and lifts; they draw their own focus, so the app's ring
+///   leaves them alone.
+library;
+
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
+
+/// Sizes for a screen seen from the sofa (960 x 540 dp, text x 1.12).
+abstract final class TvMetrics {
+  /// Left margin of a page's titles and rows, beside the slim rail.
+  static const double pageStart = 36;
+
+  /// Square card.
+  static const double card = 172;
+
+  /// Space between two cards.
+  static const double gap = 24;
+
+  /// How much the card in focus grows.
+  static const double focusScale = 1.1;
+
+  /// Long press on OK.
+  static const Duration longPress = Duration(milliseconds: 550);
+
+  /// Where the row in focus sits, from the top of the page.
+  static const double band = 28;
+
+  static const double rowTitle = 22;
+  static const double heroTitle = 38;
+}
+
+/// Focus nodes that draw their own focus (cards, buttons): no ring.
+final Expando<bool> _selfDrawn = Expando<bool>('breeze-tv-self-drawn');
+
+/// Marks [node] as drawing its own focus.
+void breezeTvMarkSelfDrawn(FocusNode node) => _selfDrawn[node] = true;
+
+/// Whether [node] draws its own focus (BreezeTvFocusRing skips it).
+bool breezeTvDrawsOwnFocus(FocusNode? node) =>
+    node != null && (_selfDrawn[node] ?? false);
+
+bool _isOk(LogicalKeyboardKey key) =>
+    key == LogicalKeyboardKey.select ||
+    key == LogicalKeyboardKey.enter ||
+    key == LogicalKeyboardKey.numpadEnter ||
+    key == LogicalKeyboardKey.gameButtonA;
+
+bool _isMenu(LogicalKeyboardKey key) =>
+    key == LogicalKeyboardKey.contextMenu || key == LogicalKeyboardKey.info;
+
+/// Whether the focus is in a text field (Left and Right move its caret).
+bool breezeTvInTextField(FocusNode? node) =>
+    node?.context?.widget is EditableText ||
+    node?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+
+// ---------------------------------------------------------------- page
+
+/// A TV page: [children] (rows and titles) in a vertical scroll, the remote
+/// moving from row to row.
+class BreezeTvPage extends StatefulWidget {
+  const BreezeTvPage({
+    super.key,
+    required this.children,
+    this.padding = const EdgeInsets.only(top: 24, bottom: 64),
+  });
+
+  final List<Widget> children;
+  final EdgeInsets padding;
+
+  /// The page the remote is on, or the one in view: brings the remote back
+  /// into it (from the rail). False when no TV page is in view.
+  static bool focusVisible() {
+    for (final page in _BreezeTvPageState._pages.toList().reversed) {
+      if (page._showing) {
+        page.focusContent();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  State<BreezeTvPage> createState() => _BreezeTvPageState();
+}
+
+class _BreezeTvPageState extends State<BreezeTvPage> {
+  static final _pages = <_BreezeTvPageState>{};
+
+  final _scroll = ScrollController();
+  final _content = GlobalKey();
+  final _rows = <_BreezeTvRowState>{};
+  _BreezeTvRowState? _lastRow;
+
+  bool get _showing {
+    if (!mounted) return false;
+    if (!TickerMode.valuesOf(context).enabled) return false;
+    final route = ModalRoute.of(context);
+    return route == null || route.isCurrent;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _pages.add(this);
+  }
+
+  @override
+  void dispose() {
+    _pages.remove(this);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _add(_BreezeTvRowState row) => _rows.add(row);
+
+  void _remove(_BreezeTvRowState row) {
+    _rows.remove(row);
+    if (_lastRow == row) _lastRow = null;
+  }
+
+  /// The rows that can take the remote, top to bottom.
+  List<_BreezeTvRowState> get _ordered {
+    final rows = [
+      for (final row in _rows)
+        if (row.mounted && row.count > 0 && row._top != null) row,
+    ]..sort((a, b) => a._top!.compareTo(b._top!));
+    return rows;
+  }
+
+  void focusContent() {
+    final last = _lastRow;
+    if (last != null && last.mounted && last.count > 0) {
+      last.focusRemembered();
+      return;
+    }
+    _ordered.firstOrNull?.focusRemembered();
+  }
+
+  _BreezeTvRowState? _rowOf(FocusNode? node) {
+    if (node == null) return null;
+    for (final row in _rows) {
+      if (row._indexOf(node) != null) return row;
+    }
+    return null;
+  }
+
+  void _rowFocused(_BreezeTvRowState row) {
+    _lastRow = row;
+    _reveal(row);
+  }
+
+  /// Scrolls so [row] sits in the band near the top (the first rows, near
+  /// the top of the page, leave the page at its start).
+  void _reveal(_BreezeTvRowState row) {
+    if (!_scroll.hasClients) return;
+    final box = row.context.findRenderObject();
+    final content = _content.currentContext?.findRenderObject();
+    if (box is! RenderBox || content is! RenderBox || !box.attached) return;
+    final top = box.localToGlobal(Offset.zero, ancestor: content).dy;
+    final position = _scroll.position;
+    // The first row keeps the page at its start, with its title in view.
+    final first = _ordered.firstOrNull == row;
+    final target = first
+        ? 0.0
+        : (top + widget.padding.top - TvMetrics.band).clamp(
+            0.0,
+            position.maxScrollExtent,
+          );
+    if ((target - position.pixels).abs() < 1) return;
+    if (OngakuMotion.reduced(context)) {
+      _scroll.jumpTo(target);
+    } else {
+      _scroll.animateTo(
+        target,
+        duration: OngakuMotion.medium,
+        curve: OngakuMotion.curve,
+      );
+    }
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final focused = FocusManager.instance.primaryFocus;
+    final row = _rowOf(focused);
+    if (row == null) return KeyEventResult.ignored;
+    final index = row._indexOf(focused!)!;
+    final key = event.logicalKey;
+    final text = breezeTvInTextField(focused);
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      if (text) return KeyEventResult.ignored;
+      if (index > 0) {
+        row.focusIndex(index - 1);
+      } else {
+        BreezeTvNavigation.toRail(context);
+      }
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      if (text) return KeyEventResult.ignored;
+      if (index < row.count - 1) row.focusIndex(index + 1);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown) {
+      final rows = _ordered;
+      final at = rows.indexOf(row);
+      final next = key == LogicalKeyboardKey.arrowUp ? at - 1 : at + 1;
+      if (at >= 0 && next >= 0 && next < rows.length) {
+        rows[next].focusRemembered();
+      } else if (at == 0 && key == LogicalKeyboardKey.arrowUp) {
+        // Already at the top: the page comes back to its start.
+        if (_scroll.hasClients && _scroll.offset > 0) {
+          _scroll.animateTo(
+            0,
+            duration: OngakuMotion.medium,
+            curve: OngakuMotion.curve,
+          );
+        }
+      }
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onKey,
+      child: _PageScope(
+        state: this,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          padding: widget.padding,
+          clipBehavior: Clip.none,
+          child: Column(
+            key: _content,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: widget.children,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageScope extends InheritedWidget {
+  const _PageScope({required this.state, required super.child});
+
+  final _BreezeTvPageState state;
+
+  @override
+  bool updateShouldNotify(_PageScope old) => old.state != state;
+}
+
+/// What the shell lends to the pages: the way to the rail.
+class BreezeTvNavigation extends InheritedWidget {
+  const BreezeTvNavigation({
+    super.key,
+    required this.onRail,
+    required super.child,
+  });
+
+  final VoidCallback onRail;
+
+  /// Opens the rail (Left on the first card of a row). Nothing outside the
+  /// TV shell.
+  static void toRail(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<BreezeTvNavigation>()?.onRail();
+
+  @override
+  bool updateShouldNotify(BreezeTvNavigation old) => old.onRail != onRail;
+}
+
+// ---------------------------------------------------------------- rows
+
+/// A row of a [BreezeTvPage].
+///
+/// [BreezeTvRow.shelf]: a title and [itemCount] cards [itemWidth] wide,
+/// built when they come into view; the card in focus is moved to the left.
+/// [BreezeTvRow.custom]: any [child]; its focusable parts are
+/// [BreezeTvRowItem]s numbered 0 to [itemCount] - 1.
+class BreezeTvRow extends StatefulWidget {
+  const BreezeTvRow.shelf({
+    super.key,
+    this.title,
+    required this.itemCount,
+    required this.itemWidth,
+    required this.height,
+    required IndexedWidgetBuilder this.itemBuilder,
+  }) : child = null;
+
+  const BreezeTvRow.custom({
+    super.key,
+    required this.itemCount,
+    required Widget this.child,
+  }) : title = null,
+       itemWidth = 0,
+       height = 0,
+       itemBuilder = null;
+
+  final String? title;
+  final int itemCount;
+  final double itemWidth;
+
+  /// Height of the shelf (cards, their titles and the room to grow).
+  final double height;
+  final IndexedWidgetBuilder? itemBuilder;
+  final Widget? child;
+
+  /// The node of the [BreezeTvRowItem] around [context], if any.
+  static FocusNode? nodeOf(BuildContext context) {
+    final item = context.dependOnInheritedWidgetOfExactType<_ItemScope>();
+    return item?.row._node(item.index);
+  }
+
+  @override
+  State<BreezeTvRow> createState() => _BreezeTvRowState();
+}
+
+class _BreezeTvRowState extends State<BreezeTvRow> {
+  /// Room left of the first card for it to grow when in focus; less than
+  /// [TvMetrics.gap], so the card before it is hidden once scrolled away.
+  static const double _growRoom = 20;
+
+  final _nodes = <int, FocusNode>{};
+  final _scroll = ScrollController();
+  _BreezeTvPageState? _page;
+  int _remembered = 0;
+
+  int get count => widget.itemCount;
+
+  double get _extent => widget.itemWidth + TvMetrics.gap;
+
+  double? get _top {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero).dy;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final page = context.getInheritedWidgetOfExactType<_PageScope>()?.state;
+    if (page != _page) {
+      _page?._remove(this);
+      _page = page?.._add(this);
+    }
+  }
+
+  @override
+  void didUpdateWidget(BreezeTvRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_remembered >= count) _remembered = count == 0 ? 0 : count - 1;
+  }
+
+  @override
+  void dispose() {
+    _page?._remove(this);
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  FocusNode _node(int index) => _nodes[index] ??= _newNode(index);
+
+  FocusNode _newNode(int index) {
+    final node = FocusNode(debugLabel: 'Breeze TV item $index');
+    node.addListener(() {
+      if (node.hasPrimaryFocus && mounted) _focused(index);
+    });
+    return node;
+  }
+
+  int? _indexOf(FocusNode node) {
+    for (final entry in _nodes.entries) {
+      if (entry.value == node) return entry.key;
+    }
+    return null;
+  }
+
+  void _focused(int index) {
+    _remembered = index;
+    _revealItem(index);
+    _page?._rowFocused(this);
+  }
+
+  double _offsetOf(int index) {
+    final max = _scroll.hasClients
+        ? _scroll.position.maxScrollExtent
+        : double.infinity;
+    return (index * _extent).clamp(0.0, max);
+  }
+
+  void _revealItem(int index) {
+    if (widget.itemBuilder == null || !_scroll.hasClients) return;
+    final target = _offsetOf(index);
+    if ((target - _scroll.offset).abs() < 1) return;
+    if (OngakuMotion.reduced(context)) {
+      _scroll.jumpTo(target);
+    } else {
+      _scroll.animateTo(
+        target,
+        duration: OngakuMotion.medium,
+        curve: OngakuMotion.curve,
+      );
+    }
+  }
+
+  void focusRemembered() => focusIndex(_remembered);
+
+  void focusIndex(int index) {
+    if (count == 0) return;
+    index = index.clamp(0, count - 1);
+    final node = _node(index);
+    if (node.context != null) {
+      node.requestFocus();
+      return;
+    }
+    // Not built yet (out of view): bring it into view first.
+    if (_scroll.hasClients) _scroll.jumpTo(_offsetOf(index));
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && node.context != null) node.requestFocus();
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = widget.child;
+    if (child != null) {
+      return _RowScope(row: this, child: child);
+    }
+    // A shelf with nothing in it takes no room (no lonely title).
+    if (count == 0) return _RowScope(row: this, child: const SizedBox.shrink());
+    final title = widget.title;
+    final colorScheme = Theme.of(context).colorScheme;
+    return _RowScope(
+      row: this,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                TvMetrics.pageStart,
+                12,
+                48,
+                0,
+              ),
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: TvMetrics.rowTitle,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          // The shelf is clipped a little before the margin: the card that
+          // has scrolled away on the left does not show a sliver, and the
+          // card in focus has room to grow.
+          Container(
+            height: widget.height,
+            padding: const EdgeInsets.only(
+              left: TvMetrics.pageStart - _growRoom,
+            ),
+            child: ListView.builder(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(
+                _growRoom,
+                0,
+                TvMetrics.pageStart,
+                0,
+              ),
+              itemExtent: _extent,
+              itemCount: count,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(right: TvMetrics.gap),
+                child: Center(
+                  child: _ItemScope(
+                    row: this,
+                    index: index,
+                    child: Builder(
+                      builder: (context) => widget.itemBuilder!(context, index),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RowScope extends InheritedWidget {
+  const _RowScope({required this.row, required super.child});
+
+  final _BreezeTvRowState row;
+
+  @override
+  bool updateShouldNotify(_RowScope old) => old.row != row;
+}
+
+class _ItemScope extends InheritedWidget {
+  const _ItemScope({
+    required this.row,
+    required this.index,
+    required super.child,
+  });
+
+  final _BreezeTvRowState row;
+  final int index;
+
+  @override
+  bool updateShouldNotify(_ItemScope old) =>
+      old.row != row || old.index != index;
+}
+
+/// Item [index] of the [BreezeTvRow.custom] around it: the focusable
+/// widget inside takes its node from [BreezeTvRow.nodeOf].
+class BreezeTvRowItem extends StatelessWidget {
+  const BreezeTvRowItem({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = context.getInheritedWidgetOfExactType<_RowScope>()?.row;
+    if (row == null) return child;
+    return _ItemScope(row: row, index: index, child: child);
+  }
+}
+
+// ---------------------------------------------------------------- pressable
+
+/// OK (on release, before [TvMetrics.longPress]) runs [onTap]; holding OK
+/// or the menu key runs [onMenu]. A tap and a long press do the same with a
+/// finger or a mouse. [builder] draws it, focused or not.
+class BreezeTvPressable extends StatefulWidget {
+  const BreezeTvPressable({
+    super.key,
+    required this.builder,
+    this.onTap,
+    this.onMenu,
+    this.focusNode,
+    this.autofocus = false,
+    this.semanticLabel,
+    this.onFocusChange,
+  });
+
+  final Widget Function(BuildContext context, bool focused) builder;
+  final VoidCallback? onTap;
+  final VoidCallback? onMenu;
+
+  /// The node to use (else the [BreezeTvRowItem]'s, else its own).
+  final FocusNode? focusNode;
+  final bool autofocus;
+  final String? semanticLabel;
+  final ValueChanged<bool>? onFocusChange;
+
+  @override
+  State<BreezeTvPressable> createState() => _BreezeTvPressableState();
+}
+
+class _BreezeTvPressableState extends State<BreezeTvPressable> {
+  FocusNode? _own;
+  FocusNode? _node;
+  bool _focused = false;
+  bool _down = false;
+  bool _longDone = false;
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _attach();
+  }
+
+  @override
+  void didUpdateWidget(BreezeTvPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _attach();
+  }
+
+  void _attach() {
+    final node =
+        widget.focusNode ??
+        BreezeTvRow.nodeOf(context) ??
+        (_own ??= FocusNode(debugLabel: 'Breeze TV pressable'));
+    if (node == _node) return;
+    _node?.removeListener(_onFocus);
+    _node = node..addListener(_onFocus);
+    _selfDrawn[node] = true;
+    _focused = node.hasPrimaryFocus;
+  }
+
+  void _onFocus() {
+    final focused = _node?.hasPrimaryFocus ?? false;
+    if (focused == _focused || !mounted) return;
+    if (!focused) _cancel();
+    setState(() => _focused = focused);
+    widget.onFocusChange?.call(focused);
+  }
+
+  void _cancel() {
+    _timer?.cancel();
+    _timer = null;
+    _down = false;
+  }
+
+  @override
+  void dispose() {
+    _cancel();
+    _node?.removeListener(_onFocus);
+    _own?.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+    if (_isMenu(key)) {
+      if (event is KeyDownEvent && widget.onMenu != null) {
+        widget.onMenu!();
+        return KeyEventResult.handled;
+      }
+      return widget.onMenu == null
+          ? KeyEventResult.ignored
+          : KeyEventResult.handled;
+    }
+    if (!_isOk(key)) return KeyEventResult.ignored;
+    final onMenu = widget.onMenu;
+    if (event is KeyDownEvent) {
+      if (onMenu == null) {
+        widget.onTap?.call();
+        return KeyEventResult.handled;
+      }
+      _down = true;
+      _longDone = false;
+      _timer?.cancel();
+      _timer = Timer(TvMetrics.longPress, () {
+        _timer = null;
+        if (!_down || !mounted) return;
+        _longDone = true;
+        HapticFeedback.mediumImpact();
+        onMenu();
+      });
+      return KeyEventResult.handled;
+    }
+    if (event is KeyRepeatEvent) return KeyEventResult.handled;
+    // Key up: a short press is a tap. A release without its press (the
+    // press happened elsewhere and moved the focus here) does nothing.
+    if (!_down) return KeyEventResult.handled;
+    final long = _longDone;
+    _cancel();
+    if (!long) widget.onTap?.call();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.semanticLabel,
+      child: Focus(
+        focusNode: _node,
+        autofocus: widget.autofocus,
+        onKeyEvent: _onKey,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onLongPress: widget.onMenu,
+          child: widget.builder(context, _focused),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- cards
+
+/// A large card: its artwork, which grows and lifts in focus, and its title
+/// and subtitle, shown under the card in focus only (the others dim a
+/// little).
+class BreezeTvCard extends StatelessWidget {
+  const BreezeTvCard({
+    super.key,
+    required this.artwork,
+    required this.title,
+    this.subtitle,
+    this.width = TvMetrics.card,
+    this.aspectRatio = 1,
+    this.round = false,
+    this.onTap,
+    this.onMenu,
+    this.autofocus = false,
+    this.focusNode,
+  });
+
+  final Widget artwork;
+  final String title;
+  final String? subtitle;
+  final double width;
+
+  /// Width / height of the artwork.
+  final double aspectRatio;
+
+  /// Round artwork (artists).
+  final bool round;
+  final VoidCallback? onTap;
+  final VoidCallback? onMenu;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  /// Height of a shelf of these cards, with their titles and the room to
+  /// grow.
+  static double shelfHeight(
+    BuildContext context, {
+    double width = TvMetrics.card,
+    double aspectRatio = 1,
+  }) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final art = width / aspectRatio;
+    return art * TvMetrics.focusScale +
+        18 +
+        // Room above and below for the halo of the card in focus.
+        24 +
+        scaler.scale(17) * 1.3 +
+        scaler.scale(15) * 1.3 +
+        16;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final height = width / aspectRatio;
+    final radius = round ? height / 2 : 18.0;
+    return BreezeTvPressable(
+      focusNode: focusNode,
+      autofocus: autofocus,
+      onTap: onTap,
+      onMenu: onMenu,
+      semanticLabel: subtitle == null ? title : '$title, $subtitle',
+      builder: (context, focused) => SizedBox(
+        width: width,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: round
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: height * TvMetrics.focusScale,
+              child: Center(
+                child: AnimatedScale(
+                  scale: focused ? TvMetrics.focusScale : 1,
+                  duration: OngakuMotion.quick,
+                  curve: OngakuMotion.curve,
+                  child: AnimatedOpacity(
+                    opacity: focused ? 1 : 0.78,
+                    duration: OngakuMotion.quick,
+                    child: AnimatedContainer(
+                      duration: OngakuMotion.quick,
+                      curve: OngakuMotion.curve,
+                      width: width,
+                      height: height,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(radius),
+                        border: Border.all(
+                          color: focused
+                              ? (dark ? Colors.white : colorScheme.primary)
+                              : Colors.transparent,
+                          width: 3,
+                          strokeAlign: BorderSide.strokeAlignOutside,
+                        ),
+                        boxShadow: [
+                          if (focused)
+                            // A halo around the card only (outer): it does
+                            // not darken a cover that lets light through.
+                            BoxShadow(
+                              color: (dark ? colorScheme.primary : Colors.black)
+                                  .withValues(alpha: dark ? 0.6 : 0.22),
+                              blurRadius: 16,
+                              blurStyle: BlurStyle.outer,
+                            ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(radius),
+                        child: artwork,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            AnimatedOpacity(
+              opacity: focused ? 1 : 0,
+              duration: OngakuMotion.quick,
+              child: Column(
+                crossAxisAlignment: round
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: round ? TextAlign.center : TextAlign.start,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: round ? TextAlign.center : TextAlign.start,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurface.withValues(alpha: 0.62),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The art of a card without a cover: a gradient with a large icon, and
+/// its label written on it (collections, moods, genres, charts).
+class BreezeTvTileArt extends StatelessWidget {
+  const BreezeTvTileArt({
+    super.key,
+    required this.colors,
+    this.icon,
+    this.label,
+    this.badge,
+  });
+
+  final List<Color> colors;
+  final IconData? icon;
+  final String? label;
+
+  /// Large letters in a corner (a chart's country).
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = this.label;
+    final badge = this.badge;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors.length > 1 ? colors : [colors.first, colors.first],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (icon != null)
+            Positioned(
+              right: -14,
+              bottom: -14,
+              child: Icon(
+                icon,
+                size: 110,
+                color: Colors.white.withValues(alpha: 0.28),
+              ),
+            ),
+          if (badge != null)
+            Positioned(
+              right: 14,
+              top: 10,
+              child: Text(
+                badge,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  letterSpacing: -1,
+                ),
+              ),
+            ),
+          if (label != null)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 14,
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 21,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  letterSpacing: -0.4,
+                  shadows: [Shadow(color: Color(0x55000000), blurRadius: 8)],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- buttons
+
+/// A large pill button with an icon and a label. In focus it fills with
+/// the theme's colour and grows a little.
+class BreezeTvButton extends StatelessWidget {
+  const BreezeTvButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.autofocus = false,
+    this.focusNode,
+    this.expand = false,
+    this.onDark = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  /// Fills the width (rows of a list) instead of hugging its label.
+  final bool expand;
+
+  /// On an artwork's dark background (the player): light colours.
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final ink = onDark ? Colors.white : colorScheme.onSurface;
+    return BreezeTvPressable(
+      focusNode: focusNode,
+      autofocus: autofocus,
+      onTap: onTap,
+      semanticLabel: label,
+      builder: (context, focused) {
+        final color = focused ? colorScheme.onPrimary : ink;
+        return AnimatedScale(
+          scale: focused ? 1.06 : 1,
+          duration: OngakuMotion.quick,
+          curve: OngakuMotion.curve,
+          child: AnimatedContainer(
+            duration: OngakuMotion.quick,
+            curve: OngakuMotion.curve,
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+            decoration: BoxDecoration(
+              color: focused
+                  ? colorScheme.primary
+                  : ink.withValues(alpha: onDark ? 0.16 : 0.09),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(
+                color: focused
+                    ? Colors.white.withValues(alpha: 0.7)
+                    : ink.withValues(alpha: 0.12),
+                width: focused ? 2 : 1,
+              ),
+              boxShadow: [
+                if (focused)
+                  BoxShadow(
+                    color: colorScheme.primary.withValues(alpha: 0.45),
+                    blurRadius: 22,
+                    offset: const Offset(0, 8),
+                  ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                Icon(icon, size: 26, color: color),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A large round button (the player's), its label shown under it in focus.
+class BreezeTvRoundButton extends StatelessWidget {
+  const BreezeTvRoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.size = 76,
+    this.active = false,
+    this.autofocus = false,
+    this.focusNode,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final double size;
+
+  /// Lit (lyrics shown, song liked).
+  final bool active;
+
+  /// Room under the button for its label.
+  static const double labelHeight = 30;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return BreezeTvPressable(
+      focusNode: focusNode,
+      autofocus: autofocus,
+      onTap: onTap,
+      semanticLabel: label,
+      builder: (context, focused) => SizedBox(
+        width: size,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedScale(
+              scale: focused ? 1.14 : 1,
+              duration: OngakuMotion.quick,
+              curve: OngakuMotion.curve,
+              child: AnimatedContainer(
+                duration: OngakuMotion.quick,
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: focused
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: active ? 0.3 : 0.14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: focused ? 0 : 0.18),
+                  ),
+                  boxShadow: [
+                    if (focused)
+                      BoxShadow(
+                        color: colorScheme.primary.withValues(alpha: 0.6),
+                        blurRadius: 26,
+                        spreadRadius: 2,
+                      ),
+                  ],
+                ),
+                child: Icon(
+                  icon,
+                  size: size * 0.48,
+                  color: focused
+                      ? (active ? colorScheme.primary : Colors.black)
+                      : active
+                      ? colorScheme.primary
+                      : Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            // The label does not widen the button: it may pass its sides.
+            SizedBox(
+              height: labelHeight,
+              child: OverflowBox(
+                maxWidth: 220,
+                child: AnimatedOpacity(
+                  opacity: focused ? 1 : 0,
+                  duration: OngakuMotion.quick,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- hero
+
+/// The top of Accueil and Explorer: a large artwork with its soft glow,
+/// an eyebrow, a title, a subtitle and two large buttons (row 0 of the
+/// page).
+class BreezeTvHero extends StatelessWidget {
+  const BreezeTvHero({
+    super.key,
+    required this.artwork,
+    required this.eyebrow,
+    required this.title,
+    this.subtitle,
+    required this.buttons,
+  });
+
+  final Widget artwork;
+  final String eyebrow;
+  final String title;
+  final String? subtitle;
+
+  /// [BreezeTvButton]s, at most three.
+  final List<Widget> buttons;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    const size = 236.0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 8, 48, 18),
+      child: BreezeTvRow.custom(
+        itemCount: buttons.length,
+        child: Row(
+          children: [
+            SizedBox(
+              width: size,
+              height: size,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // The artwork's glow: the same picture, blurred, behind.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: Transform.scale(
+                          scale: 1.15,
+                          child: Opacity(
+                            opacity: 0.55,
+                            child: ImageFiltered(
+                              imageFilter: ui.ImageFilter.blur(
+                                sigmaX: 34,
+                                sigmaY: 34,
+                                tileMode: TileMode.decal,
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: artwork,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x40000000),
+                            blurRadius: 30,
+                            offset: Offset(0, 14),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: artwork,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 44),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    eyebrow.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: TvMetrics.heroTitle,
+                      height: 1.08,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurface.withValues(alpha: 0.68),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 26),
+                  Wrap(
+                    spacing: 18,
+                    runSpacing: 14,
+                    children: [
+                      for (final (index, button) in buttons.indexed)
+                        BreezeTvRowItem(index: index, child: button),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A large page title (Bibliothèque, Recherche).
+class BreezeTvTitle extends StatelessWidget {
+  const BreezeTvTitle(this.title, {super.key, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 4, 48, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 40,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1.2,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// The small line at the bottom of a page that tells what the remote does.
+class BreezeTvHint extends StatelessWidget {
+  const BreezeTvHint(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 18, 48, 0),
+      child: Row(
+        children: [
+          Icon(
+            Icons.radio_button_checked_rounded,
+            size: 18,
+            color: colorScheme.onSurface.withValues(alpha: 0.45),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// On a TV, [tv]; elsewhere [child], unchanged (the hook of the pages that
+/// have a TV version).
+class BreezeTvSwitch extends StatelessWidget {
+  const BreezeTvSwitch({super.key, required this.tv, required this.child});
+
+  final WidgetBuilder tv;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: BreezeTv.active,
+      child: child,
+      builder: (context, active, child) => active ? tv(context) : child!,
+    );
+  }
+}

@@ -24,6 +24,7 @@ import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
 import 'package:musify/ongaku/radio/radio_routes.dart';
+import 'package:musify/ongaku/tv/tv_pages.dart';
 import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 
@@ -70,7 +71,11 @@ StatefulShellBranch ondeaExploreBranch({
     GoRoute(
       path: ondeaExplorePath,
       pageBuilder: (context, state) =>
-          rootPage(child: const OndeaExplorePage(), state: state),
+          // Breeze 3.0: on a TV, the remote-first page (lib/ongaku/tv/).
+          rootPage(
+            child: breezeTvOr(BreezeTvRoot.explore, const OndeaExplorePage()),
+            state: state,
+          ),
       routes: [
         GoRoute(
           path: 'chart/:country',

@@ -33,6 +33,10 @@ import 'package:musify/ongaku/credits/search_request.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_player.dart'
+    show BreezeTvTransport, breezeTvSeekBy, breezeTvSeekStep;
+import 'package:musify/ongaku/tv/tv_shell.dart' show breezeTvFirstFocus;
+import 'package:musify/ongaku/tv/tv_widgets.dart' show breezeTvDrawsOwnFocus;
 import 'package:musify/services/router_service.dart';
 
 /// On a TV, [child] becomes focusable and OK runs [onTap]; elsewhere it is
@@ -109,14 +113,54 @@ class BreezeTvLayer extends StatelessWidget {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    // tv10: the remote's media keys, wherever the remote is.
+    if (breezeTvMediaKey(key, repeat: event is KeyRepeatEvent)) {
+      return KeyEventResult.handled;
+    }
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    if (event.logicalKey == LogicalKeyboardKey.browserSearch) {
+    if (key == LogicalKeyboardKey.browserSearch) {
       final context = node.context;
       if (context != null) unawaited(breezeTvVoiceSearch(context));
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
+}
+
+/// Breeze 3.0 (tv10): the media keys of a TV remote: ⏯ (and ▶, ⏸, ⏹),
+/// ⏭, ⏮, ⏩ and ⏪ (10 s, again while held). True when [key] is one.
+bool breezeTvMediaKey(LogicalKeyboardKey key, {bool repeat = false}) {
+  if (key == LogicalKeyboardKey.mediaFastForward) {
+    unawaited(breezeTvSeekBy(breezeTvSeekStep));
+    return true;
+  }
+  if (key == LogicalKeyboardKey.mediaRewind) {
+    unawaited(breezeTvSeekBy(-breezeTvSeekStep));
+    return true;
+  }
+  final toggle = key == LogicalKeyboardKey.mediaPlayPause;
+  final play = key == LogicalKeyboardKey.mediaPlay;
+  final pause =
+      key == LogicalKeyboardKey.mediaPause ||
+      key == LogicalKeyboardKey.mediaStop;
+  final next = key == LogicalKeyboardKey.mediaTrackNext;
+  final previous = key == LogicalKeyboardKey.mediaTrackPrevious;
+  if (!toggle && !play && !pause && !next && !previous) return false;
+  // Held: once is enough.
+  if (repeat) return true;
+  final transport = BreezeTvTransport.instance;
+  if (next) {
+    unawaited(transport.next());
+  } else if (previous) {
+    unawaited(transport.previous());
+  } else if (play || (toggle && !transport.playing)) {
+    unawaited(transport.play());
+  } else {
+    unawaited(transport.pause());
+  }
+  return true;
 }
 
 /// The remote's search key: Android's speech recognition, then the words
@@ -184,10 +228,20 @@ class _BreezeTvFocusRingState extends State<BreezeTvFocusRing> {
   }
 
   Rect? _measure() {
+    final node = FocusManager.instance.primaryFocus;
+    // tv10: a sheet, a dialog or a page just opened holds the remote
+    // itself: the remote goes to its first button, so it is never lost.
+    if (node is FocusScopeNode && node.context != null) {
+      final route = ModalRoute.of(node.context!);
+      if (route != null && route.isCurrent && !route.isFirst) {
+        breezeTvFirstFocus(node)?.requestFocus();
+      }
+    }
     if (FocusManager.instance.highlightMode == FocusHighlightMode.touch) {
       return null;
     }
-    final node = FocusManager.instance.primaryFocus;
+    // Cards and buttons draw their own focus.
+    if (breezeTvDrawsOwnFocus(node)) return null;
     final rect = breezeTvRingRect(node, MediaQuery.sizeOf(context));
     if (rect == null) return null;
     // From the screen to this layer (the same, unless something above

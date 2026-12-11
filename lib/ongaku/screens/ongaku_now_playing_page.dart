@@ -44,6 +44,8 @@ import 'package:musify/ongaku/podcasts/podcast_widgets.dart'
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_player.dart' show openBreezeTvPlayer;
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/video/clip_video_view.dart';
 import 'package:musify/ongaku/video/radio_live_button.dart';
@@ -65,6 +67,8 @@ import 'package:ongaku_sound/ongaku_sound.dart';
 /// foldables and tablets (Apple Music on Android). Breeze 2.1: it grows out
 /// of the mini player, which hides meanwhile (OndeaPlayerMorph).
 Future<void> openOngakuNowPlaying(BuildContext context) {
+  // Breeze 3.0: on a TV, the remote-first player (lib/ongaku/tv/).
+  if (BreezeTv.active.value) return openBreezeTvPlayer(context);
   HapticFeedback.lightImpact();
   return Navigator.of(context, rootNavigator: true).push(
     OndeaPlayerRoute(

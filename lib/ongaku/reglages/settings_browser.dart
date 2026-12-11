@@ -15,6 +15,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/reglages_strings.dart';
 import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reglages/settings_cards.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_settings.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -114,6 +116,14 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
 
   @override
   Widget build(BuildContext context) {
+    // Breeze 3.0: on a TV, two columns for the remote (lib/ongaku/tv/).
+    if (BreezeTv.active.value) {
+      return BreezeTvSettings(
+        title: widget.title,
+        sections: widget.sections,
+        footer: widget.footer,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= ondeaSettingsTwoPaneWidth;
