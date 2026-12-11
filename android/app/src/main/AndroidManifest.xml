@@ -124,6 +124,18 @@
                     android:host="playlist"
                     android:pathPattern="/custom/.*" />
             </intent-filter>
+            <!-- Breeze 3.0: « Ensemble » join link (musify://ensemble/join?…),
+                 opened from the host's web page; checked in
+                 lib/ongaku/ensemble/ensemble_links.dart. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="musify"
+                    android:host="ensemble"
+                    android:path="/join" />
+            </intent-filter>
             <!-- Intent filter for handling text sharing -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

@@ -147,7 +147,7 @@ class BreezeGuestSession {
 
   /// Starts a session for [chosen] (the last length when not given).
   static Future<void> enter({GuestLength? chosen}) async {
-    if (OndeaGuestMode.isGuest) return;
+    if (OndeaGuestMode.active.value) return; // Breeze 3.0: not « borrowed »
     final pick = chosen ?? length.value;
     if (chosen != null) await setLength(chosen);
     final now = clock();
@@ -171,7 +171,7 @@ class BreezeGuestSession {
   /// Ends the session: the music goes on; history, resume point and the
   /// rest go back to what they were at entry.
   static Future<void> exit() async {
-    if (!OndeaGuestMode.isGuest) return;
+    if (!OndeaGuestMode.active.value) return;
     await _finish();
     logger.log('Guest mode: off');
   }
@@ -179,7 +179,7 @@ class BreezeGuestSession {
   /// Ends it when its time is over (timer, or the app comes back).
   static Future<void> check() async {
     final end = until.value;
-    if (OndeaGuestMode.isGuest && end != null && !clock().isBefore(end)) {
+    if (OndeaGuestMode.active.value && end != null && !clock().isBefore(end)) {
       await exit();
     }
   }

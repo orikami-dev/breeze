@@ -19,9 +19,12 @@ import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/decouverte/travel_page.dart'
     show breezeTravelPath;
+import 'package:musify/ongaku/ensemble/ensemble_routes.dart'
+    show breezeEnsemblePath; // Breeze 3.0
 import 'package:musify/ongaku/filtres/offline_radio_card.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
+import 'package:musify/ongaku/l10n/ensemble_strings.dart'; // Breeze 3.0
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
@@ -145,6 +148,8 @@ const ongakuLibraryCategories = [
   ),
   // Breeze 2.3: Mode voyage (downloads for a trip, removed after it).
   OngakuLibraryCategory('travel', Icons.luggage_rounded, breezeTravelPath),
+  // Breeze 3.0: Écouter ensemble, Mode soirée, playlists partagées.
+  OngakuLibraryCategory('ensemble', Icons.groups_rounded, breezeEnsemblePath),
 ];
 
 /// Categories the listener hid with "Edit".
@@ -659,6 +664,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
       'podcasts' => PodcastStrings.of(context).podcasts,
       'servers' => ServeursStrings.of(context).servers,
       'travel' => DecouverteStrings.of(context).travel,
+      'ensemble' => EnsembleStrings.of(context).title,
       _ => strings.libRadio,
     };
   }

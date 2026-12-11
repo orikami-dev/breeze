@@ -52,6 +52,7 @@ dependencies:
   ongaku_sound: # Ongaku: calibrated sound (local plugin)
     path: ./packages/ongaku_sound
   path_provider: ^2.1.6
+  qr: ^4.0.1 # Breeze 3.0: « Ensemble » QR code (pure Dart, no camera)
   permission_handler: ^13.0.2 # Ongaku: local folders
   receive_sharing_intent:
     path: ./packages/receive_sharing_intent

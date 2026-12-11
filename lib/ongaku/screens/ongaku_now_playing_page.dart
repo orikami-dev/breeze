@@ -20,6 +20,8 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/cast/cast_binding.dart';
+import 'package:musify/ongaku/ensemble/ensemble_widgets.dart'
+    show BreezeEnsembleButton; // Breeze 3.0
 import 'package:musify/ongaku/gestes/double_tap_like.dart';
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/invite/guest_widgets.dart';
@@ -2131,6 +2133,7 @@ class _BottomButtons extends StatelessWidget {
             onTap: isRadio ? null : onLyrics,
           ),
           const OndeaOutputButton(),
+          const BreezeEnsembleButton(), // Breeze 3.0: Écouter ensemble
           const OndeaSleepButton(),
           OndeaSpeedButton(enabled: !isRadio),
           OndeaSquareButton(

@@ -33,6 +33,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/ensemble/ensemble_routes.dart'
+    show breezeEnsembleLink; // Breeze 3.0
 import 'package:musify/ongaku/integration/ondea_wiring.dart';
 import 'package:musify/ongaku/maj/update_service.dart'; // Breeze 2.3: updates
 import 'package:musify/ongaku/services/ongaku_notification.dart';
@@ -504,6 +506,8 @@ Future<void> initializeLinuxMediaControls() async {
 }
 
 void handleIncomingLink(Uri? uri) async {
+  // Breeze 3.0: « Ensemble » join links and shared playlists (?collab=1).
+  if (breezeEnsembleLink(uri)) return;
   if (uri == null || uri.scheme != 'musify' || uri.host != 'playlist') return;
 
   if (uri.pathSegments.length < 2 || uri.pathSegments[0] != 'custom') return;

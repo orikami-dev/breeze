@@ -154,6 +154,11 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/services/audio_service.dart` (3.0 diffuser) | Breeze 3.0: « Diffuser » (`lib/ongaku/cast/`, `cast_binding.dart`): while a TV or speaker plays, `play`/`pause`/`seek`/`playAgain` go to it (`breezeCastPlay`, `breezeCastPause`, `breezeCastSeek`, `breezeCastRestart`, `null` when not casting), `stop()` pauses it, `playSong` sends the song to it after the optimistic loading state (`breezeCastLoad`), `_updatePlaybackState` wraps its `PlaybackState` in `breezeCastState` (the receiver's position and playing state), `positionDataStream`/`currentPositionData` give the receiver's position (`breezeCastPositions`, `breezeCastPositionData`, also used by `skipToPrevious`'s 3 s test), `androidSetRemoteVolume`/`androidAdjustRemoteVolume` (volume keys), `ondeaRefreshState` and `ondeaCastEnded` (the receiver's end of song runs the normal completed path); one import line |
 | `packages/ongaku_android` (3.0 diffuser) | Breeze 3.0: `BreezeCastLocks.kt` (channel `ongaku_android/diffuser`: Wi-Fi multicast lock while searching, partial wake lock + Wi-Fi lock while casting, 6 h at most); two lines in `OngakuAndroidPlugin.kt` (`attach` / `detach`); Dart side `packages/ongaku_android/lib/diffuser.dart` |
 | `lib/ongaku/lecteur/player_controls.dart`, `screens/ongaku_now_playing_page.dart`, `widgets/ongaku_mini_player.dart` (3.0 diffuser) | Breeze 3.0: the output button opens « Diffuser » (`showBreezeCastSwitcher`: Sur ce téléphone, Bluetooth et autres → Android's output picker, TVs and speakers found on the Wi-Fi), its icon and caption say « Sur Salon »; the volume bar drives the receiver (`breezeCastVolumes`, `breezeCastSetVolume`); the mini player's artist line becomes « Salon · Artiste » (`BreezeCastArtistLine`) |
+| `lib/services/router_service.dart` (3.0 ensemble) | Breeze 3.0: `...breezeEnsembleRoutes(_pushPage)` (`/library/ensemble`, `lib/ongaku/ensemble/ensemble_routes.dart`) at the end of the Library branch; one import line |
+| `lib/screens/settings_page.dart` (3.0 ensemble) | Breeze 3.0: one `OndeaSettingsItem` (`id: 'ensemble'`, `breezeEnsembleSettingsEntry`) at the end of Lecture: « Écouter ensemble » opens the one options sheet (name, guests control, adds per person, sound delay); one import line |
+| `lib/main.dart` (3.0 ensemble) | Breeze 3.0: first line of `handleIncomingLink`: `if (breezeEnsembleLink(uri)) return;` takes `musify://ensemble/join?…` (checked by `EnsembleJoinTarget.parseAppLink`: local IPv4, port, key) and shared playlist links marked `?collab=1` (merged into the shared playlist of the same name, no duplicates); other links go on as before; one import line |
+| `android/app/src/main/AndroidManifest.xml` (3.0 ensemble) | Breeze 3.0: one `intent-filter` for `musify://ensemble/join` (the web page's « Ouvrir dans Breeze »), beside Musify's playlist filter |
+| `pubspec.yaml` (3.0 ensemble) | Breeze 3.0: `qr` (pure Dart, depends on `meta` only): draws the session's QR code; no camera library (friends scan with their camera app) |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1315,3 +1320,53 @@ used).
   open; while casting a partial wake lock (`BreezeCastLocks.kt`) keeps the relay alive.
 * Tests: `test/breeze_cast_*_test.dart` (captures: `test/breeze_cast_switcher_test.dart
   --plain-name 'Breeze 3.0, cast captures' --dart-define=ONGAKU_SHOTS=true`).
+## Breeze 3.0: Ensemble (écouter ensemble, mode soirée, playlists partagées)
+
+Everything lives in `lib/ongaku/ensemble/` (strings in
+`lib/ongaku/l10n/ensemble_strings.dart`). Nothing runs until a session is
+started from the Ensemble page (Library > Ensemble, the player's « Ensemble »
+button beside the audio output) or a join link; everything stops with it.
+
+- **Écouter ensemble.** The host's queue is the session. The host listens on
+  a TCP port (one JSON message per line, `protocol.dart`, at most 16 KB a
+  line, 20 messages a second, local IPv4 peers only, 3 connections per
+  address, hello within 5 s) and answers discovery on UDP 53532
+  (`ensemble_discovery.dart`, read as hostile like local sync's). A guest
+  joins from the nearby list (the host accepts or refuses in a glass dialog;
+  refused 3 times = not asked again) or with the QR code's key (no
+  approval). Each phone plays the song itself: only ids, names, https covers
+  and positions travel. Clock: NTP-like pings (`clock_sync.dart`, best
+  quarter of 16 samples by round trip); drift (`drift.dart`): ±4 % speed
+  nudges under 700 ms, a seek above (aimed ahead by a learnt lead, at most
+  every 2.5 s). A guest's local pause holds until the host changes song
+  (with « Les invités pilotent », it pauses everyone). A phone file, server
+  or `src:` song is shown, not played, on guests. Wi-Fi blip: the guest
+  reconnects for 20 s with its ticket, finding the host again by session id
+  at a new address; then it ends calmly: the guest's own queue comes back,
+  paused (`ensemble_player.dart` snapshot). Guests record nothing
+  (`OndeaGuestMode.borrowed`, read through `isGuest` by every recorder;
+  guest mode's own switch and row stay off).
+- **Mode soirée.** The host phone serves a page (`party_server.dart`,
+  `party_page.dart`) at `http://<ip>:<port>/s/<128-bit token>/` (the QR
+  code): plain HTTP on the local network only, `Host` header must be the
+  phone's IPv4 (no DNS rebinding), wrong tokens counted and blocked, CSP
+  `default-src 'none'` with a nonce, images only from i.ytimg.com,
+  `no-referrer`, 1 KB bodies, rate limits (90 requests and 15 searches a
+  minute per address, 2 searches at once), adds take ids from the server's
+  own search results only, JSON only (no cross-site form posts). The
+  « File de la soirée » (`party_queue.dart`): adds per person (1, 3, 5, no
+  limit), pause adds, remove; songs go after the other party songs in the
+  host's queue. « Nouveau code » renews the token and the key.
+- **Playlists partagées.** A playlist marked shared (`CollabStore`, Hive
+  `user` › `breezeCollabPlaylists`): guests on the same Wi-Fi add the song
+  playing, live. Elsewhere: Musify's playlist link with `?collab=1`; the copy
+  that comes back is merged into the shared playlist of the same name
+  (`collab_merge.dart`: in order, no duplicates, 5,000 songs at most).
+  Removals do not travel (said on the page).
+
+- **Weight.** One small pure Dart dependency, `qr` (draws the QR code; no
+  camera library: friends scan with their camera app). Release APK
+  (github, arm64) with the whole feature: 18.30 MB (18 303 714 bytes),
+  about +0.12 MB. No new Android permission. Captures:
+  `test/ensemble/ensemble_screenshots_test.dart` (the page in its three
+  states, and the web page in headless Chrome).

@@ -83,6 +83,7 @@ void main() {
     '/settings/routines', // Breeze 2.5
     '/home/you',
     '/recap',
+    '/library/ensemble', // Breeze 3.0
   ];
 
   Future<List<String>> visit(

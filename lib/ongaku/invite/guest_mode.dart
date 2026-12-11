@@ -24,5 +24,11 @@ class OndeaGuestMode {
   /// On while a guest session runs.
   static final active = ValueNotifier<bool>(false);
 
-  static bool get isGuest => active.value;
+  /// Breeze 3.0: on while this phone listens in someone else's « Ensemble »
+  /// session (`lib/ongaku/ensemble/`): what the host chooses is not this
+  /// listener's taste, so nothing is recorded either. Not the switch of
+  /// guest mode: [active] and its row stay off.
+  static final borrowed = ValueNotifier<bool>(false);
+
+  static bool get isGuest => active.value || borrowed.value;
 }
