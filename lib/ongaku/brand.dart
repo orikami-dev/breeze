@@ -58,14 +58,14 @@ const ongakuVersion = '3.0';
 
 /// The version code of pubspec.yaml, for the logs report and the in-app
 /// update check (an update must have a higher code).
-const ongakuVersionCode = 3000;
+const ongakuVersionCode = 3001;
 
 /// The app's author, credited first on the About and sponsor sections.
 const ongakuAuthor = 'Orikami';
 
 /// The app's public repository and donation page. Shown dimmed ("bientôt
 /// disponible") until they exist: set them once they are online.
-const String? ongakuRepoUrl = null;
+const String? ongakuRepoUrl = 'https://github.com/orikami-dev/breeze';
 const String? ongakuSponsorUrl = null;
 
 /// Upstream project this app is based on (credited in the About page).
