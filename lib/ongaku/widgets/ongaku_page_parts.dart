@@ -8,10 +8,8 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'package:fluentui_system_icons/fluentui_system_icons.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/profils/profils_sheet.dart';
 import 'package:musify/ongaku/theme/artwork_palette.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
@@ -125,19 +123,15 @@ class OngakuBackButton extends StatelessWidget {
   }
 }
 
-/// Round button opening the listening statistics, with the clock that was
-/// on their settings row, in the theme colour.
+/// Round button next to Home's title. Breeze 3.0: the avatar of the
+/// profile in use, opening the profiles sheet (statistics are one row).
 class OngakuYouButton extends StatelessWidget {
   const OngakuYouButton({super.key});
 
+  // Breeze 3.0: « Vous » is the profile in use (its avatar); the profiles
+  // sheet it opens has the listening statistics row (lib/ongaku/profils/).
   @override
-  Widget build(BuildContext context) {
-    return OngakuCircleButton(
-      icon: FluentIcons.clock_24_regular,
-      tooltip: OngakuStrings.of(context).statsTitle,
-      onTap: () => context.push('/home/you'),
-    );
-  }
+  Widget build(BuildContext context) => const BreezeProfilButton();
 }
 
 /// A round button in the theme's colour, next to a large title.

@@ -41,6 +41,7 @@ import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_shell.dart';
 import 'package:musify/ongaku/scrobble/scrobble_page.dart';
 import 'package:musify/ongaku/storage/storage_page.dart';
+import 'package:musify/ongaku/synchro/synchro_page.dart'; // Breeze 3.0
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/screens/about_page.dart';
@@ -341,6 +342,7 @@ class NavigationManager {
               ...breezeRoutinesRoutes(_pushPage), // Breeze 2.5: routines
               ondeaSettingsSectionRoute(_pushPage), // Breeze 2.3: categories
               ...breezeReveilRoutes(_pushPage), // Breeze 2.5: Réveil
+              ...breezeSynchroRoutes(_pushPage), // Breeze 3.0: synchro
               GoRoute(
                 path: 'local-sync',
                 pageBuilder: (context, state) =>

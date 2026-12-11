@@ -203,6 +203,13 @@ check android/app/build.gradle.kts "packages/media_kit/assets/web"
 check lib/services/audio_service.dart "breezeCastLoad("
 check lib/services/audio_service.dart "breezeCastState("
 check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platform/OngakuAndroidPlugin.kt "BreezeCastLocks.attach"
+# Breeze 3.0, profils (profiles, synchro between devices)
+check lib/main.dart "BreezeProfils.start()"
+check lib/services/common_services.dart "BreezeProfils.adoptSharedDownload"
+check lib/services/common_services.dart "BreezeProfils.keptByAnotherProfile"
+check lib/screens/settings_page.dart "breezeProfilsSettingsEntry"
+check lib/screens/settings_page.dart "breezeSynchroSettingsEntry"
+check lib/services/router_service.dart "breezeSynchroRoutes(_pushPage)"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

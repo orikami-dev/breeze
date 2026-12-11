@@ -81,6 +81,7 @@ void main() {
     '/settings/reveil', // Breeze 2.5
     '/home/focus', // Breeze 2.5
     '/settings/routines', // Breeze 2.5
+    '/settings/synchro', // Breeze 3.0
     '/home/you',
     '/recap',
     '/library/ensemble', // Breeze 3.0

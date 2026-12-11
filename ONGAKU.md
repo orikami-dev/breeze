@@ -159,6 +159,10 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/main.dart` (3.0 ensemble) | Breeze 3.0: first line of `handleIncomingLink`: `if (breezeEnsembleLink(uri)) return;` takes `musify://ensemble/join?…` (checked by `EnsembleJoinTarget.parseAppLink`: local IPv4, port, key) and shared playlist links marked `?collab=1` (merged into the shared playlist of the same name, no duplicates); other links go on as before; one import line |
 | `android/app/src/main/AndroidManifest.xml` (3.0 ensemble) | Breeze 3.0: one `intent-filter` for `musify://ensemble/join` (the web page's « Ouvrir dans Breeze »), beside Musify's playlist filter |
 | `pubspec.yaml` (3.0 ensemble) | Breeze 3.0: `qr` (pure Dart, depends on `meta` only): draws the session's QR code; no camera library (friends scan with their camera app) |
+| `lib/main.dart` (3.0 profils) | Breeze 3.0: `BreezeProfils.start()` right after Hive opens its boxes: finishes a profile switch cut short, creates the first profile on the first start of 3.0 (`lib/ongaku/profils/`) |
+| `lib/services/common_services.dart` (3.0 profils) | Breeze 3.0: `_makeSongOffline` takes the file another profile already downloaded (`BreezeProfils.adoptSharedDownload`); `removeSongFromOffline` keeps a file another profile keeps (`BreezeProfils.keptByAnotherProfile`) |
+| `lib/screens/settings_page.dart` (3.0 profils, synchro) | Breeze 3.0: « Profils » and « Synchro entre appareils » rows at the end of the storage category (`breezeProfilsSettingsEntry`, `breezeSynchroSettingsEntry`) |
+| `lib/services/router_service.dart` (3.0 synchro) | Breeze 3.0: `breezeSynchroRoutes(_pushPage)`: `/settings/synchro` |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1370,3 +1374,39 @@ button beside the audio output) or a join link; everything stops with it.
   about +0.12 MB. No new Android permission. Captures:
   `test/ensemble/ensemble_screenshots_test.dart` (the page in its three
   states, and the web page in headless Chrome).
+## Breeze 3.0: profils et synchro entre appareils
+
+* Profils (`lib/ongaku/profils/`): the app keeps reading its usual boxes, which always hold the
+  profile in use. The others wait as snapshots: `breeze_profils` (in backups) has `registry` and
+  `library:<id>` (whole boxes `user`, `ondea_reco`, `ondea_filtres`, `ondea_podcasts`,
+  `ondea_resume`, `breezeDecouverte`, plus the personal keys of `settings`);
+  `userNoBackup` has `breezeProfil:<id>` (downloads list, download queue, smart downloads,
+  scrobbling, Local Sync document; never in a backup), `breezeProfilsLive` and the journal
+  `breezeProfilsSwitch`. The split is `profils_data.dart`: theme, colours, layouts, sound and
+  playback modes per profile; language, storage, quality, updates, servers, catalogues keys,
+  Local Sync pairing, automatic backup folder, alarms, audio devices, routines stay with the
+  device.
+* Switch (`ProfilsEngine.switchTo`): the profile in use is saved whole, the switch is noted, the
+  next one is put in place (idempotent), then marked in use; `BreezeProfils.start()` (main.dart,
+  before anything reads the boxes) finishes one cut short. Before it: resume point written and its
+  controller stopped, player stopped and queue cleared, statistics, downloads list, scrobbles,
+  Local Sync and the synchro written or waited for. After it: the reload of a backup import
+  (`ondeaReloadAfterRestore`), the device-side lists, the next profile's resume point. Refused
+  during guest mode or while songs download.
+* The first profile (`main`) is the library as it was before 3.0: no data moves on update.
+* Downloads: one file per song (`FilePaths`), shared; a profile that downloads a song another one
+  has takes its file; a file stays while a profile keeps it (deleting a profile frees only the
+  others). The next profile's list is checked against the files at each switch.
+* Backups: a `.breeze` (manual or automatic) holds the whole family (`breeze_profils` is a backup
+  box); importing it brings every profile back. A backup made before 3.0 goes into the profile in
+  use. The device-side keys follow the profile in use after an import (`ProfilsEngine.recover`).
+* Synchro (`lib/ongaku/synchro/`): a folder picked with the system picker (the 2.5 automatic
+  backup's SAF channel, `BackupFolderChannel.kt`, no new native code); each device writes
+  `breeze-sync-<profile name folded>-<12 hex of its Local Sync id>.json` (written as `.part`,
+  then renamed) and reads the others' of the same profile name, merged with Local Sync's rules
+  (`LibraryMergeService.mergeLibrary`: records per item, tombstones, counters rather than clocks).
+  At start (+20 s), when the app leaves the screen or comes back, after a switch; at most every
+  5 min; « Synchroniser maintenant ». Files over 16 MB, damaged, of a newer version, or whose name
+  and inside disagree are left aside; JSON is read and written off the UI thread.
+* Tests: `test/breeze_profils_*_test.dart`, `test/breeze_synchro_test.dart`; captures with
+  `test/breeze_profils_captures_test.dart --dart-define=ONGAKU_SHOTS=true`.
