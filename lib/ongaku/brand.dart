@@ -65,6 +65,7 @@ const ongakuAuthor = 'Orikami';
 
 /// The app's public repository and donation page. Shown dimmed ("bientôt
 /// disponible") until they exist: set them once they are online.
+// ignore: unnecessary_nullable_for_final_variable_declarations
 const String? ongakuRepoUrl = 'https://github.com/orikami-dev/breeze';
 const String? ongakuSponsorUrl = null;
 
