@@ -2,6 +2,19 @@
 
 Studio: ORIKAMI.
 
+## 3.0.0 ⭐
+
+- Listen together: the same song at the same moment on several phones on the same Wi-Fi, joined from a QR code or the nearby list
+- Party mode: friends scan the QR code and add songs from their browser, no app needed; the host can remove songs, limit or pause adds
+- Shared playlists: guests add songs live on the same Wi-Fi; copies sent back by link merge without duplicates
+- Cast to Chromecast / Google TV and DLNA TVs or speakers, with the phone as the remote (volume keys included)
+- DJ mix: a new Seamless mix mode that matches the next song's tempo and blends them on the beat, all on the phone
+- Profiles: everyone at home gets their own library, taste, theme and sound; downloads are shared
+- Sync between devices through a cloud folder such as Google Drive, with no extra account
+- Android TV and Google TV: an interface built for the remote (rows of covers, slim side menu, actions on a long press of OK, full-screen player, media keys)
+- Wear OS watch: Like, Shuffle and Repeat in the system media controls
+- A lighter app: 1.3 MB smaller
+
 ## 2.5.0 ⭐
 
 - Music alarm: your music fades in gently, even with the app closed and offline; full-screen alarm with Stop and Snooze

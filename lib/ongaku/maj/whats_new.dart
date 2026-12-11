@@ -20,28 +20,32 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '2.5.0';
+const breezeBundledNotesVersion = '3.0.0';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    'Réveil en musique : votre musique monte doucement, même app fermée et sans réseau',
-    'Concentration : minuteur Pomodoro avec musique calme et carillon doux',
-    'Appareils audio : pause au retrait du casque, reprise à son retour, lecture choisie à la connexion',
-    'Égaliseur automatique : la correction AutoEq de votre modèle de casque',
-    'Sauvegarde automatique chaque jour, semaine ou mois, dans le dossier de votre choix',
-    "Mode invité : la musique d'un ami ne touche ni vos goûts, ni vos statistiques",
-    'Modifier les infos des fichiers du téléphone, un par un ou par lot',
-    "Raccourcis de l'icône, liens pour Modes et routines, « Mets X sur Breeze »",
+    'Écouter ensemble : le même titre au même moment sur plusieurs téléphones du même Wi-Fi, avec un QR code',
+    'Mode soirée : vos amis ajoutent des titres depuis leur navigateur, sans app',
+    'Playlists partagées : vos invités ajoutent des titres en direct',
+    'Diffuser vers une TV Chromecast ou une enceinte DLNA, le téléphone sert de télécommande',
+    'Mix DJ : le titre suivant se cale sur le tempo du titre en cours',
+    'Profils : chacun a sa bibliothèque, ses goûts, son thème et son son',
+    'Synchro entre appareils par un dossier Google Drive, sans compte en plus',
+    'Android TV et Google TV : une interface pensée pour la télécommande',
+    "Montre Wear OS : J'aime, Aléatoire et Répéter dans les commandes multimédia",
+    'Application plus légère : 1,3 Mo de moins',
   ],
   'en': [
-    'Music alarm: your music fades in gently, even with the app closed and offline',
-    'Focus: a Pomodoro timer with calm music and a soft chime',
-    'Audio devices: pause when headphones are removed, resume when they return, chosen playback on connection',
-    'Automatic equalizer: the AutoEq correction for your headphone model',
-    'Automatic backup every day, week or month, to a folder you choose',
-    "Guest mode: a friend's music changes neither your taste nor your stats",
-    "Edit info of the phone's music files, one by one or in a batch",
-    'App icon shortcuts, links for Samsung Modes and Routines, "Play X on Breeze"',
+    'Listen together: the same song at the same moment on several phones on the same Wi-Fi, joined with a QR code',
+    'Party mode: friends add songs from their browser, no app needed',
+    'Shared playlists: your guests add songs live',
+    'Cast to a Chromecast TV or a DLNA speaker, with the phone as the remote',
+    'DJ mix: the next song matches the tempo of the one playing',
+    'Profiles: everyone gets their own library, taste, theme and sound',
+    'Sync between devices through a Google Drive folder, with no extra account',
+    'Android TV and Google TV: an interface built for the remote',
+    'Wear OS watch: Like, Shuffle and Repeat in the media controls',
+    'A lighter app: 1.3 MB smaller',
   ],
 };
 

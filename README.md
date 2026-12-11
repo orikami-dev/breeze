@@ -34,12 +34,13 @@ Breeze is a light, ad-free music player for Android with a glass design. It is a
 | 🎤 **Lyrics** | Word-by-word synced lyrics with translation, floating lyrics over other apps and on the lock screen, lyric cards to share, search by lyrics, song credits. |
 | 🔊 **Sound** | Equalizer, automatic equalizer for your headphone model (AutoEq), even loudness, silence skipping. |
 | ☀️ **Every day** | Music alarm that fades in, Pomodoro focus timer, pause when headphones are removed and chosen playback when a device connects, automatic backups, guest mode, tag editor for your files, shortcuts and links for routines. |
+| 👥 **Together** | Listen together on several phones on the same Wi-Fi, party mode where friends add songs from their browser, shared playlists, casting to Chromecast and DLNA TVs or speakers, a DJ mix that blends songs on the beat, profiles for everyone at home, sync between your devices through a cloud folder. |
 | 📁 **Library** | Smart playlists that update themselves, playlists from a phrase, folders, multi-select, M3U and CSV export, full backup and restore. |
 | 🔁 **Transfer** | Share a playlist from another music app (Spotify, Deezer, Apple Music, YouTube Music, SoundCloud, TIDAL, Amazon Music, Qobuz) or import a text/CSV file: Breeze finds the songs. |
 | 🧭 **Discovery** | A taste profile learned on your phone, a Daily Mix, new releases from the artists you follow, a monthly recap and a yearly one. Hide songs or artists you don't want to hear. |
 | 💾 **Storage** | Space used by category, a storage optimiser (duplicates, never played, lighter downloads), travel mode to download music for a trip, an offline radio made from your downloads. |
 | 📈 **Scrobbling** | Optional: send your listens to ListenBrainz or Last.fm (with your own Last.fm API key), or import your Last.fm history into your statistics. |
-| 🚗 **Everywhere** | Android Auto, home screen widgets, a Quick Settings tile, phones, foldables (open, closed, half folded) and tablets. |
+| 🚗 **Everywhere** | Android Auto, Android TV and Google TV (built for the remote), Wear OS media controls, home screen widgets, a Quick Settings tile, phones, foldables (open, closed, half folded) and tablets. |
 | 🔄 **Updates** | Offered in the app, checked before installation. |
 
 ### 🔒 Privacy
@@ -47,6 +48,7 @@ Breeze is a light, ad-free music player for Android with a glass design. It is a
 - No account, no ads, no analytics, no tracking.
 - Your taste profile, statistics and recaps are computed and kept on your phone.
 - Breeze only contacts the services you use (for example YouTube Music to play a song, LRCLIB for lyrics, MusicBrainz when you open a song's credits, GitHub for an AutoEq headphone profile you choose, Google Translate when you ask for a translation, GitHub for updates, your own server).
+- Listen together, party mode and casting stay on your local Wi-Fi: no server of ours is involved.
 
 ## 📲 Install
 
