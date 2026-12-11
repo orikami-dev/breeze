@@ -24,6 +24,8 @@ import 'package:musify/ongaku/profils/profil.dart';
 import 'package:musify/ongaku/profils/profils_engine.dart';
 import 'package:musify/ongaku/reprise/resume_binding.dart';
 import 'package:musify/ongaku/scrobble/scrobble_service.dart';
+import 'package:musify/ongaku/stats/monthly_service.dart'
+    show ondeaMonthlyStats;
 import 'package:musify/ongaku/storage/storage_hooks.dart'
     show ondeaSaveOfflineSongs;
 import 'package:musify/ongaku/storage/storage_service.dart';
@@ -182,6 +184,7 @@ abstract final class BreezeProfils {
     try {
       await _quiet();
       registry.value = await engine.switchTo(id);
+      await _repairDownloads();
       if (context.mounted) await ondeaReloadAfterRestore(context);
       _reloadDeviceSide();
       OndeaResume.reattachAfterSwitch();
@@ -215,6 +218,7 @@ abstract final class BreezeProfils {
       logger.log('Profils: stopping playback', error: e);
     }
     await listeningStatsService.prepareForSync();
+    await ondeaMonthlyStats.flush();
     await OndeaStorage.instance.flushDownloads();
     try {
       await OndeaScrobbler.instance.flush();
@@ -222,6 +226,45 @@ abstract final class BreezeProfils {
     await LibraryMergeService.awaitIdle();
     final work = awaitIdleWork;
     if (work != null) await work();
+  }
+
+  /// The profile that comes in may list downloads whose file went while
+  /// it waited (« Supprimer tous les téléchargements », a new storage
+  /// folder): a file found under the song's usual name is linked again,
+  /// an entry without a file is dropped.
+  static Future<void> _repairDownloads() async {
+    try {
+      final device = Hive.box('userNoBackup');
+      final list = device.get('offlineSongs');
+      if (list is! List || list.isEmpty) return;
+      final kept = <Object?>[];
+      var changed = false;
+      for (final entry in list) {
+        if (entry is! Map || entry['ytid'] is! String) {
+          kept.add(entry);
+          continue;
+        }
+        final path = entry['audioPath'];
+        if (path is String && await File(path).exists()) {
+          kept.add(entry);
+          continue;
+        }
+        changed = true;
+        final ytid = entry['ytid'] as String;
+        final usual = FilePaths.getAudioPath(ytid);
+        if (await File(usual).exists()) {
+          final artwork = FilePaths.getArtworkPath(ytid);
+          kept.add({
+            ...entry,
+            'audioPath': usual,
+            'artworkPath': await File(artwork).exists() ? artwork : null,
+          });
+        }
+      }
+      if (changed) await device.put('offlineSongs', kept);
+    } catch (e) {
+      logger.log('Profils: downloads list not checked', error: e);
+    }
   }
 
   /// The device-side lists the reload after an import does not cover.
