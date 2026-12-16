@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "mix". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "auto_awesome_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFFF5F6D"
+                android:endColor="#FF8E2DE2" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M81.39 54.7 83.25 50.55 87.3 48.69C88.28 48.36 88.28 47.05 87.3 46.61L83.25 44.75L81.39 40.7C80.95 39.72 79.75 39.72 79.31 40.7L77.45 44.75L73.3 46.61C72.42 47.05 72.42 48.25 73.3 48.69L77.45 50.55L79.31 54.7C79.64 55.58 80.95 55.58 81.39 54.7ZM62.8 58.2 59.08 50C58.31 48.14 55.69 48.14 54.92 50L51.2 58.2L43 61.92C41.14 62.69 41.14 65.31 43 66.08L51.2 69.8L54.92 78C55.69 79.86 58.31 79.86 59.08 78L62.8 69.8L71 66.08C72.86 65.31 72.86 62.69 71 61.92L62.8 58.2ZM79.31 73.3 77.45 77.45 73.3 79.31C72.42 79.64 72.42 80.95 73.3 81.39L77.45 83.25L79.31 87.3C79.64 88.28 80.95 88.28 81.39 87.3L83.25 83.25L87.3 81.39C88.28 80.95 88.28 79.75 87.3 79.31L83.25 77.45L81.39 73.3C80.95 72.42 79.64 72.42 79.31 73.3Z" />
+</vector>

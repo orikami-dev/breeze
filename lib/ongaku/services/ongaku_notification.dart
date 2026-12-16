@@ -22,7 +22,7 @@ import 'package:musify/services/common_services.dart';
 import 'package:musify/services/settings_manager.dart';
 
 /// Media buttons of the notification, the lock screen and Android Auto's
-/// player: J'aime, previous, play, next, Aléatoire, Répéter, Mode doux.
+/// player: J'aime, previous, play, next, Aléatoire, Répéter, Enchaînement.
 ///
 /// audio_service puts the three standard buttons (previous, play, next) in
 /// the notification itself; the others are media session actions. Android
@@ -41,7 +41,7 @@ const ongakuShuffleAction = 'ongakuShuffle';
 const ongakuRepeatAction = 'ongakuRepeat';
 const _crossfadeAction = 'ongakuCrossfade';
 
-/// The Mode doux setting to come back to when it is switched on again.
+/// The Enchaînement setting to come back to when it is switched on again.
 CrossfadeMode _lastCrossfade = CrossfadeMode.auto;
 
 /// Whether the song (or radio station) is in the user's likes.
@@ -80,8 +80,8 @@ List<MediaControl> ongakuControls({
   return [
     MediaControl.custom(
       androidIcon: liked
-          ? 'drawable/ic_ongaku_star'
-          : 'drawable/ic_ongaku_star_outline',
+          ? 'drawable/ic_breeze_action_like'
+          : 'drawable/ic_breeze_action_like_off',
       label: liked ? strings.unlike : strings.like,
       name: ongakuLikeAction,
     ),
@@ -94,16 +94,16 @@ List<MediaControl> ongakuControls({
     if (queueActions) ...[
       MediaControl.custom(
         androidIcon: shuffled
-            ? 'drawable/ic_ongaku_shuffle'
-            : 'drawable/ic_ongaku_shuffle_off',
+            ? 'drawable/ic_breeze_action_shuffle'
+            : 'drawable/ic_breeze_action_shuffle_off',
         label: shuffled ? strings.shuffleOn : strings.shuffleOff,
         name: ongakuShuffleAction,
       ),
       MediaControl.custom(
         androidIcon: switch (repeat) {
-          AudioServiceRepeatMode.none => 'drawable/ic_ongaku_repeat_off',
-          AudioServiceRepeatMode.one => 'drawable/ic_ongaku_repeat_one',
-          _ => 'drawable/ic_ongaku_repeat',
+          AudioServiceRepeatMode.none => 'drawable/ic_breeze_action_repeat_off',
+          AudioServiceRepeatMode.one => 'drawable/ic_breeze_action_repeat_one',
+          _ => 'drawable/ic_breeze_action_repeat',
         },
         label: switch (repeat) {
           AudioServiceRepeatMode.none => strings.repeatOff,
@@ -114,8 +114,8 @@ List<MediaControl> ongakuControls({
       ),
       MediaControl.custom(
         androidIcon: crossfadeMode.value == CrossfadeMode.off
-            ? 'drawable/ic_ongaku_crossfade_off'
-            : 'drawable/ic_ongaku_crossfade',
+            ? 'drawable/ic_breeze_action_crossfade_off'
+            : 'drawable/ic_breeze_action_crossfade',
         label: OngakuStrings.forLanguage(languageSetting.languageCode)
             .crossfade,
         name: _crossfadeAction,

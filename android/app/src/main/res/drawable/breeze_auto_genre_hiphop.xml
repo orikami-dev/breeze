@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): genre tile "hiphop" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "headphones_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF232526"
+                android:endColor="#FF6A3093" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M43 64V80.3C43 82.92 45.08 85 47.7 85H52.3C54.92 85 57 82.92 57 80.3V71C57 68.48 54.92 66.3 52.3 66.3H47.7V64C47.7 54.92 54.92 47.7 64 47.7C73.08 47.7 80.3 54.92 80.3 64V66.3H75.7C73.08 66.3 71 68.48 71 71V80.3C71 82.92 73.08 85 75.7 85H80.3C82.92 85 85 82.92 85 80.3V64C85 52.41 75.59 43 64 43C52.41 43 43 52.41 43 64Z" />
+</vector>

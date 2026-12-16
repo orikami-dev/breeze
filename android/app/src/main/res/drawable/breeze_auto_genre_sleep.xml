@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): genre tile "sleep" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "bedtime_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF0F2027"
+                android:endColor="#FF2C5364" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M63.23 44.09C63.78 42.45 62.36 40.7 60.61 40.92C47.7 42.78 38.52 55.14 41.14 68.7C42.89 78 50.66 85.44 60.06 87.08C68.81 88.5 76.8 85 81.83 78.98C82.92 77.67 82.27 75.59 80.52 75.27C66.52 72.53 57.98 57.66 63.23 44.09Z" />
+</vector>

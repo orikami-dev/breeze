@@ -34,7 +34,8 @@ import java.util.Locale
  * - `content://<package>.ongaku.art/f/<base64url path>`: a file of the app
  *   (downloaded songs, local files' covers) or a folder cover;
  * - `content://<package>.ongaku.art/w/<base64url https url>`: an online
- *   cover, downloaded once into the cache, full resolution.
+ *   cover, downloaded once into the cache, full resolution (Breeze 3.0.1:
+ *   or a server cover of the app's loopback server, in http).
  *
  * Read only. Image files only. Anything outside the app's own storage, and
  * any download, is served to known media clients only (car, system media
@@ -139,7 +140,8 @@ class CarArtProvider : ContentProvider() {
         } catch (_: Exception) {
             throw FileNotFoundException()
         }
-        if (url.protocol != "https" || url.host.isNullOrEmpty()) throw FileNotFoundException()
+        if (url.host.isNullOrEmpty()) throw FileNotFoundException()
+        if (url.protocol != "https" && !isLoopbackCover(url)) throw FileNotFoundException()
 
         val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
         val target = File(dir, sha256(address) + ".img")
@@ -160,8 +162,10 @@ class CarArtProvider : ContentProvider() {
         connection.setRequestProperty("Accept", "image/*")
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) throw FileNotFoundException()
-            // Redirects must stay on https.
-            if (connection.url.protocol != "https") throw FileNotFoundException()
+            // Redirects must stay on https (or on the loopback cover server).
+            if (connection.url.protocol != "https" && !isLoopbackCover(connection.url)) {
+                throw FileNotFoundException()
+            }
             val type = connection.contentType?.lowercase(Locale.ROOT) ?: ""
             if (!type.startsWith("image/") && !type.startsWith("application/octet-stream")) {
                 throw FileNotFoundException()
@@ -190,6 +194,18 @@ class CarArtProvider : ContentProvider() {
             connection.disconnect()
         }
     }
+
+    /**
+     * Breeze 3.0.1: covers of Subsonic servers come from the app's own
+     * server on the loopback interface (lib/ongaku/serveurs/
+     * server_art_proxy.dart), in plain http: allowed there only, for its
+     * `/art/` paths (the network security config allows cleartext to
+     * 127.0.0.1 only).
+     */
+    private fun isLoopbackCover(url: URL): Boolean =
+        url.protocol == "http" &&
+            (url.host == "127.0.0.1" || url.host == "localhost") &&
+            url.path.startsWith("/art/")
 
     /** Keeps the most recently used covers only. */
     private fun prune(dir: File) {

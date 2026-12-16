@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): mood tile "workout" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "fitness_center_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFF7971E"
+                android:endColor="#FFD31027" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M84.02 70.67 85.66 69.03C86.64 68.05 86.64 66.62 85.66 65.75V65.64C84.67 64.77 83.25 64.77 82.38 65.64L75.7 72.31L55.69 52.3L62.36 45.62C63.23 44.75 63.23 43.33 62.36 42.34H62.25C61.38 41.36 59.95 41.36 58.97 42.34L57.33 43.98L55.69 42.34C54.7 41.36 53.28 41.36 52.3 42.34L49.02 45.62L47.27 43.98C46.39 43.11 44.86 43.11 43.98 43.98C43.11 44.86 43.11 46.39 43.98 47.27L45.62 49.02L42.34 52.3C41.36 53.28 41.36 54.7 42.34 55.58L43.98 57.33L42.34 58.97C41.36 59.95 41.36 61.38 42.34 62.25V62.36C43.33 63.23 44.75 63.23 45.62 62.36L52.3 55.69L72.31 75.7L65.64 82.38C64.77 83.25 64.77 84.67 65.64 85.66H65.75C66.62 86.64 68.05 86.64 69.03 85.66L70.67 84.02L72.31 85.66C73.3 86.64 74.72 86.64 75.59 85.66L78.98 82.38L80.62 84.02C81.61 84.89 83.14 84.89 84.02 84.02C84.89 83.14 84.89 81.61 84.02 80.73L82.27 78.98L85.66 75.7C86.64 74.72 86.64 73.3 85.66 72.42L84.02 70.67Z" />
+</vector>

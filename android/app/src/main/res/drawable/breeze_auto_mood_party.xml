@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): mood tile "party" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "celebration_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFDA22FF"
+                android:endColor="#FF9733EE" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M45.3 85.66 66.41 78.11C69.58 77.02 70.56 72.86 68.16 70.45L57.55 59.84C55.14 57.44 50.98 58.42 49.89 61.59L42.34 82.7C41.69 84.56 43.44 86.31 45.3 85.66ZM71.11 64 82.92 52.19C84.12 51.09 85.98 51.09 87.08 52.19L87.19 52.3C87.84 53.06 89.05 53.06 89.7 52.3C90.36 51.64 90.36 50.55 89.7 49.89L89.59 49.67C87.08 47.27 82.92 47.27 80.52 49.67L68.7 61.48C67.94 62.25 67.94 63.34 68.7 64C69.36 64.66 70.45 64.66 71.11 64ZM59.52 52.08 59.3 52.19C58.64 52.84 58.64 53.94 59.3 54.7C60.06 55.36 61.16 55.36 61.81 54.7L61.92 54.48C64.44 52.08 64.44 47.92 61.92 45.41L61.81 45.3C61.16 44.64 60.06 44.64 59.3 45.3C58.64 46.06 58.64 47.16 59.3 47.81L59.52 47.92C60.61 49.02 60.61 50.98 59.52 52.08ZM75.81 63.67 73.3 66.19C72.64 66.84 72.64 67.94 73.3 68.7C74.06 69.36 75.16 69.36 75.81 68.7L78.33 66.19C79.42 65.09 81.28 65.09 82.38 66.19L84.89 68.7C85.66 69.36 86.75 69.36 87.41 68.7C88.06 68.05 88.06 66.95 87.41 66.19L84.89 63.67C82.38 61.27 78.33 61.27 75.81 63.67ZM71.11 49.67 64 56.89C63.34 57.55 63.34 58.64 64 59.3C64.66 60.06 65.75 60.06 66.52 59.3L73.62 52.19C76.14 49.67 76.14 45.62 73.62 43.11L71.11 40.59C70.45 39.94 69.36 39.94 68.7 40.59C67.94 41.36 67.94 42.45 68.7 43.11L71.11 45.62C72.31 46.72 72.31 48.58 71.11 49.67Z" />
+</vector>

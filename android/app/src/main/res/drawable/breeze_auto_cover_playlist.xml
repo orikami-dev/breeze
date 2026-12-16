@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): cover of an item without artwork, the
+     app's placeholder (OngakuCoverImage). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "queue_music_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="128"
+                android:startColor="#FF3A3A3E"
+                android:endColor="#FF242427" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#4DFFFFFF"
+        android:pathData="M68.03 52H47.97C46.94 52 46 52.94 46 53.97C46 55.09 46.94 56.03 47.97 56.03H68.03C69.06 56.03 70 55.09 70 53.97C70 52.94 69.06 52 68.03 52ZM68.03 59.97H47.97C46.94 59.97 46 60.91 46 62.03C46 63.06 46.94 64 47.97 64H68.03C69.06 64 70 63.06 70 62.03C70 60.91 69.06 59.97 68.03 59.97ZM47.97 71.97H59.97C61.09 71.97 62.03 71.12 62.03 70C62.03 68.88 61.09 68.03 59.97 68.03H47.97C46.94 68.03 46 68.88 46 70C46 71.12 46.94 71.97 47.97 71.97ZM77.97 52C75.81 52 74.03 53.78 74.03 56.03V68.41C73.38 68.12 72.72 68.03 71.97 68.03C68.31 68.03 65.41 71.31 66.06 75.06C66.53 77.5 68.5 79.47 70.94 79.94C74.69 80.59 77.97 77.69 77.97 74.03V56.03H82C83.12 56.03 83.97 55.09 83.97 53.97C83.97 52.94 83.12 52 82 52H77.97Z" />
+</vector>

@@ -20,6 +20,7 @@
  */
 
 import 'package:audio_service/audio_service.dart';
+import 'package:musify/ongaku/android/car_art.dart'; // Breeze 3.0.1
 import 'package:musify/ongaku/storage/artwork/ondea_artwork.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/common_services.dart';
@@ -68,13 +69,14 @@ MediaItem mapToMediaItem(Map song) {
       ? Uri.file(localArtwork)
       : Uri.parse(song['highResImage'].toString());
 
+  final shownArt = ondeaArtUri(song, artUri);
   return MediaItem(
     id: song['id'].toString(),
     // Ondéa: titles cleaned for display ("(Official Video)" removed, guests
     // with the artist), the real album cover of a clip when known.
     artist: ondeaDisplayArtist(song['artist'], song['title']).trim(),
     title: ondeaDisplayTitle(song['title'], song['artist']),
-    artUri: ondeaArtUri(song, artUri),
+    artUri: shownArt,
     duration: readMediaDuration(song['duration']),
     extras: {
       'ondeaRawTitle': song['title']?.toString(),
@@ -86,6 +88,7 @@ MediaItem mapToMediaItem(Map song) {
       'isLive': song['isLive'],
       'highResImage': song['highResImage'],
       if (song['explicit'] == true) 'explicit': true, // Breeze 2.3: « E »
+      ...breezeCarArtExtra(shownArt), // Breeze 3.0.1: the car's cover
       'artWorkPath':
           (isOffline
                   ? offlineSong['artworkPath']

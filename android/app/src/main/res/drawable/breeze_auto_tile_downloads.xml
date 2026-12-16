@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "downloads". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "arrow_circle_down_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF34C759"
+                android:endColor="#FF1E7A44" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M64 45.3C74.28 45.3 82.7 53.72 82.7 64C82.7 74.28 74.28 82.7 64 82.7C53.72 82.7 45.3 74.28 45.3 64C45.3 53.72 53.72 45.3 64 45.3ZM64 40.7C51.09 40.7 40.7 51.09 40.7 64C40.7 76.91 51.09 87.3 64 87.3C76.91 87.3 87.3 76.91 87.3 64C87.3 51.09 76.91 40.7 64 40.7ZM66.3 64V57C66.3 55.69 65.31 54.7 64 54.7C62.69 54.7 61.7 55.69 61.7 57V64H57.44C56.45 64 55.91 65.31 56.67 65.97L63.23 72.53C63.67 72.97 64.33 72.97 64.88 72.53L71.33 65.97C72.09 65.31 71.55 64 70.56 64H66.3Z" />
+</vector>

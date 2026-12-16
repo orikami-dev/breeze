@@ -1139,7 +1139,8 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                 (String)rawMediaItem.get("artist"),
                 (String)rawMediaItem.get("genre"),
                 getLong(rawMediaItem.get("duration")),
-                (String)rawMediaItem.get("artUri"),
+                // Breeze 3.0.1: a content:// cover for the car (BreezeCarArt).
+                BreezeCarArt.artUri((String)rawMediaItem.get("artUri"), (Map<?, ?>)rawMediaItem.get("extras")),
                 (Boolean)rawMediaItem.get("playable"),
                 (String)rawMediaItem.get("displayTitle"),
                 (String)rawMediaItem.get("displaySubtitle"),

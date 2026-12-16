@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): mood tile "energy" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "bolt_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFFF8A00"
+                android:endColor="#FFE52E71" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M60.94 85C60.06 85 59.41 84.23 59.52 83.47L61.7 68.7H53.5C51.42 68.7 52.73 66.95 52.73 66.84C55.69 61.59 60.17 53.94 65.97 43.66C66.19 43.22 66.62 43 67.17 43C67.94 43 68.59 43.77 68.48 44.53L66.41 59.3H74.5C75.48 59.3 76.03 59.73 75.48 60.83C67.83 74.28 63.34 82.05 62.03 84.34C61.81 84.78 61.38 85 60.94 85Z" />
+</vector>

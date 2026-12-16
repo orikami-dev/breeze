@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "releases". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "notifications_active_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFFFB347"
+                android:endColor="#FFE94E77" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M78 73.3V61.7C78 54.48 74.17 48.47 67.5 46.94V45.3C67.5 43.44 65.86 41.8 64 41.8C62.03 41.8 60.5 43.44 60.5 45.3V46.94C53.83 48.47 50 54.48 50 61.7V73.3L46.94 76.36C45.52 77.78 46.5 80.3 48.58 80.3H79.31C81.39 80.3 82.48 77.78 80.95 76.36L78 73.3ZM64 87.3C66.52 87.3 68.59 85.22 68.59 82.7H59.3C59.3 85.22 61.38 87.3 64 87.3ZM51.75 47.05C52.73 46.17 52.84 44.64 51.86 43.66C50.98 42.78 49.56 42.78 48.58 43.66C44.64 47.27 41.91 52.19 41.03 57.77C40.81 59.19 41.91 60.5 43.33 60.5C44.42 60.5 45.41 59.73 45.62 58.53C46.28 54.05 48.58 50 51.75 47.05ZM79.42 43.66C78.44 42.78 77.02 42.78 76.14 43.66C75.16 44.64 75.27 46.17 76.25 47.05C79.42 50 81.72 54.05 82.38 58.53C82.59 59.62 83.58 60.5 84.67 60.5C86.09 60.5 87.19 59.19 86.97 57.77C86.09 52.19 83.36 47.27 79.42 43.66Z" />
+</vector>

@@ -49,7 +49,7 @@ void main() {
     ]);
     // Each one has an icon and a label for the watch's list.
     for (final c in controls.where((c) => c.customAction != null)) {
-      expect(c.androidIcon, startsWith('drawable/ic_ongaku_'));
+      expect(c.androidIcon, startsWith('drawable/ic_breeze_action_'));
       expect(c.label, isNotEmpty);
     }
     expect(controls.where((c) => c.customAction == null).map((c) => c.action), [

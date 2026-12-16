@@ -435,5 +435,8 @@
 
         <meta-data android:name="com.google.android.gms.car.application"
         android:resource="@xml/automotive_app_desc"/>
+        <!-- Breeze 3.0.1: the app's accent in Android Auto (values/breeze_car.xml). -->
+        <meta-data android:name="com.google.android.gms.car.application.theme"
+            android:resource="@style/BreezeCarTheme"/>
     </application>
 </manifest>

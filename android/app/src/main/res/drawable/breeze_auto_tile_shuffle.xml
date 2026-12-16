@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "shuffle". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "shuffle_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFFF2E7E"
+                android:endColor="#FF8E2DE2" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M60.72 57.44 50.33 46.94C49.34 46.06 47.92 46.06 46.94 46.94C46.06 47.92 46.06 49.34 46.94 50.22L57.44 60.61L60.72 57.44ZM71.77 47.27 74.61 50.11 46.94 77.67C46.06 78.66 46.06 80.08 46.94 81.06C47.92 81.94 49.34 81.94 50.22 81.06L77.89 53.39L80.73 56.23C81.39 56.89 82.7 56.34 82.7 55.36V46.5C82.7 45.84 82.16 45.3 81.5 45.3H72.64C71.66 45.3 71.11 46.61 71.77 47.27ZM70.56 67.28 67.28 70.56 74.61 77.89 71.77 80.73C71.11 81.39 71.66 82.7 72.64 82.7H81.5C82.16 82.7 82.7 82.16 82.7 81.5V72.64C82.7 71.66 81.39 71.11 80.73 71.88L77.89 74.61L70.56 67.28Z" />
+</vector>

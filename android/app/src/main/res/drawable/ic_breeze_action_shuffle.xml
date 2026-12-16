@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): Material Icons "shuffle_rounded" (Apache 2.0), made by
+     scripts/make_auto_art.py. White: the car tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="1"
+        android:pathData="M10.59 9.19 6.14 4.69C5.72 4.31 5.11 4.31 4.69 4.69C4.31 5.11 4.31 5.72 4.69 6.09L9.19 10.55L10.59 9.19ZM15.33 4.83 16.55 6.05 4.69 17.86C4.31 18.28 4.31 18.89 4.69 19.31C5.11 19.69 5.72 19.69 6.09 19.31L17.95 7.45L19.17 8.67C19.45 8.95 20.02 8.72 20.02 8.3V4.5C20.02 4.22 19.78 3.98 19.5 3.98H15.7C15.28 3.98 15.05 4.55 15.33 4.83ZM14.81 13.41 13.41 14.81 16.55 17.95 15.33 19.17C15.05 19.45 15.28 20.02 15.7 20.02H19.5C19.78 20.02 20.02 19.78 20.02 19.5V15.7C20.02 15.28 19.45 15.05 19.17 15.38L17.95 16.55L14.81 13.41Z" />
+</vector>

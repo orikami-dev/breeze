@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): mood tile "focus" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "center_focus_strong_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF4776E6"
+                android:endColor="#FF8E54E9" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M64 54.7C58.86 54.7 54.7 58.86 54.7 64C54.7 69.14 58.86 73.3 64 73.3C69.14 73.3 73.3 69.14 73.3 64C73.3 58.86 69.14 54.7 64 54.7ZM45.3 71C44.09 71 43 72.09 43 73.3V80.3C43 82.92 45.08 85 47.7 85H54.7C55.91 85 57 83.91 57 82.7C57 81.39 55.91 80.3 54.7 80.3H50C48.69 80.3 47.7 79.31 47.7 78V73.3C47.7 72.09 46.61 71 45.3 71ZM47.7 50C47.7 48.69 48.69 47.7 50 47.7H54.7C55.91 47.7 57 46.61 57 45.3C57 44.09 55.91 43 54.7 43H47.7C45.08 43 43 45.08 43 47.7V54.7C43 55.91 44.09 57 45.3 57C46.61 57 47.7 55.91 47.7 54.7V50ZM80.3 43H73.3C72.09 43 71 44.09 71 45.3C71 46.61 72.09 47.7 73.3 47.7H78C79.31 47.7 80.3 48.69 80.3 50V54.7C80.3 55.91 81.39 57 82.7 57C83.91 57 85 55.91 85 54.7V47.7C85 45.08 82.92 43 80.3 43ZM80.3 78C80.3 79.31 79.31 80.3 78 80.3H73.3C72.09 80.3 71 81.39 71 82.7C71 83.91 72.09 85 73.3 85H80.3C82.92 85 85 82.92 85 80.3V73.3C85 72.09 83.91 71 82.7 71C81.39 71 80.3 72.09 80.3 73.3V78Z" />
+</vector>

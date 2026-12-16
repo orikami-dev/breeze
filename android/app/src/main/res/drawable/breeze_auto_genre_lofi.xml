@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): genre tile "lofi" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "coffee_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF8360C3"
+                android:endColor="#FF2EBF91" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M79.2 43H50C47.48 43 45.3 45.08 45.3 47.7V60.94C45.3 69.91 52.19 77.78 61.16 78C70.34 78.33 78 70.89 78 61.7V59.3H79.2C83.69 59.3 87.3 55.69 87.3 51.2C87.3 46.61 83.69 43 79.2 43ZM73.3 47.7V54.7H50V47.7H73.3ZM79.2 54.7H78V47.7H79.2C81.06 47.7 82.7 49.23 82.7 51.2C82.7 53.06 81.06 54.7 79.2 54.7ZM47.7 80.3H80.3C81.61 80.3 82.7 81.39 82.7 82.7C82.7 83.91 81.61 85 80.3 85H47.7C46.39 85 45.3 83.91 45.3 82.7C45.3 81.39 46.39 80.3 47.7 80.3Z" />
+</vector>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "servers". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "dns_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF7F7FD5"
+                android:endColor="#FF3F4C6B" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M80.3 66.3H47.7C45.08 66.3 43 68.48 43 71V80.3C43 82.92 45.08 85 47.7 85H80.3C82.92 85 85 82.92 85 80.3V71C85 68.48 82.92 66.3 80.3 66.3ZM52.3 80.3C49.78 80.3 47.7 78.22 47.7 75.7C47.7 73.08 49.78 71 52.3 71C54.92 71 57 73.08 57 75.7C57 78.22 54.92 80.3 52.3 80.3ZM80.3 43H47.7C45.08 43 43 45.08 43 47.7V57C43 59.52 45.08 61.7 47.7 61.7H80.3C82.92 61.7 85 59.52 85 57V47.7C85 45.08 82.92 43 80.3 43ZM52.3 57C49.78 57 47.7 54.92 47.7 52.3C47.7 49.78 49.78 47.7 52.3 47.7C54.92 47.7 57 49.78 57 52.3C57 54.92 54.92 57 52.3 57Z" />
+</vector>
