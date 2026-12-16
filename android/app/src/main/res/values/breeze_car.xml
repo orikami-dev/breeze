@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1: the colours Android Auto takes for Breeze (the play button,
+     progress bars, active tab), from the manifest's
+     com.google.android.gms.car.application.theme: the app's own accent
+     (ongakuAccent, aurora pink), 5.9:1 on the car's black. -->
+<resources>
+    <style name="BreezeCarTheme">
+        <item name="android:colorPrimary">#FF2E7E</item>
+        <item name="android:colorPrimaryDark">#07080D</item>
+        <item name="android:colorAccent">#FF2E7E</item>
+    </style>
+</resources>

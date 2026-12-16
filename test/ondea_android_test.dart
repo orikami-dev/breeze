@@ -238,9 +238,9 @@ void main() {
         ongakuRepeatAction,
         'ongakuCrossfade',
       ]);
-      expect(custom[0].androidIcon, 'drawable/ic_ongaku_star_outline');
-      expect(custom[1].androidIcon, 'drawable/ic_ongaku_shuffle_off');
-      expect(custom[2].androidIcon, 'drawable/ic_ongaku_repeat_one');
+      expect(custom[0].androidIcon, 'drawable/ic_breeze_action_like_off');
+      expect(custom[1].androidIcon, 'drawable/ic_breeze_action_shuffle_off');
+      expect(custom[2].androidIcon, 'drawable/ic_breeze_action_repeat_one');
       final standard = controls.where((c) => c.customAction == null);
       expect(standard.map((c) => c.action), [
         MediaAction.skipToPrevious,
@@ -258,7 +258,7 @@ void main() {
         hasMultipleTracks: false,
         currentSong: {'ytid': 'liked'},
       );
-      expect(controls.first.androidIcon, 'drawable/ic_ongaku_star');
+      expect(controls.first.androidIcon, 'drawable/ic_breeze_action_like');
     });
 
     test('repeat cycles off, all, one', () {

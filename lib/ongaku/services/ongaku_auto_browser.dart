@@ -1,5 +1,5 @@
 /*
- *     Ondéa — an Apple Music style edition of Musify.
+ *     Breeze — an Apple Music style edition of Musify.
  *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
  *
  *     This program is free software: you can redistribute it and/or modify
@@ -8,31 +8,44 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/foundation.dart' show Listenable;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
 import 'package:musify/database/radio_stations.db.dart';
 import 'package:musify/main.dart' show audioHandler, isFdroidBuild;
 import 'package:musify/models/radio_model.dart';
+import 'package:musify/ongaku/android/auto_ids.dart';
 import 'package:musify/ongaku/android/auto_radios.dart';
+import 'package:musify/ongaku/android/auto_sources.dart';
 import 'package:musify/ongaku/android/auto_voice_search.dart';
 import 'package:musify/ongaku/android/car_art.dart';
 import 'package:musify/ongaku/brand.dart';
-import 'package:musify/ongaku/l10n/android_strings.dart';
+import 'package:musify/ongaku/decouverte/daily_mix_service.dart';
+import 'package:musify/ongaku/decouverte/sorties_service.dart';
+import 'package:musify/ongaku/explore/explore_tiles.dart';
+import 'package:musify/ongaku/home/home_layout.dart';
+import 'package:musify/ongaku/l10n/auto_strings.dart';
+import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/podcasts/podcast_library.dart';
+import 'package:musify/ongaku/profils/profils_service.dart';
 import 'package:musify/ongaku/routines/voice_best_result.dart'; // Breeze 2.5
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart'
     show indexLetter, librarySongs, sortKey;
+import 'package:musify/ongaku/serveurs/server_store.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart'
     show ondeaOfflineSongsView;
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart'
     show
-        getRecommendedSongs,
+        fetchSongsList,
+        getOfflineSongByYtid,
         userLikedRadioStations,
         userLikedSongsList,
-        userOfflineSongs;
+        userOfflineSongs,
+        userRecentlyPlayed;
 import 'package:musify/services/playlists_manager.dart'
     show
         getLikedPlaylistItems,
@@ -47,33 +60,50 @@ import 'package:rxdart/rxdart.dart';
 /// Plays a station of the Radios tab.
 typedef AutoRadioPlayer = Future<bool> Function(RadioStation station);
 
-/// Android Auto browse tree for Ondéa, layered on upstream's browser.
+/// Android Auto as the phone (Breeze 3.0.1).
 ///
-/// Four tabs, each with its icon (Android Auto shows at most four, all
-/// browsable): Accueil (shuffle the library, Up Next, For You, your
-/// playlists), Bibliothèque (Playlists, Artists, Albums, Liked Songs, All
-/// Songs, Local Files, Downloaded), Récents and Radios (favourite stations,
-/// then Musify's fixed list). Song lists start with a Shuffle row; lists
-/// longer than [pageSize] are split into pages (or sliced when the car asks
-/// for a page). Artwork goes through a `content://` provider, the only
-/// scheme the car loads. Voice requests ("joue X sur Ondéa") understand
-/// playlists, albums, artists, radios and "mes titres aimés".
-/// Everything else is served by upstream's [AndroidAutoBrowser].
+/// Four tabs, the phone's dock: Accueil, Explorer, Bibliothèque, then
+/// Radios (Recherche is the car's own search button). Accueil has the
+/// phone's sections in the user's order (« Personnaliser l'accueil »), no
+/// greeting: Reprendre, Mixes pour vous (Mix du jour), Pour vous, Sorties,
+/// Écoutés récemment, Stations favorites, Nouveaux épisodes, then Vos
+/// playlists. Explorer has the mood and genre tiles of the phone in their
+/// colours. Bibliothèque has the phone's rows (Playlists, Artistes, Albums,
+/// Titres, Titres favoris, Téléchargés, Fichiers locaux, Écoutés
+/// récemment, Podcasts, Serveurs) with the app's icons. Every item has a
+/// picture: its cover through the artwork provider (the car only loads
+/// `content://` and resource URIs), else a tile or the app's placeholder.
+///
+/// A song row names its list and its song ([autoSongId]), never a
+/// position: a tap plays that song even if the list changed since, then
+/// the rest of the list. Lists follow the library (favourites, downloads,
+/// playlists, profile switch...) through [setupMediaBrowserSubscriptions].
+/// The network is waited for at most [autoNetworkTimeout]; what was loaded
+/// is kept and refreshed behind. Nothing shows a raw error: an empty or
+/// failed list says why in a short sentence, and a song that cannot play
+/// puts a short message on the car's player (`onPlaybackError`).
 class OngakuAutoBrowser extends AndroidAutoBrowser {
   OngakuAutoBrowser(
-    this._ongakuHost, {
+    this._host, {
     AutoRadioPlayer? playRadio,
     Future<void> Function(bool enabled)? setShuffle,
     Future<List> Function()? recommendations,
+    AutoSources? sources,
+    void Function(String message)? onPlaybackError,
+    DateTime Function()? clock,
   }) : _playRadioOverride = playRadio,
        _setShuffleOverride = setShuffle,
-       _recommendationsOverride = recommendations,
-       super(_ongakuHost);
+       _sources = sources ?? AutoSources(recommendations: recommendations),
+       _onError = onPlaybackError ?? _showOnCarPlayer,
+       _clock = clock ?? DateTime.now,
+       super(_host);
 
-  final AndroidAutoHost _ongakuHost;
+  final AndroidAutoHost _host;
   final AutoRadioPlayer? _playRadioOverride;
   final Future<void> Function(bool enabled)? _setShuffleOverride;
-  final Future<List> Function()? _recommendationsOverride;
+  final AutoSources _sources;
+  final void Function(String message) _onError;
+  final DateTime Function() _clock;
 
   /// Android Auto shows four tabs at most.
   static const maxTabs = 4;
@@ -83,225 +113,510 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   static const _maxRecents = 100;
   static const _maxForYou = 12;
-  static const _maxHomePlaylists = 8;
-  static const _maxSearchExtras = 5;
+  static const _maxHomeRows = 8;
+  static const _maxSearch = 30;
 
-  // Containers served by upstream (ids defined in audio_service_android_auto).
-  static const _upstreamQueue = 'current_queue';
-  static const _upstreamLiked = 'liked_songs';
-  static const _upstreamPlaylists = 'playlists';
-  static const _upstreamDownloaded = 'offline_songs';
-  static const _upstreamRecent = 'recently_played';
-
+  // Tabs (ids kept from 2.0: the car remembers the last one opened).
   static const _home = 'ongaku_home';
+  static const _explore = 'bz_explore';
   static const _library = 'ongaku_library';
   static const _radios = 'ongaku_radios';
-  static const _radioPrefix = 'ongaku_radio:';
+
+  // Lists of the library (upstream's ids for the first five).
+  static const _queue = 'current_queue';
+  static const _liked = 'liked_songs';
+  static const _playlists = 'playlists';
+  static const _downloads = 'offline_songs';
+  static const _recents = 'recently_played';
+  static const _search = 'search_results';
+  static const _allSongs = 'ongaku_all';
+  static const _local = 'ongaku_local';
+  static const _forYou = 'ongaku_for_you';
   static const _artists = 'ongaku_artists';
   static const _artistPrefix = 'ongaku_artist:';
   static const _albums = 'ongaku_albums';
   static const _albumPrefix = 'ongaku_album:';
-  static const _allSongs = 'ongaku_all';
-  static const _allSongPrefix = 'ongaku_all:';
-  static const _forYouPrefix = 'ongaku_for_you:';
-  static const _shufflePrefix = 'ongaku_shuffle:';
-  static const _local = 'ongaku_local';
-  static const _localSongPrefix = 'ongaku_local:';
+  static const _userPlaylistPrefix = 'playlist:';
+  static const _netPlaylistPrefix = 'bz_pl:';
+  static const _moodPrefix = 'bz_mood:';
+  static const _genrePrefix = 'bz_genre:';
+  static const _releases = 'bz_releases';
+  static const _mix = 'bz_mix';
+  static const _podcasts = 'bz_podcasts';
+  static const _newEpisodes = 'bz_newep';
+  static const _showPrefix = 'bz_pod:';
+  static const _servers = 'bz_servers';
+  static const _serverPrefix = 'bz_srv:';
+  static const _serverListPrefix = 'bz_srvl:';
 
-  /// `ongaku_at:<index>:<container>`: a song of an artist or local album.
-  static const _atPrefix = 'ongaku_at:';
+  // Rows that play something else than a song.
+  static const _radioPrefix = 'ongaku_radio:';
+  static const _shufflePrefix = 'ongaku_shuffle:';
+  static const _playMix = 'bz_play:mix';
+  static const _playOfflineRadio = 'bz_play:offline_radio';
 
   /// `ongaku_page:<n>:<container>`: page n of a long list.
   static const _pagePrefix = 'ongaku_page:';
+  static const _messageSuffix = ':__empty__';
 
   static const _groupTitle = 'android.media.browse.CONTENT_STYLE_GROUP_TITLE';
   static const _singleItemHint =
       'android.media.browse.CONTENT_STYLE_SINGLE_ITEM_HINT';
   static const _pageKey = 'android.media.browse.extra.PAGE';
   static const _pageSizeKey = 'android.media.browse.extra.PAGE_SIZE';
+  static const _explicitKey = 'android.media.IS_EXPLICIT';
+  static const _downloadKey = 'android.media.extra.DOWNLOAD_STATUS';
+  static const _completionKey = 'android.media.extra.PLAYBACK_STATUS';
+  static const _percentKey =
+      'androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE';
 
-  List<Map> _allSongsCache = const [];
   List<Map> _forYouCache = const [];
+  DateTime? _forYouAt;
+  List<Map> _searchResults = const [];
   final Map<String, RadioStation> _radioCache = {};
+  final _net = AutoNetCache<List<Map>>();
+  final _netServers = AutoNetCache<List<AutoServerItem>>();
 
-  AndroidStrings get _strings =>
-      AndroidStrings.forLanguage(languageSetting.languageCode);
+  /// What each list showed last, so that a tap on a row of a list that
+  /// changed since still plays that song.
+  final Map<String, List<Map>> _shown = {};
 
-  Uri _icon(String name) => androidDrawableUri(name, fdroid: isFdroidBuild);
+  /// Lists the car opened, redrawn when the library changes.
+  final Set<String> _opened = {};
+
+  AutoStrings get _s => AutoStrings.forLanguage(languageSetting.languageCode);
+  NavigationStrings get _nav =>
+      NavigationStrings.forLanguage(languageSetting.languageCode);
+
+  Uri _drawable(String name) => androidDrawableUri(name, fdroid: isFdroidBuild);
+
+  // ---------------------------------------------------------------------
+  // Pictures
+
+  /// The car's picture for [art], else the drawable [fallback]: never
+  /// blank.
+  Uri _art(Object? art, String fallback) {
+    final uri = art is Uri ? art : Uri.tryParse(art?.toString() ?? '');
+    return (uri == null ? null : carArtUri(uri, fdroid: isFdroidBuild)) ??
+        _drawable(fallback);
+  }
 
   // ---------------------------------------------------------------------
   // Items
 
+  Map<String, dynamic> _style({int? single, int? browsable, int? playable}) => {
+    if (single != null) _singleItemHint: single,
+    AndroidContentStyle.browsableHintKey: ?browsable,
+    AndroidContentStyle.playableHintKey: ?playable,
+  };
+
+  static const _list = AndroidContentStyle.listItemHintValue;
+  static const _grid = AndroidContentStyle.gridItemHintValue;
+  static const _categoryList = AndroidContentStyle.categoryListItemHintValue;
+
   MediaItem _folder(
     String id,
-    String title,
-    String icon, {
+    String title, {
+    required Uri art,
     String? subtitle,
-    bool gridFolders = false,
-    bool gridSongs = false,
+    String? group,
+    int? single,
+    int browsable = _list,
+    int playable = _list,
   }) => MediaItem(
     id: id,
     title: title,
     displaySubtitle: subtitle,
     playable: false,
-    artUri: _icon(icon),
+    artUri: art,
     extras: {
       'isBrowsable': true,
-      AndroidContentStyle.browsableHintKey: gridFolders
-          ? AndroidContentStyle.gridItemHintValue
-          : AndroidContentStyle.listItemHintValue,
-      AndroidContentStyle.playableHintKey: gridSongs
-          ? AndroidContentStyle.gridItemHintValue
-          : AndroidContentStyle.listItemHintValue,
+      ..._style(single: single, browsable: browsable, playable: playable),
+      _groupTitle: ?group,
     },
   );
 
-  /// The tabs: Accueil, Bibliothèque, Récents, Radios.
-  List<MediaItem> _rootTabs() {
-    final s = _strings;
-    final tabs = [
-      _folder(_home, s.home, 'ic_ongaku_auto_home', gridFolders: true),
-      _folder(_library, s.library, 'ic_ongaku_auto_library'),
-      _folder(_upstreamRecent, s.recents, 'ic_ongaku_auto_recent'),
-      _folder(_radios, s.radios, 'ic_ongaku_auto_radio', gridSongs: true),
-    ];
-    assert(tabs.length <= maxTabs);
-    return tabs;
-  }
-
-  List<MediaItem> _libraryFolders() {
-    final s = _strings;
-    return [
-      _folder(
-        _upstreamPlaylists,
-        s.playlists,
-        'ic_ongaku_auto_playlists',
-        gridFolders: true,
-      ),
-      _folder(_artists, s.artists, 'ic_ongaku_auto_artist'),
-      _folder(_albums, s.albums, 'ic_ongaku_auto_album', gridFolders: true),
-      _folder(_upstreamLiked, s.liked, 'ic_ongaku_auto_liked'),
-      _folder(_allSongs, s.allSongs, 'ic_ongaku_auto_all'),
-      _folder(_local, s.localFiles, 'ic_ongaku_auto_local'),
-      _folder(_upstreamDownloaded, s.downloaded, 'ic_ongaku_auto_downloads'),
-    ];
-  }
-
-  MediaItem _songItem(Map song, String id) {
-    final artist = song['artist']?.toString().trim() ?? '';
-    return mapToMediaItem(song).copyWith(
-      id: id,
-      playable: true,
-      displayTitle: song['title']?.toString(),
-      displaySubtitle: artist.isEmpty ? appName : artist,
-    );
-  }
-
-  MediaItem _localItem(Map song) =>
-      _songItem(song, '$_localSongPrefix${song['ytid']}');
-
-  List<MediaItem> _localItems(Iterable<Map> songs) => [
-    for (final song in songs) _localItem(song),
-  ];
-
-  MediaItem _shuffleItem(String parent, {String? title, String? subtitle}) =>
-      MediaItem(
-        id: '$_shufflePrefix$parent',
-        title: title ?? _strings.shuffle,
-        displaySubtitle: subtitle,
-        artUri: _icon('ic_ongaku_shuffle'),
-      );
-
-  MediaItem _grouped(MediaItem item, String group, {bool grid = false}) =>
-      item.copyWith(
-        extras: {
-          ...?item.extras,
-          _groupTitle: group,
-          if (grid) _singleItemHint: AndroidContentStyle.gridItemHintValue,
-        },
-      );
-
-  MediaItem _empty(String parent, [String? message]) => MediaItem(
-    id: '$parent:__empty__',
-    title: message ?? _strings.empty,
-    playable: false,
-    extras: const {'isBrowsable': false},
+  /// A tab: a white icon the car tints.
+  MediaItem _tab(
+    String id,
+    String title,
+    String icon, {
+    int browsable = _list,
+  }) => _folder(
+    id,
+    title,
+    art: _drawable('ic_breeze_auto_$icon'),
+    browsable: browsable,
   );
 
-  String _playlistMediaId(Map playlist) {
-    final source = playlist['source']?.toString() ?? 'user-created';
-    final id = (playlist['ytid'] ?? playlist['id'])?.toString() ?? '';
-    return 'playlist:$source:$id';
-  }
+  /// A row of Bibliothèque: the app's icon, tinted, as on the phone.
+  MediaItem _category(
+    String id,
+    String title,
+    String icon, {
+    int browsable = _list,
+    String? subtitle,
+  }) => _folder(
+    id,
+    title,
+    art: _drawable('ic_breeze_auto_$icon'),
+    subtitle: subtitle,
+    single: _categoryList,
+    browsable: browsable,
+  );
 
-  MediaItem _playlistFolder(Map playlist) {
-    final image = playlist['image']?.toString();
-    return MediaItem(
-      id: _playlistMediaId(playlist),
-      title: playlist['title']?.toString() ?? _strings.playlists,
-      playable: false,
-      artUri: image == null || image.isEmpty ? null : Uri.tryParse(image),
-      extras: const {'isBrowsable': true},
+  /// A coloured tile (Accueil's shortcuts, moods and genres).
+  MediaItem _tile(
+    String id,
+    String title,
+    String tile, {
+    bool playable = false,
+    String? subtitle,
+    String? group,
+    int browsable = _list,
+  }) => MediaItem(
+    id: id,
+    title: title,
+    displaySubtitle: subtitle,
+    playable: playable,
+    artUri: _drawable(tile),
+    extras: {
+      if (!playable) 'isBrowsable': true,
+      ..._style(single: _grid, browsable: browsable),
+      _groupTitle: ?group,
+    },
+  );
+
+  MediaItem _songItem(Map song, String container, {String? group}) {
+    final media = mapToMediaItem(song);
+    final artist = media.artist?.trim() ?? '';
+    final ytid = song['ytid']?.toString() ?? '';
+    final token = container == _queue
+        ? _host.ensureBrowserQueueEntryId(song)
+        : ytid;
+    final progress = song['breezeProgress'];
+    final downloaded =
+        song['isLocal'] == true ||
+        (song['audioPath']?.toString().isNotEmpty ?? false) ||
+        (ytid.isNotEmpty && getOfflineSongByYtid(ytid).isNotEmpty);
+    return media.copyWith(
+      id: autoSongId(container, token),
+      playable: true,
+      displayTitle: media.title,
+      displaySubtitle: artist.isEmpty ? appName : artist,
+      artUri: _art(media.artUri, 'breeze_auto_cover_song'),
+      extras: {
+        ...?media.extras,
+        _groupTitle: ?group,
+        if (song['explicit'] == true) _explicitKey: 1,
+        if (downloaded) _downloadKey: 2,
+        if (progress is double) ...{
+          _completionKey: progress >= 1 ? 2 : (progress > 0 ? 1 : 0),
+          _percentKey: progress.clamp(0.0, 1.0),
+        },
+      },
     );
   }
 
-  bool _hasPlaylistId(Map playlist) =>
-      ((playlist['ytid'] ?? playlist['id'])?.toString() ?? '').isNotEmpty;
+  List<MediaItem> _songItems(List<Map> songs, String container) {
+    _shown[container] = songs;
+    return [
+      for (final song in songs)
+        if ((song['ytid']?.toString() ?? '').isNotEmpty)
+          _songItem(song, container),
+    ];
+  }
 
-  /// Car-visible artwork: the car only loads content:// and resource URIs.
+  MediaItem _shuffleItem(String parent) => MediaItem(
+    id: '$_shufflePrefix$parent',
+    title: _s.shuffle,
+    artUri: _drawable('ic_breeze_auto_shuffle'),
+    extras: _style(single: _categoryList),
+  );
+
+  /// A short sentence instead of a list (empty, offline, failed). The car
+  /// can open it (an item is a folder when it does not play): it opens on
+  /// itself.
+  MediaItem _message(String parent, String text) {
+    final id = '$parent$_messageSuffix';
+    _messages[id] = text;
+    return MediaItem(
+      id: id,
+      title: text,
+      playable: false,
+      extras: const {'isBrowsable': false},
+    );
+  }
+
+  final Map<String, String> _messages = {};
+
+  String _playlistId(Map playlist) =>
+      (playlist['ytid'] ?? playlist['id'])?.toString() ?? '';
+
+  String _userPlaylistMediaId(Map playlist) {
+    final source = playlist['source']?.toString() ?? 'user-created';
+    return '$_userPlaylistPrefix$source:${_playlistId(playlist)}';
+  }
+
+  MediaItem _playlistFolder(Map playlist, {String? group, String? id}) =>
+      _folder(
+        id ?? _userPlaylistMediaId(playlist),
+        playlist['title']?.toString() ?? _s.playlists,
+        subtitle: playlist['artist']?.toString(),
+        art: _art(
+          playlist['image'],
+          playlist['isAlbum'] == true
+              ? 'breeze_auto_cover_album'
+              : 'breeze_auto_cover_playlist',
+        ),
+        group: group,
+        single: _grid,
+      );
+
+  /// Car-visible artwork for items made elsewhere (upstream, search).
   MediaItem _forCar(MediaItem item) {
     final art = item.artUri;
-    if (art == null || art.scheme == 'android.resource') return item;
-    return item.copyWith(artUri: carArtUri(art, fdroid: isFdroidBuild));
+    if (art != null &&
+        (art.scheme == 'android.resource' || art.scheme == 'content')) {
+      return item;
+    }
+    return item.copyWith(
+      artUri: _art(
+        art,
+        item.playable ?? false
+            ? 'breeze_auto_cover_song'
+            : 'breeze_auto_cover_playlist',
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------
   // Tabs
 
-  /// Accueil: shuffle the library, Up Next, For You, your playlists.
+  List<MediaItem> _rootTabs() {
+    final s = _s;
+    final tabs = [
+      _tab(_home, s.home, 'home'),
+      _tab(_explore, s.explore, 'explore', browsable: _grid),
+      _tab(_library, s.library, 'library'),
+      _tab(_radios, s.radios, 'radio'),
+    ];
+    assert(tabs.length <= maxTabs);
+    return tabs;
+  }
+
+  /// Accueil: the phone's sections in the user's order.
   Future<List<MediaItem>> _homeItems() async {
-    final s = _strings;
+    final s = _s;
+    final nav = _nav;
     final items = <MediaItem>[];
-    if (_computeAllSongs().isNotEmpty) {
-      items.add(
-        _shuffleItem(
-          _allSongs,
-          title: s.shuffleLibrary,
-          subtitle: s.shuffleLibraryHint,
-        ),
-      );
-    }
-    if (_ongakuHost.browserQueue.isNotEmpty) {
-      items.add(_folder(_upstreamQueue, s.upNext, 'ic_ongaku_auto_queue'));
+    final done = <String>{};
+    var layout = HomeLayout.standard.visible;
+    try {
+      layout = OndeaHomeLayout.layout.value.visible;
+    } catch (_) {}
+
+    void add(String section, Iterable<MediaItem> rows) {
+      if (!done.add(section)) return;
+      items.addAll(rows);
     }
 
-    if (!offlineMode.value) {
-      try {
-        final fetch =
-            _recommendationsOverride ??
-            () => getRecommendedSongs().timeout(const Duration(seconds: 12));
-        _forYouCache = List<Map>.from(
-          (await fetch()).whereType<Map>().take(_maxForYou),
-        );
-      } catch (_) {
-        // Offline or slow: the tab keeps what it already had.
+    for (final section in layout) {
+      switch (section) {
+        case HomeSection.resume:
+          add('resume', _resumeRows(nav.resume));
+        case HomeSection.mixes:
+          add('mixes', _mixRows(nav.mixesForYou));
+        case HomeSection.discoveries || HomeSection.because:
+          add('forYou', await _forYouRows());
+        case HomeSection.sorties || HomeSection.releases:
+          add('sorties', _releaseRows(s.sorties).take(_maxHomeRows));
+        case HomeSection.recent || HomeSection.replay:
+          add('recent', _recentRows());
+        case HomeSection.radios:
+          add('radios', await _favouriteRadioRows());
+        case HomeSection.podcasts:
+          add('podcasts', _newEpisodeRows());
+        case HomeSection.moods || HomeSection.recap:
+          break;
       }
     }
-    for (var i = 0; i < _forYouCache.length; i++) {
-      items.add(
-        _grouped(_songItem(_forYouCache[i], '$_forYouPrefix$i'), s.forYou),
-      );
+    // Resume and mixes are where one starts in the car: never hidden.
+    add('resume', _resumeRows(nav.resume));
+    add('mixes', _mixRows(nav.mixesForYou));
+    final playlists = _browsablePlaylists()
+        .where((p) => _playlistId(p).isNotEmpty)
+        .take(_maxHomeRows);
+    items.addAll([
+      for (final playlist in playlists)
+        _playlistFolder(playlist, group: s.yourPlaylists),
+    ]);
+    return items.isEmpty ? [_message(_home, s.empty)] : items;
+  }
+
+  List<MediaItem> _resumeRows(String group) {
+    final s = _s;
+    return [
+      if (_host.browserQueue.isNotEmpty)
+        _tile(_queue, s.upNext, 'breeze_auto_tile_queue', group: group),
+      if (userLikedSongsList.value.isNotEmpty)
+        _tile(_liked, s.liked, 'breeze_auto_tile_liked', group: group),
+      if (_safe(_sources.offlineRadioReady, false))
+        _tile(
+          _playOfflineRadio,
+          s.offlineRadio,
+          'breeze_auto_tile_offline_radio',
+          playable: true,
+          group: group,
+        ),
+    ];
+  }
+
+  List<MediaItem> _mixRows(String group) {
+    final s = _s;
+    final hasLibrary = _computeAllSongs().isNotEmpty;
+    final hasMix =
+        _safe(_sources.keptMix, const <Map>[]).isNotEmpty ||
+        (hasLibrary && !offlineMode.value);
+    return [
+      if (hasMix)
+        _tile(
+          _playMix,
+          s.dailyMix,
+          'breeze_auto_tile_mix',
+          playable: true,
+          group: group,
+        ),
+      if (hasLibrary)
+        _tile(
+          '$_shufflePrefix$_allSongs',
+          s.shuffle,
+          'breeze_auto_tile_shuffle',
+          playable: true,
+          subtitle: s.shuffleHint,
+          group: group,
+        ),
+    ];
+  }
+
+  Future<List<MediaItem>> _forYouRows() async {
+    await _loadForYou();
+    _shown[_forYou] = _forYouCache;
+    return [
+      for (final song in _forYouCache)
+        _songItem(song, _forYou, group: _s.forYou),
+    ];
+  }
+
+  /// « Pour vous »: shown at once from what was loaded, loaded again
+  /// behind when older than 30 minutes; the first time, waited for.
+  Future<void> _loadForYou() async {
+    if (offlineMode.value) return;
+    final at = _forYouAt;
+    final stale =
+        at == null || _clock().difference(at) > const Duration(minutes: 30);
+    if (!stale) return;
+    Future<void> fetch() async {
+      try {
+        final list = await _sources.recommendations().timeout(
+          autoNetworkTimeout,
+        );
+        _forYouCache = List<Map>.from(list.whereType<Map>().take(_maxForYou));
+        _forYouAt = _clock();
+      } catch (_) {
+        // Offline or slow: the section keeps what it had.
+      }
     }
 
-    final playlists = _browsablePlaylists()
-        .where(_hasPlaylistId)
-        .take(_maxHomePlaylists);
-    for (final playlist in playlists) {
-      items.add(
-        _grouped(_playlistFolder(playlist), s.yourPlaylists, grid: true),
-      );
+    if (_forYouCache.isEmpty) {
+      await fetch();
+    } else {
+      unawaited(fetch().then((_) => _notify([_home])));
     }
-    return items.isEmpty ? [_empty(_home)] : items;
+  }
+
+  List<MediaItem> _releaseRows(String group) => [
+    for (final release in _safe(_sources.releases, const <Map>[]))
+      if ((release['id']?.toString() ?? '').isNotEmpty)
+        _folder(
+          '$_netPlaylistPrefix${release['id']}',
+          release['title']?.toString() ?? '',
+          subtitle: release['artist']?.toString(),
+          art: _art(release['image'], 'breeze_auto_cover_album'),
+          group: group,
+          single: _grid,
+        ),
+  ];
+
+  List<MediaItem> _recentRows() {
+    final recents = userRecentlyPlayed.value.whereType<Map>().toList();
+    _shown[_recents] = recents;
+    return [
+      for (final song in recents.take(_maxHomeRows))
+        if ((song['ytid']?.toString() ?? '').isNotEmpty)
+          _songItem(song, _recents, group: _s.recentlyPlayed),
+    ];
+  }
+
+  Future<List<MediaItem>> _favouriteRadioRows() async {
+    final radios = await _loadRadios();
+    return [
+      for (final station in radios.favourites.take(_maxHomeRows))
+        _radioItem(station, _s.favouriteStations),
+    ];
+  }
+
+  List<MediaItem> _newEpisodeRows() {
+    final episodes = _safe(_sources.newEpisodes, const <Map>[]);
+    _shown[_newEpisodes] = episodes;
+    return [
+      for (final song in episodes.take(6))
+        _songItem(song, _newEpisodes, group: _s.newEpisodes),
+    ];
+  }
+
+  /// Explorer: the phone's mood and genre tiles.
+  List<MediaItem> _exploreItems() {
+    final s = _s;
+    final nav = _nav;
+    return [
+      for (final mood in ondeaMoods)
+        _tile(
+          '$_moodPrefix${mood.key}',
+          nav.mood(mood.key),
+          'breeze_auto_mood_${mood.key}',
+          group: s.moods,
+          browsable: _grid,
+        ),
+      for (final genre in ondeaGenres)
+        _tile(
+          '$_genrePrefix${genre.key}',
+          nav.genre(genre.key),
+          'breeze_auto_genre_${genre.key}',
+          group: s.genres,
+          browsable: _grid,
+        ),
+    ];
+  }
+
+  /// Bibliothèque: the phone's rows, in the phone's order.
+  List<MediaItem> _libraryFolders() {
+    final s = _s;
+    final servers = _safe(_sources.servers, const <AutoServer>[]);
+    final shows = _safe(_sources.podcastShows, const <AutoShow>[]);
+    return [
+      _category(_playlists, s.playlists, 'playlists', browsable: _grid),
+      _category(_artists, s.artists, 'artists'),
+      _category(_albums, s.albums, 'albums', browsable: _grid),
+      _category(_allSongs, s.songs, 'songs'),
+      _category(_liked, s.liked, 'liked'),
+      _category(_downloads, s.downloaded, 'downloads'),
+      if (localSongs.value.isNotEmpty) _category(_local, s.localFiles, 'local'),
+      _category(_recents, s.recentlyPlayed, 'recents'),
+      if (shows.isNotEmpty)
+        _category(_podcasts, s.podcasts, 'podcasts', browsable: _grid),
+      if (servers.isNotEmpty) _category(_servers, s.servers, 'servers'),
+    ];
   }
 
   List<Map> _browsablePlaylists() => [
@@ -309,31 +624,26 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     ...getLikedPlaylistItems(),
   ];
 
+  // ---------------------------------------------------------------------
+  // Radios
+
   MediaItem _radioItem(RadioStation station, String group) {
-    final image = Uri.tryParse(station.image);
-    return _grouped(
-      MediaItem(
-        id: '$_radioPrefix${station.id}',
-        title: station.name,
-        displayTitle: station.name,
-        displaySubtitle: station.genre ?? _strings.radioStation,
-        artist: station.genre ?? _strings.radioStation,
-        artUri: image != null && image.hasScheme ? image : null,
-        extras: {'isLive': true},
-      ),
-      group,
-      grid: true,
+    final s = _s;
+    return MediaItem(
+      id: '$_radioPrefix${station.id}',
+      title: station.name,
+      displayTitle: station.name,
+      displaySubtitle: station.genre ?? s.radioStation,
+      artist: station.genre ?? s.radioStation,
+      artUri: _art(station.image, 'breeze_auto_cover_radio'),
+      extras: {'isLive': true, _groupTitle: group, _singleItemHint: _grid},
     );
   }
 
-  /// Radios: the user's favourites, then Musify's fixed stations.
-  Future<List<MediaItem>> _radioItems() async {
-    final s = _strings;
+  Future<AutoRadioStations> _loadRadios() async {
     final radios = await loadAutoRadioStations(
-      onError: (error) => _ongakuHost.logBrowserError(
-        'Radio stations provider failed',
-        error: error,
-      ),
+      onError: (error) =>
+          _host.logBrowserError('Radio stations provider failed', error: error),
     );
     _radioCache
       ..clear()
@@ -343,33 +653,38 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
           ...radios.stations,
         ].map((station) => MapEntry(station.id, station)),
       );
+    return radios;
+  }
+
+  /// Radios: the user's favourites, then the stations of the app.
+  Future<List<MediaItem>> _radioItems() async {
+    final s = _s;
+    final radios = await _loadRadios();
     final items = [
       for (final station in radios.favourites)
         _radioItem(station, s.favouriteStations),
       for (final station in radios.stations) _radioItem(station, s.stations),
     ];
-    return items.isEmpty ? [_empty(_radios, s.noRadios)] : items;
+    return items.isEmpty ? [_message(_radios, s.noRadios)] : items;
   }
 
   // ---------------------------------------------------------------------
   // Library
 
-  List<Map> _computeAllSongs() => _allSongsCache = librarySongs(
+  List<Map> _computeAllSongs() => librarySongs(
     liked: userLikedSongsList.value,
     offline: userOfflineSongs.value,
     playlists: userCustomPlaylists.value,
     local: localSongs.value,
   );
 
-  /// All Songs, A to Z with the letter as the group title.
+  /// Titres, A to Z with the letter as the group title.
   List<MediaItem> _allSongItems() {
     final songs = _computeAllSongs();
+    _shown[_allSongs] = songs;
     return [
-      for (var i = 0; i < songs.length; i++)
-        _grouped(
-          _songItem(songs[i], '$_allSongPrefix$i'),
-          indexLetter(songs[i]['title']),
-        ),
+      for (final song in songs)
+        _songItem(song, _allSongs, group: indexLetter(song['title'])),
     ];
   }
 
@@ -393,16 +708,12 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       ..sort((a, b) => sortKey(a.name).compareTo(sortKey(b.name)));
     return [
       for (final artist in artists)
-        _grouped(
-          MediaItem(
-            id: '$_artistPrefix${artist.name}',
-            title: artist.name,
-            displaySubtitle: _strings.songCount(artist.count),
-            playable: false,
-            artUri: artist.art,
-            extras: const {'isBrowsable': true},
-          ),
-          indexLetter(artist.name),
+        _folder(
+          '$_artistPrefix${artist.name}',
+          artist.name,
+          subtitle: _s.songCount(artist.count),
+          art: _art(artist.art, 'breeze_auto_cover_artist'),
+          group: indexLetter(artist.name),
         ),
     ];
   }
@@ -428,39 +739,147 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   List<MediaItem> _albumItems() {
     final liked = userLikedPlaylists.value
         .whereType<Map>()
-        .where((p) => p['isAlbum'] == true && _hasPlaylistId(p))
+        .where((p) => p['isAlbum'] == true && _playlistId(p).isNotEmpty)
         .map(_playlistFolder);
     final local = _localAlbums().entries.toList()
       ..sort((a, b) => sortKey(a.key).compareTo(sortKey(b.key)));
     return [
       ...liked,
       for (final album in local)
-        MediaItem(
-          id: '$_albumPrefix${album.key}',
-          title: album.key,
-          displaySubtitle: _artistOf(album.value.first).isEmpty
-              ? _strings.songCount(album.value.length)
+        _folder(
+          '$_albumPrefix${album.key}',
+          album.key,
+          subtitle: _artistOf(album.value.first).isEmpty
+              ? _s.songCount(album.value.length)
               : _artistOf(album.value.first),
-          playable: false,
-          artUri: mapToMediaItem(album.value.first).artUri,
-          extras: const {'isBrowsable': true},
+          art: _art(
+            mapToMediaItem(album.value.first).artUri,
+            'breeze_auto_cover_album',
+          ),
+          single: _grid,
         ),
     ];
   }
 
-  /// Songs behind an artist, a local album, All Songs or For You.
-  List<Map> _containerSongs(String container) {
-    if (container == _allSongs) {
-      return _allSongsCache.isEmpty ? _computeAllSongs() : _allSongsCache;
+  List<MediaItem> _playlistItems() => [
+    for (final playlist in _browsablePlaylists())
+      if (_playlistId(playlist).isNotEmpty) _playlistFolder(playlist),
+  ];
+
+  List<MediaItem> _podcastItems() => [
+    for (final show in _safe(_sources.podcastShows, const <AutoShow>[]))
+      _folder(
+        '$_showPrefix${show.feedUrl}',
+        show.title,
+        subtitle: show.count > 0 ? _s.episodeCount(show.count) : null,
+        art: _art(show.image, 'breeze_auto_cover_podcast'),
+        single: _grid,
+      ),
+  ];
+
+  List<MediaItem> _serverFolders() => [
+    for (final server in _safe(_sources.servers, const <AutoServer>[]))
+      _category(
+        '$_serverPrefix${server.id}',
+        server.name,
+        'servers',
+        browsable: _grid,
+      ),
+  ];
+
+  /// Albums and playlists of a music server.
+  Future<List<MediaItem>> _serverItems(String serverId) async {
+    final key = serverId;
+    var items = _netServers.peek(key);
+    if (items == null) {
+      items = await _netServers.load(
+        key,
+        () => _sources.serverItems(serverId),
+        clock: _clock,
+      );
+    } else if (!_netServers.isFresh(key, _clock())) {
+      unawaited(
+        _netServers
+            .load(key, () => _sources.serverItems(serverId), clock: _clock)
+            .then((_) => _notify(['$_serverPrefix$serverId'])),
+      );
     }
-    if (container == 'ongaku_for_you') return _forYouCache;
+    if (items == null) return [_message('$_serverPrefix$serverId', _failed)];
+    final s = _s;
+    return [
+      for (final item in items)
+        _folder(
+          '$_serverListPrefix$serverId/${item.kind}/${item.id}',
+          item.title,
+          subtitle: item.subtitle,
+          art: _art(
+            item.image,
+            item.kind == 'p'
+                ? 'breeze_auto_cover_playlist'
+                : 'breeze_auto_cover_album',
+          ),
+          group: item.kind == 'p' ? s.playlists : s.albums,
+          single: _grid,
+        ),
+    ];
+  }
+
+  /// Playlists of a mood or genre of Explorer.
+  Future<List<MediaItem>> _explorePlaylists(String parent, String query) async {
+    final key = 'explore:$query';
+    var playlists = _net.peek(key);
+    playlists ??= offlineMode.value
+        ? null
+        : await _net.load(
+            key,
+            () => _sources.playlistsFor(query),
+            clock: _clock,
+          );
+    if (playlists == null) return [_message(parent, _failed)];
+    if (playlists.isEmpty) return [_message(parent, _s.nothingFound)];
+    return [
+      for (final playlist in playlists)
+        _playlistFolder(playlist, id: '$_netPlaylistPrefix${playlist['id']}'),
+    ];
+  }
+
+  String get _failed => offlineMode.value ? _s.needsConnection : _s.loadFailed;
+
+  // ---------------------------------------------------------------------
+  // Songs behind a list
+
+  /// The songs of a list, as the app has them now; null when the list
+  /// could not be loaded.
+  Future<List<Map>?> _songsOf(String container) async {
+    switch (container) {
+      case _queue:
+        return List<Map>.of(_host.browserQueue);
+      case _liked:
+        return userLikedSongsList.value.whereType<Map>().toList();
+      case _downloads:
+        return userOfflineSongs.value.whereType<Map>().toList();
+      case _recents:
+        return userRecentlyPlayed.value
+            .whereType<Map>()
+            .take(_maxRecents)
+            .toList();
+      case _search:
+        return _searchResults;
+      case _allSongs:
+        return _computeAllSongs();
+      case _local:
+        return List<Map>.of(localSongs.value);
+      case _forYou:
+        return _forYouCache;
+      case _mix:
+        return _safe(_sources.keptMix, const <Map>[]);
+      case _newEpisodes:
+        return _safe(_sources.newEpisodes, const <Map>[]);
+    }
     if (container.startsWith(_artistPrefix)) {
       final name = container.substring(_artistPrefix.length).toLowerCase();
-      final library = _allSongsCache.isEmpty
-          ? _computeAllSongs()
-          : _allSongsCache;
       return [
-        for (final song in library)
+        for (final song in _computeAllSongs())
           if (_artistOf(song).toLowerCase() == name) song,
       ];
     }
@@ -468,46 +887,119 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       return _localAlbums()[container.substring(_albumPrefix.length)] ??
           const [];
     }
-    return const [];
+    if (container.startsWith(_showPrefix)) {
+      final feedUrl = container.substring(_showPrefix.length);
+      return _safe(() => _sources.episodesOf(feedUrl), const <Map>[]);
+    }
+    if (container.startsWith(_userPlaylistPrefix)) {
+      return _userPlaylistSongs(container);
+    }
+    if (container.startsWith(_netPlaylistPrefix)) {
+      final id = container.substring(_netPlaylistPrefix.length);
+      return _netSongs(container, () => _sources.playlistSongs(id));
+    }
+    if (container.startsWith(_serverListPrefix)) {
+      final parts = container.substring(_serverListPrefix.length).split('/');
+      if (parts.length < 3) return const [];
+      final id = parts.sublist(2).join('/');
+      return _netSongs(
+        container,
+        () => _sources.serverSongs(parts[0], parts[1], id),
+      );
+    }
+    return null;
   }
 
-  List<MediaItem> _containerItems(String container) {
-    final songs = _containerSongs(container);
-    return [
-      for (var i = 0; i < songs.length; i++)
-        _songItem(songs[i], '$_atPrefix$i:$container'),
-    ];
+  Future<List<Map>?> _userPlaylistSongs(String container) async {
+    final body = container.substring(_userPlaylistPrefix.length);
+    final playlist = _browsablePlaylists().firstWhere(
+      (p) => '${p['source'] ?? 'user-created'}:${_playlistId(p)}' == body,
+      orElse: () => const {},
+    );
+    if (playlist.isEmpty) return const [];
+    final inline = playlist['list'];
+    if (inline is List && inline.isNotEmpty) {
+      return inline.whereType<Map>().toList();
+    }
+    if (playlist['source'] == null || playlist['source'] == 'user-created') {
+      return const [];
+    }
+    final id = _playlistId(playlist);
+    return _netSongs(container, () => _sources.playlistSongs(id));
+  }
+
+  /// A list from the network: what was loaded, else loaded now (not
+  /// offline), refreshed behind when old.
+  Future<List<Map>?> _netSongs(
+    String key,
+    Future<List<Map>> Function() fetch,
+  ) async {
+    final known = _net.peek(key);
+    if (known != null) {
+      if (!_net.isFresh(key, _clock()) && !offlineMode.value) {
+        unawaited(
+          _net.load(key, fetch, clock: _clock).then((_) => _notify([key])),
+        );
+      }
+      return known;
+    }
+    if (offlineMode.value) return null;
+    return _net.load(key, fetch, clock: _clock);
   }
 
   // ---------------------------------------------------------------------
-  // Song lists, shuffle row and pages
+  // Lists, Shuffle row and pages
 
-  /// Song lists that get a Shuffle row on top.
+  /// Lists whose songs get a Shuffle row on top.
   static bool _shufflable(String id) =>
       id == _allSongs ||
       id == _local ||
-      id == _upstreamLiked ||
-      id == _upstreamDownloaded ||
+      id == _liked ||
+      id == _downloads ||
+      id == _mix ||
       id.startsWith(_artistPrefix) ||
       id.startsWith(_albumPrefix) ||
-      id.startsWith('playlist:');
+      id.startsWith(_userPlaylistPrefix) ||
+      id.startsWith(_netPlaylistPrefix) ||
+      id.startsWith(_serverListPrefix);
 
-  /// Every item of a list (songs, or folders for Playlists, Artists and
-  /// Albums), before the Shuffle row and pages.
-  Future<List<MediaItem>> _listItems(String parent) async {
-    if (parent == _local) return _localItems(localSongs.value);
-    if (parent == _allSongs) return _allSongItems();
-    if (parent == _artists) return _artistItems();
-    if (parent == _albums) return _albumItems();
-    if (parent.startsWith(_artistPrefix) || parent.startsWith(_albumPrefix)) {
-      return _containerItems(parent);
+  String _emptyText(String parent) {
+    final s = _s;
+    return switch (parent) {
+      _liked => s.emptyLiked,
+      _downloads => s.emptyDownloads,
+      _recents => s.emptyRecents,
+      _playlists => s.emptyPlaylists,
+      _local => s.emptyLocal,
+      _podcasts => s.emptyPodcasts,
+      _ when parent.startsWith(_userPlaylistPrefix) => s.emptyPlaylist,
+      _ when parent.startsWith(_netPlaylistPrefix) => s.emptyPlaylist,
+      _ => s.empty,
+    };
+  }
+
+  /// Every item of a list (songs, or folders), before the Shuffle row and
+  /// pages; null when it could not be loaded.
+  Future<List<MediaItem>?> _listItems(String parent) async {
+    switch (parent) {
+      case _allSongs:
+        return _allSongItems();
+      case _artists:
+        return _artistItems();
+      case _albums:
+        return _albumItems();
+      case _playlists:
+        return _playlistItems();
+      case _podcasts:
+        return _podcastItems();
+      case _servers:
+        return _serverFolders();
+      case _releases:
+        return _releaseRows(_s.sorties);
     }
-    final items = await super.children(parent);
-    // Upstream's "nothing here" row is replaced by Ondéa's own.
-    final real = items.where((item) => !item.id.endsWith(':__empty__'));
-    return parent == _upstreamRecent
-        ? real.take(_maxRecents).toList()
-        : real.toList();
+    final songs = await _songsOf(parent);
+    if (songs == null) return null;
+    return _songItems(songs, parent);
   }
 
   ({int page, int size})? _requestedPage(Map<String, dynamic>? options) {
@@ -524,9 +1016,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     final first = group(items[start]);
     final last = group(items[end - 1]);
     if (first != null && last != null) {
-      return first == last ? first : _strings.page(first, last);
+      return first == last ? first : _s.page(first, last);
     }
-    return _strings.page('${start + 1}', '$end');
+    return _s.page('${start + 1}', '$end');
   }
 
   /// A list as the car gets it: Shuffle row, then the items, or pages of
@@ -534,43 +1026,50 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   /// a page itself.
   List<MediaItem> _present(
     String parent,
-    List<MediaItem> items,
+    List<MediaItem>? items,
     Map<String, dynamic>? options,
   ) {
     final requested = _requestedPage(options);
+    if (items == null) {
+      return requested != null && requested.page > 0
+          ? const []
+          : [_message(parent, _failed)];
+    }
     if (requested != null) {
       final start = requested.page * requested.size;
-      if (start >= items.length) return const [];
+      if (start >= items.length) {
+        return requested.page == 0
+            ? [_message(parent, _emptyText(parent))]
+            : const [];
+      }
       return items.sublist(start, min(start + requested.size, items.length));
     }
-    if (items.isEmpty) {
-      final message = parent == _upstreamRecent ? _strings.noRecents : null;
-      return [_empty(parent, message)];
-    }
+    if (items.isEmpty) return [_message(parent, _emptyText(parent))];
     final shuffle =
-        _shufflable(parent) && items.any((item) => item.playable ?? false);
+        _shufflable(parent) &&
+        items.where((i) => i.playable ?? false).length > 1;
     final head = [if (shuffle) _shuffleItem(parent)];
     if (items.length <= pageSize) return [...head, ...items];
     final pages = (items.length / pageSize).ceil();
     return [
       ...head,
       for (var page = 0; page < pages; page++)
-        MediaItem(
-          id: '$_pagePrefix$page:$parent',
-          title: _pageLabel(
+        _folder(
+          '$_pagePrefix$page:$parent',
+          _pageLabel(
             items,
             page * pageSize,
             min((page + 1) * pageSize, items.length),
           ),
-          playable: false,
-          extras: const {'isBrowsable': true},
+          art: _drawable('ic_breeze_auto_songs'),
+          single: _categoryList,
         ),
     ];
   }
 
   ({int page, String container})? _parsePage(String id) {
-    if (!id.startsWith(_pagePrefix)) return null;
-    final rest = id.substring(_pagePrefix.length);
+    final rest = autoIdAfter(id, _pagePrefix);
+    if (rest == null) return null;
     final separator = rest.indexOf(':');
     if (separator <= 0) return null;
     final page = int.tryParse(rest.substring(0, separator));
@@ -588,15 +1087,16 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     Map<String, dynamic>? options,
   ]) async {
     try {
+      _opened.add(parentMediaId);
       final items = await _children(parentMediaId, options);
       return [for (final item in items) _forCar(item)];
     } catch (error, stackTrace) {
-      _ongakuHost.logBrowserError(
+      _host.logBrowserError(
         'Error building car children for $parentMediaId',
         error: error,
         stackTrace: stackTrace,
       );
-      return const [];
+      return [_message(parentMediaId, _s.loadFailed)];
     }
   }
 
@@ -606,12 +1106,43 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   ) async {
     if (parent == AudioService.browsableRootId) return _rootTabs();
     if (parent == AudioService.recentRootId) return super.children(parent);
-    if (parent == _library) return _libraryFolders();
-    if (parent == _home) return _homeItems();
-    if (parent == _radios) return _radioItems();
+    if (parent.endsWith(_messageSuffix)) {
+      return [
+        _message(
+          parent.substring(0, parent.length - _messageSuffix.length),
+          _messages[parent] ?? _s.empty,
+        ),
+      ];
+    }
+    switch (parent) {
+      case _home:
+        return _homeItems();
+      case _explore:
+        return _exploreItems();
+      case _library:
+        return _libraryFolders();
+      case _radios:
+        return _radioItems();
+    }
+    final mood = autoIdAfter(parent, _moodPrefix);
+    if (mood != null) {
+      final found = ondeaMoodByKey(mood);
+      return found == null
+          ? [_message(parent, _s.nothingFound)]
+          : _explorePlaylists(parent, found.query);
+    }
+    final genre = autoIdAfter(parent, _genrePrefix);
+    if (genre != null) {
+      final found = ondeaGenres.where((g) => g.key == genre).firstOrNull;
+      return found == null
+          ? [_message(parent, _s.nothingFound)]
+          : _explorePlaylists(parent, found.query);
+    }
+    final server = autoIdAfter(parent, _serverPrefix);
+    if (server != null) return _serverItems(server);
     final page = _parsePage(parent);
     if (page != null) {
-      final items = await _listItems(page.container);
+      final items = await _listItems(page.container) ?? const [];
       final start = page.page * pageSize;
       if (start >= items.length) return const [];
       return items.sublist(start, min(start + pageSize, items.length));
@@ -619,46 +1150,69 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     return _present(parent, await _listItems(parent), options);
   }
 
-  /// Shuffle row: a random song of the list first, the rest shuffled.
-  Future<bool> _playShuffled(String parent) async {
-    final songs = (await _listItems(parent))
-        .where((item) => item.playable ?? false)
-        .toList();
-    if (songs.isEmpty) return true;
-    final pick = songs[Random().nextInt(songs.length)];
-    await playFromMediaId(pick.id);
-    await (_setShuffleOverride?.call(true) ??
-        audioHandler.setShuffleMode(AudioServiceShuffleMode.all));
-    return true;
-  }
+  // ---------------------------------------------------------------------
+  // Following the library
 
-  @override
-  void setupMediaBrowserSubscriptions() {
-    super.setupMediaBrowserSubscriptions();
-    void refresh(List<String> parents) {
-      for (final parent in parents) {
+  Timer? _refreshTimer;
+  final Set<String> _pending = {};
+
+  /// Redraws [parents] (all opened lists when null), once per moment.
+  void _notify([List<String>? parents]) {
+    _pending.addAll(parents ?? _opened);
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(const Duration(milliseconds: 300), () {
+      final due = {..._pending};
+      _pending.clear();
+      for (final parent in due) {
         final subject = subscribeToChildren(parent);
         if (subject is BehaviorSubject<Map<String, dynamic>> &&
             !subject.isClosed) {
           subject.add(<String, dynamic>{});
         }
       }
-    }
+    });
+  }
 
-    localSongs.addListener(() => refresh([_local, _albums]));
-    Listenable.merge([
-      userLikedSongsList,
-      ondeaOfflineSongsView,
-      userCustomPlaylists,
-      localSongs,
-    ]).addListener(() => refresh([_allSongs, _artists, _home]));
-    Listenable.merge([
-      userLikedPlaylists,
-      userCustomPlaylists,
-      userPlaylistFolders,
-    ]).addListener(() => refresh([_albums, _home]));
-    Listenable.merge([userLikedRadioStations, radioStationsRevision])
-        .addListener(() => refresh([_radios]));
+  /// Forgets what belongs to the user (another profile is in use).
+  void _forgetUser() {
+    _forYouCache = const [];
+    _forYouAt = null;
+    _searchResults = const [];
+    _shown.clear();
+    _net.clear();
+    _netServers.clear();
+  }
+
+  @override
+  void setupMediaBrowserSubscriptions() {
+    super.setupMediaBrowserSubscriptions();
+    void watch(Listenable source, [void Function()? first]) =>
+        source.addListener(() {
+          first?.call();
+          _notify();
+        });
+
+    watch(
+      Listenable.merge([
+        userLikedSongsList,
+        ondeaOfflineSongsView,
+        userCustomPlaylists,
+        userLikedPlaylists,
+        userPlaylistFolders,
+        userRecentlyPlayed,
+        localSongs,
+        userLikedRadioStations,
+        radioStationsRevision,
+        OndeaHomeLayout.layout,
+        offlineMode,
+      ]),
+    );
+    for (final extra in autoExtraListenables()) {
+      watch(extra);
+    }
+    // Breeze 3.0: a profile switch changes the whole library.
+    final profiles = autoProfileListenable();
+    if (profiles != null) watch(profiles, _forgetUser);
   }
 
   // ---------------------------------------------------------------------
@@ -666,44 +1220,61 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   @override
   Future<List<MediaItem>> search(String query) async {
+    final s = _s;
     final needle = normalizeVoice(query);
-    final results = <MediaItem>[];
-    if (needle.isNotEmpty) {
-      bool matches(String name) => normalizeVoice(name).contains(needle);
-      results
-        ..addAll(
-          _browsablePlaylists()
-              .where(
-                (p) =>
-                    _hasPlaylistId(p) && matches(p['title']?.toString() ?? ''),
-              )
-              .take(_maxSearchExtras)
-              .map(_playlistFolder),
-        )
-        ..addAll(
-          [...likedFixedStations(), ...radioStationsDB]
-              .where((station) => matches(station.name))
-              .toSet()
-              .take(_maxSearchExtras)
-              .map((station) {
-                _radioCache[station.id] = station;
-                return _radioItem(station, _strings.radios);
-              }),
-        )
-        ..addAll(
-          _localItems(
-            localSongs.value
-                .where(
-                  (song) =>
-                      matches(song['title']?.toString() ?? '') ||
-                      matches(song['artist']?.toString() ?? ''),
-                )
-                .take(15),
-          ),
-        );
+    if (needle.isEmpty) return const [];
+    bool matches(Object? text) =>
+        normalizeVoice(text?.toString() ?? '').contains(needle);
+    try {
+      // Titres: the library first, then the catalogue.
+      final seen = <String>{};
+      final songs = <Map>[
+        for (final song in _computeAllSongs())
+          if ((matches(song['title']) || matches(song['artist'])) &&
+              seen.add(song['ytid']?.toString() ?? ''))
+            song,
+      ].take(15).toList();
+      if (!offlineMode.value && songs.length < _maxSearch) {
+        try {
+          final online = await fetchSongsList(query)
+              .timeout(autoNetworkTimeout);
+          for (final song in online.whereType<Map>()) {
+            if (songs.length >= _maxSearch) break;
+            final id = song['ytid']?.toString() ?? '';
+            if (id.isNotEmpty && seen.add(id)) songs.add(song);
+          }
+        } catch (error) {
+          _host.logBrowserError('Car search failed', error: error);
+        }
+      }
+      _searchResults = songs;
+      _shown[_search] = songs;
+      final playlists = _browsablePlaylists()
+          .where((p) => _playlistId(p).isNotEmpty && matches(p['title']))
+          .take(5);
+      final stations = {
+        ...likedFixedStations(),
+        ...radioStationsDB,
+      }.where((station) => matches(station.name)).take(5);
+      for (final station in stations) {
+        _radioCache[station.id] = station;
+      }
+      final results = [
+        for (final song in songs)
+          _songItem(song, _search, group: s.searchSongs),
+        for (final playlist in playlists)
+          _playlistFolder(playlist, group: s.searchPlaylists),
+        for (final station in stations) _radioItem(station, s.searchRadios),
+      ];
+      return results.isEmpty ? [_message(_search, s.nothingFound)] : results;
+    } catch (error, stackTrace) {
+      _host.logBrowserError(
+        'Error in car search',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return [_message(_search, s.loadFailed)];
     }
-    results.addAll(await super.search(query));
-    return [for (final item in results) _forCar(item)];
   }
 
   @override
@@ -727,12 +1298,15 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
           if (liked.isEmpty) {
             await super.playFromSearch(query, extras);
           } else {
-            await _ongakuHost.playBrowserPlaylist(liked, songIndex: 0);
+            await _host.playBrowserPlaylist(liked, songIndex: 0);
           }
         case VoicePlaylist(:final playlist):
-          final items = await super.children(_playlistMediaId(playlist));
-          final first = items.where((item) => item.playable ?? false);
-          if (first.isNotEmpty && await playFromMediaId(first.first.id)) return;
+          final songs =
+              await _songsOf(_userPlaylistMediaId(playlist)) ?? const [];
+          if (songs.isNotEmpty) {
+            await _host.playBrowserPlaylist(songs, songIndex: 0);
+            return;
+          }
           await super.playFromSearch(
             playlist['title']?.toString() ?? query,
             extras,
@@ -740,7 +1314,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         case VoiceSongs(:final songs, :final shuffle):
           final list = List<Map>.of(songs);
           if (shuffle) list.shuffle();
-          await _ongakuHost.playBrowserPlaylist(list, songIndex: 0);
+          await _host.playBrowserPlaylist(list, songIndex: 0);
         case VoiceRadio(:final station):
           await _playRadio(station);
         case VoiceSearch(query: final wanted):
@@ -751,17 +1325,18 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
             online: !offlineMode.value,
           );
           if (songs.isNotEmpty) {
-            await _ongakuHost.playBrowserPlaylist(songs, songIndex: 0);
+            await _host.playBrowserPlaylist(songs, songIndex: 0);
             return;
           }
-          await super.playFromSearch(wanted, extras);
+          _onError(offlineMode.value ? _s.needsConnection : _s.nothingFound);
       }
     } catch (error, stackTrace) {
-      _ongakuHost.logBrowserError(
+      _host.logBrowserError(
         'Error in car voice search',
         error: error,
         stackTrace: stackTrace,
       );
+      _onError(_s.cannotPlay);
     }
   }
 
@@ -783,104 +1358,179 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         _radioCache[id] ??
         radioStationsDB.where((station) => station.id == id).firstOrNull;
     if (cached != null) return cached;
-    await _radioItems();
+    await _loadRadios();
     return _radioCache[id];
+  }
+
+  /// The list and position behind a song row: the list as it is now, or
+  /// as it was shown when the song left it since.
+  Future<({List<Map> songs, int index})?> _rowOf(String mediaId) async {
+    final row = parseAutoSongId(mediaId);
+    if (row == null) return null;
+    int find(List<Map> songs) => row.container == _queue
+        ? songs.indexWhere(
+            (s) => _host.ensureBrowserQueueEntryId(s) == row.token,
+          )
+        : songs.indexWhere((s) => s['ytid']?.toString() == row.token);
+    final now = await _songsOf(row.container);
+    if (now != null) {
+      final index = find(now);
+      if (index >= 0) return (songs: now, index: index);
+    }
+    final shown = _shown[row.container];
+    if (shown != null) {
+      final index = find(shown);
+      if (index >= 0) return (songs: shown, index: index);
+    }
+    return null;
   }
 
   @override
   Future<MediaItem?> mediaItemForId(String mediaId) async {
-    final list = _listFor(mediaId);
-    if (list != null) return mapToMediaItem(list.songs[list.index]);
-    final index = _localIndex(mediaId);
-    if (index != null) return _localItem(localSongs.value[index]);
-    if (mediaId.startsWith(_radioPrefix)) {
-      final station = await _findRadio(mediaId.substring(_radioPrefix.length));
-      return station == null ? null : _radioItem(station, _strings.radios);
+    final row = await _rowOf(mediaId);
+    if (row != null) return mapToMediaItem(row.songs[row.index]);
+    final radio = autoIdAfter(mediaId, _radioPrefix);
+    if (radio != null) {
+      final station = await _findRadio(radio);
+      return station == null ? null : _radioItem(station, _s.radios);
     }
+    if (mediaId.startsWith('bz') || mediaId.startsWith('ongaku_')) return null;
     return super.mediaItemForId(mediaId);
   }
 
   @override
   Future<void> prepareFromId(String mediaId) async {
-    final list = _listFor(mediaId);
-    if (list != null) {
-      _ongakuHost.publishPreparedBrowserItem(
-        mapToMediaItem(list.songs[list.index]),
-      );
+    final row = await _rowOf(mediaId);
+    if (row != null) {
+      _host.publishPreparedBrowserItem(mapToMediaItem(row.songs[row.index]));
       return;
     }
-    final index = _localIndex(mediaId);
-    if (index != null) {
-      _ongakuHost.publishPreparedBrowserItem(
-        _localItem(localSongs.value[index]),
-      );
-      return;
-    }
-    if (mediaId.startsWith(_radioPrefix)) return;
+    if (mediaId.startsWith('bz') || mediaId.startsWith('ongaku_')) return;
     return super.prepareFromId(mediaId);
   }
 
   @override
   Future<bool> playFromMediaId(String mediaId) async {
-    if (mediaId.startsWith(_shufflePrefix)) {
-      return _playShuffled(mediaId.substring(_shufflePrefix.length));
-    }
-    if (mediaId.startsWith(_radioPrefix)) {
-      final station = await _findRadio(mediaId.substring(_radioPrefix.length));
-      if (station == null) return false;
-      return _playRadio(station);
-    }
-    final list = _listFor(mediaId);
-    if (list != null) {
-      await _ongakuHost.playBrowserPlaylist(
-        List<Map>.of(list.songs),
-        songIndex: list.index,
+    try {
+      final played = await _play(mediaId);
+      if (!played)
+        _onError(offlineMode.value ? _s.needsConnection : _s.cannotPlay);
+      return played;
+    } catch (error, stackTrace) {
+      _host.logBrowserError(
+        'Error playing $mediaId from the car',
+        error: error,
+        stackTrace: stackTrace,
       );
-      return true;
+      _onError(_s.cannotPlay);
+      return false;
     }
-    final index = _localIndex(mediaId);
-    if (index != null) {
-      // Play the whole local library from the chosen song, like the app does.
-      await _ongakuHost.playBrowserPlaylist(
-        List<Map>.of(localSongs.value),
-        songIndex: index,
-      );
-      return true;
-    }
-    return super.playFromMediaId(mediaId);
   }
 
-  /// The song list and position behind an All Songs, For You, artist or
-  /// album item.
-  ({List<Map> songs, int index})? _listFor(String mediaId) {
-    final List<Map> songs;
-    final String rest;
-    if (mediaId.startsWith(_allSongPrefix)) {
-      songs = _containerSongs(_allSongs);
-      rest = mediaId.substring(_allSongPrefix.length);
-    } else if (mediaId.startsWith(_forYouPrefix)) {
-      songs = _forYouCache;
-      rest = mediaId.substring(_forYouPrefix.length);
-    } else if (mediaId.startsWith(_atPrefix)) {
-      final body = mediaId.substring(_atPrefix.length);
-      final separator = body.indexOf(':');
-      if (separator <= 0) return null;
-      songs = _containerSongs(body.substring(separator + 1));
-      rest = body.substring(0, separator);
-    } else {
-      return null;
+  Future<bool> _play(String mediaId) async {
+    final shuffled = autoIdAfter(mediaId, _shufflePrefix);
+    if (shuffled != null) return _playShuffled(shuffled);
+    if (mediaId == _playMix) return _playDailyMix();
+    if (mediaId == _playOfflineRadio) {
+      if (await _sources.startOfflineRadio()) return true;
+      _onError(_s.nothingOffline);
+      return true;
     }
-    final index = int.tryParse(rest);
-    if (index == null || index < 0 || index >= songs.length) return null;
-    return (songs: songs, index: index);
+    final radio = autoIdAfter(mediaId, _radioPrefix);
+    if (radio != null) {
+      final station = await _findRadio(radio);
+      return station != null && await _playRadio(station);
+    }
+    final row = parseAutoSongId(mediaId);
+    if (row != null) {
+      final found = await _rowOf(mediaId);
+      if (found == null) return false;
+      if (row.container == _queue) {
+        await _host.skipToQueueItem(found.index);
+      } else {
+        await _host.playBrowserPlaylist(
+          List<Map>.of(found.songs),
+          songIndex: found.index,
+        );
+      }
+      return true;
+    }
+    // Ids of 2.0 to 3.0 (an old car session, the system's resumption).
+    if (mediaId.startsWith('song:') || mediaId.startsWith('recent:')) {
+      return super.playFromMediaId(mediaId);
+    }
+    return false;
   }
 
-  int? _localIndex(String mediaId) {
-    if (!mediaId.startsWith(_localSongPrefix)) return null;
-    final ytid = mediaId.substring(_localSongPrefix.length);
-    final index = localSongs.value.indexWhere(
-      (song) => song['ytid']?.toString() == ytid,
+  /// Shuffle row: a random song of the list first, the rest shuffled.
+  Future<bool> _playShuffled(String parent) async {
+    final songs = [
+      for (final song in await _songsOf(parent) ?? const <Map>[])
+        if ((song['ytid']?.toString() ?? '').isNotEmpty) song,
+    ];
+    if (songs.isEmpty) return false;
+    await _host.playBrowserPlaylist(
+      songs,
+      songIndex: Random().nextInt(songs.length),
     );
-    return index < 0 ? null : index;
+    await (_setShuffleOverride?.call(true) ??
+        audioHandler.setShuffleMode(AudioServiceShuffleMode.all));
+    return true;
+  }
+
+  /// « Mix du jour »: today's, made now if it was not yet.
+  Future<bool> _playDailyMix() async {
+    var songs = _safe(_sources.keptMix, const <Map>[]);
+    if (songs.isEmpty) {
+      try {
+        songs = await _sources.todayMix().timeout(autoNetworkTimeout);
+      } catch (error) {
+        _host.logBrowserError('Daily mix for the car failed', error: error);
+      }
+    }
+    if (songs.isEmpty) return false;
+    _shown[_mix] = songs;
+    await _host.playBrowserPlaylist(List<Map>.of(songs), songIndex: 0);
+    return true;
+  }
+
+  T _safe<T>(T Function() read, T fallback) {
+    try {
+      return read();
+    } catch (error) {
+      _host.logBrowserError('Car source failed', error: error);
+      return fallback;
+    }
+  }
+}
+
+/// Notifiers of what the car shows beyond the library (Mix du jour,
+/// Sorties, podcasts, servers).
+List<Listenable> Function() autoExtraListenables = () => [
+  BreezeDailyMix.changes,
+  BreezeSorties.state,
+  PodcastLibrary.instance,
+  ServerStore.instance.servers,
+];
+
+/// The profiles' notifier: a switch redraws the car.
+ValueListenable<Object?>? Function() autoProfileListenable = () =>
+    BreezeProfils.registry;
+
+/// Puts [message] on the car's player while nothing plays (the car shows
+/// a playback error as a short sentence).
+void _showOnCarPlayer(String message) {
+  try {
+    final state = audioHandler.playbackState.value;
+    if (state.playing) return;
+    audioHandler.playbackState.add(
+      state.copyWith(
+        processingState: AudioProcessingState.error,
+        errorCode: 0,
+        errorMessage: message,
+      ),
+    );
+  } catch (_) {
+    // No handler yet (tests, very early start).
   }
 }

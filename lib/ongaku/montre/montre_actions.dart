@@ -21,7 +21,7 @@
 /// so improving it improves the watch:
 ///
 /// * J'aime comes first among the custom actions (the one worth a wrist);
-///   then Aléatoire, Répéter and Mode doux;
+///   then Aléatoire, Répéter and Enchaînement;
 /// * a live radio has no shuffle, repeat nor transition: those three are
 ///   left out of its session instead of showing buttons that do nothing
 ///   ([breezeSessionQueueActions]).
@@ -32,7 +32,7 @@
 /// already show; see ONGAKU.md « Breeze 3.0: écrans ».
 library;
 
-/// Whether the media session offers Aléatoire, Répéter and Mode doux for
+/// Whether the media session offers Aléatoire, Répéter and Enchaînement for
 /// [song]: not for a live radio station, which has no queue to shuffle or
 /// repeat and no song change to fade.
 bool breezeSessionQueueActions(Map? song) => song?['isLive'] != true;

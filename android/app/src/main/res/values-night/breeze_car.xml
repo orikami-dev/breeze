@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1: Android Auto's night colours, a lighter pink (7:1 on
+     black) for night driving. -->
+<resources>
+    <style name="BreezeCarTheme">
+        <item name="android:colorPrimary">#FF5C9A</item>
+        <item name="android:colorPrimaryDark">#07080D</item>
+        <item name="android:colorAccent">#FF5C9A</item>
+    </style>
+</resources>
