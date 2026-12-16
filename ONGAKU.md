@@ -170,6 +170,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/ongaku/reglages/settings_browser.dart` (3.0 tv) | Breeze 3.0: first lines of `build`: on a TV, `BreezeTvSettings` (two columns) |
 | `lib/ongaku/widgets/ongaku_settings_ui.dart` (3.0 tv) | Breeze 3.0: `OngakuSettingsRow` on a TV: bigger sizes, a switch row toggled by OK on the row (the switch in `ExcludeFocus`); phone sizes unchanged |
 | `lib/ongaku/navigation/ondea_navigation.dart` (3.0 tv) | Breeze 3.0: `OndeaSettingsHost` without its back chevron on a TV |
+| `lib/utilities/mediaitem.dart` (3.0.1 car) | Breeze 3.0.1: `mapToMediaItem` puts `breezeCarArtExtra(shownArt)` in the extras: the `content://` cover of the car's queue and player (`lib/ongaku/android/car_art.dart`) |
+| `packages/audio_service` (3.0.1 car) | Breeze 3.0.1: `BreezeCarArt.java` + one marked line in `AudioServicePlugin.createMediaMetadata`: the session's art URI is the `breezeCarArt` extra when there is one; see `packages/audio_service/ONDEA.md` |
+| `android/app/src/main/AndroidManifest.xml` (3.0.1 car) | Breeze 3.0.1: `com.google.android.gms.car.application.theme` meta-data → `@style/BreezeCarTheme` (`res/values/breeze_car.xml`, `values-night/`): the car's accent is Breeze's pink |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -248,14 +251,47 @@ The video mode. (Android Auto is on: see "Android integrations (2.0)".)
 
 ## Android integrations (2.0)
 
-* Android Auto (`lib/ongaku/services/ongaku_auto_browser.dart`): four tabs
-  with icons, Accueil (library shuffle, Up Next, For You, your playlists),
-  Bibliothèque (Playlists, Artists, Albums, Liked, All Songs, Local Files,
-  Downloaded), Récents, Radios (favourite stations, then Musify's fixed
-  list). Lists over 100 items are split into pages; the car's PAGE /
-  PAGE_SIZE hints are honoured. Artwork reaches the car as `content://`
-  URIs (`CarArtProvider`: app files, or https covers downloaded once,
-  served to known media clients only).
+* Android Auto (`lib/ongaku/services/ongaku_auto_browser.dart`, redone in
+  Breeze 3.0.1 to match the phone): four tabs, the phone's dock: Accueil,
+  Explorer, Bibliothèque, Radios (Recherche is the car's own button).
+  * Accueil: the phone's sections in the order of « Personnaliser
+    l'accueil » (`OndeaHomeLayout`), no greeting: Reprendre (À suivre,
+    Titres favoris, Radio hors ligne), Mixes pour vous (Mix du jour,
+    Lecture aléatoire), Pour vous, Sorties, Écoutés récemment, Stations
+    favorites, Nouveaux épisodes, then Vos playlists. Reprendre and the
+    mixes are always there.
+  * Explorer: Musique libre (catalogues switched on), the mood and genre
+    tiles of the phone in their colours, each opens playlists of the
+    catalogue (kept 30 min, offline too once loaded).
+  * Bibliothèque: Playlists, Artistes, Albums, Titres (A to Z), Titres
+    favoris, Téléchargés, Fichiers locaux, Écoutés récemment, Podcasts,
+    Serveurs (albums and playlists of each server), as tinted icons.
+  * Song rows are `bz:<len>:<list><song>` (`lib/ongaku/android/auto_ids.dart`):
+    a tap plays that song even when the list changed, and `src:` songs
+    (servers, podcasts, free music) play. A queue row jumps in the queue.
+    Ids of 2.x (`song:`, `recent:`) still play (system resumption).
+  * The network is waited for 8 s at most (`AutoSources`,
+    `AutoNetCache`); an empty or failed list is one French sentence
+    (« Connexion requise », « Chargement impossible. Réessayez plus
+    tard. »), a song that cannot play puts one on the car's player.
+  * Lists follow the library, Mix du jour, Sorties, podcasts, servers and
+    the home layout (redrawn 300 ms after a change); a profile switch
+    forgets what belonged to the other profile.
+  * Pictures: `scripts/make_auto_art.py` (Material rounded glyphs out of
+    Flutter's icon font, needs fontTools) writes `ic_breeze_auto_*` (white
+    tab and row icons), `ic_breeze_action_*` (player buttons, a dimmed
+    one when off), `breeze_auto_tile_*`, `breeze_auto_mood_*`,
+    `breeze_auto_genre_*` (the phone's gradient tiles) and
+    `breeze_auto_cover_*` (placeholders: an item is never blank).
+    `scripts/auto_contact_sheet.py OUT.png` draws them all (headless
+    Chrome). Covers reach the car as `content://` URIs (`CarArtProvider`:
+    app files, https covers and the server covers' loopback proxy,
+    downloaded once, served to known media clients only); the session's
+    queue and player get theirs through `breezeCarArt` (hooks table).
+  * Lists over 100 items are split into pages; the car's PAGE / PAGE_SIZE
+    hints are honoured.
+  * `BREEZE_AUTO_TREE=/tmp/tree.md flutter test test/ongaku_auto_browser_test.dart`
+    writes the tree of a sample library as text.
 * Radios: `radioStationsProvider` (`lib/ongaku/android/auto_radios.dart`)
   takes the favourites of the world radio directory, mapped to Musify's
   `RadioStation`; call `notifyRadioStationsChanged()` when they change.
@@ -264,7 +300,7 @@ The video mode. (Android Auto is on: see "Android integrations (2.0)".)
   reads the query and the assistant's extras: liked songs, playlists,
   albums (liked, or local album tags), artists, radios, then song search.
 * Media buttons (`services/ongaku_notification.dart`): J'aime, Aléatoire,
-  Répéter and Mode doux are session custom actions (Android 13+ media
+  Répéter and Enchaînement are session custom actions (Android 13+ media
   controls show the first two, Android Auto all of them). audio_service
   0.18 leaves custom actions out of the notification on Android 12 and
   older, which only shows previous / play / next.

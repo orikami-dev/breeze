@@ -26,3 +26,10 @@ copy the new version over this folder and re-apply the `Ondéa:` lines.
   instead of a toggling click, after a `breezeMediaKey` custom action that
   tells the app which key came (« Reprise au retour »,
   `lib/ongaku/casque/`). `PLAY_PAUSE` and the headset hook still toggle.
+- Breeze 3.0.1, `BreezeCarArt.java` (+ one marked line in
+  `AudioServicePlugin.createMediaMetadata`): the media session's art URI of
+  a song is the `content://` cover the app puts in the extra `breezeCarArt`
+  (`lib/ongaku/android/car_art.dart`), when there is one. Android Auto only
+  loads `content://` and `android.resource://` addresses: with the https
+  address alone, the queue in the car showed no covers. The bitmap (lock
+  screen, notification) is still the downloaded file.

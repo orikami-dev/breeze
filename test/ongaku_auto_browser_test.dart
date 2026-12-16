@@ -1,3 +1,6 @@
+// The fakes are set one field per line, as each test reads.
+// ignore_for_file: cascade_invocations
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1109,12 +1112,14 @@ String _dump(List<_Entry> tree) {
     3: 'liste à icônes',
     4: 'grille à icônes',
   };
+  const intro =
+      'Produit par `BREEZE_AUTO_TREE=… flutter test '
+      'test/ongaku_auto_browser_test.dart`. Chaque ligne : titre — '
+      'sous-titre · [groupe] · style · image.';
   final lines = <String>[
     '# Android Auto — arbre de navigation (bibliothèque d\'exemple)',
     '',
-    'Produit par `BREEZE_AUTO_TREE=… flutter test '
-        'test/ongaku_auto_browser_test.dart`. Chaque ligne : titre — '
-        'sous-titre · [groupe] · style · image.',
+    intro,
     '',
   ];
   for (final entry in tree) {
@@ -1129,7 +1134,7 @@ String _dump(List<_Entry> tree) {
       if (extras[AndroidContentStyle.playableHintKey] != null &&
           item.playable == false)
         'titres : ${styles[extras[AndroidContentStyle.playableHintKey]]}',
-      item.playable == false ? 'ouvre' : 'joue',
+      if (item.playable == false) 'ouvre' else 'joue',
       if (extras['android.media.IS_EXPLICIT'] == 1) 'E',
       if (extras['android.media.extra.DOWNLOAD_STATUS'] == 2) 'téléchargé',
       if (extras['androidx.media.MediaItem.Extras.COMPLETION_PERCENTAGE']
