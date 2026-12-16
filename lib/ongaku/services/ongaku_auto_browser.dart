@@ -67,8 +67,8 @@ typedef AutoRadioPlayer = Future<bool> Function(RadioStation station);
 /// phone's sections in the user's order (« Personnaliser l'accueil »), no
 /// greeting: Reprendre, Mixes pour vous (Mix du jour), Pour vous, Sorties,
 /// Écoutés récemment, Stations favorites, Nouveaux épisodes, then Vos
-/// playlists. Explorer has the mood and genre tiles of the phone in their
-/// colours. Bibliothèque has the phone's rows (Playlists, Artistes, Albums,
+/// playlists. Explorer has Musique libre (when switched on) and the mood
+/// and genre tiles of the phone in their colours. Bibliothèque has the phone's rows (Playlists, Artistes, Albums,
 /// Titres, Titres favoris, Téléchargés, Fichiers locaux, Écoutés
 /// récemment, Podcasts, Serveurs) with the app's icons. Every item has a
 /// picture: its cover through the artwork provider (the car only loads
@@ -91,11 +91,15 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     AutoSources? sources,
     void Function(String message)? onPlaybackError,
     DateTime Function()? clock,
+    Duration networkTimeout = autoNetworkTimeout,
   }) : _playRadioOverride = playRadio,
        _setShuffleOverride = setShuffle,
        _sources = sources ?? AutoSources(recommendations: recommendations),
        _onError = onPlaybackError ?? _showOnCarPlayer,
        _clock = clock ?? DateTime.now,
+       _timeout = networkTimeout,
+       _net = AutoNetCache(timeout: networkTimeout),
+       _netServers = AutoNetCache(timeout: networkTimeout),
        super(_host);
 
   final AndroidAutoHost _host;
@@ -104,6 +108,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   final AutoSources _sources;
   final void Function(String message) _onError;
   final DateTime Function() _clock;
+
+  /// Longest wait for the network while the car shows its spinner.
+  final Duration _timeout;
 
   /// Android Auto shows four tabs at most.
   static const maxTabs = 4;
@@ -148,6 +155,8 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   static const _servers = 'bz_servers';
   static const _serverPrefix = 'bz_srv:';
   static const _serverListPrefix = 'bz_srvl:';
+  static const _freeMusic = 'bz_free';
+  static const _freePrefix = 'bz_free:';
 
   // Rows that play something else than a song.
   static const _radioPrefix = 'ongaku_radio:';
@@ -172,10 +181,14 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   List<Map> _forYouCache = const [];
   DateTime? _forYouAt;
+  Future<void>? _forYouLoading;
+
+  /// Counts profile switches: a load started before one is dropped.
+  int _profileGeneration = 0;
   List<Map> _searchResults = const [];
   final Map<String, RadioStation> _radioCache = {};
-  final _net = AutoNetCache<List<Map>>();
-  final _netServers = AutoNetCache<List<AutoServerItem>>();
+  final AutoNetCache<List<Map>> _net;
+  final AutoNetCache<List<AutoServerItem>> _netServers;
 
   /// What each list showed last, so that a tap on a row of a list that
   /// changed since still plays that song.
@@ -376,6 +389,8 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   /// Car-visible artwork for items made elsewhere (upstream, search).
   MediaItem _forCar(MediaItem item) {
     final art = item.artUri;
+    // A message is a line of text, without a picture.
+    if (item.id.endsWith(_messageSuffix)) return item;
     if (art != null &&
         (art.scheme == 'android.resource' || art.scheme == 'content')) {
       return item;
@@ -416,34 +431,42 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       layout = OndeaHomeLayout.layout.value.visible;
     } catch (_) {}
 
-    void add(String section, Iterable<MediaItem> rows) {
+    // Two sections of the phone can be one of the car (Pour vous): each is
+    // made once.
+    Future<void> add(
+      String section,
+      FutureOr<Iterable<MediaItem>> Function() rows,
+    ) async {
       if (!done.add(section)) return;
-      items.addAll(rows);
+      items.addAll(await rows());
     }
 
     for (final section in layout) {
       switch (section) {
         case HomeSection.resume:
-          add('resume', _resumeRows(nav.resume));
+          await add('resume', () => _resumeRows(nav.resume));
         case HomeSection.mixes:
-          add('mixes', _mixRows(nav.mixesForYou));
+          await add('mixes', () => _mixRows(nav.mixesForYou));
         case HomeSection.discoveries || HomeSection.because:
-          add('forYou', await _forYouRows());
+          await add('forYou', _forYouRows);
         case HomeSection.sorties || HomeSection.releases:
-          add('sorties', _releaseRows(s.sorties).take(_maxHomeRows));
+          await add(
+            'sorties',
+            () => _releaseRows(s.sorties).take(_maxHomeRows),
+          );
         case HomeSection.recent || HomeSection.replay:
-          add('recent', _recentRows());
+          await add('recent', _recentRows);
         case HomeSection.radios:
-          add('radios', await _favouriteRadioRows());
+          await add('radios', _favouriteRadioRows);
         case HomeSection.podcasts:
-          add('podcasts', _newEpisodeRows());
+          await add('podcasts', _newEpisodeRows);
         case HomeSection.moods || HomeSection.recap:
           break;
       }
     }
     // Resume and mixes are where one starts in the car: never hidden.
-    add('resume', _resumeRows(nav.resume));
-    add('mixes', _mixRows(nav.mixesForYou));
+    await add('resume', () => _resumeRows(nav.resume));
+    await add('mixes', () => _mixRows(nav.mixesForYou));
     final playlists = _browsablePlaylists()
         .where((p) => _playlistId(p).isNotEmpty)
         .take(_maxHomeRows);
@@ -516,11 +539,11 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     final stale =
         at == null || _clock().difference(at) > const Duration(minutes: 30);
     if (!stale) return;
+    final generation = _profileGeneration;
     Future<void> fetch() async {
       try {
-        final list = await _sources.recommendations().timeout(
-          autoNetworkTimeout,
-        );
+        final list = await _sources.recommendations().timeout(_timeout);
+        if (generation != _profileGeneration) return;
         _forYouCache = List<Map>.from(list.whereType<Map>().take(_maxForYou));
         _forYouAt = _clock();
       } catch (_) {
@@ -528,10 +551,17 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       }
     }
 
+    if (_forYouLoading != null) {
+      if (_forYouCache.isEmpty) await _forYouLoading;
+      return;
+    }
+    final loading = _forYouLoading = fetch().whenComplete(
+      () => _forYouLoading = null,
+    );
     if (_forYouCache.isEmpty) {
-      await fetch();
+      await loading;
     } else {
-      unawaited(fetch().then((_) => _notify([_home])));
+      unawaited(loading.then((_) => _notify([_home])));
     }
   }
 
@@ -579,7 +609,16 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   List<MediaItem> _exploreItems() {
     final s = _s;
     final nav = _nav;
+    final free = _safe(_sources.freeCatalogues, const <AutoCatalogue>[]);
     return [
+      if (free.isNotEmpty)
+        _tile(
+          _freeMusic,
+          s.freeMusic,
+          'breeze_auto_tile_free_music',
+          subtitle: free.map((c) => c.name).join(' · '),
+          group: s.freeMusic,
+        ),
       for (final mood in ondeaMoods)
         _tile(
           '$_moodPrefix${mood.key}',
@@ -898,6 +937,10 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       final id = container.substring(_netPlaylistPrefix.length);
       return _netSongs(container, () => _sources.playlistSongs(id));
     }
+    final free = autoIdAfter(container, _freePrefix);
+    if (free != null) {
+      return _netSongs(container, () => _sources.freeTracks(free));
+    }
     if (container.startsWith(_serverListPrefix)) {
       final parts = container.substring(_serverListPrefix.length).split('/');
       if (parts.length < 3) return const [];
@@ -961,7 +1004,8 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       id.startsWith(_albumPrefix) ||
       id.startsWith(_userPlaylistPrefix) ||
       id.startsWith(_netPlaylistPrefix) ||
-      id.startsWith(_serverListPrefix);
+      id.startsWith(_serverListPrefix) ||
+      id.startsWith(_freePrefix);
 
   String _emptyText(String parent) {
     final s = _s;
@@ -996,6 +1040,18 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         return _serverFolders();
       case _releases:
         return _releaseRows(_s.sorties);
+      case _freeMusic:
+        return [
+          for (final catalogue in _safe(
+            _sources.freeCatalogues,
+            const <AutoCatalogue>[],
+          ))
+            _category(
+              '$_freePrefix${catalogue.id}',
+              catalogue.name,
+              'free_music',
+            ),
+        ];
     }
     final songs = await _songsOf(parent);
     if (songs == null) return null;
@@ -1175,6 +1231,8 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   /// Forgets what belongs to the user (another profile is in use).
   void _forgetUser() {
+    _profileGeneration++;
+    _forYouLoading = null;
     _forYouCache = const [];
     _forYouAt = null;
     _searchResults = const [];
@@ -1236,8 +1294,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       ].take(15).toList();
       if (!offlineMode.value && songs.length < _maxSearch) {
         try {
-          final online = await fetchSongsList(query)
-              .timeout(autoNetworkTimeout);
+          final online = await fetchSongsList(query).timeout(_timeout);
           for (final song in online.whereType<Map>()) {
             if (songs.length >= _maxSearch) break;
             final id = song['ytid']?.toString() ?? '';
@@ -1483,7 +1540,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     var songs = _safe(_sources.keptMix, const <Map>[]);
     if (songs.isEmpty) {
       try {
-        songs = await _sources.todayMix().timeout(autoNetworkTimeout);
+        songs = await _sources.todayMix().timeout(_timeout);
       } catch (error) {
         _host.logBrowserError('Daily mix for the car failed', error: error);
       }

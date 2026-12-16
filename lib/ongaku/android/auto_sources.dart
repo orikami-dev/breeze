@@ -10,6 +10,9 @@
 
 import 'dart:async';
 
+import 'package:musify/ongaku/catalogues/catalogue_models.dart';
+import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
+import 'package:musify/ongaku/catalogues/free_music.dart';
 import 'package:musify/ongaku/decouverte/daily_mix_service.dart';
 import 'package:musify/ongaku/decouverte/sorties_service.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
@@ -49,6 +52,8 @@ class AutoSources {
     Future<List<AutoServerItem>> Function(String serverId)? serverItems,
     Future<List<Map>> Function(String serverId, String kind, String id)?
     serverSongs,
+    List<AutoCatalogue> Function()? freeCatalogues,
+    Future<List<Map>> Function(String catalogueId)? freeTracks,
   }) : recommendations = recommendations ?? _recommendations,
        playlistsFor = playlistsFor ?? _playlistsFor,
        playlistSongs = playlistSongs ?? _playlistSongs,
@@ -62,7 +67,9 @@ class AutoSources {
        episodesOf = episodesOf ?? _episodesOf,
        servers = servers ?? _servers,
        serverItems = serverItems ?? _serverItems,
-       serverSongs = serverSongs ?? _serverSongs;
+       serverSongs = serverSongs ?? _serverSongs,
+       freeCatalogues = freeCatalogues ?? _freeCatalogues,
+       freeTracks = freeTracks ?? _freeTracks;
 
   /// Suggestions of « Pour vous ».
   final Future<List> Function() recommendations;
@@ -103,7 +110,16 @@ class AutoSources {
   /// Songs of an album (`kind` 'a') or playlist ('p') of a server.
   final Future<List<Map>> Function(String serverId, String kind, String id)
   serverSongs;
+
+  /// « Musique libre »: the free catalogues switched on (Audius, Jamendo).
+  final List<AutoCatalogue> Function() freeCatalogues;
+
+  /// The top tracks of a free catalogue, as song maps.
+  final Future<List<Map>> Function(String catalogueId) freeTracks;
 }
+
+/// A free catalogue of « Musique libre ».
+typedef AutoCatalogue = ({String id, String name});
 
 /// A followed podcast.
 typedef AutoShow = ({String feedUrl, String title, String? image, int count});
@@ -126,10 +142,17 @@ const autoNetworkTimeout = Duration(seconds: 8);
 /// Lists loaded from the network, kept for the drive. A list older than
 /// [freshFor] is still shown at once and loaded again behind it.
 class AutoNetCache<T> {
-  AutoNetCache({this.freshFor = const Duration(minutes: 30), this.max = 40});
+  AutoNetCache({
+    this.freshFor = const Duration(minutes: 30),
+    this.max = 40,
+    this.timeout = autoNetworkTimeout,
+  });
 
   final Duration freshFor;
   final int max;
+
+  /// Longest wait for one load.
+  final Duration timeout;
   final _entries = <String, ({T value, DateTime at})>{};
   final _loading = <String, Future<T?>>{};
 
@@ -160,7 +183,7 @@ class AutoNetCache<T> {
     required DateTime Function() clock,
   }) => _loading[key] ??= () async {
     try {
-      final value = await fetch().timeout(autoNetworkTimeout);
+      final value = await fetch().timeout(timeout);
       put(key, value, clock());
       return value;
     } catch (_) {
@@ -310,4 +333,18 @@ Future<List<Map>> _serverSongs(String serverId, String kind, String id) async {
   final catalog = _catalog(serverId);
   if (catalog == null) return const [];
   return kind == 'p' ? catalog.playlistSongs(id) : catalog.albumSongs(id);
+}
+
+List<AutoCatalogue> _freeCatalogues() => [
+  for (final catalogue in FreeMusicSettings.enabled)
+    (id: catalogue.id, name: catalogue.label),
+];
+
+Future<List<Map>> _freeTracks(String catalogueId) async {
+  final catalogue = FreeCatalogue.byId(catalogueId);
+  if (catalogue == null || !FreeMusicSettings.isEnabled(catalogue)) {
+    return const [];
+  }
+  final tracks = await FreeMusic.instance.topTracks(catalogue);
+  return [for (final track in tracks) track.toSong()];
 }

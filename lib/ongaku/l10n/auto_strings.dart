@@ -56,6 +56,7 @@ class AutoStrings {
   String get localFiles => _t('localFiles');
   String get podcasts => _t('podcasts');
   String get servers => _t('servers');
+  String get freeMusic => _t('freeMusic');
 
   // Radios.
   String get stations => _t('stations');
@@ -123,6 +124,7 @@ class AutoStrings {
       'localFiles': 'Local files',
       'podcasts': 'Podcasts',
       'servers': 'Servers',
+      'freeMusic': 'Free music',
       'stations': 'Stations',
       'radioStation': 'Radio station',
       'live': 'Live',
@@ -177,6 +179,7 @@ class AutoStrings {
       'localFiles': 'Fichiers locaux',
       'podcasts': 'Podcasts',
       'servers': 'Serveurs',
+      'freeMusic': 'Musique libre',
       'stations': 'Stations',
       'radioStation': 'Station de radio',
       'live': 'En direct',
