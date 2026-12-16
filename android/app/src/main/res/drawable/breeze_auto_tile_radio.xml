@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "radio". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "radio_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF5E5CE6"
+                android:endColor="#FFBF5AF2" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M43.55 50.33C41.91 50.98 40.7 52.73 40.7 54.7V82.7C40.7 85.22 42.78 87.3 45.3 87.3H82.7C85.22 87.3 87.3 85.22 87.3 82.7V54.7C87.3 52.08 85.22 50 82.7 50H55.36L72.75 43C73.73 42.56 74.28 41.36 73.84 40.27C73.41 39.17 72.2 38.73 71.11 39.17L43.55 50.33ZM52.3 82.7C48.47 82.7 45.3 79.53 45.3 75.7C45.3 71.77 48.47 68.7 52.3 68.7C56.23 68.7 59.3 71.77 59.3 75.7C59.3 79.53 56.23 82.7 52.3 82.7ZM82.7 64H78V61.7C78 60.39 76.91 59.3 75.7 59.3C74.39 59.3 73.3 60.39 73.3 61.7V64H45.3V57C45.3 55.69 46.39 54.7 47.7 54.7H80.3C81.61 54.7 82.7 55.69 82.7 57V64Z" />
+</vector>

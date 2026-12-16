@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): genre tile "rapfr" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "mic_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF1D2B64"
+                android:endColor="#FFF8CDDA" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M64 68.7C67.83 68.7 71 65.53 71 61.7V47.7C71 43.77 67.83 40.7 64 40.7C60.17 40.7 57 43.77 57 47.7V61.7C57 65.53 60.17 68.7 64 68.7ZM77.78 61.7C76.69 61.7 75.7 62.47 75.48 63.67C74.5 69.14 69.8 73.3 64 73.3C58.2 73.3 53.5 69.14 52.52 63.67C52.3 62.47 51.31 61.7 50.22 61.7C48.8 61.7 47.7 62.91 47.92 64.33C49.02 71.33 54.59 76.8 61.7 77.78V82.7C61.7 83.91 62.69 85 64 85C65.31 85 66.3 83.91 66.3 82.7V77.78C73.41 76.8 78.98 71.33 80.08 64.33C80.41 62.91 79.2 61.7 77.78 61.7Z" />
+</vector>

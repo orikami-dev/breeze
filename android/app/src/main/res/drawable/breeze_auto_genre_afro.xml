@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): genre tile "afro" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "surround_sound_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFE65C00"
+                android:endColor="#FFF9D423" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M82.7 45.3H45.3C42.78 45.3 40.7 47.48 40.7 50V78C40.7 80.52 42.78 82.7 45.3 82.7H82.7C85.22 82.7 87.3 80.52 87.3 78V50C87.3 47.48 85.22 45.3 82.7 45.3ZM52.62 75.38C51.64 76.36 49.89 76.36 49.02 75.16C46.61 71.88 45.3 67.94 45.3 64C45.3 60.06 46.61 56.12 49.02 52.84C49.89 51.64 51.53 51.53 52.52 52.52C53.39 53.39 53.5 54.7 52.84 55.58C50.98 58.09 50 61.05 50 64C50 66.95 50.98 69.91 52.84 72.42C53.5 73.3 53.39 74.61 52.62 75.38ZM64 73.3C58.86 73.3 54.7 69.14 54.7 64C54.7 58.86 58.86 54.7 64 54.7C69.14 54.7 73.3 58.86 73.3 64C73.3 69.14 69.14 73.3 64 73.3ZM75.48 75.48C74.61 74.61 74.5 73.3 75.27 72.42C77.02 69.91 78 66.95 78 64C78 61.05 77.02 58.09 75.16 55.58C74.5 54.7 74.61 53.39 75.38 52.52C76.36 51.53 78.11 51.64 78.98 52.73C81.39 56.02 82.7 60.06 82.7 64C82.7 67.94 81.39 71.88 78.98 75.16C78.11 76.36 76.47 76.47 75.48 75.48ZM64 59.3C61.48 59.3 59.3 61.48 59.3 64C59.3 66.52 61.48 68.7 64 68.7C66.52 68.7 68.7 66.52 68.7 64C68.7 61.48 66.52 59.3 64 59.3Z" />
+</vector>

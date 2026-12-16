@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): Material Icons "playlist_play_rounded" (Apache 2.0), made by
+     scripts/make_auto_art.py. White: the car tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="1"
+        android:pathData="M5.02 9.98H15C15.56 9.98 15.98 10.45 15.98 11.02C15.98 11.53 15.56 12 15 12H5.02C4.45 12 3.98 11.53 3.98 11.02C3.98 10.45 4.45 9.98 5.02 9.98ZM5.02 6H15C15.56 6 15.98 6.47 15.98 6.98C15.98 7.55 15.56 8.02 15 8.02H5.02C4.45 8.02 3.98 7.55 3.98 6.98C3.98 6.47 4.45 6 5.02 6ZM5.02 14.02H11.02C11.53 14.02 12 14.44 12 15C12 15.56 11.53 15.98 11.02 15.98H5.02C4.45 15.98 3.98 15.56 3.98 15C3.98 14.44 4.45 14.02 5.02 14.02ZM14.02 14.86V19.12C14.02 19.5 14.44 19.73 14.77 19.55L18.28 17.44C18.61 17.25 18.61 16.78 18.28 16.55L14.77 14.44C14.44 14.25 14.02 14.48 14.02 14.86Z" />
+</vector>

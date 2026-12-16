@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "recents". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "history_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FFFF9F0A"
+                android:endColor="#FFFF375F" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M66.95 43C55.03 42.67 45.3 52.19 45.3 64H41.14C40.16 64 39.61 65.31 40.38 65.97L46.83 72.53C47.27 72.97 48.03 72.97 48.47 72.53L55.03 65.97C55.69 65.31 55.25 64 54.16 64H50C50 54.92 57.44 47.59 66.52 47.7C75.27 47.81 82.59 55.14 82.7 63.78C82.81 72.86 75.48 80.3 66.3 80.3C62.58 80.3 59.08 79.09 56.34 76.91C55.36 76.14 54.16 76.25 53.28 77.02C52.3 78 52.41 79.75 53.5 80.52C57 83.36 61.48 85 66.3 85C78.11 85 87.62 75.27 87.3 63.34C87.08 52.41 77.89 43.33 66.95 43ZM65.75 54.7C64.77 54.7 64 55.47 64 56.45V64.98C64 65.86 64.44 66.62 65.09 67.06L72.42 71.33C73.3 71.77 74.39 71.55 74.83 70.67C75.27 69.91 75.05 68.81 74.17 68.27L67.5 64.33V56.34C67.5 55.47 66.73 54.7 65.75 54.7Z" />
+</vector>

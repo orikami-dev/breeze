@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): shortcut tile "queue". Made by scripts/make_auto_art.py
+     (glyph: Material Icons "playlist_play_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF5E5CE6"
+                android:endColor="#FFBF5AF2" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M47.7 59.3H71C72.31 59.3 73.3 60.39 73.3 61.7C73.3 62.91 72.31 64 71 64H47.7C46.39 64 45.3 62.91 45.3 61.7C45.3 60.39 46.39 59.3 47.7 59.3ZM47.7 50H71C72.31 50 73.3 51.09 73.3 52.3C73.3 53.61 72.31 54.7 71 54.7H47.7C46.39 54.7 45.3 53.61 45.3 52.3C45.3 51.09 46.39 50 47.7 50ZM47.7 68.7H61.7C62.91 68.7 64 69.69 64 71C64 72.31 62.91 73.3 61.7 73.3H47.7C46.39 73.3 45.3 72.31 45.3 71C45.3 69.69 46.39 68.7 47.7 68.7ZM68.7 70.67V80.62C68.7 81.5 69.69 82.05 70.45 81.61L78.66 76.69C79.42 76.25 79.42 75.16 78.66 74.61L70.45 69.69C69.69 69.25 68.7 69.8 68.7 70.67Z" />
+</vector>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.0.1 (Android Auto): genre tile "chanson" (colours of explore_tiles.dart). Made by scripts/make_auto_art.py
+     (glyph: Material Icons "music_note_rounded", Apache 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path android:pathData="M0,0h128v128h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="128"
+                android:endY="128"
+                android:startColor="#FF2193B0"
+                android:endColor="#FF6DD5ED" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#21FFFFFF"
+        android:pathData="M30,109a67,67 0,1 1,134 0a67,67 0,1 1,-134 0" />
+    <path android:pathData="M0,0h128v64h-128z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="0"
+                android:endY="64"
+                android:startColor="#2EFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M64 47.7V67.61C61.81 66.41 59.08 65.86 56.23 66.84C53.06 67.94 50.66 70.78 50.11 74.06C49.02 80.41 54.48 85.88 60.83 84.89C65.42 84.12 68.7 79.97 68.7 75.27V52.3H73.3C75.92 52.3 78 50.22 78 47.7C78 45.08 75.92 43 73.3 43H68.7C66.08 43 64 45.08 64 47.7Z" />
+</vector>
