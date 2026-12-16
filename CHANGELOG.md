@@ -2,6 +2,13 @@
 
 Studio: ORIKAMI.
 
+## 3.0.1
+
+- Android Auto redone like the phone: Home, Explore and Library, with your sections, mixes and covers everywhere
+- Android Auto: the right song always plays, and server and podcast songs play in the car too
+- Android Auto: clear messages when there is no connection
+- Android TV: the player's progress bar moves again
+
 ## 3.0.0 ⭐
 
 - Listen together: the same song at the same moment on several phones on the same Wi-Fi, joined from a QR code or the nearby list

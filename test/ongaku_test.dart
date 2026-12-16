@@ -14,8 +14,8 @@ void main() {
     test('Breeze 2.1, a new app id, Ongaku imported from its backup', () {
       expect(appName, 'Breeze');
       expect(formerAppName, 'Ongaku');
-      expect(ongakuVersion, '3.0');
-      expect(ongakuVersionCode, 3001);
+      expect(ongakuVersion, '3.0.1');
+      expect(ongakuVersionCode, 3010);
       expect(androidApplicationId, 'dev.orikami.breeze');
       expect(releaseRepoName, 'breeze');
       expect(updateCheckUrl, contains('/breeze/update/check.json'));
@@ -26,7 +26,11 @@ void main() {
 
     test('pubspec and Gradle agree with brand.dart', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
-      expect(pubspec, contains('version: $ongakuVersion.0+$ongakuVersionCode'));
+      // '3.0' is written 3.0.0 in pubspec.yaml, '3.0.1' as it is.
+      final full = ongakuVersion.split('.').length == 2
+          ? '$ongakuVersion.0'
+          : ongakuVersion;
+      expect(pubspec, contains('version: $full+$ongakuVersionCode'));
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
       expect(gradle, contains('applicationId = "$androidApplicationId"'));
       final label = File('android/app/src/main/res/values/strings.xml')
