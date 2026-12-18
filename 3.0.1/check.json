@@ -1,0 +1,23 @@
+{
+  "version": "3.0.1",
+  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.0.1/Breeze.apk",
+  "sha256": "0a4701b31a718631130e55f67c7e55cadd3a0a7a74693be642fd2a8974b63069",
+  "size": 17361156,
+  "date": "2026-12-16",
+  "major": false,
+  "notes": {
+    "fr": [
+      "Android Auto refait comme sur le téléphone : Accueil, Explorer et Bibliothèque, avec vos sections, vos mix et des pochettes partout",
+      "Android Auto : le bon titre se lance toujours, et les titres des serveurs et des podcasts se lisent aussi dans la voiture",
+      "Android Auto : messages clairs quand la connexion manque",
+      "Android TV : la barre de progression du lecteur avance de nouveau"
+    ],
+    "en": [
+      "Android Auto redone like the phone: Home, Explore and Library, with your sections, mixes and covers everywhere",
+      "Android Auto: the right song always plays, and server and podcast songs play in the car too",
+      "Android Auto: clear messages when there is no connection",
+      "Android TV: the player's progress bar moves again"
+    ]
+  },
+  "announcementurl": null
+}
