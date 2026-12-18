@@ -15,7 +15,6 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/filtres/explicit_badge.dart';
 import 'package:musify/ongaku/filtres/filtres_service.dart';
-import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/router_service.dart';
@@ -413,15 +412,4 @@ class OndeaPillButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Strings of an Explore entry kind, for captions.
-String exploreKindLabel(BuildContext context, ExploreKind kind) {
-  final strings = NavigationStrings.of(context);
-  return switch (kind) {
-    ExploreKind.playlist => strings.playlist,
-    ExploreKind.album => strings.album,
-    ExploreKind.artist => strings.artist,
-    ExploreKind.song => strings.song,
-  };
 }

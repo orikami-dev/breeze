@@ -44,7 +44,6 @@ class EnsembleStrings {
   String get noneNearby => _t('noneNearby');
   String get refresh => _t('refresh');
   String get join => _t('join');
-  String get guestsOne => _t('guestsOne');
   String get noWifi => _t('noWifi');
   String get hosting => _t('hosting');
   String get scan => _t('scan');
@@ -69,7 +68,6 @@ class EnsembleStrings {
   String get nothingPlays => _t('nothingPlays');
   String get party => _t('party');
   String get partyInfo => _t('partyInfo');
-  String get partyQueue => _t('partyQueue');
   String get partyEmpty => _t('partyEmpty');
   String get pauseAdds => _t('pauseAdds');
   String get perGuest => _t('perGuest');
@@ -82,14 +80,12 @@ class EnsembleStrings {
   String get collab => _t('collab');
   String get collabLive => _t('collabLive');
   String get collabOffline => _t('collabOffline');
-  String get collabNone => _t('collabNone');
   String get collabMake => _t('collabMake');
   String get collabPick => _t('collabPick');
   String get collabNoPlaylists => _t('collabNoPlaylists');
   String get collabStop => _t('collabStop');
   String get collabSend => _t('collabSend');
   String get collabAddCurrent => _t('collabAddCurrent');
-  String get songsOne => _t('songsOne');
   String get settingsDesc => _t('settingsDesc');
   String get yourName => _t('yourName');
   String get yourNameInfo => _t('yourNameInfo');
@@ -178,7 +174,6 @@ class EnsembleStrings {
       'nothingPlays': 'Nothing plays yet.',
       'party': 'Party Mode',
       'partyInfo': 'Friends add songs from their browser, no app needed.',
-      'partyQueue': 'Party Queue',
       'partyEmpty': 'No songs added yet.',
       'pauseAdds': 'Pause Adds',
       'perGuest': 'Adds per Person',
@@ -192,7 +187,6 @@ class EnsembleStrings {
       'collab': 'Shared Playlists',
       'collabLive': 'On this Wi-Fi, guests add songs live.',
       'collabOffline': 'Elsewhere, share the link: songs your friends add come back merged, without duplicates. Removals stay on each phone.',
-      'collabNone': 'No shared playlist yet.',
       'collabMake': 'Share a Playlist',
       'collabPick': 'Choose a Playlist',
       'collabNoPlaylists': 'Create a playlist first.',
@@ -294,7 +288,6 @@ class EnsembleStrings {
       'party': 'Mode soirée',
       'partyInfo':
           'Vos amis ajoutent des titres depuis leur navigateur, sans app.',
-      'partyQueue': 'File de la soirée',
       'partyEmpty': 'Aucun titre ajouté.',
       'pauseAdds': 'Suspendre les ajouts',
       'perGuest': 'Ajouts par personne',
@@ -308,7 +301,6 @@ class EnsembleStrings {
       'collab': 'Playlists partagées',
       'collabLive': 'Sur ce Wi-Fi, les invités ajoutent des titres en direct.',
       'collabOffline': 'Ailleurs, partagez le lien : les titres ajoutés par vos amis reviennent fusionnés, sans doublons. Les suppressions restent sur chaque téléphone.',
-      'collabNone': 'Aucune playlist partagée.',
       'collabMake': 'Partager une playlist',
       'collabPick': 'Choisir une playlist',
       'collabNoPlaylists': 'Créez d\'abord une playlist.',

@@ -145,7 +145,6 @@ class StatsStrings {
   String get errorRate => _t('errorRate');
   String get cancelled => _t('cancelled');
   String get noLoved => _t('noLoved');
-  String get importedSource => _t('importedSource');
 
   static const _all = <String, Map<String, String>>{
     'en': {
@@ -234,7 +233,6 @@ class StatsStrings {
       'errorRate': 'Too many requests. Try again in a moment.',
       'cancelled': 'Import cancelled.',
       'noLoved': 'No loved tracks.',
-      'importedSource': 'Last.fm',
     },
     'fr': {
       'monthTitle': 'Votre mois de {month}',
@@ -321,7 +319,6 @@ class StatsStrings {
       'errorRate': 'Trop de demandes. Réessayez dans un moment.',
       'cancelled': 'Import annulé.',
       'noLoved': 'Aucun coup de cœur.',
-      'importedSource': 'Last.fm',
     },
   };
 }

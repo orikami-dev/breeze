@@ -49,7 +49,6 @@ class TransfertStrings {
   String get linkField => _t('linkField');
   String get importLink => _t('importLink');
   String get linkNotRecognized => _t('linkNotRecognized');
-  String get linkAdded => _t('linkAdded');
   String get imports => _t('imports');
   String get clearFinished => _t('clearFinished');
 
@@ -146,7 +145,6 @@ class TransfertStrings {
       'linkField': 'Playlist link',
       'importLink': 'Import',
       'linkNotRecognized': 'Unsupported playlist or album link.',
-      'linkAdded': 'Import started',
       'imports': 'Imports',
       'clearFinished': 'Clear',
       'clipboardTitle': 'Import this playlist?',
@@ -217,7 +215,6 @@ class TransfertStrings {
       'linkField': 'Lien de la playlist',
       'importLink': 'Importer',
       'linkNotRecognized': 'Lien de playlist ou d’album non pris en charge.',
-      'linkAdded': 'Import lancé',
       'imports': 'Imports',
       'clearFinished': 'Effacer',
       'clipboardTitle': 'Importer cette playlist ?',

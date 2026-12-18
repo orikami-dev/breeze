@@ -35,10 +35,6 @@ class RecoStrings {
 
   // Song actions.
   String get lessLikeThis => _t('lessLikeThis');
-  String get lessLikeThisDesc => _t('lessLikeThisDesc');
-  String noMoreArtist(String artist) =>
-      _t('noMoreArtist').replaceAll('{artist}', artist);
-  String get noMoreArtistDesc => _t('noMoreArtistDesc');
   String get lessDone => _t('lessDone');
   String artistBlocked(String artist) =>
       _t('artistBlocked').replaceAll('{artist}', artist);
@@ -93,9 +89,6 @@ class RecoStrings {
       'discoveries': 'Discover Weekly',
       'discoveriesSubtitle': 'New artists for you, every Monday',
       'lessLikeThis': 'Less like this',
-      'lessLikeThisDesc': 'Hidden from your mixes and radio',
-      'noMoreArtist': "Don't recommend {artist}",
-      'noMoreArtistDesc': 'Hidden from your mixes and discoveries',
       'lessDone': 'Got it',
       'artistBlocked': "{artist} won't be recommended any more",
       'tasteTitle': 'Your taste',
@@ -141,9 +134,6 @@ class RecoStrings {
       'discoveries': 'Découvertes de la semaine',
       'discoveriesSubtitle': 'De nouveaux artistes pour vous, chaque lundi',
       'lessLikeThis': 'Moins comme ça',
-      'lessLikeThisDesc': 'Écarté de vos mixes et de la radio',
-      'noMoreArtist': 'Ne plus recommander {artist}',
-      'noMoreArtistDesc': 'Écarté de vos mixes et découvertes',
       'lessDone': 'C’est noté',
       'artistBlocked': '{artist} ne sera plus recommandé',
       'tasteTitle': 'Vos goûts',
@@ -190,9 +180,6 @@ class RecoStrings {
       'discoveriesSubtitle':
           'Nuevos artistas cercanos a tus favoritos, cada lunes',
       'lessLikeThis': 'Menos como esto',
-      'lessLikeThisDesc': 'Esta canción sale de tus mixes y de la radio',
-      'noMoreArtist': 'No recomendar más a {artist}',
-      'noMoreArtistDesc': 'Sus canciones salen de tus mixes y descubrimientos',
       'lessDone': 'Entendido: menos canciones como esta',
       'artistBlocked': '{artist} ya no se recomendará',
       'tasteTitle': 'Tus gustos',

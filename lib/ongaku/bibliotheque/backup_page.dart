@@ -326,7 +326,7 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
           FluentIcons.folder_24_regular,
           strings.summaryFolders(summary.folders),
         ),
-      (FluentIcons.heart_24_regular, strings.summaryLiked(summary.likedSongs)),
+      (FluentIcons.star_24_regular, strings.summaryLiked(summary.likedSongs)),
       if (summary.localSongs > 0)
         (
           FluentIcons.phone_24_regular,

@@ -43,7 +43,7 @@ Widget ondeaDoubleTapSettingsEntry(BuildContext context) {
     setting: ondeaDoubleTapLike,
     title: strings.doubleTapTitle,
     description: strings.doubleTapDescription,
-    icon: Icons.favorite_border_rounded,
+    icon: Icons.star_border_rounded, // Breeze 3.0.3: the favourites' star
   );
 }
 

@@ -850,6 +850,12 @@ void main() {
       expect(find.text('Valeri Gokadze'), findsOneWidget);
     });
 
+    testWidgets('Musify\'s author: « Site web » in French', (tester) async {
+      await pumpAbout(tester, scale: 1);
+      expect(find.byTooltip('Site web'), findsOneWidget);
+      expect(find.byTooltip('Website'), findsNothing);
+    });
+
     testWidgets('in English too', (tester) async {
       await pumpAbout(tester, scale: 1, locale: const Locale('en'));
       expect(tester.takeException(), isNull);

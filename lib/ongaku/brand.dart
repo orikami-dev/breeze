@@ -20,9 +20,6 @@ const appName = 'Breeze';
 /// search word that finds « À propos »).
 const formerAppName = 'Ongaku';
 
-/// ORIKAMI, the studio publishing the app (credited as "Ondéa par ORIKAMI").
-const studioName = 'ORIKAMI';
-
 /// Android application id (must match android/app/build.gradle.kts). From
 /// 2.3 it is `dev.orikami.breeze` (Orikami, 2026-12-10): a new app for
 /// Android, installed next to the previous ones, whose library comes over

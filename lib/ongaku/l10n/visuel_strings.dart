@@ -33,7 +33,6 @@ class VisuelStrings {
   String get never => _t('never');
   String get wifi => _t('wifi');
   String get always => _t('always');
-  String get alwaysHint => _t('alwaysHint');
 
   /// Words the settings search finds « Couleurs de la pochette » by.
   List<String> get artworkColorsTerms => [
@@ -69,7 +68,6 @@ class VisuelStrings {
       'never': 'Never',
       'wifi': 'Wi-Fi',
       'always': 'Always',
-      'alwaysHint': 'Never while saving data.',
     },
     'fr': {
       'artworkColors': 'Couleurs de la pochette',
@@ -79,7 +77,6 @@ class VisuelStrings {
       'never': 'Jamais',
       'wifi': 'Wi-Fi',
       'always': 'Toujours',
-      'alwaysHint': 'Jamais en économie de données.',
     },
   };
 }

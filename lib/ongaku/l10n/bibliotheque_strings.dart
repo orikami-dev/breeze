@@ -205,18 +205,9 @@ class BibliothequeStrings {
   String get undoConfirmBody => _t('undoConfirmBody');
   String get undo => _t('undo');
 
-  String get ongakuSection => _t('ongakuSection');
   String get ongakuSteps => _t('ongakuSteps');
-  String get ongakuOpen => _t('ongakuOpen');
-  String get ongakuChoose => _t('ongakuChoose');
-  String get ongakuChooseBody => _t('ongakuChooseBody');
-  String get ongakuEntry => _t('ongakuEntry');
-  String get ongakuEntryBody => _t('ongakuEntryBody');
   String get ongakuWelcomeTitle => _t('ongakuWelcomeTitle');
   String get ongakuWelcomeBody => _t('ongakuWelcomeBody');
-  String get ongakuWelcomeImport => _t('ongakuWelcomeImport');
-  String get ongakuWelcomeLater => _t('ongakuWelcomeLater');
-  String get ongakuNotOpened => _t('ongakuNotOpened');
 
   static const _all = <String, Map<String, String>>{
     'en': {
@@ -369,21 +360,12 @@ class BibliothequeStrings {
       'backupShare': 'Send a Backup…',
       'backupImport': 'Import a Backup…',
       'backupImportBody': 'Replaces the library on this phone.',
-      'ongakuSection': 'From Ongaku',
       'ongakuSteps':
           'In Ongaku, open Settings > "Backup user data" and save both files '
           '(user.hive and settings.hive). Then pick both here.',
-      'ongakuOpen': 'Open Ongaku',
-      'ongakuChoose': 'Choose Files…',
-      'ongakuChooseBody': 'Both .hive files, or a backup file.',
-      'ongakuEntry': 'Import from Ongaku',
-      'ongakuEntryBody': 'Bring your Ongaku library to Breeze.',
       'ongakuWelcomeTitle': 'Coming from Ongaku?',
       'ongakuWelcomeBody':
           'Breeze replaces Ongaku. Bring your library over in two steps.',
-      'ongakuWelcomeImport': 'Import',
-      'ongakuWelcomeLater': 'Later',
-      'ongakuNotOpened': "Can't open Ongaku",
       'backupLast': 'Last backup',
       'backupNever': 'No backup yet',
       'backupOld': 'Your last backup is more than a month old.',
@@ -581,24 +563,14 @@ class BibliothequeStrings {
       'backupShare': 'Envoyer une sauvegarde…',
       'backupImport': 'Importer une sauvegarde…',
       'backupImportBody': 'Remplace la bibliothèque de ce téléphone.',
-      'ongakuSection': 'Depuis Ongaku',
       'ongakuSteps':
           'Dans Ongaku, ouvrez Paramètres > « Sauvegarder les données '
           'utilisateur » et enregistrez les deux fichiers (user.hive et '
           'settings.hive). Puis choisissez-les ici.',
-      'ongakuOpen': 'Ouvrir Ongaku',
-      'ongakuChoose': 'Choisir les fichiers…',
-      'ongakuChooseBody':
-          'Les deux fichiers .hive, ou un fichier de sauvegarde.',
-      'ongakuEntry': 'Importer depuis Ongaku',
-      'ongakuEntryBody': 'Récupérez votre bibliothèque Ongaku.',
       'ongakuWelcomeTitle': 'Vous utilisiez Ongaku ?',
       'ongakuWelcomeBody':
           'Breeze succède à Ongaku. Récupérez votre bibliothèque en deux '
           'étapes.',
-      'ongakuWelcomeImport': 'Importer',
-      'ongakuWelcomeLater': 'Plus tard',
-      'ongakuNotOpened': 'Impossible d\'ouvrir Ongaku.',
       'backupLast': 'Dernière sauvegarde',
       'backupNever': 'Aucune sauvegarde',
       'backupOld': 'Dernière sauvegarde il y a plus d\'un mois.',

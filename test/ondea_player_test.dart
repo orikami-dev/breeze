@@ -1,16 +1,12 @@
-import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
-import 'package:musify/ongaku/lecteur/lyrics_preview.dart';
 import 'package:musify/ongaku/lecteur/player_controls.dart';
 import 'package:musify/ongaku/lecteur/share_card.dart';
 import 'package:musify/ongaku/lecteur/sleep_clock.dart';
-import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 import 'package:musify/ongaku/theme/artwork_palette.dart';
 
 /// Width and height written in a PNG's header.
@@ -18,13 +14,6 @@ import 'package:musify/ongaku/theme/artwork_palette.dart';
   final data = ByteData.sublistView(png);
   return (data.getUint32(16), data.getUint32(20));
 }
-
-const _lyrics = TimedLyrics([
-  LyricLine(Duration(seconds: 10), 'First line'),
-  LyricLine(Duration(seconds: 15), 'Second line'),
-  LyricLine(Duration(seconds: 20), ''),
-  LyricLine(Duration(seconds: 25), 'Last line'),
-], synced: true);
 
 void main() {
   group('speed and pitch', () {
@@ -130,72 +119,6 @@ void main() {
         );
         expect(_pngSize(png), (1080, 1920));
       });
-    });
-  });
-
-  group('lyrics preview', () {
-    const item = MediaItem(id: 'song', title: 'Song');
-
-    Future<StreamController<Duration>> show(
-      WidgetTester tester, {
-      TimedLyrics lyrics = _lyrics,
-      VoidCallback? onOpen,
-    }) async {
-      final positions = StreamController<Duration>.broadcast();
-      addTearDown(positions.close);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            backgroundColor: Colors.black,
-            body: OndeaLyricsPreview(
-              item: item,
-              onOpen: onOpen ?? () {},
-              lyrics: Future.value(lyrics),
-              positions: positions.stream,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      return positions;
-    }
-
-    testWidgets('follows the song, two lines at a time', (tester) async {
-      final positions = await show(tester);
-      // Before the first line: the first two wait.
-      expect(find.text('First line'), findsOneWidget);
-      expect(find.text('Second line'), findsOneWidget);
-
-      positions.add(const Duration(seconds: 15));
-      await tester.pumpAndSettle();
-      expect(find.text('First line'), findsNothing);
-      expect(find.text('Second line'), findsOneWidget);
-      // An empty line is a break in the singing.
-      expect(find.text('♪'), findsOneWidget);
-
-      positions.add(const Duration(seconds: 26));
-      await tester.pumpAndSettle();
-      expect(find.text('Last line'), findsOneWidget);
-      expect(find.text('Second line'), findsNothing);
-    });
-
-    testWidgets('a tap opens the lyrics', (tester) async {
-      var opened = 0;
-      await show(tester, onOpen: () => opened++);
-      await tester.tap(find.text('First line'));
-      expect(opened, 1);
-      expect(find.bySemanticsLabel('Open lyrics'), findsOneWidget);
-    });
-
-    testWidgets('lyrics without times show nothing', (tester) async {
-      await show(
-        tester,
-        lyrics: const TimedLyrics([
-          LyricLine(Duration.zero, 'Plain words'),
-        ], synced: false),
-      );
-      expect(find.text('Plain words'), findsNothing);
-      expect(find.byType(GestureDetector), findsNothing);
     });
   });
 

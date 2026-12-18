@@ -48,7 +48,6 @@ class ReglagesStrings {
   String get updatesAtStartDesc => _t('updatesAtStartDesc');
   String get youtubeSuggestions => _t('youtubeSuggestions');
   String get youtubeSuggestionsDesc => _t('youtubeSuggestionsDesc');
-  String get hiddenArtistsNone => _t('hiddenArtistsNone');
   String hiddenArtists(int count) =>
       _t(count == 1 ? 'hiddenArtist' : 'hiddenArtists')
           .replaceAll('{count}', '$count');
@@ -84,7 +83,6 @@ class ReglagesStrings {
       'youtubeSuggestions': 'YouTube suggestions',
       'youtubeSuggestionsDesc':
           'Home suggests songs related to your recent listens.',
-      'hiddenArtistsNone': 'Nothing hidden',
       'hiddenArtist': '{count} hidden artist',
       'hiddenArtists': '{count} hidden artists',
       'autoplayOn': 'Autoplay: on',
@@ -116,7 +114,6 @@ class ReglagesStrings {
       'youtubeSuggestions': 'Suggestions YouTube',
       'youtubeSuggestionsDesc':
           'L’accueil propose des titres liés à vos dernières écoutes.',
-      'hiddenArtistsNone': 'Rien de masqué',
       'hiddenArtist': '{count} artiste masqué',
       'hiddenArtists': '{count} artistes masqués',
       'autoplayOn': 'Lecture auto : oui',

@@ -52,7 +52,6 @@ class StockageStrings {
   String get cacheMax => _t('cacheMax');
   String get cacheDescription => _t('cacheDescription');
 
-  String get groupData => _t('groupData');
   String get dataSaver => _t('dataSaver');
   String get dataSaverDescription => _t('dataSaverDescription');
   String get qualityWifi => _t('qualityWifi');
@@ -108,7 +107,6 @@ class StockageStrings {
       'groupCache': 'Listening cache',
       'cacheMax': 'Max cache size',
       'cacheDescription': 'Keeps songs heard on Wi-Fi for offline play.',
-      'groupData': 'Data and quality',
       'dataSaver': 'Save data',
       'dataSaverDescription':
           'On mobile data: lower quality, no clips, no HD artwork.',
@@ -165,7 +163,6 @@ class StockageStrings {
       'cacheMax': 'Taille max. du cache',
       'cacheDescription':
           'Garde les titres écoutés en Wi-Fi pour l\'écoute hors ligne.',
-      'groupData': 'Données et qualité',
       'dataSaver': 'Économiser les données',
       'dataSaverDescription':
           'Sur données mobiles : qualité réduite, sans clips ni pochettes HD.',
@@ -226,7 +223,6 @@ class StockageStrings {
       'cacheDescription':
           'Las canciones escuchadas con Wi-Fi se guardan para volver a '
           'sonar sin red. Las menos escuchadas salen primero.',
-      'groupData': 'Datos y calidad',
       'dataSaver': 'Ahorrar datos',
       'dataSaverDescription':
           'Con datos móviles: menor calidad, sin vídeos ni carátulas HD.',

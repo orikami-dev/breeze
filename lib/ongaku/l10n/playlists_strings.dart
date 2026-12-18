@@ -44,7 +44,6 @@ class PlaylistsStrings {
   String get newFolderBody => _t('newFolderBody');
 
   // Smart playlists.
-  String get smartBadge => _t('smartBadge');
   String get newSmart => _t('newSmart');
   String get editRules => _t('editRules');
   String get name => _t('name');
@@ -66,7 +65,6 @@ class PlaylistsStrings {
   String get deleteSmart => _t('deleteSmart');
   String get deleteSmartBody => _t('deleteSmartBody');
   String get freeze => _t('freeze');
-  String get freezeBody => _t('freezeBody');
   String frozenName(String name) => _t('frozenName').replaceAll('{name}', name);
   String get frozen => _t('frozen');
   String get view => _t('view');
@@ -137,7 +135,6 @@ class PlaylistsStrings {
       'fromPhrase': 'From a Phrase',
       'fromPhraseBody': 'Describe the music you want.',
       'newFolderBody': 'Group your playlists.',
-      'smartBadge': 'Smart',
       'newSmart': 'New Smart Playlist',
       'editRules': 'Edit Rules',
       'name': 'Name',
@@ -159,7 +156,6 @@ class PlaylistsStrings {
       'deleteSmart': 'Delete Smart Playlist',
       'deleteSmartBody': 'The songs stay in your library.',
       'freeze': 'Freeze',
-      'freezeBody': 'Save as a regular playlist.',
       'frozenName': '{name} (copy)',
       'frozen': 'Playlist saved',
       'view': 'View',
@@ -239,7 +235,6 @@ class PlaylistsStrings {
       'fromPhrase': 'Par phrase',
       'fromPhraseBody': 'Décrivez la musique voulue.',
       'newFolderBody': 'Rangez vos playlists.',
-      'smartBadge': 'Intelligente',
       'newSmart': 'Playlist intelligente',
       'editRules': 'Modifier les règles',
       'name': 'Nom',
@@ -261,7 +256,6 @@ class PlaylistsStrings {
       'deleteSmart': 'Supprimer la playlist',
       'deleteSmartBody': 'Les titres restent dans votre bibliothèque.',
       'freeze': 'Figer',
-      'freezeBody': 'Enregistrer une copie fixe.',
       'frozenName': '{name} (copie)',
       'frozen': 'Playlist enregistrée',
       'view': 'Voir',

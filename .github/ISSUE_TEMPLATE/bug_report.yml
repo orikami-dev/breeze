@@ -48,7 +48,7 @@ body:
   - type: input
     attributes:
       label: Breeze Version
-      description: Settings > About shows it.
+      description: Settings > About and help shows it.
       placeholder: e.g., 2.3.0
     validations:
       required: true
@@ -78,6 +78,6 @@ body:
   - type: textarea
     attributes:
       label: Additional Information
-      description: Anything else that helps, such as logs exported from Settings > About (check it holds nothing private before attaching it).
+      description: Anything else that helps, such as logs exported from Settings > About and help (check it holds nothing private before attaching it).
     validations:
       required: false

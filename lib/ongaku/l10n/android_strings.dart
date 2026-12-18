@@ -29,7 +29,6 @@ class AndroidStrings {
   // Android Auto tabs and folders.
   String get home => _t('home');
   String get library => _t('library');
-  String get recents => _t('recents');
   String get radios => _t('radios');
   String get playlists => _t('playlists');
   String get artists => _t('artists');
@@ -42,13 +41,10 @@ class AndroidStrings {
   String get forYou => _t('forYou');
   String get yourPlaylists => _t('yourPlaylists');
   String get shuffle => _t('shuffle');
-  String get shuffleLibrary => _t('shuffleLibrary');
-  String get shuffleLibraryHint => _t('shuffleLibraryHint');
   String get favouriteStations => _t('favouriteStations');
   String get stations => _t('stations');
   String get radioStation => _t('radioStation');
   String get empty => _t('empty');
-  String get noRecents => _t('noRecents');
   String get noRadios => _t('noRadios');
   String songCount(int n) =>
       _t(n == 1 ? 'songCountOne' : 'songCountMany').replaceAll('{n}', '$n');
@@ -75,7 +71,6 @@ class AndroidStrings {
     'en': {
       'home': 'Home',
       'library': 'Library',
-      'recents': 'Recents',
       'radios': 'Radio',
       'playlists': 'Playlists',
       'artists': 'Artists',
@@ -88,13 +83,10 @@ class AndroidStrings {
       'forYou': 'For You',
       'yourPlaylists': 'Your Playlists',
       'shuffle': 'Shuffle',
-      'shuffleLibrary': 'Shuffle Library',
-      'shuffleLibraryHint': 'Favourite songs, playlists and local files',
       'favouriteStations': 'Favourite Stations',
       'stations': 'Stations',
       'radioStation': 'Radio station',
       'empty': 'Nothing here yet',
-      'noRecents': 'Nothing played yet',
       'noRadios': 'No stations',
       'songCountOne': '{n} song',
       'songCountMany': '{n} songs',
@@ -113,7 +105,6 @@ class AndroidStrings {
     'fr': {
       'home': 'Accueil',
       'library': 'Bibliothèque',
-      'recents': 'Récents',
       'radios': 'Radios',
       'playlists': 'Playlists',
       'artists': 'Artistes',
@@ -126,13 +117,10 @@ class AndroidStrings {
       'forYou': 'Pour vous',
       'yourPlaylists': 'Vos playlists',
       'shuffle': 'Lecture aléatoire',
-      'shuffleLibrary': 'Bibliothèque en aléatoire',
-      'shuffleLibraryHint': 'Titres favoris, playlists et fichiers locaux',
       'favouriteStations': 'Stations favorites',
       'stations': 'Stations',
       'radioStation': 'Station de radio',
       'empty': 'Rien pour le moment',
-      'noRecents': 'Aucune écoute récente',
       'noRadios': 'Aucune station',
       'songCountOne': '{n} titre',
       'songCountMany': '{n} titres',

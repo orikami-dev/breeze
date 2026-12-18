@@ -22,17 +22,12 @@ const _allowed = <String, Set<String>>{
     'ongakuWelcomeBody',
   },
   'bibliotheque_strings.dart': {
-    'ongakuSection',
     'ongakuSteps',
-    'ongakuOpen',
-    'ongakuEntry',
-    'ongakuEntryBody',
     'ongakuWelcomeTitle',
     'ongakuWelcomeBody',
-    'ongakuNotOpened',
   },
   // The credits: Breeze is a fork of Musify.
-  'ongaku_strings.dart': {'aboutOriginalRole', 'aboutFork', 'basedOnMusify'},
+  'ongaku_strings.dart': {'aboutOriginalRole', 'aboutFork'},
   // Musify's Crowdin row (hidden).
   'app_en.arb': {'translate', 'translateDescription'},
   'app_fr.arb': {'translate', 'translateDescription'},
