@@ -891,6 +891,11 @@ Future<void> openLiveVideo(
   );
 }
 
+/// Makes the player of a live video (tests give a fake).
+@visibleForTesting
+VideoPlayerController Function(Uri url) breezeLiveVideoController =
+    VideoPlayerController.networkUrl;
+
 class _LiveVideoPage extends StatefulWidget {
   const _LiveVideoPage({required this.title, required this.url});
 
@@ -919,18 +924,27 @@ class _LiveVideoPageState extends State<_LiveVideoPage> {
   }
 
   Future<void> _load() async {
+    VideoPlayerController? video;
     try {
       final url = await widget.url();
-      final video = VideoPlayerController.networkUrl(url);
-      await video.initialize();
+      final loading = video = breezeLiveVideoController(url);
+      await loading.initialize();
+      if (mounted) {
+        loading.addListener(() {
+          if (!_playing.isClosed) _playing.add(loading.value.isPlaying);
+        });
+        await loading.play();
+      }
+      // Breeze 3.0.3: closed while the video was starting: it is stopped
+      // (it kept playing its sound behind the app, with nothing to stop
+      // it: dispose() only knows a video that reached the screen).
       if (!mounted) {
-        await video.dispose();
+        await loading.dispose();
         return;
       }
-      video.addListener(() => _playing.add(video.value.isPlaying));
-      await video.play();
-      setState(() => _video = video);
+      setState(() => _video = loading);
     } catch (_) {
+      if (!identical(video, _video)) unawaited(video?.dispose());
       if (mounted) setState(() => _failed = true);
     }
   }
