@@ -977,6 +977,10 @@ class AudioService {
   /// The root media ID for browsing the most recently played item(s).
   static const String recentRootId = 'recent';
 
+  /// Breeze 3.0.2: the root media ID of suggested items (root hint
+  /// EXTRA_SUGGESTED, Android Automotive's suggestions; see BreezeRoots.java).
+  static const String suggestedRootId = 'suggested';
+
   static final BehaviorSubject<bool> _notificationClicked =
       BehaviorSubject.seeded(false);
 

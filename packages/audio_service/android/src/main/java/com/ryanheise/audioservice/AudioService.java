@@ -838,10 +838,15 @@ public class AudioService extends MediaBrowserServiceCompat {
         if (!callerCheck().isTrusted(clientPackageName, clientUid)) {
             return new BrowserRoot(ONDEA_EMPTY_ROOT_ID, null);
         }
-        Boolean isRecentRequest = rootHints == null ? null : (Boolean)rootHints.getBoolean(BrowserRoot.EXTRA_RECENT);
-        if (isRecentRequest == null) isRecentRequest = false;
+        // Breeze 3.0.2: the recent root (the system's and the car's "resume")
+        // and the suggested root (Android Automotive's suggestions) say
+        // so in their extras, as the platform asks (BreezeRoots).
+        String breezeRoot = BreezeRoots.rootFor(rootHints, clientPackageName);
+        if (breezeRoot != null) {
+            return new BrowserRoot(breezeRoot, BreezeRoots.extrasFor(breezeRoot));
+        }
         Bundle extras = config.getBrowsableRootExtras();
-        return new BrowserRoot(isRecentRequest ? RECENT_ROOT_ID : BROWSABLE_ROOT_ID, extras);
+        return new BrowserRoot(BROWSABLE_ROOT_ID, extras);
         // The response must be given synchronously, and we can't get a
         // synchronous response from the Dart layer. For now, we hardcode
         // the root to "root". This may improve in media2.

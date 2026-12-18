@@ -252,7 +252,13 @@ void main() {
         {HomeSection.podcasts},
       );
       final home = await browser.children('ongaku_home');
-      expect(home.first.extras?[_groupTitle], 'Écoutés récemment');
+      // Breeze 3.0.2: À suivre and the mixes stay first in the car, then
+      // the user's order.
+      expect(_groups(home).take(3), [
+        'Reprendre',
+        'Mixes pour vous',
+        'Écoutés récemment',
+      ]);
       expect(
         home.any((i) => i.extras?[_groupTitle] == 'Nouveaux épisodes'),
         isFalse,
@@ -335,6 +341,109 @@ void main() {
       await pumpEventQueue();
       final fresh = await browser.children('ongaku_home');
       expect(fresh.map((i) => i.title), contains('Reco 2'));
+    });
+  });
+
+  // Breeze 3.0.2: « un slide sur le lecteur sur le homescreen affiche les
+  // radios » — the dashboard's suggestions.
+  group('dashboard suggestions', () {
+    test('the queue first when something is queued', () async {
+      _sampleLibrary(host, src);
+      final home = await browser.children('ongaku_home');
+      expect(home.first.title, 'À suivre');
+      final picked = await _dashboard(browser);
+      expect(picked.map((i) => i.title), ['En cours', 'Ensuite']);
+    });
+
+    test('else the mixes, never the radios', () async {
+      _sampleLibrary(host, src);
+      host.queue.clear();
+      userLikedRadioStations.value = [radioStationsDB[3].id];
+      OndeaHomeLayout.layout.value = HomeLayout([
+        HomeSection.radios,
+        ...HomeSection.values.where((s) => s != HomeSection.radios),
+      ], const {});
+      final home = await browser.children('ongaku_home');
+      expect(home.first.title, 'Mix du jour');
+      final picked = await _dashboard(browser);
+      expect(picked.map((i) => i.title), ['Mix du jour', 'Lecture aléatoire']);
+      expect(picked.any((i) => i.id.startsWith('ongaku_radio:')), isFalse);
+    });
+
+    test('Accueil never waits for the network', () async {
+      _sampleLibrary(host, src);
+      offlineMode.value = false;
+      browser = make(); // 8 s for the network, as in the car
+      final later = Completer<List>();
+      src.recommendations = () => later.future;
+      final watch = Stopwatch()..start();
+      final home = await browser.children('ongaku_home');
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 500)));
+      expect(home.first.title, 'À suivre');
+      // « Pour vous » comes when it is there, and Accueil is redrawn.
+      later.complete([_song('r9', 'Plus tard')]);
+      await pumpEventQueue();
+      final again = await browser.children('ongaku_home');
+      expect(again.map((i) => i.title), contains('Plus tard'));
+    });
+
+    test('suggested root: the queue from the song playing, then mixes, '
+        'favourites and playlists, all playable', () async {
+      _sampleLibrary(host, src);
+      host.queue.add(_song('q3', 'Après'));
+      browser = OngakuAutoBrowser(
+        host,
+        sources: src.build(),
+        onPlaybackError: errors.add,
+        clock: () => now,
+        queueIndex: () => 1,
+      );
+      final items = await browser.children(AudioService.suggestedRootId);
+      expect(items.map((i) => i.title), [
+        'Ensuite',
+        'Après',
+        'Mix du jour',
+        'Lecture aléatoire',
+        'Titres favoris',
+        'Road Trip',
+        'Discovery',
+      ]);
+      expect(items.every((i) => i.playable ?? false), isTrue);
+      expect(items.length, lessThanOrEqualTo(10));
+      for (final item in items) {
+        expect(item.artUri?.scheme, anyOf('content', 'android.resource'));
+      }
+      // A queue row jumps in the queue.
+      await browser.playFromMediaId(items.first.id);
+      expect(host.skippedTo, 1);
+    });
+
+    test('suggested root without a queue: mixes and playlists', () async {
+      _sampleLibrary(host, src);
+      host.queue.clear();
+      final items = await browser.children(AudioService.suggestedRootId);
+      expect(items.first.title, 'Mix du jour');
+      expect(items.any((i) => i.id.startsWith('ongaku_radio:')), isFalse);
+    });
+
+    test('a suggested playlist plays from its first song', () async {
+      _sampleLibrary(host, src);
+      final items = await browser.children(AudioService.suggestedRootId);
+      final trip = items.firstWhere((i) => i.title == 'Road Trip');
+      expect(await browser.playFromMediaId(trip.id), isTrue);
+      expect(host.played?.map((s) => s['ytid']), ['x', 'y']);
+      expect(host.playedIndex, 0);
+      final liked = items.firstWhere((i) => i.title == 'Titres favoris');
+      expect(await browser.playFromMediaId(liked.id), isTrue);
+      expect(host.played?.map((s) => s['ytid']), ['a', 'b', 'e']);
+    });
+
+    test('recent root: the last song, resumable', () async {
+      host.resumable = _song('b', 'Bao');
+      final items = await browser.children(AudioService.recentRootId);
+      expect(items, hasLength(1));
+      expect(items.single.title, 'Bao');
+      expect(items.single.playable, isTrue);
     });
   });
 
@@ -964,6 +1073,45 @@ Map<String, dynamic> _local(String id, String title) => {
 };
 
 /// A library like Orikami's, for the whole tree.
+/// The group titles of [items], in order, each once.
+List<String> _groups(List<MediaItem> items) {
+  final groups = <String>[];
+  for (final item in items) {
+    final group = item.extras?[_groupTitle]?.toString();
+    if (group != null && (groups.isEmpty || groups.last != group)) {
+      groups.add(group);
+    }
+  }
+  return groups;
+}
+
+/// What Android Auto's dashboard suggests when the app gives no
+/// suggestions of its own: from the top of the tree, depth first, the
+/// first [count] playable items (developer.android.com, « Provide
+/// recommendations »: "the default logic is to pull recommendations from
+/// the top of the browse tree").
+Future<List<MediaItem>> _dashboard(
+  OngakuAutoBrowser browser, {
+  int count = 2,
+}) async {
+  final found = <MediaItem>[];
+  Future<void> visit(String parent, int depth) async {
+    if (depth > 4) return;
+    for (final item in await browser.children(parent)) {
+      if (found.length >= count) return;
+      if (item.id.endsWith(':__empty__')) continue;
+      if (item.playable ?? true) {
+        found.add(item);
+      } else {
+        await visit(item.id, depth + 1);
+      }
+    }
+  }
+
+  await visit(AudioService.browsableRootId, 0);
+  return found;
+}
+
 void _sampleLibrary(_Host host, _Sources src) {
   userLikedSongsList.value = [
     _song('a', 'Aoi Sora', artist: 'Kaze'),
@@ -1171,8 +1319,10 @@ class _Host implements AndroidAutoHost {
   @override
   Stream<List<MediaItem>> get browserQueueStream => const Stream.empty();
 
+  Map? resumable;
+
   @override
-  Map? latestResumableSong() => null;
+  Map? latestResumableSong() => resumable;
 
   @override
   Map<String, dynamic>? normaliseResumableSong(Map song) {

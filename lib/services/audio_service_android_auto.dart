@@ -126,6 +126,10 @@ class AndroidAutoBrowser {
     return _systemMediaItem(
       normalisedSong,
       _recentMediaId(normalisedSong['ytid'].toString()),
+      // Breeze 3.0.2: copyWith(playable: null) cleared the flag, and
+      // audio_service (Java) unboxed it: the « recent » root of the
+      // system's and the car's resumption failed.
+      playable: true,
     );
   }
 
