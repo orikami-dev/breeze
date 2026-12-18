@@ -16,8 +16,8 @@ import 'package:musify/localization/app_localizations.dart';
 /// need a one-line reference instead of a hard-coded name.
 const appName = 'Breeze';
 
-/// The app's name up to 1.3, still shown on the About page ("Anciennement
-/// Ongaku") so users recognise the app after the update.
+/// The app's name up to 1.3 (« Importer depuis l'ancienne app », and a
+/// search word that finds « À propos »).
 const formerAppName = 'Ongaku';
 
 /// ORIKAMI, the studio publishing the app (credited as "Ondéa par ORIKAMI").
@@ -63,11 +63,22 @@ const ongakuVersionCode = 3020;
 /// The app's author, credited first on the About and sponsor sections.
 const ongakuAuthor = 'Orikami';
 
-/// The app's public repository and donation page. Shown dimmed ("bientôt
-/// disponible") until they exist: set them once they are online.
+/// The app's public repository and donation page. Whatever is null is
+/// left out of the About page and « Soutenir le projet » (never a
+/// « bientôt »): set it once it is online.
 // ignore: unnecessary_nullable_for_final_variable_declarations
 const String? ongakuRepoUrl = 'https://github.com/orikami-dev/breeze';
 const String? ongakuSponsorUrl = null;
+
+/// Orikami on GitHub (the button of Orikami's card on the About page).
+const ongakuAuthorUrl = 'https://github.com/$releaseRepoOwner';
+
+/// About page: every release with its notes and APK, and the form that
+/// opens an issue (bug report or idea).
+const ongakuReleasesUrl =
+    'https://github.com/$releaseRepoOwner/$releaseRepoName/releases';
+const ongakuNewIssueUrl =
+    'https://github.com/$releaseRepoOwner/$releaseRepoName/issues/new/choose';
 
 /// Upstream project this app is based on (credited in the About page).
 const upstreamName = 'Musify';

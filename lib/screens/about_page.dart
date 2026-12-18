@@ -20,9 +20,9 @@
  */
 
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
+import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
 class AboutPage extends StatelessWidget {
@@ -30,19 +30,30 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final margin = ongakuPageMargin(context);
+    // Breeze 3.0.2: the large title of the other Settings pages; Breeze
+    // and Orikami first, then Musify and its author.
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n!.about)),
-      body: const SingleChildScrollView(
-        padding: commonSingleChildScrollViewPadding,
-        child: Column(
-          children: <Widget>[
-            // Ongaku: Ongaku and Orikami first, then Musify and its author.
-            OngakuAboutHeader(),
-            OngakuUpstreamHeader(),
-            OngakuUpstreamAuthorCard(),
-            MiniPlayerBottomSpace(),
-          ],
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
+        slivers: [
+          SliverToBoxAdapter(
+            child: OngakuLargeTitle(title: context.l10n!.about, showBack: true),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(margin, 16, margin, 24),
+            sliver: SliverList.list(
+              children: const [
+                OngakuAboutHeader(),
+                OngakuUpstreamHeader(),
+                OngakuUpstreamAuthorCard(),
+              ],
+            ),
+          ),
+          const SliverMiniPlayerBottomSpace(),
+        ],
       ),
     );
   }

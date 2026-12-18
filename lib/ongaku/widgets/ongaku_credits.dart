@@ -1,5 +1,5 @@
 /*
- *     Ondéa (formerly Ongaku) — an Apple Music style edition of Musify.
+ *     Breeze — an Apple Music style edition of Musify.
  *     Based on Musify, Copyright (C) 2026 Valeri Gokadze.
  *
  *     This program is free software: you can redistribute it and/or modify
@@ -14,12 +14,15 @@ import 'package:musify/constants/version.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/maj/whats_new.dart';
+import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/shapes/four_sided_cookie_shape.dart';
 
-/// About page header: Ondéa's banner, the version, the credit line
-/// ("Ondéa par ORIKAMI (Orikami), basé sur Musify de Valeri Gokadze"), the
-/// former name, Orikami's card with the GitHub link, and the fork notice.
+/// About page, top: Breeze's banner, the version, what Breeze is in one
+/// line, then the rows (« Quoi de neuf » and the GitHub links), Orikami's
+/// card and the fork notice. Nothing « bientôt »: a link not online yet is
+/// left out.
 class OngakuAboutHeader extends StatelessWidget {
   const OngakuAboutHeader({super.key});
 
@@ -29,8 +32,8 @@ class OngakuAboutHeader extends StatelessWidget {
     final marque = MarqueStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 8),
         Semantics(
           label: appName,
           image: true,
@@ -39,12 +42,12 @@ class OngakuAboutHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        _VersionChip(),
+        Center(child: _VersionChip()),
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            marque.credit,
+            marque.aboutTagline,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 15,
@@ -54,16 +57,8 @@ class OngakuAboutHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          '${marque.formerly} · ${marque.upstreamVersion(appVersion)}',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: colorScheme.onSurface.withValues(alpha: 0.5),
-          ),
-        ),
         const SizedBox(height: 24),
+        const OngakuAboutLinks(),
         OngakuCreditCard(
           leading: Text(
             'O',
@@ -76,11 +71,11 @@ class OngakuAboutHeader extends StatelessWidget {
           ),
           name: ongakuAuthor,
           role: strings.aboutOngakuRole,
-          actions: [
+          actions: const [
             OngakuCreditButton(
               icon: FluentIcons.code_24_filled,
-              tooltip: ongakuRepoUrl == null ? strings.comingSoon : 'GitHub',
-              url: ongakuRepoUrl,
+              tooltip: 'GitHub',
+              url: ongakuAuthorUrl,
             ),
           ],
         ),
@@ -88,7 +83,7 @@ class OngakuAboutHeader extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Text(
-            strings.aboutFork,
+            strings.aboutFork(appVersion),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: colorScheme.onSurfaceVariant,
@@ -98,6 +93,70 @@ class OngakuAboutHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 32),
+      ],
+    );
+  }
+}
+
+/// About page rows, grouped like the Settings: « Quoi de neuf » (this
+/// version's notes, in the glass sheet), then the GitHub pages. The links
+/// end with the « open » icon: they leave the app.
+class OngakuAboutLinks extends StatelessWidget {
+  const OngakuAboutLinks({super.key, this.onOpen});
+
+  /// Opens a link; the browser by default (tests check the addresses).
+  final void Function(Uri url)? onOpen;
+
+  /// The tile colour of « À propos et aide » in the Settings.
+  static const tint = Color(0xFF8E8E93);
+
+  @override
+  Widget build(BuildContext context) {
+    final marque = MarqueStrings.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final open = Icon(
+      FluentIcons.open_20_regular,
+      size: 20,
+      color: colorScheme.onSurface.withValues(alpha: 0.35),
+    );
+    Widget link(String key, String title, IconData icon, String url) =>
+        OngakuSettingsRow(
+          key: ValueKey('about-$key'),
+          title: title,
+          icon: icon,
+          trailing: open,
+          onTap: () => (onOpen ?? launchURL)(Uri.parse(url)),
+        );
+    const repo = ongakuRepoUrl;
+    return OngakuSettingsGroup(
+      title: '',
+      tint: tint,
+      children: [
+        OngakuSettingsRow(
+          key: const ValueKey('about-whats-new'),
+          title: marque.aboutWhatsNew,
+          icon: FluentIcons.sparkle_24_regular,
+          onTap: () => showBreezeWhatsNew(context, ongakuVersion),
+        ),
+        if (repo != null)
+          link(
+            'source',
+            marque.aboutSourceCode,
+            FluentIcons.code_24_regular,
+            repo,
+          ),
+        link(
+          'releases',
+          marque.aboutAllReleases,
+          FluentIcons.tag_24_regular,
+          ongakuReleasesUrl,
+        ),
+        link(
+          'issue',
+          marque.aboutReportIssue,
+          FluentIcons.bug_24_regular,
+          ongakuNewIssueUrl,
+        ),
       ],
     );
   }
@@ -312,22 +371,24 @@ class OngakuCreditButton extends StatelessWidget {
   }
 }
 
-/// "Financer le projet": Orikami first, then Musify's creator.
+/// « Soutenir le projet »: Orikami first (once the page is online), then
+/// Musify's creator.
 class OngakuSponsorCards extends StatelessWidget {
   const OngakuSponsorCards({super.key});
 
   @override
   Widget build(BuildContext context) {
     final strings = OngakuStrings.of(context);
+    const sponsor = ongakuSponsorUrl;
     return Column(
       children: [
-        _SponsorCard(
-          name: ongakuAuthor,
-          role: ongakuSponsorUrl == null
-              ? '$appName · ${strings.comingSoon}'
-              : strings.aboutOngakuRole,
-          url: ongakuSponsorUrl,
-        ),
+        // No « bientôt » card: Orikami's shows once the page is online.
+        if (sponsor != null)
+          _SponsorCard(
+            name: ongakuAuthor,
+            role: strings.aboutOngakuRole,
+            url: sponsor,
+          ),
         _SponsorCard(
           name: upstreamAuthor,
           role: strings.aboutOriginalRole,

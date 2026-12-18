@@ -1417,11 +1417,18 @@ void main() {
             _NoEvents(),
           );
       shouldWeCheckUpdates.value = false;
+      // Captures for Orikami: no « DEBUG » ribbon.
+      WidgetsApp.debugAllowBannerOverride = false;
+      addTearDown(() => WidgetsApp.debugAllowBannerOverride = true);
       await tester.pumpWidget(const RepaintBoundary(child: Musify()));
       await _settle(tester);
       NavigationManager.router.go('/settings');
       await _settle(tester);
       await _capture(tester, 'theme-start');
+      // Breeze 2.3: the root is a grid of cards; « Clair ou sombre » sits
+      // in the Apparence section.
+      NavigationManager.router.go('/settings/section/appearance');
+      await _settle(tester);
       for (final mode in ['Clair', 'Système', 'Sombre']) {
         tester
             .widgetList<CustomBar>(find.byType(CustomBar))
@@ -1436,7 +1443,9 @@ void main() {
         await _settle(tester);
         await _capture(tester, 'theme-$mode');
       }
-      // The sponsor section at the bottom of the settings.
+      // The sponsor section at the bottom of « À propos et aide ».
+      NavigationManager.router.go('/settings/section/about');
+      await _settle(tester);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -6000));
       await _settle(tester);
       await _capture(tester, 'settings-bottom');
@@ -1446,7 +1455,16 @@ void main() {
       await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
       await _settle(tester);
       await _capture(tester, 'about-bottom');
-      NavigationManager.router.go('/settings');
+      // Breeze 3.0.2: « Quoi de neuf » from the About page.
+      await tester.tap(find.text('Quoi de neuf'));
+      await _settle(tester);
+      await _capture(tester, 'about-whats-new');
+      Navigator.of(
+        tester.element(find.text('Quoi de neuf').first),
+        rootNavigator: true,
+      ).pop();
+      await _settle(tester);
+      NavigationManager.router.go('/settings/section/about');
       await _settle(tester);
       for (final dangerous in [true, false]) {
         final context = tester.element(find.byType(CustomBar).first);

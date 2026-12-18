@@ -1,6 +1,8 @@
 // Breeze 2.4 « Crédits »: the MusicBrainz client (search, strict matching,
 // relationships, bad data, 503/429, size cap), the cache (found, misses,
 // expiry, offline), and the sheet in French. Made-up data, no network.
+// Breeze 3.0.2: the About page (Paramètres › À propos et aide › À propos)
+// and « Soutenir le projet »: today's Breeze, its GitHub links, no « bientôt ».
 
 import 'dart:convert';
 import 'dart:io';
@@ -11,14 +13,18 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
+import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/credits/credits_model.dart';
 import 'package:musify/ongaku/credits/credits_service.dart';
 import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/credits/musicbrainz_credits.dart';
 import 'package:musify/ongaku/harmonie/song_menu.dart';
+import 'package:musify/ongaku/maj/whats_new.dart';
 import 'package:musify/ongaku/storage/artwork/cover_lookup.dart'
     show PoliteRateLimiter;
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
+import 'package:musify/ongaku/widgets/ongaku_credits.dart';
+import 'package:musify/screens/about_page.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
 const _rec = '11111111-2222-3333-4444-555555555555';
@@ -731,6 +737,136 @@ void main() {
       expect(
         find.text('Aucun crédit ne correspond assez à ce titre.'),
         findsOneWidget,
+      );
+    });
+  });
+
+  group('the About page', () {
+    /// The page at 344 dp (a small phone, the Fold's cover screen) with the
+    /// text at [scale]; tall enough that every part is laid out.
+    Future<void> pumpAbout(WidgetTester tester, {double scale = 1.3}) async {
+      tester.view.physicalSize = const Size(344, 2200) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          MediaQuery.withClampedTextScaling(
+            minScaleFactor: scale,
+            maxScaleFactor: scale,
+            child: const AboutPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('in French at 344 dp, text ${scale * 100} %: no overflow', (
+        tester,
+      ) async {
+        await pumpAbout(tester, scale: scale);
+        expect(tester.takeException(), isNull);
+        expect(find.text('À propos'), findsOneWidget);
+        expect(find.text('v$ongakuVersion'), findsOneWidget);
+        expect(
+          find.text('Une app de musique légère, sans pub ni compte.'),
+          findsOneWidget,
+        );
+        for (final row in [
+          'Quoi de neuf',
+          'Code source',
+          'Toutes les versions',
+          'Signaler un problème',
+        ]) {
+          expect(find.text(row), findsOneWidget, reason: row);
+        }
+        expect(find.text('Orikami'), findsOneWidget);
+        expect(find.text('Créateur de Breeze'), findsOneWidget);
+        expect(
+          find.text(
+            'Breeze est un fork de Musify 10.7.2, de Valeri Gokadze, '
+            'sous licence GPL-3.0.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Valeri Gokadze'), findsOneWidget);
+        // Nothing from before the app was public.
+        expect(
+          find.textContaining(RegExp('bient[ôo]t', caseSensitive: false)),
+          findsNothing,
+        );
+        expect(find.textContaining('Anciennement'), findsNothing);
+        expect(find.textContaining('ORIKAMI'), findsNothing);
+        // The rows come before Orikami's card, the card before Musify's.
+        final rows = tester.getTopLeft(find.text('Signaler un problème')).dy;
+        final card = tester.getTopLeft(find.text('Orikami')).dy;
+        final musify = tester.getTopLeft(find.text('Valeri Gokadze')).dy;
+        expect(rows < card && card < musify, isTrue);
+      });
+    }
+
+    testWidgets('in English too', (tester) async {
+      tester.view.physicalSize = const Size(344, 2200) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(const AboutPage(), locale: const Locale('en')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final text in [
+        'A light music app. No ads, no account.',
+        "What's new",
+        'Source code',
+        'All versions',
+        'Report a problem',
+        'Breeze creator',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+    });
+
+    testWidgets('the links open the public repository', (tester) async {
+      final opened = <Uri>[];
+      await tester.pumpWidget(
+        _app(Scaffold(body: OngakuAboutLinks(onOpen: opened.add))),
+      );
+      for (final row in [
+        'Code source',
+        'Toutes les versions',
+        'Signaler un problème',
+      ]) {
+        await tester.tap(find.text(row));
+      }
+      expect(opened.map((u) => '$u'), [
+        'https://github.com/orikami-dev/breeze',
+        'https://github.com/orikami-dev/breeze/releases',
+        'https://github.com/orikami-dev/breeze/issues/new/choose',
+      ]);
+      expect(ongakuRepoUrl, 'https://github.com/orikami-dev/breeze');
+      expect(ongakuAuthorUrl, 'https://github.com/orikami-dev');
+    });
+
+    testWidgets('« Quoi de neuf » opens this version\'s notes', (tester) async {
+      await pumpAbout(tester, scale: 1);
+      await tester.tap(find.text('Quoi de neuf'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BreezeWhatsNew), findsOneWidget);
+      expect(find.text('Quoi de neuf dans la $ongakuVersion'), findsOneWidget);
+      expect(breezeBundledNotesVersion, ongakuVersion);
+      await tester.tap(find.byKey(const ValueKey('breeze-whats-new-ok')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BreezeWhatsNew), findsNothing);
+    });
+
+    testWidgets('« Soutenir le projet »: no « bientôt » card', (tester) async {
+      await tester.pumpWidget(_app(const Scaffold(body: OngakuSponsorCards())));
+      expect(find.textContaining('bientôt'), findsNothing);
+      expect(find.text('Valeri Gokadze'), findsOneWidget);
+      // Orikami's card waits for a real page.
+      expect(
+        find.text('Orikami'),
+        ongakuSponsorUrl == null ? findsNothing : findsOneWidget,
       );
     });
   });

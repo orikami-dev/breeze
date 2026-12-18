@@ -40,7 +40,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/widgets/shapes/*` | squircle instead of cookie shapes |
 | `lib/widgets/playlist_hero_artwork.dart` | square cover instead of the star clip |
 | `lib/screens/settings_page.dart` | pickers close with `ongakuClosePicker`; Spotify row opens Ongaku's import; Deezer / Apple Music import rows; dynamic colour switch inside the Couleur picker (`ongakuAccentSheet`), swatch shows the system colour; no audio quality badge row; sponsor section is `OngakuSponsorCards` |
-| `lib/screens/about_page.dart` | `OngakuAboutHeader`, `OngakuUpstreamHeader`, `OngakuUpstreamAuthorCard` |
+| `lib/screens/about_page.dart` | Breeze 3.0.2: large title (`OngakuLargeTitle`, back chevron) like the other Settings pages, then `OngakuAboutHeader` (banner, version, one line, `OngakuAboutLinks`: « Quoi de neuf », « Code source », « Toutes les versions », « Signaler un problème »; Orikami's card, fork line), `OngakuUpstreamHeader`, `OngakuUpstreamAuthorCard` |
 | `lib/screens/playlist_page.dart`, `artist_page.dart` | round buttons above Play / Shuffle |
 | `lib/services/router_service.dart` (settings) | `ongakuImportRoutes` |
 | `lib/services/router_service.dart` (license) | `applicationVersion: ongakuVersion` |
@@ -1519,3 +1519,18 @@ button beside the audio output) or a join link; everything stops with it.
   and inside disagree are left aside; JSON is read and written off the UI thread.
 * Tests: `test/breeze_profils_*_test.dart`, `test/breeze_synchro_test.dart`; captures with
   `test/breeze_profils_captures_test.dart --dart-define=ONGAKU_SHOTS=true`.
+
+## Breeze 3.0.2: À propos
+
+* Paramètres › À propos et aide › À propos, for the public repository: banner, chip `v3.0.2`,
+  « Une app de musique légère, sans pub ni compte. », a group of rows (« Quoi de neuf » opens
+  `showBreezeWhatsNew` for `ongakuVersion`; « Code source », « Toutes les versions »,
+  « Signaler un problème » open GitHub, links in `brand.dart`), Orikami's card (GitHub profile),
+  « Breeze est un fork de Musify 10.7.2… », then Musify's banner and author.
+* No « bientôt » anywhere: a null `ongakuRepoUrl` / `ongakuSponsorUrl` hides its row or card
+  (Orikami's sponsor card in « Soutenir le projet » waits for a real page). The old credit line
+  (« Breeze par ORIKAMI… ») and « Anciennement Ongaku » are gone; the settings search still
+  finds « À propos » with « Ongaku », « GitHub », « Code source »…
+* Tests: « the About page » group of `test/breeze_credits_test.dart` (344 dp, 130 %, links,
+  English); captures in the « theme mode picker (real app widget) » test of
+  `test/ongaku_screenshots_test.dart`.

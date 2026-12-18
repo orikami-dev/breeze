@@ -665,6 +665,12 @@ class _SettingsPageState extends State<SettingsPage> {
               upstreamName,
               ongakuAuthor,
               'version',
+              // Breeze 3.0.2: what the About page now offers.
+              marque.aboutWhatsNew,
+              marque.aboutSourceCode,
+              marque.aboutAllReleases,
+              marque.aboutReportIssue,
+              'GitHub',
             ],
             builder: (context) => CustomBar(
               l10n.about,

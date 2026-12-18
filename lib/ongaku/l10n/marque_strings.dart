@@ -9,9 +9,8 @@
  */
 
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/brand.dart';
 
-/// Strings of the brand zone: About credits and the Settings layout (its
+/// Strings of the brand zone: the About page and the Settings layout (its
 /// six sections and the search field). French and English, English for
 /// the other languages.
 class MarqueStrings {
@@ -27,14 +26,14 @@ class MarqueStrings {
 
   String _t(String key) => _values[key] ?? _all['en']![key]!;
 
-  /// "Ondéa par ORIKAMI (Orikami), basé sur Musify de Valeri Gokadze".
-  String get credit => _t('credit');
+  /// About page: what Breeze is, in one short line.
+  String get aboutTagline => _t('aboutTagline');
 
-  /// "Anciennement Ongaku".
-  String get formerly => _t('formerly');
-
-  String upstreamVersion(String version) =>
-      _t('upstreamVersion').replaceAll('{version}', version);
+  /// About page rows: the notes of this version, then GitHub links.
+  String get aboutWhatsNew => _t('aboutWhatsNew');
+  String get aboutSourceCode => _t('aboutSourceCode');
+  String get aboutAllReleases => _t('aboutAllReleases');
+  String get aboutReportIssue => _t('aboutReportIssue');
 
   String get catPlayback => _t('catPlayback');
   String get catSound => _t('catSound');
@@ -52,11 +51,11 @@ class MarqueStrings {
 
   static const _all = <String, Map<String, String>>{
     'en': {
-      'credit':
-          '$appName by $studioName ($ongakuAuthor), based on '
-          '$upstreamName by $upstreamAuthor',
-      'formerly': 'Formerly $formerAppName',
-      'upstreamVersion': '$upstreamName {version}',
+      'aboutTagline': 'A light music app. No ads, no account.',
+      'aboutWhatsNew': "What's new",
+      'aboutSourceCode': 'Source code',
+      'aboutAllReleases': 'All versions',
+      'aboutReportIssue': 'Report a problem',
       'catPlayback': 'Playback',
       'catSound': 'Sound',
       'catStorage': 'Storage',
@@ -70,11 +69,11 @@ class MarqueStrings {
       'noSettingFoundHint': 'Try another word, like theme or cache.',
     },
     'fr': {
-      'credit':
-          '$appName par $studioName ($ongakuAuthor), basé sur '
-          '$upstreamName de $upstreamAuthor',
-      'formerly': 'Anciennement $formerAppName',
-      'upstreamVersion': '$upstreamName {version}',
+      'aboutTagline': 'Une app de musique légère, sans pub ni compte.',
+      'aboutWhatsNew': 'Quoi de neuf',
+      'aboutSourceCode': 'Code source',
+      'aboutAllReleases': 'Toutes les versions',
+      'aboutReportIssue': 'Signaler un problème',
       'catPlayback': 'Lecture',
       'catSound': 'Son',
       'catStorage': 'Stockage',
