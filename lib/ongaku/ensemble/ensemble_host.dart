@@ -15,7 +15,8 @@
 ///
 /// Limits, as for local sync: local network addresses only, a few
 /// connections per address, a few waiting requests, a hello within a few
-/// seconds, a phone refused three times is not asked about again.
+/// seconds, a phone refused three times is not asked about again (nor an
+/// address refused six times, under whatever names).
 library;
 
 import 'dart:async';
@@ -63,6 +64,11 @@ class EnsembleHost {
   static const int _maxConnectionsPerAddress = 3;
   static const int _maxRefusals = 3;
 
+  /// Breeze 3.0.3: refusals per address, whatever name the phone gives
+  /// itself. The count per phone alone was no limit: a phone that changes
+  /// its id at each try asked the host again for ever.
+  static const int _maxRefusalsPerAddress = 6;
+
   ServerSocket? _server;
   String _key = ensembleRandomToken();
 
@@ -103,6 +109,7 @@ class EnsembleHost {
   final Map<int, EnsembleGuestInfo> _infos = {};
   final Map<String, String> _tickets = {}; // device → ticket
   final Map<String, int> _refusals = {}; // device → times refused
+  final Map<String, int> _addressRefusals = {}; // address → times refused
   final Set<EnsembleLineChannel> _open = {};
   int _nextId = 1;
   StateMessage? _lastState;
@@ -135,6 +142,7 @@ class EnsembleHost {
     _infos.clear();
     _tickets.clear();
     _refusals.clear();
+    _addressRefusals.clear();
     guests.value = const [];
     pending.value = const [];
   }
@@ -211,6 +219,11 @@ class EnsembleHost {
         hello.ticket != null && _tickets[hello.device] == hello.ticket;
     final keyed = hello.key != null && hello.key == _key;
     if (!known && !keyed) {
+      if ((_addressRefusals[address.address] ?? 0) >= _maxRefusalsPerAddress) {
+        channel.send(const RefusedMessage());
+        await channel.close();
+        return;
+      }
       if (_waiting.length >= maxPending) {
         channel.send(const EndMessage(EndReason.full));
         await channel.close();
@@ -231,6 +244,8 @@ class EnsembleHost {
       if (!accepted || channel.isClosed || _server == null) {
         if (!channel.isClosed) {
           _refusals[hello.device] = (_refusals[hello.device] ?? 0) + 1;
+          _addressRefusals[address.address] =
+              (_addressRefusals[address.address] ?? 0) + 1;
           channel.send(const RefusedMessage());
           await channel.close();
         }

@@ -114,6 +114,29 @@ void main() {
     expect(host.pending.value, isEmpty);
   });
 
+  // Breeze 3.0.3 (security).
+  test('a phone that changes its name is not asked about for ever', () async {
+    for (var i = 0; i < 6; i++) {
+      final client = guest(device: 'pest-$i');
+      unawaited(client.join());
+      await until(() => host.pending.value.length == 1);
+      host.answer(host.pending.value.single.id, accept: false);
+      await until(() => client.state.value.phase == GuestPhase.ended);
+    }
+    final again = guest(device: 'pest-new');
+    await again.join();
+    await until(() => again.state.value.phase == GuestPhase.ended);
+    expect(again.state.value.ending, GuestEnding.refused);
+    expect(host.pending.value, isEmpty);
+
+    // The QR code still lets a phone of that address in.
+    final invited = guest(device: 'friend', key: host.key);
+    await invited.join();
+    await until(() => invited.state.value.phase == GuestPhase.live);
+    expect(host.guests.value.single.name, 'Léa');
+    await invited.leave();
+  });
+
   test('ending the session tells the guests', () async {
     final client = guest(key: host.key);
     await client.join();
