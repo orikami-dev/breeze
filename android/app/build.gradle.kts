@@ -62,6 +62,18 @@ android {
                 excludes += flutterAbis.values.filter { it !in targets }.map { "lib/$it/**" }
             }
         }
+        // Breeze 3.0.3 (léger): build metadata nothing reads on a phone
+        // (Kotlin builtins are for kotlin-reflect, which the app has not;
+        // library version stamps and licence copies; the coroutines debug
+        // agent). META-INF/services stays (ServiceLoader).
+        resources {
+            excludes += listOf(
+                "kotlin/**",
+                "META-INF/*.version",
+                "META-INF/androidx/**",
+                "DebugProbesKt.bin",
+            )
+        }
     }
 
     defaultConfig {
