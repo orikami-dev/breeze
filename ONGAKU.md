@@ -1551,3 +1551,26 @@ button beside the audio output) or a join link; everything stops with it.
   (visits `/settings/section/about`); captures `about`, `about-middle`, `about-bottom`,
   `about-two-panes(-bottom)` in the « theme mode picker (real app widget) » test of
   `test/ongaku_screenshots_test.dart`.
+
+## Breeze 3.0.3: sécurité
+
+Audit of the 3.0 surface (local network servers, exported Android components, files from
+outside, updater, secrets, logs). No hook in an upstream file. What changed:
+
+* **Artwork provider** (`CarArtProvider`, exported for Android Auto): files outside the app's
+  storage and downloads were served to any caller whose package *name* was on the list; a name
+  that is free on the phone can be taken by any app. A known client must now be the real one:
+  part of the system image, or signed with its maker's published release key (`CarArtTrust.kt`,
+  keys of Android's `allowed_media_browser_callers.xml`; `scripts/test_car_art_trust.sh`).
+  Covers inside the app's own storage are still served to everyone, as before.
+* **Cast** (`lib/ongaku/cast/`): a renderer's description and SOAP answers are asked for without
+  following redirects, a SOAP answer is read up to 64 KB and no further, the device list stops
+  at `CastDiscovery.maxDevices` (48). Tests: `test/breeze_cast_hardening_test.dart`.
+* **Écouter ensemble** (`EnsembleHost`): join requests refused are also counted per address
+  (six), so a phone that changes its id cannot make the host's phone ask for ever.
+* **Exporter les journaux** (`OngakuScrubber`): the user's music servers (host, name →
+  `<serveur>`) and account names (servers, Last.fm, ListenBrainz, profiles → `<compte>`, whole
+  words only) are removed too.
+* **Files from outside**: a playlist file to import is refused above `playlistFileMaxBytes`
+  (32 MB) and a `.lrc` next to a song above `ondeaLrcFileMaxBytes` (1 MB), both measured before
+  they are read. Tests: `test/breeze_hostile_files_test.dart`.
