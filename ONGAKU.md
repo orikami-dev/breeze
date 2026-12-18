@@ -173,6 +173,9 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/utilities/mediaitem.dart` (3.0.1 car) | Breeze 3.0.1: `mapToMediaItem` puts `breezeCarArtExtra(shownArt)` in the extras: the `content://` cover of the car's queue and player (`lib/ongaku/android/car_art.dart`) |
 | `packages/audio_service` (3.0.1 car) | Breeze 3.0.1: `BreezeCarArt.java` + one marked line in `AudioServicePlugin.createMediaMetadata`: the session's art URI is the `breezeCarArt` extra when there is one; see `packages/audio_service/ONDEA.md` |
 | `android/app/src/main/AndroidManifest.xml` (3.0.1 car) | Breeze 3.0.1: `com.google.android.gms.car.application.theme` meta-data → `@style/BreezeCarTheme` (`res/values/breeze_car.xml`, `values-night/`): the car's accent is Breeze's pink |
+| `lib/main.dart` (3.0.2 car) | Breeze 3.0.2: `breezeCarArtInit()` before `AudioService.init` (the car cover of the song playing, `lib/ongaku/android/car_art.dart`) and `artDownscaleWidth/Height: 1024` in `AudioServiceConfig` (session covers decoded at about 1024 px instead of full size); one import line |
+| `lib/services/audio_service_android_auto.dart` (3.0.2 car) | Breeze 3.0.2: `_mediaItemForResumption` passes `playable: true` (`copyWith(playable: null)` cleared the flag; the « recent » root of the system's and the car's resumption failed in Java) |
+| `packages/audio_service` (3.0.2 car) | Breeze 3.0.2: `lib/breeze_now_playing_art.dart` (exported) runs `_observeMediaItem`: the session only names a cover already on the phone (waiting picture, then the downloaded file; YouTube fallbacks), app hooks `AudioService.breezeArtExtras` / `breezeArtFallbacks`; `suggestedRootId`; `BreezeRoots.java` (recent and suggested roots), `BreezeCarArt.METADATA` / `QUEUE` (one thread each for `setMediaItem` / `setQueue`, in order), null `playable` read as playable; see `packages/audio_service/ONDEA.md` |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -254,12 +257,28 @@ The video mode. (Android Auto is on: see "Android integrations (2.0)".)
 * Android Auto (`lib/ongaku/services/ongaku_auto_browser.dart`, redone in
   Breeze 3.0.1 to match the phone): four tabs, the phone's dock: Accueil,
   Explorer, Bibliothèque, Radios (Recherche is the car's own button).
-  * Accueil: the phone's sections in the order of « Personnaliser
-    l'accueil » (`OndeaHomeLayout`), no greeting: Reprendre (À suivre,
-    Titres favoris, Radio hors ligne), Mixes pour vous (Mix du jour,
-    Lecture aléatoire), Pour vous, Sorties, Écoutés récemment, Stations
-    favorites, Nouveaux épisodes, then Vos playlists. Reprendre and the
-    mixes are always there.
+  * Accueil: Reprendre (À suivre, Titres favoris, Radio hors ligne) and
+    Mixes pour vous (Mix du jour, Lecture aléatoire) first (Reprendre
+    first when something is queued, else the mixes: Breeze 3.0.2), then
+    the phone's sections in the order of « Personnaliser l'accueil »
+    (`OndeaHomeLayout`), no greeting: Pour vous, Sorties, Écoutés
+    récemment, Stations favorites, Nouveaux épisodes, then Vos playlists.
+    Accueil never waits for the network (3.0.2): « Pour vous » loads
+    behind and redraws it.
+  * Dashboard (Breeze 3.0.2): Android Auto's media card suggests, when
+    the app is not playing, the first playable items it finds from the
+    top of the tree (Google: "the default logic is to pull
+    recommendations from the top of the browse tree"). With Accueil
+    waiting for « Pour vous », it went on to the Radios tab. Now: the
+    queue (À suivre) or Mix du jour and Lecture aléatoire. Android Auto
+    sends `EXTRA_SUGGESTED` on its browsing connection too (Pocket Casts'
+    note), so it keeps the browsable root (`BreezeRoots.java`); other
+    clients asking `EXTRA_SUGGESTED` (Android Automotive) get the root
+    `suggested`: the queue from the song playing, Mix du jour, Lecture
+    aléatoire, Titres favoris, playlists, 10 at most, all playable
+    (`bz_playall:<list>` plays a list from its first song). `EXTRA_RECENT`:
+    the root `recent`, the last song, resumable. Each root returns its key
+    in its extras.
   * Explorer: Musique libre (catalogues switched on), the mood and genre
     tiles of the phone in their colours, each opens playlists of the
     catalogue (kept 30 min, offline too once loaded).
@@ -276,7 +295,10 @@ The video mode. (Android Auto is on: see "Android integrations (2.0)".)
     tard. »), a song that cannot play puts one on the car's player.
   * Lists follow the library, Mix du jour, Sorties, podcasts, servers and
     the home layout (redrawn 300 ms after a change); a profile switch
-    forgets what belonged to the other profile.
+    forgets what belonged to the other profile. Breeze 3.0.2: a new
+    played song redraws Accueil and Écoutés récemment only, the queue the
+    suggestions (Accueil when it starts or ends); nothing follows the
+    playback position.
   * Pictures: `scripts/make_auto_art.py` (Material rounded glyphs out of
     Flutter's icon font, needs fontTools) writes `ic_breeze_auto_*` (white
     tab and row icons), `ic_breeze_action_*` (player buttons, a dimmed
@@ -288,6 +310,19 @@ The video mode. (Android Auto is on: see "Android integrations (2.0)".)
     app files, https covers and the server covers' loopback proxy,
     downloaded once, served to known media clients only); the session's
     queue and player get theirs through `breezeCarArt` (hooks table).
+    Breeze 3.0.2, the song playing (« certaines pochettes ne s'affichent
+    pas, celle du titre précédent apparaît »): the session only names a
+    picture already on the phone: `breeze_auto_cover_song` while the cover
+    downloads, then the downloaded file as `content://…/f/<path>?v=<date-
+    size>` (another picture is always another address; the car keeps what
+    it drew for an address). Before, the car downloaded the cover itself
+    while drawing the player: slow or missing (no `maxresdefault` for
+    older YouTube clips) meant no cover or the previous one, and the same
+    address sent again did not make it look again. YouTube frames fall
+    back to `sddefault` then `hqdefault` (Dart and the provider);
+    audio_service applied `setMediaItem` calls on a new thread each, so an
+    older one could land last: one thread now (`BreezeCarArt.METADATA`).
+    Tested in `test/breeze_car_cover_test.dart`.
   * Lists over 100 items are split into pages; the car's PAGE / PAGE_SIZE
     hints are honoured.
   * `BREEZE_AUTO_TREE=/tmp/tree.md flutter test test/ongaku_auto_browser_test.dart`

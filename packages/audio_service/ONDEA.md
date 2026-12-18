@@ -33,3 +33,22 @@ copy the new version over this folder and re-apply the `Ondéa:` lines.
   loads `content://` and `android.resource://` addresses: with the https
   address alone, the queue in the car showed no covers. The bitmap (lock
   screen, notification) is still the downloaded file.
+- Breeze 3.0.2, the cover of the song playing: `lib/breeze_now_playing_art.dart`
+  (exported) replaces the body of `_observeMediaItem`: the cover is looked
+  up in memory then in the disk cache (`getFileFromCache`); when it is not
+  there the song is sent with the app's waiting picture, then again with
+  the downloaded file; other pictures come from
+  `AudioService.breezeArtFallbacks` when one fails; the app's extras
+  (`AudioService.breezeArtExtras`, the car's `breezeCarArt`) are added to
+  every send. A song replaced meanwhile sends nothing more.
+  `BreezeCarArt.artUri` also takes an `android.resource://` extra.
+- Breeze 3.0.2, `AudioServicePlugin`: `setMediaItem` and `setQueue` run on
+  one thread each (`BreezeCarArt.METADATA`, `QUEUE`) instead of a new
+  thread per call: `setMetadata` is `synchronized` but not fair, so an
+  older song could be applied last. `rawToMediaItem` reads a missing
+  `playable` as playable instead of throwing.
+- Breeze 3.0.2, `BreezeRoots.java` (+ marked lines in `onGetRoot`):
+  `EXTRA_RECENT` gives the root `recent`, `EXTRA_SUGGESTED` the root
+  `suggested` (`AudioService.suggestedRootId`), except for Android Auto
+  itself (it sends the hint while browsing; the library would be hidden);
+  each root's extras carry its key.

@@ -532,7 +532,6 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
           id: '$_playAllPrefix${_userPlaylistMediaId(playlist)}',
           title: playlist['title']?.toString() ?? s.playlists,
           displaySubtitle: playlist['artist']?.toString(),
-          playable: true,
           artUri: _art(playlist['image'], 'breeze_auto_cover_playlist'),
           extras: {_groupTitle: s.yourPlaylists},
         ),
