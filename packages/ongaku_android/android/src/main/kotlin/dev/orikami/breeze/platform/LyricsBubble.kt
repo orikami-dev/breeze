@@ -206,7 +206,14 @@ object LyricsBubble : MethodChannel.MethodCallHandler {
         val made = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val display = context.getSystemService(DisplayManager::class.java)
                 ?.getDisplay(Display.DEFAULT_DISPLAY)
-            if (display != null) context.createWindowContext(display, overlayType(), null) else context
+            when {
+                display == null -> context
+                // Breeze 3.0.3: the (display, type, options) form is API 31;
+                // on Android 11 it threw NoSuchMethodError (not caught).
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                    context.createWindowContext(display, overlayType(), null)
+                else -> context.createDisplayContext(display).createWindowContext(overlayType(), null)
+            }
         } else {
             context
         }
