@@ -123,7 +123,7 @@ Future<TimedLyrics?> _fetchTimedLyrics(MediaItem item) async {
 
   final audioPath = item.extras?['audioPath']?.toString();
   if (audioPath != null && item.extras?['isLocal'] == true) {
-    result = await _fromSidecar(audioPath);
+    result = await ondeaSidecarLyrics(audioPath);
   }
 
   if (result == null && ytid != null && ytid.isNotEmpty) {
@@ -178,13 +178,22 @@ TimedLyrics? timedFromMusify(musify.Lyrics found, Duration? duration) {
   return spreadPlainLyrics(plain, duration);
 }
 
-Future<TimedLyrics?> _fromSidecar(String audioPath) async {
+/// Breeze 3.0.3: the largest `.lrc` file read (lyrics are a few
+/// kilobytes). A file next to a song comes from anywhere: a huge one
+/// was read whole into memory.
+const ondeaLrcFileMaxBytes = 1024 * 1024;
+
+/// The lyrics of the `.lrc` file next to [audioPath], if any.
+@visibleForTesting
+Future<TimedLyrics?> ondeaSidecarLyrics(String audioPath) async {
   try {
     final dot = audioPath.lastIndexOf('.');
     final base = dot > 0 ? audioPath.substring(0, dot) : audioPath;
     for (final ext in const ['.lrc', '.LRC']) {
       final file = File('$base$ext');
-      if (file.existsSync()) return parseLrc(await file.readAsString());
+      if (!file.existsSync()) continue;
+      if (file.lengthSync() > ondeaLrcFileMaxBytes) return null;
+      return parseLrc(await file.readAsString());
     }
   } catch (_) {}
   return null;

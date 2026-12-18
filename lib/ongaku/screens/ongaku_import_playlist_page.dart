@@ -125,12 +125,16 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
     final file = result.single;
     final path = file.path;
     if (path == null) return;
-    await _read(
-      () async => parsePlaylistFile(
+    await _read(() async {
+      // Breeze 3.0.3: measured before it is read.
+      if (await File(path).length() > playlistFileMaxBytes) {
+        throw const PlaylistImportException(ImportError.badFile);
+      }
+      return parsePlaylistFile(
         await File(path).readAsBytes(),
         fileName: file.name,
-      ),
-    );
+      );
+    });
   }
 
   Future<void> _import() async {
