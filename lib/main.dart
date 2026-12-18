@@ -186,20 +186,8 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       );
     }
 
-    try {
-      LicenseRegistry.addLicense(() async* {
-        final license = await rootBundle.loadString(
-          'assets/licenses/paytone.txt',
-        );
-        yield LicenseEntryWithLineBreaks(['paytoneOne'], license);
-      });
-    } catch (e, stackTrace) {
-      logger.log(
-        'License Registration Error',
-        error: e,
-        stackTrace: stackTrace,
-      );
-    }
+    // Breeze 3.0.3: Paytone One (and its licence) no longer shipped: never
+    // shown, getOngakuTheme gives app bar titles Inter.
 
     if (!isFdroidBuild && isMobilePlatform) {
       // Ongaku: automatic updates on (once; the setting still turns them off).
