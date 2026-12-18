@@ -36,7 +36,6 @@ class DecouverteStrings {
   String get sortiesEmpty => _t('sortiesEmpty');
   String get sortiesEmptyHint => _t('sortiesEmptyHint');
   String get sortiesCheck => _t('sortiesCheck');
-  String get sortiesChecking => _t('sortiesChecking');
   String get sortiesNone => _t('sortiesNone');
   String get sortiesOffline => _t('sortiesOffline');
   String get sortiesAllRead => _t('sortiesAllRead');
@@ -102,7 +101,6 @@ class DecouverteStrings {
   String get groupDailyMix => _t('groupDailyMix');
   String get groupHomeMixes => _t('groupHomeMixes');
   String get groupMostPlayed => _t('groupMostPlayed');
-  String get groupPlaylists => _t('groupPlaylists');
   String travelTotal(int used, int budget) =>
       _t('travelTotal')
           .replaceAll('{used}', size(used))
@@ -127,10 +125,8 @@ class DecouverteStrings {
   String travelCapLower(int cap) =>
       _t('travelCapLower').replaceAll('{cap}', size(cap));
   String get travelNoRoom => _t('travelNoRoom');
-  String get travelOffline => _t('travelOffline');
   String get remove => _t('remove');
   String get cancel => _t('cancel');
-  List<String> get travelTerms => _t('travelTerms').split('|');
 
   static const _all = <String, Map<String, String>>{
     'en': {
@@ -139,7 +135,6 @@ class DecouverteStrings {
       'sortiesEmpty': 'No new releases yet.',
       'sortiesEmptyHint': 'Follow artists to see their releases here.',
       'sortiesCheck': 'Check now',
-      'sortiesChecking': 'Checking…',
       'sortiesNone': 'Nothing new.',
       'sortiesOffline': 'A connection is needed.',
       'sortiesAllRead': 'Mark all as seen',
@@ -184,7 +179,6 @@ class DecouverteStrings {
       'groupDailyMix': 'Daily Mix',
       'groupHomeMixes': 'Home mixes',
       'groupMostPlayed': 'Most played',
-      'groupPlaylists': 'Playlists',
       'travelTotal': '{used} of {budget}',
       'travelAlready': '{n} already downloaded',
       'travelLeftOut': '{n} left out (no room)',
@@ -201,10 +195,8 @@ class DecouverteStrings {
       'travelRemoved': '{n} songs removed',
       'travelCapLower': 'Your download limit ({cap}) is lower.',
       'travelNoRoom': 'No room left under your download limit.',
-      'travelOffline': 'A connection is needed.',
       'remove': 'Remove',
       'cancel': 'Cancel',
-      'travelTerms': 'travel|trip|offline|download|plane',
     },
     'fr': {
       'sorties': 'Sorties',
@@ -212,7 +204,6 @@ class DecouverteStrings {
       'sortiesEmpty': 'Aucune sortie pour le moment.',
       'sortiesEmptyHint': 'Suivez des artistes pour voir leurs sorties ici.',
       'sortiesCheck': 'Vérifier',
-      'sortiesChecking': 'Vérification…',
       'sortiesNone': 'Rien de nouveau.',
       'sortiesOffline': 'Une connexion est nécessaire.',
       'sortiesAllRead': 'Tout marquer comme vu',
@@ -259,7 +250,6 @@ class DecouverteStrings {
       'groupDailyMix': 'Mix du jour',
       'groupHomeMixes': "Mixes de l'accueil",
       'groupMostPlayed': 'Les plus écoutés',
-      'groupPlaylists': 'Playlists',
       'travelTotal': '{used} sur {budget}',
       'travelAlready': '{n} déjà téléchargés',
       'travelLeftOut': '{n} laissés de côté (pas de place)',
@@ -277,10 +267,8 @@ class DecouverteStrings {
       'travelCapLower':
           'Votre limite des téléchargements ({cap}) est plus basse.',
       'travelNoRoom': 'Plus de place sous votre limite des téléchargements.',
-      'travelOffline': 'Une connexion est nécessaire.',
       'remove': 'Retirer',
       'cancel': 'Annuler',
-      'travelTerms': 'voyage|vacances|hors ligne|télécharger|avion',
     },
   };
 }

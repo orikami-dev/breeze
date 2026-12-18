@@ -42,45 +42,26 @@ class OngakuStrings {
   String get sortTitle => _t('sortTitle');
   String get sortArtist => _t('sortArtist');
   String get sortRecent => _t('sortRecent');
-  String get autoRecent => _t('autoRecent');
-  String get autoLibrary => _t('autoLibrary');
-  String get autoPlaylists => _t('autoPlaylists');
-  String get autoQueue => _t('autoQueue');
-  String get autoLiked => _t('autoLiked');
-  String get autoDownloaded => _t('autoDownloaded');
   String get lyricsApproximate => _t('lyricsApproximate');
   String get forYou => _t('forYou');
   String get upNext => _t('upNext');
   String get autoplay => _t('autoplay');
   String get favorite => _t('favorite');
   String get moreOptions => _t('moreOptions');
-  String get listenAgain => _t('listenAgain');
-  String get madeForYou => _t('madeForYou');
   String get nowPlaying => _t('nowPlaying');
-  String get notPlaying => _t('notPlaying');
   String get stats => _t('stats');
   String get catAppearance => _t('catAppearance');
   String get catPlayback => _t('catPlayback');
-  String get catLibrary => _t('catLibrary');
   String get catStorage => _t('catStorage');
-  String get catNetwork => _t('catNetwork');
-  String get catAbout => _t('catAbout');
-  String get you => _t('you');
-  String get listeningHistory => _t('listeningHistory');
   String get minutes => _t('minutes');
   String get download => _t('download');
   String get removeDownload => _t('removeDownload');
-  String get lyricsOffset => _t('lyricsOffset');
   String get lyricsTranslate => _t('lyricsTranslate');
   String get lyricsOriginal => _t('lyricsOriginal');
   String get lyricsTranslateFailed => _t('lyricsTranslateFailed');
   String get lyricsAlreadyYours => _t('lyricsAlreadyYours');
   String get sleepTimer => _t('sleepTimer');
   String get endOfSong => _t('endOfSong');
-  String get cancelTimer => _t('cancelTimer');
-  String get resetOffset => _t('resetOffset');
-  String get importDeezer => _t('importDeezer');
-  String get importApple => _t('importApple');
   String get importDeezerHelp => _t('importDeezerHelp');
   String get importSpotifyHelp => _t('importSpotifyHelp');
   String get importAppleHelp => _t('importAppleHelp');
@@ -132,25 +113,17 @@ class OngakuStrings {
   String get libNoArtists => _t('libNoArtists');
   String get libNoAlbums => _t('libNoAlbums');
   String get libRadio => _t('libRadio');
-  String get autoHome => _t('autoHome');
-  String get autoShuffle => _t('autoShuffle');
   String get allSongs => _t('allSongs');
   String get allSongsEmpty => _t('allSongsEmpty');
-  String get importSoundCloud => _t('importSoundCloud');
   String get importSoundCloudHelp => _t('importSoundCloudHelp');
   String get importTitle => _t('importTitle');
   String get checkUpdate => _t('checkUpdate');
-  String get updateChecking => _t('updateChecking');
-  String get updateFailed => _t('updateFailed');
   String upToDate(String version) =>
       _t('upToDate').replaceAll('{version}', version);
-  String basedOnMusify(String version) =>
-      _t('basedOnMusify').replaceAll('{version}', version);
   String get paletteTitle => _t('paletteTitle');
   String get paletteHint => _t('paletteHint');
   String get oledTitle => _t('oledTitle');
   String get oledHint => _t('oledHint');
-  String get paletteOwnAccent => _t('paletteOwnAccent');
   String get paletteDefault => _t('paletteDefault');
   String get paletteVariants => _t('paletteVariants');
   String get compareTitle => _t('compareTitle');
@@ -158,7 +131,6 @@ class OngakuStrings {
   String get compareAfter => _t('compareAfter');
   String get compareDemo => _t('compareDemo');
   String get compareSong => _t('compareSong');
-  String get refreshRecommendations => _t('refreshRecommendations');
   String get shuffleMix => _t('shuffleMix');
   String get refreshed => _t('refreshed');
   String get nothingToMix => _t('nothingToMix');
@@ -181,7 +153,6 @@ class OngakuStrings {
   String get allow => _t('allow');
   String get widening => _t('widening');
   String get wideningDesc => _t('wideningDesc');
-  String get transitions => _t('transitions');
   String get crossfade => _t('crossfade');
   String get crossfadeDesc => _t('crossfadeDesc');
   String get crossfadeOff => _t('crossfadeOff');
@@ -239,8 +210,6 @@ class OngakuStrings {
   /// licence GPL-3.0. »
   String aboutFork(String musifyVersion) =>
       _t('aboutFork').replaceAll('{version}', musifyVersion);
-  String get moreBy => _t('moreBy');
-  String get essentialAlbums => _t('essentialAlbums');
   String get radios => _t('radios');
   String get radioStation => _t('radioStation');
   String get yourPlaylists => _t('yourPlaylists');
@@ -275,46 +244,27 @@ class OngakuStrings {
       'sortTitle': 'Title',
       'sortArtist': 'Artist',
       'sortRecent': 'Recently Added',
-      'autoRecent': 'Recents',
-      'autoLibrary': 'Library',
-      'autoPlaylists': 'Playlists',
-      'autoQueue': 'Up Next',
-      'autoLiked': 'Favourite songs',
-      'autoDownloaded': 'Downloaded',
       'catAppearance': 'Appearance',
       'catPlayback': 'Playback',
-      'catLibrary': 'Library & History',
       'catStorage': 'Storage',
-      'catNetwork': 'Network & Updates',
-      'catAbout': 'About',
-      'you': 'You',
-      'listeningHistory': 'Listening History',
       'minutes': 'minutes',
       'download': 'Download',
       'removeDownload': 'Remove download',
-      'lyricsOffset': 'Lyrics timing',
       'lyricsTranslate': 'Translate',
       'lyricsOriginal': 'Original',
       'lyricsTranslateFailed': 'Translation unavailable',
       'lyricsAlreadyYours': 'Already in your language',
       'sleepTimer': 'Sleep Timer',
       'endOfSong': 'End of song',
-      'cancelTimer': 'Cancel timer',
       'minShort': '{n} min',
-      'resetOffset': 'Reset',
       'lyricsApproximate': 'Lyrics timing is approximate.',
       'forYou': 'For You',
       'upNext': 'Up Next',
       'autoplay': 'Autoplay',
       'favorite': 'Favourite',
       'moreOptions': 'More',
-      'listenAgain': 'Listen Again',
-      'madeForYou': 'Made for You',
       'nowPlaying': 'Now Playing',
-      'notPlaying': 'Not Playing',
       'stats': 'Listening Stats',
-      'importDeezer': 'Import from Deezer',
-      'importApple': 'Import from Apple Music',
       'importDeezerHelp': 'Paste a public Deezer playlist or album link. Songs are found on YouTube.',
       'importAppleHelp': 'Paste a public Apple Music playlist or album link, or pick a Text export from Music or iTunes. Songs are found on YouTube.',
       'importSpotifyHelp': 'Paste a public Spotify playlist or album link. Songs missing? Add a CSV export (e.g. exportify.app). Songs are found on YouTube.',
@@ -374,7 +324,6 @@ class OngakuStrings {
       'allow': 'Allow',
       'widening': 'Stereo widening',
       'wideningDesc': 'Headphones only: a wider stage',
-      'transitions': 'Transitions',
       'crossfade': 'Seamless mix',
       'crossfadeDesc': 'Songs fade into each other',
       'crossfadeOff': 'Off',
@@ -411,7 +360,6 @@ class OngakuStrings {
       'compareAfter': 'After',
       'compareDemo': 'Breeze sample',
       'compareSong': 'Current song',
-      'refreshRecommendations': 'Refresh recommendations',
       'shuffleMix': 'Shuffle mix',
       'refreshed': 'Refreshed',
       'nothingToMix': 'Like songs or add local files first.',
@@ -419,22 +367,15 @@ class OngakuStrings {
       'paletteHint': 'The app icon changes once you leave the app.',
       'oledTitle': 'Pure black',
       'oledHint': 'In dark mode, for OLED screens.',
-      'paletteOwnAccent': 'Your colour',
       'paletteDefault': 'Default',
       'paletteVariants': 'Variants',
-      'basedOnMusify': 'Based on Musify {version}',
       'checkUpdate': 'Check for updates',
-      'updateChecking': 'Checking…',
-      'updateFailed': 'Couldn\'t check. Try again later.',
       'upToDate': 'Up to date ({version})',
-      'importSoundCloud': 'Import from SoundCloud',
       'importSoundCloudHelp': 'Paste a public SoundCloud playlist or album link. Songs are found on YouTube.',
       'importTitle': 'Import playlist',
       'allSongs': 'All Songs',
       'allSongsEmpty':
           'Liked, downloaded, playlist and local songs show up here.',
-      'autoHome': 'Home',
-      'autoShuffle': 'Shuffle',
       'libEdit': 'Edit',
       'libRadio': 'Radio',
       'libDone': 'Done',
@@ -474,8 +415,6 @@ class OngakuStrings {
       'updateInstall': 'Install',
       'updateInstallFailed': 'Couldn\'t open the installer.',
       'recentlyPlayed': 'Recently Played',
-      'moreBy': 'More by',
-      'essentialAlbums': 'Essential Albums',
       'radios': 'Radio Stations',
       'radioStation': 'Radio station',
       'yourPlaylists': 'Your Playlists',
@@ -509,46 +448,27 @@ class OngakuStrings {
       'sortTitle': 'Titre',
       'sortArtist': 'Artiste',
       'sortRecent': 'Ajouts récents',
-      'autoRecent': 'Récents',
-      'autoLibrary': 'Bibliothèque',
-      'autoPlaylists': 'Playlists',
-      'autoQueue': 'À suivre',
-      'autoLiked': 'Titres favoris',
-      'autoDownloaded': 'Téléchargés',
       'catAppearance': 'Apparence',
       'catPlayback': 'Lecture',
-      'catLibrary': 'Bibliothèque et historique',
       'catStorage': 'Stockage',
-      'catNetwork': 'Réseau et mises à jour',
-      'catAbout': 'À propos',
-      'you': 'Vous',
-      'listeningHistory': 'Historique d\'écoute',
       'minutes': 'minutes',
       'download': 'Télécharger',
       'removeDownload': 'Retirer le téléchargement',
-      'lyricsOffset': 'Décalage des paroles',
       'lyricsTranslate': 'Traduire',
       'lyricsOriginal': 'Original',
       'lyricsTranslateFailed': 'Traduction indisponible',
       'lyricsAlreadyYours': 'Déjà dans votre langue',
       'sleepTimer': 'Minuteur de veille',
       'endOfSong': 'Fin du titre',
-      'cancelTimer': 'Annuler le minuteur',
       'minShort': '{n} min',
-      'resetOffset': 'Réinitialiser',
       'lyricsApproximate': 'Synchro des paroles approximative.',
       'forYou': 'Pour vous',
       'upNext': 'À suivre',
       'autoplay': 'Lecture automatique',
       'favorite': 'Favori',
       'moreOptions': 'Plus',
-      'listenAgain': 'À réécouter',
-      'madeForYou': 'Vos mix',
       'nowPlaying': 'À l\'écoute',
-      'notPlaying': 'Aucune lecture',
       'stats': 'Statistiques d\'écoute',
-      'importDeezer': 'Importer depuis Deezer',
-      'importApple': 'Importer depuis Apple Music',
       'importDeezerHelp': 'Collez le lien d\'une playlist ou d\'un album Deezer public. Les titres sont cherchés sur YouTube.',
       'importAppleHelp': 'Collez le lien d\'une playlist ou d\'un album Apple Music public, ou choisissez un export Texte de Musique ou iTunes. Les titres sont cherchés sur YouTube.',
       'importSpotifyHelp': 'Collez le lien d\'une playlist ou d\'un album Spotify public. Titres manquants ? Ajoutez un export CSV (ex. exportify.app). Les titres sont cherchés sur YouTube.',
@@ -607,7 +527,6 @@ class OngakuStrings {
       'allow': 'Autoriser',
       'widening': 'Élargissement stéréo',
       'wideningDesc': 'Au casque : une scène plus large',
-      'transitions': 'Transitions',
       'crossfade': 'Enchaînement',
       'crossfadeDesc': 'Les titres s’enchaînent en fondu',
       'crossfadeOff': 'Désactivé',
@@ -644,7 +563,6 @@ class OngakuStrings {
       'compareAfter': 'Après',
       'compareDemo': 'Extrait Breeze',
       'compareSong': 'Titre en cours',
-      'refreshRecommendations': 'Rafraîchir les recommandations',
       'shuffleMix': 'Mix aléatoire',
       'refreshed': 'Actualisé',
       'nothingToMix': 'Ajoutez des favoris ou des fichiers locaux d’abord.',
@@ -652,21 +570,14 @@ class OngakuStrings {
       'paletteHint': 'L’icône change dès que vous quittez l’app.',
       'oledTitle': 'Noir pur',
       'oledHint': 'En mode sombre, pour les écrans OLED.',
-      'paletteOwnAccent': 'Votre couleur',
       'paletteDefault': 'Par défaut',
       'paletteVariants': 'Variantes',
-      'basedOnMusify': 'Basé sur Musify {version}',
       'checkUpdate': 'Vérifier les mises à jour',
-      'updateChecking': 'Recherche…',
-      'updateFailed': 'Vérification impossible. Réessayez plus tard.',
       'upToDate': 'À jour ({version})',
-      'importSoundCloud': 'Importer depuis SoundCloud',
       'importSoundCloudHelp': 'Collez le lien d\'une playlist ou d\'un album SoundCloud public. Les titres sont cherchés sur YouTube.',
       'importTitle': 'Importer une playlist',
       'allSongs': 'Tous les titres',
       'allSongsEmpty': 'Vos titres favoris, téléchargés, en playlist ou locaux apparaissent ici.',
-      'autoHome': 'Accueil',
-      'autoShuffle': 'Lecture aléatoire',
       'libEdit': 'Modifier',
       'libRadio': 'Radio',
       'libDone': 'OK',
@@ -706,8 +617,6 @@ class OngakuStrings {
       'updateInstall': 'Installer',
       'updateInstallFailed': 'Impossible d\'ouvrir l\'installateur.',
       'recentlyPlayed': 'Écoutés récemment',
-      'moreBy': 'Plus de :',
-      'essentialAlbums': 'Albums essentiels',
       'radios': 'Radios',
       'radioStation': 'Station de radio',
       'yourPlaylists': 'Vos playlists',

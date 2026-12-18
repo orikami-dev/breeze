@@ -44,7 +44,6 @@ class LecteurStrings {
   String semitones(int n) =>
       _t(n.abs() == 1 ? 'semitoneOne' : 'semitoneMany')
           .replaceAll('{n}', n > 0 ? '+$n' : '$n');
-  String get pitchHelp => _t('pitchHelp');
   String get soundSettings => _t('soundSettings');
   String get moreOptions => _t('moreOptions');
   String get shareImage => _t('shareImage');
@@ -54,10 +53,6 @@ class LecteurStrings {
   String get albumNotFound => _t('albumNotFound');
   String get shareImageFailed => _t('shareImageFailed');
   String get shareListening => _t('shareListening');
-  String get openLyrics => _t('openLyrics');
-  String get sleepOff => _t('sleepOff');
-  String sleepRemaining(int minutes) =>
-      _t('sleepRemaining').replaceAll('{n}', '$minutes');
   String get sleepAtEnd => _t('sleepAtEnd');
   String get sleepEndShort => _t('sleepEndShort');
   String get sleepSet => _t('sleepSet');
@@ -106,7 +101,6 @@ class LecteurStrings {
 
   // Sound
   String get soundTitle => _t('soundTitle');
-  String get soundEntryDesc => _t('soundEntryDesc');
   String get calibrated => _t('calibrated');
   String get calibratedDesc => _t('calibratedDesc');
   String get equalizer => _t('equalizer');
@@ -120,7 +114,6 @@ class LecteurStrings {
   String get groupTone => _t('groupTone');
   String get groupVolume => _t('groupVolume');
   String get groupTransitions => _t('groupTransitions');
-  String get groupPlayback => _t('groupPlayback');
   String get normalize => _t('normalize');
   String get normalizeDesc => _t('normalizeDesc');
   String get skipSilence => _t('skipSilence');
@@ -147,7 +140,6 @@ class LecteurStrings {
       'reset': 'Reset',
       'semitoneOne': '{n} semitone',
       'semitoneMany': '{n} semitones',
-      'pitchHelp': 'Changes the key, not the speed.',
       'soundSettings': 'Sound settings',
       'moreOptions': 'More',
       'shareImage': 'Share as image',
@@ -157,9 +149,6 @@ class LecteurStrings {
       'albumNotFound': 'Album not found',
       'shareImageFailed': 'Couldn’t create image',
       'shareListening': 'Listening on',
-      'openLyrics': 'Open lyrics',
-      'sleepOff': 'Turn off',
-      'sleepRemaining': '{n} min left',
       'sleepAtEnd': 'Stops after this song',
       'sleepEndShort': 'End',
       'sleepSet': 'Sleep timer set',
@@ -193,7 +182,6 @@ class LecteurStrings {
       'errorNotPlayable': 'Couldn’t play “{title}”.',
       'errorStopped': 'Playback stopped: several songs failed.',
       'soundTitle': 'Sound',
-      'soundEntryDesc': 'Calibrated sound, equalizer, volume, transitions',
       'calibrated': 'Calibrated sound',
       'calibratedDesc': 'A profile for each output: speaker, earbuds, car',
       'equalizer': 'Equalizer',
@@ -207,7 +195,6 @@ class LecteurStrings {
       'groupTone': 'Tone',
       'groupVolume': 'Volume',
       'groupTransitions': 'Transitions',
-      'groupPlayback': 'Playback',
       'normalize': 'Even volume',
       'normalizeDesc': 'Same volume from song to song.',
       'skipSilence': 'Skip silences',
@@ -233,7 +220,6 @@ class LecteurStrings {
       'reset': 'Réinitialiser',
       'semitoneOne': '{n} demi-ton',
       'semitoneMany': '{n} demi-tons',
-      'pitchHelp': 'Change la hauteur, pas la vitesse.',
       'soundSettings': 'Paramètres du son',
       'moreOptions': 'Plus',
       'shareImage': 'Partager en image',
@@ -243,9 +229,6 @@ class LecteurStrings {
       'albumNotFound': 'Album introuvable',
       'shareImageFailed': 'Impossible de créer l’image',
       'shareListening': 'En écoute sur',
-      'openLyrics': 'Ouvrir les paroles',
-      'sleepOff': 'Désactiver',
-      'sleepRemaining': 'Encore {n} min',
       'sleepAtEnd': 'Arrêt après ce titre',
       'sleepEndShort': 'Fin',
       'sleepSet': 'Minuteur réglé',
@@ -279,7 +262,6 @@ class LecteurStrings {
       'errorNotPlayable': '« {title} » illisible.',
       'errorStopped': 'Lecture arrêtée : plusieurs titres illisibles.',
       'soundTitle': 'Son',
-      'soundEntryDesc': 'Son calibré, égaliseur, volume, transitions',
       'calibrated': 'Son calibré',
       'calibratedDesc':
           'Un profil par sortie : haut-parleur, écouteurs, voiture',
@@ -294,7 +276,6 @@ class LecteurStrings {
       'groupTone': 'Timbre',
       'groupVolume': 'Volume',
       'groupTransitions': 'Transitions',
-      'groupPlayback': 'Lecture',
       'normalize': 'Volume homogène',
       'normalizeDesc': 'Même volume d’un titre à l’autre.',
       'skipSilence': 'Sauter les silences',

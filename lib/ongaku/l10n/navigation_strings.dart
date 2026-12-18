@@ -87,8 +87,6 @@ class NavigationStrings {
   String get newReleases => _t('newReleases');
   String get seeAll => _t('seeAll');
   String get genresAndMoods => _t('genresAndMoods');
-  String get moodsGroup => _t('moodsGroup');
-  String get genresGroup => _t('genresGroup');
   String get curated => _t('curated');
   String get exploreOffline => _t('exploreOffline');
   String get nothingHere => _t('nothingHere');
@@ -155,8 +153,6 @@ class NavigationStrings {
       'newReleases': 'New releases',
       'seeAll': 'See all',
       'genresAndMoods': 'Genres and moods',
-      'moodsGroup': 'Moods and moments',
-      'genresGroup': 'Genres',
       'curated': 'Playlists to discover',
       'exploreOffline': 'Explore needs a connection. Turn off offline mode.',
       'nothingHere': 'Nothing here yet.',
@@ -269,8 +265,6 @@ class NavigationStrings {
       'newReleases': 'Nouveautés',
       'seeAll': 'Tout voir',
       'genresAndMoods': 'Genres et humeurs',
-      'moodsGroup': 'Humeurs et moments',
-      'genresGroup': 'Genres',
       'curated': 'Playlists à découvrir',
       'exploreOffline': 'Connexion requise. Désactivez le mode hors ligne.',
       'nothingHere': "Rien ici pour l'instant.",

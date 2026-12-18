@@ -27,7 +27,6 @@ class MixStrings {
   String _t(String key) => _values[key] ?? _all['en']![key]!;
 
   String get createMix => _t('createMix');
-  String get createMixDescription => _t('createMixDescription');
   String mixTitle(String title) => _t('mixTitle').replaceAll('{title}', title);
   String playlistName(String title) =>
       _t('playlistName').replaceAll('{title}', title);
@@ -52,7 +51,6 @@ class MixStrings {
   static const _all = <String, Map<String, String>>{
     'en': {
       'createMix': 'Create mix',
-      'createMixDescription': 'Songs close to this one.',
       'mixTitle': 'Mix: {title}',
       'playlistName': 'Mix {title}',
       'withArtists': 'With {artists}',
@@ -74,7 +72,6 @@ class MixStrings {
     },
     'fr': {
       'createMix': 'Créer un mix',
-      'createMixDescription': 'Des titres proches de celui-ci.',
       'mixTitle': 'Mix : {title}',
       'playlistName': 'Mix {title}',
       'withArtists': 'Avec {artists}',

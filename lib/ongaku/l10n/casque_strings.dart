@@ -97,7 +97,6 @@ class CasqueStrings {
   String get searchHint => _t('searchHint');
   String get noModel => _t('noModel');
   String get noProfile => _t('noProfile');
-  String get fetching => _t('fetching');
   String get profileApplied => _t('profileApplied');
   String get profileFailed => _t('profileFailed');
   String get profileMissing => _t('profileMissing');
@@ -186,7 +185,6 @@ class CasqueStrings {
       'searchHint': 'Search a model',
       'noModel': 'No model found.',
       'noProfile': 'No profile',
-      'fetching': 'Getting the profile…',
       'profileApplied': 'Profile applied.',
       'profileFailed': 'Profile unavailable. Check the connection.',
       'profileMissing': 'Profile not found. Refresh the list.',
@@ -272,7 +270,6 @@ class CasqueStrings {
       'searchHint': 'Rechercher un modèle',
       'noModel': 'Aucun modèle trouvé.',
       'noProfile': 'Aucun profil',
-      'fetching': 'Récupération du profil…',
       'profileApplied': 'Profil appliqué.',
       'profileFailed': 'Profil indisponible. Vérifiez la connexion.',
       'profileMissing': 'Profil introuvable. Actualisez la liste.',

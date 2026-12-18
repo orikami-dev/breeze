@@ -41,8 +41,6 @@ class TagsStrings {
   String get chooseImage => _t('chooseImage');
   String get findCover => _t('findCover');
   String get coverNotFound => _t('coverNotFound');
-  String get coverNotImage => _t('coverNotImage');
-  String get coverKept => _t('coverKept');
 
   String get tools => _t('tools');
   String get numberTracks => _t('numberTracks');
@@ -99,8 +97,6 @@ class TagsStrings {
       'chooseImage': 'Choose an image',
       'findCover': 'Find the cover',
       'coverNotFound': 'No cover found',
-      'coverNotImage': 'This image cannot be used',
-      'coverKept': 'Current cover',
       'tools': 'Tools',
       'numberTracks': 'Number the tracks',
       'numberTracksBody': 'In the order of the list.',
@@ -151,8 +147,6 @@ class TagsStrings {
       'chooseImage': 'Choisir une image',
       'findCover': 'Chercher la pochette',
       'coverNotFound': 'Aucune pochette trouvée',
-      'coverNotImage': 'Cette image ne peut pas servir',
-      'coverKept': 'Pochette actuelle',
       'tools': 'Outils',
       'numberTracks': 'Numéroter les pistes',
       'numberTracksBody': "Dans l'ordre de la liste.",

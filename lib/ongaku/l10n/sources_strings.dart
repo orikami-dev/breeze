@@ -63,7 +63,6 @@ class SourcesStrings {
   String stationCount(int n) =>
       _t(n == 1 ? 'stationOne' : 'stationMany').replaceAll('{n}', '$n');
   String get unknown => _t('unknown');
-  String get stationsLoading => _t('stationsLoading');
 
   /// Label of a genre chip, by its directory tag.
   String genre(String tag) => _values['g_$tag'] ?? _all['en']!['g_$tag'] ?? tag;
@@ -90,7 +89,6 @@ class SourcesStrings {
   String get noResultsHint => _t('noResultsHint');
   String get voiceSearch => _t('voiceSearch');
   String get voicePrompt => _t('voicePrompt');
-  String get voiceFailed => _t('voiceFailed');
   String get offlineSearch => _t('offlineSearch');
   String get play => _t('play');
   String get suggestions => _t('suggestions');
@@ -135,7 +133,6 @@ class SourcesStrings {
       'stationOne': '{n} station',
       'stationMany': '{n} stations',
       'unknown': 'Unknown',
-      'stationsLoading': 'Loading stations…',
       'g_pop': 'Pop',
       'g_rock': 'Rock',
       'g_jazz': 'Jazz',
@@ -181,7 +178,6 @@ class SourcesStrings {
       'noResultsHint': 'Check the spelling or try another filter.',
       'voiceSearch': 'Voice search',
       'voicePrompt': 'Say a song, an artist or a station',
-      'voiceFailed': 'Voice search unavailable.',
       'offlineSearch': 'Offline: phone files and built-in stations only.',
       'play': 'Play',
       'suggestions': 'Suggestions',
@@ -225,7 +221,6 @@ class SourcesStrings {
       'stationOne': '{n} station',
       'stationMany': '{n} stations',
       'unknown': 'Inconnu',
-      'stationsLoading': 'Chargement des stations…',
       'g_pop': 'Pop',
       'g_rock': 'Rock',
       'g_jazz': 'Jazz',
@@ -271,7 +266,6 @@ class SourcesStrings {
       'noResultsHint': 'Vérifiez l’orthographe ou changez de filtre.',
       'voiceSearch': 'Recherche vocale',
       'voicePrompt': 'Dites un titre, un artiste ou une radio',
-      'voiceFailed': 'Recherche vocale indisponible.',
       'offlineSearch':
           'Hors ligne : fichiers du téléphone et stations intégrées.',
       'play': 'Lecture',

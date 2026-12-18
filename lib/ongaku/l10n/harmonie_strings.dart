@@ -53,8 +53,6 @@ class HarmonieStrings {
   String get removeFromHistory => _t('removeFromHistory');
   String get lessLikeThis => _t('lessLikeThis');
   String get songAdded => _t('songAdded');
-  String get addedToFavourites => _t('addedToFavourites');
-  String get removedFromFavourites => _t('removedFromFavourites');
   String get downloadDone => _t('downloadDone');
   String get downloadRemoved => _t('downloadRemoved');
   String get error => _t('error');
@@ -73,7 +71,6 @@ class HarmonieStrings {
   // The swipes.
   String get removed => _t('removed');
   String get undo => _t('undo');
-  String get swipeRemoveHint => _t('swipeRemoveHint');
 
   // Dialog buttons, the same everywhere.
   String get cancel => _t('cancel');
@@ -110,8 +107,6 @@ class HarmonieStrings {
       'removeFromHistory': 'Remove from history',
       'lessLikeThis': 'Less like this',
       'songAdded': 'Added to queue',
-      'addedToFavourites': 'Added to favourites',
-      'removedFromFavourites': 'Removed from favourites',
       'downloadDone': 'Downloaded',
       'downloadRemoved': 'Download removed',
       'error': 'Something went wrong',
@@ -126,7 +121,6 @@ class HarmonieStrings {
       'removeDownloads': 'Remove downloads',
       'removed': 'Removed',
       'undo': 'Undo',
-      'swipeRemoveHint': 'Remove',
       'cancel': 'Cancel',
       'ok': 'OK',
       'shuffle': 'Shuffle',
@@ -157,8 +151,6 @@ class HarmonieStrings {
       'removeFromHistory': 'Retirer de l\'historique',
       'lessLikeThis': 'Moins comme ça',
       'songAdded': 'Ajouté à la file',
-      'addedToFavourites': 'Ajouté aux favoris',
-      'removedFromFavourites': 'Retiré des favoris',
       'downloadDone': 'Téléchargé',
       'downloadRemoved': 'Téléchargement supprimé',
       'error': 'Une erreur est survenue',
@@ -173,7 +165,6 @@ class HarmonieStrings {
       'removeDownloads': 'Supprimer les téléchargements',
       'removed': 'Retiré',
       'undo': 'Annuler',
-      'swipeRemoveHint': 'Retirer',
       'cancel': 'Annuler',
       'ok': 'OK',
       'shuffle': 'Aléatoire',

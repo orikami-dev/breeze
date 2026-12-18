@@ -37,7 +37,6 @@ class ClipStrings {
   String get close => _t('close');
   String get videoUnavailable => _t('videoUnavailable');
   String get liveVideo => _t('liveVideo');
-  String get liveVideoSearching => _t('liveVideoSearching');
   String get live => _t('live');
 
   static const _all = {
@@ -56,7 +55,6 @@ class ClipStrings {
       'close': 'Close',
       'videoUnavailable': 'No video for this song',
       'liveVideo': 'Live video',
-      'liveVideoSearching': 'Finding live video…',
       'live': 'LIVE',
     },
     'fr': {
@@ -74,7 +72,6 @@ class ClipStrings {
       'close': 'Fermer',
       'videoUnavailable': 'Pas de vidéo pour ce titre',
       'liveVideo': 'Vidéo en direct',
-      'liveVideoSearching': 'Recherche de la vidéo…',
       'live': 'DIRECT',
     },
     'es': {
@@ -96,7 +93,6 @@ class ClipStrings {
       'close': 'Cerrar',
       'videoUnavailable': 'Vídeo no disponible para esta canción',
       'liveVideo': 'Vídeo en directo',
-      'liveVideoSearching': 'Buscando el vídeo en directo…',
       'live': 'DIRECTO',
     },
   };

@@ -25,9 +25,14 @@ void main() {
       final end = source.indexOf('\n    },', start);
       final french = source.substring(start, end < 0 ? null : end);
       for (final line in french.split('\n')) {
-        // Only the texts, not the keys.
-        for (final text in RegExp(r"'((?:[^'\\]|\\.)*)'").allMatches(line)) {
-          final value = text.group(1)!;
+        // Only the texts, not the keys. Breeze 3.0.3: the texts in double
+        // quotes too (those with an apostrophe were not read).
+        for (final text in RegExp(
+          r"'((?:[^'\\]|\\.)*)'"
+          '|'
+          r'"((?:[^"\\]|\\.)*)"',
+        ).allMatches(line)) {
+          final value = text.group(1) ?? text.group(2)!;
           if (line.trimLeft().startsWith("'$value':")) continue;
           if (informal.hasMatch(value)) found.add('${file.path}: $value');
         }
