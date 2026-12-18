@@ -470,9 +470,10 @@ void main() {
       expect(find.byKey(const ValueKey('breeze-tv-actions')), findsOneWidget);
       await back(tester);
       expect(focused(), card);
-      // A short OK does not open it.
+      // A short OK does not open it: it plays the card.
       await key(tester, LogicalKeyboardKey.select);
       expect(find.byKey(const ValueKey('breeze-tv-actions')), findsNothing);
+      expect(_transport.calls.last, 'song rcid0000001');
     });
   });
 
@@ -540,6 +541,41 @@ void main() {
       expect(find.byType(BreezeTvPlayerPage), findsNothing);
       expect(find.byType(BreezeTvHomePage), findsOneWidget);
       expect(focused(), isNotNull);
+      audioHandler.mediaItem.add(null);
+      await _pump(tester);
+    });
+  });
+
+  testWidgets('the player beside a panel: a title on two lines fits, with '
+      'large text too', (tester) async {
+    await tester.runAsync(() async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      audioHandler.mediaItem.add(
+        const MediaItem(
+          id: 'tv-long',
+          title: 'Un titre vraiment très long, sur deux lignes',
+          artist: 'Artiste',
+        ),
+      );
+      await start(tester);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester, frames: 8);
+      expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await key(tester, LogicalKeyboardKey.arrowRight);
+      }
+      expect(inside(const ValueKey('breeze-tv-player-lyrics')), isTrue);
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester, frames: 8);
+      expect(
+        find.byKey(const ValueKey('breeze-tv-player-lyrics-panel')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await back(tester);
+      await back(tester);
       audioHandler.mediaItem.add(null);
       await _pump(tester);
     });
@@ -1335,6 +1371,12 @@ class _Transport extends BreezeTvTransport {
 
   @override
   Future<void> seekBy(Duration by) async => calls.add('seek ${by.inSeconds}');
+
+  // Recorded, not played: the real handler would look the song up on the
+  // network and keep changing the song playing under the tests that follow.
+  @override
+  Future<void> playSong(Map song, {List<Map>? list, int index = 0}) async =>
+      calls.add('song ${song['ytid']}');
 }
 
 final _fakeSearch = OndeaSearchSources(

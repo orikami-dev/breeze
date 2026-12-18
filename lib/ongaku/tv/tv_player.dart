@@ -60,6 +60,18 @@ class BreezeTvTransport {
   Future<void> next() => audioHandler.skipToNext();
   Future<void> previous() => audioHandler.skipToPrevious();
 
+  /// Plays [song], with the rest of [list] after it when given (OK on a
+  /// card, « Lire » in the action list).
+  Future<void> playSong(Map song, {List<Map>? list, int index = 0}) {
+    if (list == null || list.isEmpty) {
+      return audioHandler.addPlaylistToQueue([song], replace: true);
+    }
+    return audioHandler.playPlaylistSong(
+      playlist: {'title': song['title'], 'list': list},
+      songIndex: index.clamp(0, list.length - 1),
+    );
+  }
+
   /// Moves the song playing by [by] (the progress bar, ⏪ ⏩).
   Future<void> seekBy(Duration by) async {
     final player = audioHandler.audioPlayer;
@@ -630,9 +642,13 @@ class _SideInfo extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox.square(
-          dimension: size,
-          child: _Artwork(item: item, size: size),
+        // Breeze 3.0.3: the artwork gives way when the title takes two
+        // lines of large text (it overflowed the column on a 540 dp TV).
+        Flexible(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: size, maxHeight: size),
+            child: _Artwork(item: item, size: size),
+          ),
         ),
         const SizedBox(height: 16),
         Text(
