@@ -92,7 +92,7 @@ flutter:
     - assets/icons/ic_launcher.png
     # Ondéa: About page banner, wave of the recap card.
     - assets/icons/ondea_banner.webp
-    - assets/icons/ondea_glyph.png
+    - assets/icons/ondea_glyph.webp
     - assets/icons/musify_banner.webp
     # Ongaku: theme icons. (Breeze 3.0.3: the demo loops are made on the
     # phone, lib/ongaku/sound/demo_loop.dart.)

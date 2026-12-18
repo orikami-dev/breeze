@@ -275,7 +275,7 @@ enum OngakuPalette {
   String get iconName => name;
 
   /// Launcher icon preview (made by scripts/make_ondea_icon.py).
-  String get iconAsset => 'assets/icons/palettes/$iconName.png';
+  String get iconAsset => 'assets/icons/palettes/$iconName.webp';
 }
 
 /// The theme in use.
