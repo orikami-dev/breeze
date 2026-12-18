@@ -18,6 +18,10 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
+import 'package:musify/ongaku/profils/profil.dart';
+import 'package:musify/ongaku/profils/profils_service.dart';
+import 'package:musify/ongaku/scrobble/scrobble_service.dart';
+import 'package:musify/ongaku/serveurs/server_store.dart';
 import 'package:musify/ongaku/services/ongaku_logs.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
@@ -102,6 +106,9 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
       ],
       // Musify logs the text of a search that failed.
       searches: [for (final query in searchHistoryNotifier.value) '$query'],
+      // Breeze 3.0.3: a network error names the server it could not reach.
+      servers: _privateServers(),
+      accounts: _privateAccounts(),
     );
 
     final size = media.size;
@@ -144,6 +151,39 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
       scrubber: scrubber,
     );
     if (mounted) setState(() => _report = report);
+  }
+
+  /// The user's music servers: host and name.
+  List<String> _privateServers() {
+    try {
+      final store = ServerStore.instance..load();
+      return [
+        for (final server in store.servers.value) ...[
+          server.baseUri.host,
+          server.name,
+        ],
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The user's account names: servers, scrobbling, profiles.
+  List<String> _privateAccounts() {
+    try {
+      final scrobbler = OndeaScrobbler.instance;
+      return [
+        for (final server in ServerStore.instance.servers.value)
+          server.username,
+        scrobbler.lastFmUser.value ?? '',
+        scrobbler.listenBrainzUser.value ?? '',
+        for (final profil
+            in BreezeProfils.registry.value?.profiles ?? const <BreezeProfil>[])
+          profil.name,
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 
   String _full() {

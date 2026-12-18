@@ -99,4 +99,32 @@ void main() {
     expect(lines.length, ongakuJournalLines);
     expect(lines.last, 'line ${ongakuJournalLines + 19}');
   });
+
+  // Breeze 3.0.3 (security).
+  test('the scrubber removes the music servers and the account names', () {
+    final scrubber = OngakuScrubber(
+      servers: ['music.dupont.example', 'Chez Jean', ''],
+      accounts: ['jean', 'Moi', 'jd'],
+    );
+    final out = scrubber.scrub(
+      'ClientException with SocketException: Failed host lookup: '
+      "'music.dupont.example' (OS Error: No address associated with "
+      'hostname, errno = 7), uri=https://music.dupont.example/rest/ping.view'
+      '?u=jean&t=abc\n'
+      'Music server Chez Jean: user jean signed in, profile Moi\n'
+      'memoire, moins, jeans, jd',
+    );
+    expect(out, isNot(contains('dupont')));
+    expect(out, contains("Failed host lookup: '<serveur>'"));
+    expect(out, contains('uri=https://<serveur>/rest/ping.view?<masqué>'));
+    expect(
+      out,
+      contains(
+        'Music server <serveur>: user <compte> signed in, '
+        'profile <compte>',
+      ),
+    );
+    // Only whole words, and nothing as short as two letters.
+    expect(out, contains('memoire, moins, jeans, jd'));
+  });
 }
