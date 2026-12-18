@@ -212,15 +212,16 @@ class OngakuUpstreamAuthorCard extends StatelessWidget {
       ),
       name: upstreamAuthor,
       role: OngakuStrings.of(context).aboutOriginalRole,
-      actions: const [
-        OngakuCreditButton(
+      actions: [
+        const OngakuCreditButton(
           icon: FluentIcons.code_24_filled,
           tooltip: 'GitHub',
           url: 'https://github.com/gokadzev',
         ),
         OngakuCreditButton(
           icon: FluentIcons.globe_24_filled,
-          tooltip: 'Website',
+          // Breeze 3.0.3: « Site web » in French (it said Website).
+          tooltip: OngakuStrings.of(context).website,
           url: 'https://gokadzev.github.io',
         ),
       ],

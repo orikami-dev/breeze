@@ -205,6 +205,7 @@ class OngakuStrings {
   String showAllSongs(int n) => _t('showAllSongs').replaceAll('{n}', '$n');
   String get aboutOngakuRole => _t('aboutOngakuRole');
   String get aboutOriginalRole => _t('aboutOriginalRole');
+  String get website => _t('website');
 
   /// « Breeze est un fork de Musify 10.7.2, de Valeri Gokadze, sous
   /// licence GPL-3.0. »
@@ -278,6 +279,7 @@ class OngakuStrings {
       'importErrNetwork': 'No response. Try again later.',
       'aboutOngakuRole': 'Breeze creator',
       'aboutOriginalRole': 'Musify · original creator',
+      'website': 'Website',
       'aboutFork': 'Breeze is a fork of Musify {version} by Valeri Gokadze, under GPL-3.0.',
       'minutesListened': 'minutes listened',
       'statSongs': 'songs',
@@ -482,6 +484,7 @@ class OngakuStrings {
       'importErrNetwork': 'Pas de réponse. Réessayez plus tard.',
       'aboutOngakuRole': 'Créateur de Breeze',
       'aboutOriginalRole': 'Musify · créateur original',
+      'website': 'Site web',
       'aboutFork': 'Breeze est un fork de Musify {version}, de Valeri Gokadze, sous licence GPL-3.0.',
       'minutesListened': 'minutes écoutées',
       'statSongs': 'titres',
