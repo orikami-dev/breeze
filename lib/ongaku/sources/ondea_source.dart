@@ -29,9 +29,6 @@ final Map<String, OndeaSource> _sources = {};
 
 void registerOndeaSource(OndeaSource source) => _sources[source.id] = source;
 
-/// Registered sources, for tests and settings.
-Iterable<OndeaSource> get ondeaSources => _sources.values;
-
 /// The stream URL of a `src:` song id, or null (unknown source, offline,
 /// error). Called by Musify's `fetchSongStreamUrl` before YouTube.
 Future<String?> ondeaSourceStreamUrl(String songId) async {

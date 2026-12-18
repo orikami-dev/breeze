@@ -176,8 +176,6 @@ List<WorldStation> recentStations() => ondeaRadioRecents.value
     .whereType<WorldStation>()
     .toList();
 
-bool isFavoriteStation(String id) => isRadioStationLiked(id);
-
 Future<void> toggleFavoriteStation(WorldStation station) async {
   if (isRadioStationLiked(station.id)) {
     await removeRadioStationFromLiked(station.id);

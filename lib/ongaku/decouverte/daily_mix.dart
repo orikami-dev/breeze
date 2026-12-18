@@ -32,9 +32,6 @@ const forgottenAfter = Duration(days: 30);
 /// not always).
 const _window = 3;
 
-/// The groups a song of the mix comes from.
-enum DailyMixGroup { favourite, forgotten, discovery }
-
 /// The date as a key and a seed: 2026-12-10 gives 20261210.
 int dailySeed(DateTime day) => day.year * 10000 + day.month * 100 + day.day;
 
