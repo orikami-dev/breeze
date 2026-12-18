@@ -92,7 +92,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     void Function(String message)? onPlaybackError,
     DateTime Function()? clock,
     Duration networkTimeout = autoNetworkTimeout,
+    int? Function()? queueIndex,
   }) : _playRadioOverride = playRadio,
+       _queueIndex = queueIndex ?? _playingQueueIndex,
        _setShuffleOverride = setShuffle,
        _sources = sources ?? AutoSources(recommendations: recommendations),
        _onError = onPlaybackError ?? _showOnCarPlayer,
@@ -108,6 +110,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   final AutoSources _sources;
   final void Function(String message) _onError;
   final DateTime Function() _clock;
+
+  /// Breeze 3.0.2: where the song playing is in the queue.
+  final int? Function() _queueIndex;
 
   /// Longest wait for the network while the car shows its spinner.
   final Duration _timeout;
@@ -163,6 +168,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   static const _shufflePrefix = 'ongaku_shuffle:';
   static const _playMix = 'bz_play:mix';
   static const _playOfflineRadio = 'bz_play:offline_radio';
+  static const _playAllPrefix = 'bz_playall:';
+  static const _maxSuggested = 10;
+  static const _maxSuggestedQueue = 5;
 
   /// `ongaku_page:<n>:<container>`: page n of a long list.
   static const _pagePrefix = 'ongaku_page:';
@@ -441,6 +449,18 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       items.addAll(await rows());
     }
 
+    // Breeze 3.0.2: where one starts in the car comes first, whatever the
+    // phone's order: À suivre when something is queued, else the mixes.
+    // Android Auto's dashboard (its media card) suggests the first songs
+    // it finds from the top of the tree; with « Pour vous » waited for, or
+    // stations first, it showed the radios.
+    if (_host.browserQueue.isNotEmpty) {
+      await add('resume', () => _resumeRows(nav.resume));
+      await add('mixes', () => _mixRows(nav.mixesForYou));
+    } else {
+      await add('mixes', () => _mixRows(nav.mixesForYou));
+      await add('resume', () => _resumeRows(nav.resume));
+    }
     for (final section in layout) {
       switch (section) {
         case HomeSection.resume:
@@ -464,9 +484,6 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
           break;
       }
     }
-    // Resume and mixes are where one starts in the car: never hidden.
-    await add('resume', () => _resumeRows(nav.resume));
-    await add('mixes', () => _mixRows(nav.mixesForYou));
     final playlists = _browsablePlaylists()
         .where((p) => _playlistId(p).isNotEmpty)
         .take(_maxHomeRows);
@@ -475,6 +492,52 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         _playlistFolder(playlist, group: s.yourPlaylists),
     ]);
     return items.isEmpty ? [_message(_home, s.empty)] : items;
+  }
+
+  /// Breeze 3.0.2: suggestions (root hint EXTRA_SUGGESTED), best first,
+  /// all playable: the queue from the song playing when there is one, then
+  /// Mix du jour, the library shuffle, Titres favoris and the playlists.
+  /// Never the radios.
+  Future<List<MediaItem>> _suggestedItems() async {
+    final s = _s;
+    final nav = _nav;
+    final items = <MediaItem>[];
+    final queue = List<Map>.of(_host.browserQueue);
+    if (queue.isNotEmpty) {
+      _shown[_queue] = queue;
+      final start = (_safe(_queueIndex, null) ?? 0).clamp(0, queue.length - 1);
+      items.addAll([
+        for (final song in queue.skip(start).take(_maxSuggestedQueue))
+          if ((song['ytid']?.toString() ?? '').isNotEmpty)
+            _songItem(song, _queue, group: s.upNext),
+      ]);
+    }
+    items.addAll(_mixRows(nav.mixesForYou));
+    if (userLikedSongsList.value.isNotEmpty) {
+      items.add(
+        _tile(
+          '$_playAllPrefix$_liked',
+          s.liked,
+          'breeze_auto_tile_liked',
+          playable: true,
+          group: nav.mixesForYou,
+        ),
+      );
+    }
+    for (final playlist in _browsablePlaylists()) {
+      if (items.length >= _maxSuggested) break;
+      if (_playlistId(playlist).isEmpty) continue;
+      items.add(
+        MediaItem(
+          id: '$_playAllPrefix${_userPlaylistMediaId(playlist)}',
+          title: playlist['title']?.toString() ?? s.playlists,
+          displaySubtitle: playlist['artist']?.toString(),
+          artUri: _art(playlist['image'], 'breeze_auto_cover_playlist'),
+          extras: {_groupTitle: s.yourPlaylists},
+        ),
+      );
+    }
+    return items.take(_maxSuggested).toList();
   }
 
   List<MediaItem> _resumeRows(String group) {
@@ -532,13 +595,15 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   }
 
   /// « Pour vous »: shown at once from what was loaded, loaded again
-  /// behind when older than 30 minutes; the first time, waited for.
+  /// behind when older than 30 minutes. Breeze 3.0.2: the first time too,
+  /// Accueil is redrawn when it comes (the car's dashboard does not wait
+  /// for Accueil: it went to the Radios tab).
   Future<void> _loadForYou() async {
     if (offlineMode.value) return;
     final at = _forYouAt;
     final stale =
         at == null || _clock().difference(at) > const Duration(minutes: 30);
-    if (!stale) return;
+    if (!stale || _forYouLoading != null) return;
     final generation = _profileGeneration;
     Future<void> fetch() async {
       try {
@@ -551,18 +616,16 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       }
     }
 
-    if (_forYouLoading != null) {
-      if (_forYouCache.isEmpty) await _forYouLoading;
-      return;
-    }
     final loading = _forYouLoading = fetch().whenComplete(
       () => _forYouLoading = null,
     );
-    if (_forYouCache.isEmpty) {
-      await loading;
-    } else {
-      unawaited(loading.then((_) => _notify([_home])));
-    }
+    unawaited(
+      loading.then((_) {
+        if (generation == _profileGeneration && _forYouCache.isNotEmpty) {
+          _notify([_home]);
+        }
+      }),
+    );
   }
 
   List<MediaItem> _releaseRows(String group) => [
@@ -1162,6 +1225,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   ) async {
     if (parent == AudioService.browsableRootId) return _rootTabs();
     if (parent == AudioService.recentRootId) return super.children(parent);
+    if (parent == AudioService.suggestedRootId) return _suggestedItems();
     if (parent.endsWith(_messageSuffix)) {
       return [
         _message(
@@ -1257,7 +1321,6 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         userCustomPlaylists,
         userLikedPlaylists,
         userPlaylistFolders,
-        userRecentlyPlayed,
         localSongs,
         userLikedRadioStations,
         radioStationsRevision,
@@ -1268,9 +1331,33 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     for (final extra in autoExtraListenables()) {
       watch(extra);
     }
+    // Breeze 3.0.2: played songs change at every song: only the lists that
+    // show them are redrawn (every list the car had opened was, Explorer
+    // and playlists included).
+    userRecentlyPlayed.addListener(
+      () => _notify([
+        for (final parent in const [_home, _recents])
+          if (_opened.contains(parent)) parent,
+      ]),
+    );
     // Breeze 3.0: a profile switch changes the whole library.
     final profiles = autoProfileListenable();
     if (profiles != null) watch(profiles, _forgetUser);
+    // Breeze 3.0.2: the suggestions follow the queue (once per 2 s at
+    // most); Accueil only when the queue starts or ends (À suivre first).
+    var hadQueue = _host.browserQueue.isNotEmpty;
+    _host.browserQueueStream
+        .throttleTime(const Duration(seconds: 2), trailing: true)
+        .listen((_) {
+          final hasQueue = _host.browserQueue.isNotEmpty;
+          final parents = [
+            if (_opened.contains(AudioService.suggestedRootId))
+              AudioService.suggestedRootId,
+            if (hasQueue != hadQueue && _opened.contains(_home)) _home,
+          ];
+          hadQueue = hasQueue;
+          if (parents.isNotEmpty) _notify(parents);
+        }, onError: (Object _) {});
   }
 
   // ---------------------------------------------------------------------
@@ -1488,6 +1575,8 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     final shuffled = autoIdAfter(mediaId, _shufflePrefix);
     if (shuffled != null) return _playShuffled(shuffled);
     if (mediaId == _playMix) return _playDailyMix();
+    final all = autoIdAfter(mediaId, _playAllPrefix);
+    if (all != null) return _playAll(all);
     if (mediaId == _playOfflineRadio) {
       if (await _sources.startOfflineRadio()) return true;
       _onError(_s.nothingOffline);
@@ -1535,6 +1624,17 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     return true;
   }
 
+  /// Breeze 3.0.2: a whole list from its first song (a suggestion).
+  Future<bool> _playAll(String parent) async {
+    final songs = [
+      for (final song in await _songsOf(parent) ?? const <Map>[])
+        if ((song['ytid']?.toString() ?? '').isNotEmpty) song,
+    ];
+    if (songs.isEmpty) return false;
+    await _host.playBrowserPlaylist(songs, songIndex: 0);
+    return true;
+  }
+
   /// « Mix du jour »: today's, made now if it was not yet.
   Future<bool> _playDailyMix() async {
     var songs = _safe(_sources.keptMix, const <Map>[]);
@@ -1573,6 +1673,16 @@ List<Listenable> Function() autoExtraListenables = () => [
 /// The profiles' notifier: a switch redraws the car.
 ValueListenable<Object?>? Function() autoProfileListenable = () =>
     BreezeProfils.registry;
+
+/// Breeze 3.0.2: the queue index of the song playing, null before the
+/// player started (tests, very early start).
+int? _playingQueueIndex() {
+  try {
+    return audioHandler.playbackState.value.queueIndex;
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Puts [message] on the car's player while nothing plays (the car shows
 /// a playback error as a short sentence).

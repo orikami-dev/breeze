@@ -145,13 +145,51 @@ class CarArtProvider : ContentProvider() {
 
         val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
         val target = File(dir, sha256(address) + ".img")
-        if (target.isFile && target.length() > 0) {
-            target.setLastModified(System.currentTimeMillis())
-            return target
+        // Breeze 3.0.2: one download per cover; the car, the lock screen and
+        // the watch asking together wait for it instead of starting theirs.
+        val lock = synchronized(downloads) { downloads.getOrPut(target.name) { Any() } }
+        try {
+            synchronized(lock) {
+                if (target.isFile && target.length() > 0) {
+                    target.setLastModified(System.currentTimeMillis())
+                    return target
+                }
+                var lastError: Exception? = null
+                for (candidate in listOf(url) + youtubeFallbacks(url)) {
+                    try {
+                        download(candidate, dir, target)
+                        prune(dir)
+                        return target
+                    } catch (error: Exception) {
+                        lastError = error
+                    }
+                }
+                throw lastError as? FileNotFoundException ?: FileNotFoundException()
+            }
+        } finally {
+            synchronized(downloads) { downloads.remove(target.name) }
         }
-        download(url, dir, target)
-        prune(dir)
-        return target
+    }
+
+    private val downloads = HashMap<String, Any>()
+
+    /**
+     * Breeze 3.0.2: YouTube makes its 1280 px frame (`maxresdefault`) for
+     * recent videos only; the 640 then the 480 px frames always come. The
+     * car showed no cover for older clips.
+     */
+    private fun youtubeFallbacks(url: URL): List<URL> {
+        val host = url.host.lowercase(Locale.ROOT)
+        if (host != "i.ytimg.com" && host != "img.youtube.com") return emptyList()
+        val match = Regex("^/(vi|vi_webp)/([A-Za-z0-9_-]{11})/(maxresdefault|sddefault)\\.(jpg|webp)$")
+            .find(url.path) ?: return emptyList()
+        val id = match.groupValues[2]
+        val names = if (match.groupValues[3] == "maxresdefault") {
+            listOf("sddefault", "hqdefault")
+        } else {
+            listOf("hqdefault")
+        }
+        return names.map { URL("https://i.ytimg.com/vi/$id/$it.jpg") }
     }
 
     private fun download(url: URL, dir: File, target: File) {

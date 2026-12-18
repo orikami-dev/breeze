@@ -32,6 +32,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
+import 'package:musify/ongaku/android/car_art.dart'; // Breeze 3.0.2
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/ensemble/ensemble_routes.dart'
     show breezeEnsembleLink; // Breeze 3.0
@@ -369,6 +370,9 @@ Future<void> initialisation() async {
 
     // Breeze 2.1: servers, catalogues and podcasts, before any playback.
     ondeaRegisterSources();
+    // Breeze 3.0.2: the cover of the song playing for the car and the lock
+    // screen is a picture already on the phone (car_art.dart).
+    breezeCarArtInit();
 
     if (isMobilePlatform) {
       audioHandler = await AudioService.init(
@@ -379,6 +383,11 @@ Future<void> initialisation() async {
           androidNotificationIcon: 'drawable/ic_launcher_foreground',
           androidShowNotificationBadge: true,
           androidStopForegroundOnPause: false,
+          // Breeze 3.0.2: covers decoded at about 1024 px for the session
+          // (the system shows them at 320 dp at most): a 3000 px server
+          // cover took 36 MB and a long decode at every song.
+          artDownscaleWidth: 1024,
+          artDownscaleHeight: 1024,
           // Handed to Android Auto on the browsable root. Without the search
           // flag the car never offers a search box, and without the content
           // style keys it falls back to an undifferentiated list of everything.
