@@ -2,6 +2,13 @@
 
 Studio: ORIKAMI.
 
+## 3.0.2
+
+- Android Auto: the right cover for every song, never the previous one
+- Android Auto: the player card suggests Up Next or your mixes instead of radios
+- Android Auto: Home opens at once, and the car no longer reloads its lists at every song
+- Resume the last song from the system's media card
+
 ## 3.0.1
 
 - Android Auto redone like the phone: Home, Explore and Library, with your sections, mixes and covers everywhere

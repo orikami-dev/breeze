@@ -20,20 +20,20 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '3.0.1';
+const breezeBundledNotesVersion = '3.0.2';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    'Android Auto refait comme sur le téléphone : Accueil, Explorer et Bibliothèque, avec vos sections, vos mix et des pochettes partout',
-    'Android Auto : le bon titre se lance toujours, et les titres des serveurs et des podcasts se lisent aussi dans la voiture',
-    'Android Auto : messages clairs quand la connexion manque',
-    'Android TV : la barre de progression du lecteur avance de nouveau',
+    'Android Auto : la bonne pochette pour chaque titre, jamais celle du précédent',
+    'Android Auto : la carte du lecteur propose « À suivre » ou vos mix au lieu des radios',
+    "Android Auto : l'Accueil s'ouvre tout de suite, et la voiture ne recharge plus ses listes à chaque titre",
+    'Reprise du dernier titre depuis la carte multimédia du système',
   ],
   'en': [
-    'Android Auto redone like the phone: Home, Explore and Library, with your sections, mixes and covers everywhere',
-    'Android Auto: the right song always plays, and server and podcast songs play in the car too',
-    'Android Auto: clear messages when there is no connection',
-    "Android TV: the player's progress bar moves again",
+    'Android Auto: the right cover for every song, never the previous one',
+    'Android Auto: the player card suggests Up Next or your mixes instead of radios',
+    'Android Auto: Home opens at once, and the car no longer reloads its lists at every song',
+    "Resume the last song from the system's media card",
   ],
 };
 
