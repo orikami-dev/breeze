@@ -19,16 +19,15 @@ import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/shapes/four_sided_cookie_shape.dart';
 
-/// About page, top: Breeze's banner, the version, what Breeze is in one
-/// line, then the rows (« Quoi de neuf » and the GitHub links), Orikami's
-/// card and the fork notice. Nothing « bientôt »: a link not online yet is
-/// left out.
+/// Top of « À propos et aide » (Breeze 3.0.2, one page): Breeze's banner,
+/// the version and what Breeze is in one line. The rows follow in their
+/// groups, then [OngakuAboutCredits]. Nothing « bientôt »: a link not online
+/// yet is left out.
 class OngakuAboutHeader extends StatelessWidget {
   const OngakuAboutHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final strings = OngakuStrings.of(context);
     final marque = MarqueStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     return Column(
@@ -45,20 +44,89 @@ class OngakuAboutHeader extends StatelessWidget {
         Center(child: _VersionChip()),
         const SizedBox(height: 12),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             marque.aboutTagline,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 14, // one line on a 390 dp phone
               height: 1.35,
               fontWeight: FontWeight.w600,
               color: colorScheme.onSurface.withValues(alpha: 0.85),
             ),
           ),
         ),
-        const SizedBox(height: 24),
-        const OngakuAboutLinks(),
+        const SizedBox(height: 26),
+      ],
+    );
+  }
+}
+
+/// « Quoi de neuf »: this version's notes, in the glass sheet.
+class OngakuWhatsNewRow extends StatelessWidget {
+  const OngakuWhatsNewRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return OngakuSettingsRow(
+      key: const ValueKey('about-whats-new'),
+      title: MarqueStrings.of(context).aboutWhatsNew,
+      icon: FluentIcons.sparkle_24_regular,
+      onTap: () => showBreezeWhatsNew(context, ongakuVersion),
+    );
+  }
+}
+
+/// A row that opens a GitHub page (« Code source »...). It ends with the
+/// « open » icon: it leaves the app.
+class OngakuAboutLinkRow extends StatelessWidget {
+  const OngakuAboutLinkRow({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.url,
+  });
+
+  final String title;
+  final IconData icon;
+  final String url;
+
+  /// Tests: gets the address instead of the browser.
+  @visibleForTesting
+  static void Function(Uri url)? debugOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return OngakuSettingsRow(
+      title: title,
+      icon: icon,
+      trailing: Icon(
+        FluentIcons.open_20_regular,
+        size: 20,
+        color: colorScheme.onSurface.withValues(alpha: 0.35),
+      ),
+      onTap: () => (debugOpen ?? launchURL)(Uri.parse(url)),
+    );
+  }
+}
+
+/// Bottom of « À propos et aide », under « Crédits »: Orikami's card, the
+/// fork line, then Musify's banner and its author.
+class OngakuAboutCredits extends StatelessWidget {
+  const OngakuAboutCredits({super.key, required this.caption});
+
+  /// « Crédits ».
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = OngakuStrings.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OngakuSettingsCaption(caption),
         OngakuCreditCard(
           leading: Text(
             'O',
@@ -79,9 +147,9 @@ class OngakuAboutHeader extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             strings.aboutFork(appVersion),
             textAlign: TextAlign.center,
@@ -92,77 +160,16 @@ class OngakuAboutHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 22),
+        const OngakuUpstreamHeader(),
+        const OngakuUpstreamAuthorCard(),
+        const SizedBox(height: 22),
       ],
     );
   }
 }
 
-/// About page rows, grouped like the Settings: « Quoi de neuf » (this
-/// version's notes, in the glass sheet), then the GitHub pages. The links
-/// end with the « open » icon: they leave the app.
-class OngakuAboutLinks extends StatelessWidget {
-  const OngakuAboutLinks({super.key, this.onOpen});
-
-  /// Opens a link; the browser by default (tests check the addresses).
-  final void Function(Uri url)? onOpen;
-
-  /// The tile colour of « À propos et aide » in the Settings.
-  static const tint = Color(0xFF8E8E93);
-
-  @override
-  Widget build(BuildContext context) {
-    final marque = MarqueStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final open = Icon(
-      FluentIcons.open_20_regular,
-      size: 20,
-      color: colorScheme.onSurface.withValues(alpha: 0.35),
-    );
-    Widget link(String key, String title, IconData icon, String url) =>
-        OngakuSettingsRow(
-          key: ValueKey('about-$key'),
-          title: title,
-          icon: icon,
-          trailing: open,
-          onTap: () => (onOpen ?? launchURL)(Uri.parse(url)),
-        );
-    const repo = ongakuRepoUrl;
-    return OngakuSettingsGroup(
-      title: '',
-      tint: tint,
-      children: [
-        OngakuSettingsRow(
-          key: const ValueKey('about-whats-new'),
-          title: marque.aboutWhatsNew,
-          icon: FluentIcons.sparkle_24_regular,
-          onTap: () => showBreezeWhatsNew(context, ongakuVersion),
-        ),
-        if (repo != null)
-          link(
-            'source',
-            marque.aboutSourceCode,
-            FluentIcons.code_24_regular,
-            repo,
-          ),
-        link(
-          'releases',
-          marque.aboutAllReleases,
-          FluentIcons.tag_24_regular,
-          ongakuReleasesUrl,
-        ),
-        link(
-          'issue',
-          marque.aboutReportIssue,
-          FluentIcons.bug_24_regular,
-          ongakuNewIssueUrl,
-        ),
-      ],
-    );
-  }
-}
-
-/// About page: Musify's banner, above the card of its author.
+/// « Crédits »: Musify's banner, above the card of its author.
 class OngakuUpstreamHeader extends StatelessWidget {
   const OngakuUpstreamHeader({super.key});
 
@@ -221,7 +228,8 @@ class OngakuUpstreamAuthorCard extends StatelessWidget {
   }
 }
 
-/// A 3:1 banner with rounded corners.
+/// A 3:1 banner with rounded corners; at most 560 dp wide, centred (the
+/// right pane of an open foldable).
 class _Banner extends StatelessWidget {
   const _Banner(this.asset);
 
@@ -229,11 +237,16 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: AspectRatio(
-        aspectRatio: 3,
-        child: Image.asset(asset, fit: BoxFit.cover),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: AspectRatio(
+            aspectRatio: 3,
+            child: Image.asset(asset, fit: BoxFit.cover),
+          ),
+        ),
       ),
     );
   }
@@ -262,7 +275,7 @@ class _VersionChip extends StatelessWidget {
   }
 }
 
-/// A person credited on the About page, with round link buttons.
+/// A person credited in « À propos et aide », with square link buttons.
 class OngakuCreditCard extends StatelessWidget {
   const OngakuCreditCard({
     super.key,

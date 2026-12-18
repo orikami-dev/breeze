@@ -20,41 +20,16 @@
  */
 
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/extensions/l10n.dart';
-import 'package:musify/ongaku/widgets/ongaku_credits.dart';
-import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
-import 'package:musify/widgets/mini_player_bottom_space.dart';
+import 'package:musify/screens/settings_page.dart';
 
+/// Breeze 3.0.2 (Orikami: « Mets tout en une seule page »): the About page
+/// is part of Paramètres › « À propos et aide », one page with Breeze's
+/// banner (`OngakuAboutHeader`), its rows and the credits
+/// (`OngakuAboutCredits`); `/settings/about` redirects there. Kept as a
+/// name for that page.
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final margin = ongakuPageMargin(context);
-    // Breeze 3.0.2: the large title of the other Settings pages; Breeze
-    // and Orikami first, then Musify and its author.
-    return Scaffold(
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        slivers: [
-          SliverToBoxAdapter(
-            child: OngakuLargeTitle(title: context.l10n!.about, showBack: true),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(margin, 16, margin, 24),
-            sliver: SliverList.list(
-              children: const [
-                OngakuAboutHeader(),
-                OngakuUpstreamHeader(),
-                OngakuUpstreamAuthorCard(),
-              ],
-            ),
-          ),
-          const SliverMiniPlayerBottomSpace(),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SettingsPage(section: 'about');
 }

@@ -18,7 +18,7 @@ import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
-import 'package:musify/screens/about_page.dart';
+import 'package:musify/ongaku/widgets/ongaku_credits.dart';
 import 'package:musify/screens/settings_page.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
@@ -130,10 +130,19 @@ void main() {
       expect(find.byType(SettingsPage), findsNothing);
       expect(find.byType(OngakuHomePage), findsOneWidget);
 
-      // The /settings links still work.
+      // The /settings links still work; Breeze 3.0.2: the About page is
+      // « À propos et aide », one page.
       NavigationManager.router.go('/settings/about');
       await _pump(tester);
-      expect(find.byType(AboutPage), findsOneWidget);
+      expect(
+        NavigationManager.router.routerDelegate.currentConfiguration.uri.path,
+        '/settings/section/about',
+      );
+      expect(
+        tester.widget<SettingsPage>(find.byType(SettingsPage).last).section,
+        'about',
+      );
+      expect(find.byType(OngakuAboutHeader), findsOneWidget);
 
       // Breeze 2.3: a category opens inside Settings, the system back
       // returns to the categories; its link works too.

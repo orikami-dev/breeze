@@ -61,6 +61,7 @@ class OndeaSettingsBrowser extends StatefulWidget {
     required this.searchResults,
     required this.onOpenSection,
     this.sectionId,
+    this.header,
     this.footer,
     this.cardValue,
     this.maxContentWidth,
@@ -84,8 +85,24 @@ class OndeaSettingsBrowser extends StatefulWidget {
   /// This page shows one category (null: the root).
   final String? sectionId;
 
-  /// Shown under a category's rows (the sponsor cards under "À propos").
+  /// Shown above a category's rows (Breeze's banner on « À propos et
+  /// aide »).
+  final Widget? Function(BuildContext context, String sectionId)? header;
+
+  /// Shown under a category's rows (the credits and the sponsor cards under
+  /// « À propos et aide »).
   final Widget? Function(BuildContext context, String sectionId)? footer;
+
+  /// Opens the category [sectionId] from a row (a search hit): in the right
+  /// pane when there are two, else on its own page. True when it went to
+  /// the right pane, where the search must then be cleared to show it.
+  static bool openSection(BuildContext context, String sectionId) {
+    final scope = context.getInheritedWidgetOfExactType<_OndeaSettingsScope>();
+    if (scope == null) return false;
+    ondeaSettingsSelection.value = sectionId;
+    if (!scope.wide) scope.onOpenSection(sectionId);
+    return scope.wide;
+  }
 
   /// The live value on a category's card (the theme in use...), or null.
   final Widget? Function(BuildContext context, String sectionId)? cardValue;
@@ -121,6 +138,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
       return BreezeTvSettings(
         title: widget.title,
         sections: widget.sections,
+        header: widget.header,
         footer: widget.footer,
       );
     }
@@ -128,12 +146,20 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= ondeaSettingsTwoPaneWidth;
         final own = _find(widget.sectionId);
+        final Widget body;
         if (wide) {
           if (own != null) _leaveForTwoPanes(own.key);
-          return _twoPanes(context, constraints.maxWidth);
+          body = _twoPanes(context, constraints.maxWidth);
+        } else if (own != null) {
+          body = _categoryPage(context, own);
+        } else {
+          body = _rootPage(context);
         }
-        if (own != null) return _categoryPage(context, own);
-        return _rootPage(context);
+        return _OndeaSettingsScope(
+          wide: wide,
+          onOpenSection: widget.onOpenSection,
+          child: body,
+        );
       },
     );
   }
@@ -292,6 +318,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
       _CategoryRows(
         key: ValueKey('ondea-settings-rows-${section.key}'),
         section: section,
+        header: widget.header?.call(context, section.key),
         footer: widget.footer?.call(context, section.key),
       ),
     );
@@ -380,6 +407,10 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
                                 'ondea-settings-rows-${selected.key}',
                               ),
                               section: selected,
+                              header: widget.header?.call(
+                                context,
+                                selected.key,
+                              ),
                               footer: widget.footer?.call(
                                 context,
                                 selected.key,
@@ -400,11 +431,33 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
   }
 }
 
+/// What a row below the browser needs to open a category.
+class _OndeaSettingsScope extends InheritedWidget {
+  const _OndeaSettingsScope({
+    required this.wide,
+    required this.onOpenSection,
+    required super.child,
+  });
+
+  final bool wide;
+  final ValueChanged<String> onOpenSection;
+
+  @override
+  bool updateShouldNotify(_OndeaSettingsScope oldWidget) =>
+      wide != oldWidget.wide;
+}
+
 /// A category's rows, in its small titled groups.
 class _CategoryRows extends StatelessWidget {
-  const _CategoryRows({super.key, required this.section, this.footer});
+  const _CategoryRows({
+    super.key,
+    required this.section,
+    this.header,
+    this.footer,
+  });
 
   final OndeaSettingsSection section;
+  final Widget? header;
   final Widget? footer;
 
   @override
@@ -412,6 +465,7 @@ class _CategoryRows extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?header,
         for (final (caption, items) in section.groups())
           OngakuSettingsGroup(
             key: ValueKey('group:${section.key}:$caption'),

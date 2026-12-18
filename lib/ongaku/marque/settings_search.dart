@@ -37,6 +37,7 @@ class OndeaSettingsItem {
     required this.terms,
     required this.builder,
     this.group,
+    this.searchOnly = false,
   });
 
   /// Stable key, so a row keeps its state (an unfolded picker) while the
@@ -48,6 +49,10 @@ class OndeaSettingsItem {
   /// Breeze 2.3: caption of the small group this row sits in on its
   /// category page ("Gestes"). Null: the first group of the category.
   final String? group;
+
+  /// Breeze 3.0.2: a search hit only, never on its category's page (the
+  /// row that opens « À propos et aide » when « Orikami » is typed).
+  final bool searchOnly;
 
   /// Whether every word of [words] (already folded) appears in the row's
   /// terms, its group or its section's title.
@@ -89,6 +94,7 @@ class OndeaSettingsSection {
     final first = <OndeaSettingsItem>[];
     final named = <String, List<OndeaSettingsItem>>{};
     for (final item in visibleItems(words)) {
+      if (item.searchOnly) continue;
       final group = item.group;
       if (group == null || group.isEmpty || group == title) {
         first.add(item);

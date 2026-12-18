@@ -45,7 +45,6 @@ import 'package:musify/ongaku/synchro/synchro_page.dart'; // Breeze 3.0
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/tv/tv_pages.dart'; // Breeze 3.0: TV pages
-import 'package:musify/screens/about_page.dart';
 import 'package:musify/screens/artist_page.dart';
 import 'package:musify/screens/equalizer_page.dart';
 import 'package:musify/screens/import_spotify_playlist_page.dart';
@@ -324,10 +323,11 @@ class NavigationManager {
                   state: state,
                 ),
               ),
+              // Breeze 3.0.2: « À propos et aide » is one page now; the
+              // old link (search hits, notes, tests) opens it.
               GoRoute(
                 path: 'about',
-                pageBuilder: (context, state) =>
-                    _pushPage(child: const AboutPage(), state: state),
+                redirect: (context, state) => ondeaSettingsSectionPath('about'),
               ),
               GoRoute(
                 path: 'equalizer',

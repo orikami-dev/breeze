@@ -46,11 +46,13 @@ class BreezeTvSettings extends StatefulWidget {
     super.key,
     required this.title,
     required this.sections,
+    this.header,
     this.footer,
   });
 
   final String title;
   final List<OndeaSettingsSection> sections;
+  final Widget? Function(BuildContext context, String sectionId)? header;
   final Widget? Function(BuildContext context, String sectionId)? footer;
 
   @override
@@ -265,6 +267,7 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
             ),
           ),
         ),
+        ?widget.header?.call(context, section.key),
         for (final (caption, items) in section.groups())
           OngakuSettingsGroup(
             key: ValueKey('group:${section.key}:$caption'),

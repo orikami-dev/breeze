@@ -55,9 +55,10 @@ void main() {
       for (final id in ids)
         if (!seen.add(id)) id,
     ];
-    // 'about' is both a section and its « À propos » row: allowed, they
-    // are different kinds of keys.
-    expect(twice.where((id) => id != 'about'), isEmpty);
+    // Breeze 3.0.2: no « À propos » row any more (« À propos et aide » is
+    // one page), so 'about' names the section only.
+    expect(twice, isEmpty);
+    expect(ids, containsAll(['whatsNew', 'sourceCode', 'aboutPage']));
   });
 
   for (final language in ['fr', 'en']) {

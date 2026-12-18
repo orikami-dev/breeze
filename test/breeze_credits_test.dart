@@ -1,8 +1,9 @@
 // Breeze 2.4 « Crédits »: the MusicBrainz client (search, strict matching,
 // relationships, bad data, 503/429, size cap), the cache (found, misses,
 // expiry, offline), and the sheet in French. Made-up data, no network.
-// Breeze 3.0.2: the About page (Paramètres › À propos et aide › À propos)
-// and « Soutenir le projet »: today's Breeze, its GitHub links, no « bientôt ».
+// Breeze 3.0.2: « À propos et aide », one page (Breeze's banner, the rows in
+// groups, the credits, « Soutenir le projet »): today's Breeze, its GitHub
+// links, no « bientôt »; the search and the old /settings/about land there.
 
 import 'dart:convert';
 import 'dart:io';
@@ -20,11 +21,14 @@ import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/credits/musicbrainz_credits.dart';
 import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/maj/whats_new.dart';
+import 'package:musify/ongaku/reglages/settings_browser.dart';
 import 'package:musify/ongaku/storage/artwork/cover_lookup.dart'
     show PoliteRateLimiter;
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
+import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/screens/about_page.dart';
+import 'package:musify/screens/settings_page.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
 const _rec = '11111111-2222-3333-4444-555555555555';
@@ -741,11 +745,20 @@ void main() {
     });
   });
 
-  group('the About page', () {
+  group('« À propos et aide », one page', () {
+    tearDown(() {
+      OngakuAboutLinkRow.debugOpen = null;
+      ondeaSettingsSelection.value = null;
+    });
+
     /// The page at 344 dp (a small phone, the Fold's cover screen) with the
     /// text at [scale]; tall enough that every part is laid out.
-    Future<void> pumpAbout(WidgetTester tester, {double scale = 1.3}) async {
-      tester.view.physicalSize = const Size(344, 2200) * 3;
+    Future<void> pumpAbout(
+      WidgetTester tester, {
+      double scale = 1.3,
+      Locale locale = const Locale('fr'),
+    }) async {
+      tester.view.physicalSize = const Size(344, 3000) * 3;
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -753,8 +766,9 @@ void main() {
           MediaQuery.withClampedTextScaling(
             minScaleFactor: scale,
             maxScaleFactor: scale,
-            child: const AboutPage(),
+            child: const SettingsPage(section: 'about'),
           ),
+          locale: locale,
         ),
       );
       await tester.pumpAndSettle();
@@ -766,30 +780,58 @@ void main() {
       ) async {
         await pumpAbout(tester, scale: scale);
         expect(tester.takeException(), isNull);
-        expect(find.text('À propos'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(OngakuLargeTitle),
+            matching: find.text('À propos et aide'),
+          ),
+          findsOneWidget,
+        );
+        // No « À propos » row opening another page.
+        expect(find.text('À propos'), findsNothing);
         expect(find.text('v$ongakuVersion'), findsOneWidget);
         expect(
           find.text('Une app de musique légère, sans pub ni compte.'),
           findsOneWidget,
         );
-        for (final row in [
+        const fork =
+            'Breeze est un fork de Musify 10.7.2, de Valeri Gokadze, '
+            'sous licence GPL-3.0.';
+        final order = [
+          'Une app de musique légère, sans pub ni compte.',
+          'MISES À JOUR',
           'Quoi de neuf',
+          'AIDE',
           'Code source',
           'Toutes les versions',
           'Signaler un problème',
-        ]) {
-          expect(find.text(row), findsOneWidget, reason: row);
+          'Licences',
+          'CRÉDITS',
+          'Orikami',
+          fork,
+          'Valeri Gokadze',
+          'SOUTENIR LE PROJET',
+        ];
+        for (final text in order) {
+          expect(find.text(text), findsWidgets, reason: text);
         }
-        expect(find.text('Orikami'), findsOneWidget);
-        expect(find.text('Créateur de Breeze'), findsOneWidget);
+        expect(find.textContaining('Exporter les journaux'), findsOneWidget);
+        expect(find.text('Créateur de Breeze'), findsWidgets);
+        // Top to bottom, in that order.
+        final ys = [
+          for (final text in order) tester.getTopLeft(find.text(text).first).dy,
+        ];
+        for (var i = 1; i < ys.length; i++) {
+          expect(ys[i] > ys[i - 1], isTrue, reason: order[i]);
+        }
+        final logs = tester
+            .getTopLeft(find.textContaining('Exporter les journaux'))
+            .dy;
         expect(
-          find.text(
-            'Breeze est un fork de Musify 10.7.2, de Valeri Gokadze, '
-            'sous licence GPL-3.0.',
-          ),
-          findsOneWidget,
+          logs > tester.getTopLeft(find.text('Signaler un problème')).dy &&
+              logs < tester.getTopLeft(find.text('Licences')).dy,
+          isTrue,
         );
-        expect(find.text('Valeri Gokadze'), findsOneWidget);
         // Nothing from before the app was public.
         expect(
           find.textContaining(RegExp('bient[ôo]t', caseSensitive: false)),
@@ -797,40 +839,40 @@ void main() {
         );
         expect(find.textContaining('Anciennement'), findsNothing);
         expect(find.textContaining('ORIKAMI'), findsNothing);
-        // The rows come before Orikami's card, the card before Musify's.
-        final rows = tester.getTopLeft(find.text('Signaler un problème')).dy;
-        final card = tester.getTopLeft(find.text('Orikami')).dy;
-        final musify = tester.getTopLeft(find.text('Valeri Gokadze')).dy;
-        expect(rows < card && card < musify, isTrue);
       });
     }
 
+    testWidgets('offline: no sponsor section', (tester) async {
+      offlineMode.value = true;
+      addTearDown(() => offlineMode.value = false);
+      await pumpAbout(tester, scale: 1);
+      expect(find.text('SOUTENIR LE PROJET'), findsNothing);
+      expect(find.text('Valeri Gokadze'), findsOneWidget);
+    });
+
     testWidgets('in English too', (tester) async {
-      tester.view.physicalSize = const Size(344, 2200) * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _app(const AboutPage(), locale: const Locale('en')),
-      );
-      await tester.pumpAndSettle();
+      await pumpAbout(tester, scale: 1, locale: const Locale('en'));
       expect(tester.takeException(), isNull);
       for (final text in [
+        'About and help',
         'A light music app. No ads, no account.',
+        'UPDATES',
         "What's new",
+        'HELP',
         'Source code',
         'All versions',
         'Report a problem',
-        'Breeze creator',
+        'CREDITS',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
+      expect(find.text('Breeze creator'), findsWidgets);
     });
 
     testWidgets('the links open the public repository', (tester) async {
       final opened = <Uri>[];
-      await tester.pumpWidget(
-        _app(Scaffold(body: OngakuAboutLinks(onOpen: opened.add))),
-      );
+      OngakuAboutLinkRow.debugOpen = opened.add;
+      await pumpAbout(tester, scale: 1);
       for (final row in [
         'Code source',
         'Toutes les versions',
@@ -857,6 +899,91 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('breeze-whats-new-ok')));
       await tester.pumpAndSettle();
       expect(find.byType(BreezeWhatsNew), findsNothing);
+    });
+
+    testWidgets('the old About page is this page', (tester) async {
+      tester.view.physicalSize = const Size(400, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(const AboutPage()));
+      await tester.pumpAndSettle();
+      expect(find.text('À propos et aide'), findsOneWidget);
+      expect(find.text('v$ongakuVersion'), findsOneWidget);
+    });
+
+    Future<void> search(WidgetTester tester, String words) async {
+      await tester.enterText(find.byType(TextField), words);
+      await tester.pumpAndSettle();
+    }
+
+    for (final words in [
+      'À propos',
+      'GitHub',
+      'version',
+      'licences',
+      'journaux',
+      'Orikami',
+      'Musify',
+    ]) {
+      testWidgets('the search finds the page with « $words »', (tester) async {
+        tester.view.physicalSize = const Size(400, 3000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(_app(const SettingsPage()));
+        await tester.pumpAndSettle();
+        await search(tester, words);
+        // The hit « Breeze » opens « À propos et aide ».
+        final hit = find.byKey(const ValueKey('aboutPage'));
+        expect(hit, findsOneWidget);
+        expect(find.text('Version $ongakuVersion'), findsOneWidget);
+        await tester.tap(hit);
+        await tester.pumpAndSettle();
+        expect(find.byType(OngakuAboutHeader), findsOneWidget);
+        expect(find.byType(OngakuAboutCredits), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(OngakuLargeTitle).last,
+            matching: find.text('À propos et aide'),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('two panes: the page on the right, the search cleared', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(const SettingsPage()));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('ondea-settings-category-about')),
+      );
+      await tester.pumpAndSettle();
+      final right = find.byKey(const ValueKey('ondea-settings-pane-rows'));
+      Finder inRight(Finder finder) =>
+          find.descendant(of: right, matching: finder);
+      expect(inRight(find.byType(OngakuAboutHeader)), findsOneWidget);
+      expect(inRight(find.text('Quoi de neuf')), findsOneWidget);
+      expect(inRight(find.byType(OngakuAboutCredits)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // From another category, a search for Orikami comes back here.
+      await tester.tap(
+        find.byKey(const ValueKey('ondea-settings-category-sound')),
+      );
+      await tester.pumpAndSettle();
+      expect(inRight(find.byType(OngakuAboutHeader)), findsNothing);
+      await search(tester, 'orikami');
+      await tester.tap(inRight(find.byKey(const ValueKey('aboutPage'))));
+      await tester.pumpAndSettle();
+      expect(inRight(find.byType(OngakuAboutHeader)), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
     });
 
     testWidgets('« Soutenir le projet »: no « bientôt » card', (tester) async {

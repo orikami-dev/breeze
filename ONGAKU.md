@@ -40,7 +40,8 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `lib/widgets/shapes/*` | squircle instead of cookie shapes |
 | `lib/widgets/playlist_hero_artwork.dart` | square cover instead of the star clip |
 | `lib/screens/settings_page.dart` | pickers close with `ongakuClosePicker`; Spotify row opens Ongaku's import; Deezer / Apple Music import rows; dynamic colour switch inside the Couleur picker (`ongakuAccentSheet`), swatch shows the system colour; no audio quality badge row; sponsor section is `OngakuSponsorCards` |
-| `lib/screens/about_page.dart` | Breeze 3.0.2: large title (`OngakuLargeTitle`, back chevron) like the other Settings pages, then `OngakuAboutHeader` (banner, version, one line, `OngakuAboutLinks`: « Quoi de neuf », « Code source », « Toutes les versions », « Signaler un problème »; Orikami's card, fork line), `OngakuUpstreamHeader`, `OngakuUpstreamAuthorCard` |
+| `lib/screens/about_page.dart` | Breeze 3.0.2 (one page): `AboutPage` is only a name for `SettingsPage(section: 'about')`; « À propos et aide » holds everything (see « Breeze 3.0.2: À propos ») |
+| `lib/services/router_service.dart` (about) | Breeze 3.0.2: `/settings/about` has `redirect: … ondeaSettingsSectionPath('about')` (old links, notes, tests land on « À propos et aide »); no `AboutPage` import |
 | `lib/screens/playlist_page.dart`, `artist_page.dart` | round buttons above Play / Shuffle |
 | `lib/services/router_service.dart` (settings) | `ongakuImportRoutes` |
 | `lib/services/router_service.dart` (license) | `applicationVersion: ongakuVersion` |
@@ -103,7 +104,7 @@ small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/.
 | `pubspec.yaml` (`sensors_plus`) | Breeze 2.2: the accelerometer for « Secouer pour passer », listened to only while the setting is on, music plays and the app is on screen |
 | `lib/screens/settings_page.dart` (2.3 old app import) | Breeze 2.3: the old app import is the « Depuis l'ancienne app » group of Sauvegarde (search words « ancienne app » on the Sauvegarde row; the separate row `ondeaFormerAppImportSettingsEntry` was removed as a duplicate in 2.3 « reglages2 », the welcome dialog still opens `/settings/backup?from=former`, the previous Breeze (`com.orikami.breeze`) or else Ongaku (`com.orikami.ongaku`) steps first; one import line |
 | `android/app/build.gradle.kts`, `AndroidManifest.xml`, Kotlin packages (2.3 app id) | Breeze 2.3: application id and Kotlin packages of the app and of `packages/ongaku_android`, `ongaku_sound`, `ondea_storage` are `dev.orikami.breeze` (launcher aliases `dev.orikami.breeze.palette.*`); `<queries>` and the transfer channel's `FORMER_APPS` name `com.orikami.breeze` and `com.orikami.ongaku` on purpose (open the old app for the import) |
-| `lib/screens/settings_page.dart` (2.3 grouped) | Breeze 2.3: `SettingsPage({section})` builds `OndeaSettingsBrowser` (`lib/ongaku/reglages/settings_browser.dart`): the root shows the search field and a large card per section (`settings_cards.dart`, live values from `settings_values.dart` through `cardValue:`), a section opens its page (`/settings/section/<id>`), two panes from 660 dp; each `OndeaSettingsSection` has an `id:`, some rows a `group:` (`ReglagesStrings`); the sponsor cards sit under « À propos et aide » |
+| `lib/screens/settings_page.dart` (2.3 grouped) | Breeze 2.3: `SettingsPage({section})` builds `OndeaSettingsBrowser` (`lib/ongaku/reglages/settings_browser.dart`): the root shows the search field and a large card per section (`settings_cards.dart`, live values from `settings_values.dart` through `cardValue:`), a section opens its page (`/settings/section/<id>`), two panes from 660 dp; each `OndeaSettingsSection` has an `id:`, some rows a `group:` (`ReglagesStrings`); Breeze 3.0.2: `header:` / `footer:` of the browser put Breeze's banner above « À propos et aide » and the credits and sponsor cards below it, `searchOnly:` rows show in the search only |
 | `lib/services/router_service.dart` (2.3 settings) | Breeze 2.3: `ondeaSettingsSectionRoute(_pushPage)` (`lib/ongaku/reglages/settings_routes.dart`) under `/settings` |
 | `lib/services/audio_service.dart` (2.3 filtres) | Breeze 2.3: in `_backgroundAddSongsToQueue`, without a network (`ondeaIsOffline()`: offline mode, or no network) the next song is `ondeaOfflineNextSong(_queueList, _historyList)` (downloads and phone files, `lib/ongaku/filtres/offline_radio_service.dart`) instead of nothing; in `addPlaylistToQueue`, `!ondeaSkipInQueue(song)` leaves explicit songs out while « Masquer les titres explicites » is on; two import lines |
 | `lib/services/common_services.dart` (2.3 filtres) | Breeze 2.3: `ondeaProposals(...)` (`lib/ongaku/filtres/filtres_hooks.dart`) around the results of `getRecommendedSongs` and `getRecommendedSongsForPlaylist` (and its cache): songs set to « Ne plus proposer » and hidden explicit songs never come; one import line. Autoplay's `getSimilarSong` is covered by the taste profile (`TasteProfile.isExcluded` asks `OndeaFiltres.hides`) |
@@ -1522,15 +1523,31 @@ button beside the audio output) or a join link; everything stops with it.
 
 ## Breeze 3.0.2: À propos
 
-* Paramètres › À propos et aide › À propos, for the public repository: banner, chip `v3.0.2`,
-  « Une app de musique légère, sans pub ni compte. », a group of rows (« Quoi de neuf » opens
-  `showBreezeWhatsNew` for `ongakuVersion`; « Code source », « Toutes les versions »,
-  « Signaler un problème » open GitHub, links in `brand.dart`), Orikami's card (GitHub profile),
-  « Breeze est un fork de Musify 10.7.2… », then Musify's banner and author.
-* No « bientôt » anywhere: a null `ongakuRepoUrl` / `ongakuSponsorUrl` hides its row or card
-  (Orikami's sponsor card in « Soutenir le projet » waits for a real page). The old credit line
-  (« Breeze par ORIKAMI… ») and « Anciennement Ongaku » are gone; the settings search still
-  finds « À propos » with « Ongaku », « GitHub », « Code source »…
-* Tests: « the About page » group of `test/breeze_credits_test.dart` (344 dp, 130 %, links,
-  English); captures in the « theme mode picker (real app widget) » test of
+* Orikami: « T'as mis à propos dans à propos ? Mets tout en une seule page ». Paramètres ›
+  « À propos et aide » is one page (`/settings/section/about`, same large title as the other
+  categories, right pane from 660 dp); no « À propos » row opening another page. Top to bottom:
+  `OngakuAboutHeader` (banner at most 560 dp wide, chip `v3.0.2`, « Une app de musique légère,
+  sans pub ni compte. », through the browser's `header:`), then the rows in groups
+  (`ReglagesStrings`): « Mises à jour » (« Quoi de neuf » opens `showBreezeWhatsNew` for
+  `ongakuVersion`; « Vérifier les mises à jour » and « Vérifier au démarrage » where they exist:
+  Android outside F-Droid), « Aide » (« Code source », « Toutes les versions », « Signaler un
+  problème » open GitHub with `OngakuAboutLinkRow`, links in `brand.dart`; « Exporter les
+  journaux », « Licences »), then through `footer:` `OngakuAboutCredits` (« Crédits »: Orikami's
+  card, « Breeze est un fork de Musify 10.7.2… », Musify's banner and author) and, online only,
+  « Soutenir le projet » (same small caption as the groups, `OngakuSettingsCaption`).
+* `/settings/about` redirects to the page. The search: every row is found by its words, and the
+  search-only row « Breeze · Version 3.0.2 » (`OndeaSettingsItem.searchOnly`, id `aboutPage`) comes
+  for « À propos », « GitHub », « version », « licences », « journaux », « Orikami », « Musify »…
+  and opens the page (`OndeaSettingsBrowser.openSection`: its own page, or the right pane with
+  the search cleared). On a TV the banner and credits frame the rows the same way.
+* No « bientôt » anywhere: a null `ongakuRepoUrl` / `ongakuSponsorUrl` hides its row or card. The
+  old credit line (« Breeze par ORIKAMI… ») and « Anciennement Ongaku » are gone.
+* Fix found on the way: the outline of the chosen category card is drawn over it
+  (`foregroundDecoration`), so it takes no room (it overflowed by 0.4 dp at 130 % text in two
+  panes once « À propos et aide » was chosen).
+* Tests: « « À propos et aide », one page » group of `test/breeze_credits_test.dart` (344 dp at
+  100 and 130 %, order, offline, English, links, notes, old link, search, two panes),
+  `breeze_settings_duplicates_test`, `ondea_navigation_test` (the redirect), `ondea_layout_test`
+  (visits `/settings/section/about`); captures `about`, `about-middle`, `about-bottom`,
+  `about-two-panes(-bottom)` in the « theme mode picker (real app widget) » test of
   `test/ongaku_screenshots_test.dart`.

@@ -1449,13 +1449,42 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -6000));
       await _settle(tester);
       await _capture(tester, 'settings-bottom');
+      // Breeze 3.0.2: « À propos et aide » is one page; the old link
+      // leads there. Top, middle, bottom.
+      NavigationManager.router.go('/settings');
+      await _settle(tester);
       NavigationManager.router.go('/settings/about');
       await _settle(tester);
       await _capture(tester, 'about');
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
+      final page = find.byType(Scrollable).hitTestable().first;
+      await tester.drag(page, const Offset(0, -400));
+      await _settle(tester);
+      await _capture(tester, 'about-middle');
+      await tester.drag(page, const Offset(0, -6000));
       await _settle(tester);
       await _capture(tester, 'about-bottom');
-      // Breeze 3.0.2: « Quoi de neuf » from the About page.
+      // The open Fold: the page in the right pane, top and bottom.
+      tester.view.physicalSize = const Size(1180, 824) * 3;
+      NavigationManager.router.go('/settings');
+      await _settle(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('ondea-settings-category-about')),
+      );
+      await _settle(tester);
+      await _capture(tester, 'about-two-panes');
+      await tester.drag(
+        find.descendant(
+          of: find.byKey(const ValueKey('ondea-settings-pane-rows')),
+          matching: find.byType(Scrollable),
+        ),
+        const Offset(0, -6000),
+      );
+      await _settle(tester);
+      await _capture(tester, 'about-two-panes-bottom');
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      NavigationManager.router.go('/settings/section/about');
+      await _settle(tester);
+      // Breeze 3.0.2: « Quoi de neuf » from « À propos et aide ».
       await tester.tap(find.text('Quoi de neuf'));
       await _settle(tester);
       await _capture(tester, 'about-whats-new');

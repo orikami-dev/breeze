@@ -77,7 +77,6 @@ import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/custom_bar.dart';
-import 'package:musify/widgets/section_header.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, this.section});
@@ -144,8 +143,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   _buildSponsorSection(context),
               ],
             ),
-            footer: (context, id) => id == 'about' && !isOffline
-                ? _buildSponsorSection(context)
+            // Breeze 3.0.2: « À propos et aide » is one page: Breeze's
+            // banner above its rows, the credits and the sponsors below.
+            header: (context, id) =>
+                id == 'about' ? const OngakuAboutHeader() : null,
+            footer: (context, id) => id == 'about'
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OngakuAboutCredits(
+                        caption: ReglagesStrings.of(context).groupCredits,
+                      ),
+                      if (!isOffline) _buildSponsorSection(context),
+                    ],
+                  )
                 : null,
             onOpenSection: _openSection,
             cardValue: ondeaSettingsCardValue, // Breeze 2.3: live values
@@ -162,6 +173,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final marque = MarqueStrings.of(context);
     final reglages = ReglagesStrings.of(context); // Breeze 2.3: groups
     final online = !offlineMode.value;
+    const repo = ongakuRepoUrl; // Breeze 3.0.2: null until it is online
 
     return [
       OndeaSettingsSection(
@@ -586,11 +598,28 @@ class _SettingsPageState extends State<SettingsPage> {
         title: marque.catAboutHelp,
         id: 'about', // Breeze 2.3: /settings/section/about
         tint: const Color(0xFF8E8E93),
+        // Breeze 3.0.2 (Orikami: « Mets tout en une seule page »): no
+        // « À propos » row opening another page; its content is here, in
+        // groups, with Breeze's banner above (header:) and the credits
+        // below (footer:). /settings/about leads here.
         items: [
+          OndeaSettingsItem(
+            id: 'whatsNew',
+            group: reglages.groupUpdates,
+            terms: [
+              marque.aboutWhatsNew,
+              'nouveautés',
+              'notes',
+              'version',
+              "what's new",
+            ],
+            builder: (context) => const OngakuWhatsNewRow(),
+          ),
           if (online && !isFdroidBuild && isMobilePlatform)
             // Ongaku: says whether there is an update or not.
             OndeaSettingsItem(
               id: 'checkUpdate',
+              group: reglages.groupUpdates,
               terms: [strings.checkUpdate, 'mise à jour', 'update', 'version'],
               // Breeze 2.3: says « Breeze 2.4 disponible » when one waits.
               builder: (context) => BreezeCheckUpdateRow(
@@ -601,6 +630,7 @@ class _SettingsPageState extends State<SettingsPage> {
           if (!isFdroidBuild && isMobilePlatform)
             OndeaSettingsItem(
               id: 'automaticUpdateChecks',
+              group: reglages.groupUpdates,
               terms: [
                 reglages.updatesAtStart,
                 l10n.automaticUpdateChecks,
@@ -626,10 +656,46 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
             ),
+          // Breeze 3.0.2: the public repository (links in brand.dart).
+          if (repo != null)
+            OndeaSettingsItem(
+              id: 'sourceCode',
+              group: reglages.groupHelp,
+              terms: [marque.aboutSourceCode, 'GitHub', 'code'],
+              builder: (context) => OngakuAboutLinkRow(
+                key: const ValueKey('about-source'),
+                title: marque.aboutSourceCode,
+                icon: FluentIcons.code_24_regular,
+                url: repo,
+              ),
+            ),
+          OndeaSettingsItem(
+            id: 'allReleases',
+            group: reglages.groupHelp,
+            terms: [marque.aboutAllReleases, 'GitHub', 'version', 'releases'],
+            builder: (context) => OngakuAboutLinkRow(
+              key: const ValueKey('about-releases'),
+              title: marque.aboutAllReleases,
+              icon: FluentIcons.tag_24_regular,
+              url: ongakuReleasesUrl,
+            ),
+          ),
+          OndeaSettingsItem(
+            id: 'reportIssue',
+            group: reglages.groupHelp,
+            terms: [marque.aboutReportIssue, 'GitHub', 'bug', 'issue'],
+            builder: (context) => OngakuAboutLinkRow(
+              key: const ValueKey('about-issue'),
+              title: marque.aboutReportIssue,
+              icon: FluentIcons.bug_24_regular,
+              url: ongakuNewIssueUrl,
+            ),
+          ),
           // Ongaku: "Exporter les journaux" (filtered, read before sending)
           // replaces Musify's "Copy logs" row.
           OndeaSettingsItem(
             id: 'logs',
+            group: reglages.groupHelp,
             terms: [
               strings.logsExport,
               strings.catHelp,
@@ -649,6 +715,7 @@ class _SettingsPageState extends State<SettingsPage> {
           // Breeze: no "Traduire" row (Musify's Crowdin), Orikami 2026-12-08.
           OndeaSettingsItem(
             id: 'licenses',
+            group: reglages.groupHelp,
             terms: [l10n.licenses, 'licence', 'license', 'GPL'],
             builder: (context) => CustomBar(
               l10n.licenses,
@@ -656,31 +723,46 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () => context.push('/settings/license'),
             ),
           ),
+          // A search hit only: « Orikami », « Musify », « version »... open
+          // this page (the right pane in two panes).
           OndeaSettingsItem(
-            id: 'about',
+            id: 'aboutPage',
+            searchOnly: true,
             terms: [
               l10n.about,
               appName,
               formerAppName,
               upstreamName,
               ongakuAuthor,
+              upstreamAuthor,
+              reglages.groupCredits,
+              'credits',
               'version',
-              // Breeze 3.0.2: what the About page now offers.
-              marque.aboutWhatsNew,
-              marque.aboutSourceCode,
-              marque.aboutAllReleases,
-              marque.aboutReportIssue,
               'GitHub',
+              'fork',
+              l10n.licenses,
+              strings.logsExport,
+              'logs',
             ],
             builder: (context) => CustomBar(
-              l10n.about,
-              FluentIcons.book_information_24_regular,
-              onTap: () => context.push('/settings/about'),
+              appName,
+              FluentIcons.info_24_regular,
+              description: reglages.version(ongakuVersion),
+              onTap: () => _openAboutFromSearch(context),
             ),
           ),
         ],
       ),
     ];
+  }
+
+  /// The search hit « Breeze »: opens « À propos et aide »; in two panes
+  /// the search is cleared so the right pane shows it.
+  void _openAboutFromSearch(BuildContext rowContext) {
+    FocusScope.of(context).unfocus();
+    if (!OndeaSettingsBrowser.openSection(rowContext, 'about')) return;
+    _searchController.clear();
+    setState(() => _query = '');
   }
 
   /// The sponsor cards show with every row, or when a search names them.
@@ -701,11 +783,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildSponsorSection(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          title: context.l10n!.sponsorProject,
-          icon: FluentIcons.star_24_filled,
-        ),
+        // Breeze 3.0.2: the small caption of the groups above it.
+        OngakuSettingsCaption(context.l10n!.sponsorProject),
         // Ongaku: Orikami first, then Musify's creator.
         const OngakuSponsorCards(),
       ],

@@ -38,6 +38,11 @@ class ReglagesStrings {
   String get groupConnection => _t('groupConnection');
   String get results => _t('results');
   String get groupQuality => _t('groupQuality');
+
+  /// Breeze 3.0.2: the groups of « À propos et aide », one page.
+  String get groupUpdates => _t('groupUpdates');
+  String get groupHelp => _t('groupHelp');
+  String get groupCredits => _t('groupCredits');
   String get lightOrDark => _t('lightOrDark');
   String get updatesAtStart => _t('updatesAtStart');
   String get updatesAtStartDesc => _t('updatesAtStartDesc');
@@ -70,6 +75,9 @@ class ReglagesStrings {
       'groupConnection': 'Connection',
       'results': 'Results',
       'groupQuality': 'Quality',
+      'groupUpdates': 'Updates',
+      'groupHelp': 'Help',
+      'groupCredits': 'Credits',
       'lightOrDark': 'Light or dark',
       'updatesAtStart': 'Check at startup',
       'updatesAtStartDesc': 'Looks for a new version when the app opens.',
@@ -99,6 +107,9 @@ class ReglagesStrings {
       'groupConnection': 'Connexion',
       'results': 'Résultats',
       'groupQuality': 'Qualité',
+      'groupUpdates': 'Mises à jour',
+      'groupHelp': 'Aide',
+      'groupCredits': 'Crédits',
       'lightOrDark': 'Clair ou sombre',
       'updatesAtStart': 'Vérifier au démarrage',
       'updatesAtStartDesc': 'Cherche une nouvelle version à l’ouverture.',

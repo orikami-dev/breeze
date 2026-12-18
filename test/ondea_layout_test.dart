@@ -82,6 +82,7 @@ void main() {
     '/home/focus', // Breeze 2.5
     '/settings/routines', // Breeze 2.5
     '/settings/synchro', // Breeze 3.0
+    '/settings/section/about', // Breeze 3.0.2: one page
     '/home/you',
     '/recap',
     '/library/ensemble', // Breeze 3.0

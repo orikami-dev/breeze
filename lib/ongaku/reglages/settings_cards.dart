@@ -355,6 +355,12 @@ class OndeaCategoryCard extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [wash, base],
           ),
+          shape: RoundedSuperellipseBorder(borderRadius: radius),
+        ),
+        // Breeze 3.0.2: the outline is drawn over the card, so the thicker
+        // one of the chosen card takes no room (it overflowed by 0.4 dp at
+        // 130 % text in two panes).
+        foregroundDecoration: ShapeDecoration(
           shape: RoundedSuperellipseBorder(
             borderRadius: radius,
             side: BorderSide(
