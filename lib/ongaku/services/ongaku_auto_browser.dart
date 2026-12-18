@@ -573,7 +573,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   List<MediaItem> _mixRows(String group) {
     final s = _s;
-    final hasLibrary = _computeAllSongs().isNotEmpty;
+    final hasLibrary = _hasLibrarySongs();
     final hasMix =
         _safe(_sources.keptMix, const <Map>[]).isNotEmpty ||
         (hasLibrary && !offlineMode.value);
@@ -792,6 +792,19 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     playlists: userCustomPlaylists.value,
     local: localSongs.value,
   );
+
+  /// Whether [_computeAllSongs] would find a song. Breeze 3.0.3: asked
+  /// for Accueil and for the suggestions at each change of the queue; the
+  /// whole library was merged and sorted to answer.
+  bool _hasLibrarySongs() {
+    bool song(Object? entry) => entry is Map;
+    return userLikedSongsList.value.any(song) ||
+        userOfflineSongs.value.any(song) ||
+        localSongs.value.isNotEmpty ||
+        userCustomPlaylists.value.any(
+          (playlist) => (playlist['list'] as List? ?? const []).any(song),
+        );
+  }
 
   /// Titres, A to Z with the letter as the group title.
   _Rows _allSongRows() => _songRows(
