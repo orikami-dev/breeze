@@ -13,9 +13,12 @@ package dev.orikami.breeze.platform
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Binder
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.util.Base64
@@ -40,20 +43,13 @@ import java.util.Locale
  * Read only. Image files only. Anything outside the app's own storage, and
  * any download, is served to known media clients only (car, system media
  * controls, assistant), so other apps cannot use this provider to read
- * shared storage or reach the network.
+ * shared storage or reach the network. Breeze 3.0.3: known by name AND
+ * checked to be the real one ([CarArtTrust]).
  */
 class CarArtProvider : ContentProvider() {
     companion object {
         fun authority(context: Context) = "${context.packageName}.ongaku.art"
 
-        private val TRUSTED_CLIENTS = setOf(
-            "com.google.android.projection.gearhead", // Android Auto
-            "com.android.car.media", // Android Automotive OS
-            "com.google.android.carassistant",
-            "com.android.systemui", // media controls, media resumption
-            "com.google.android.googlequicksearchbox", // Assistant
-            "com.google.android.wearable.app", // Wear OS companion
-        )
         private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
         private const val CACHE_DIR = "ongaku_car_art"
         private const val MAX_BYTES = 8 * 1024 * 1024
@@ -102,14 +98,57 @@ class CarArtProvider : ContentProvider() {
         Charsets.UTF_8,
     )
 
+    /**
+     * Breeze 3.0.3: a known media client that is the real one (part of the
+     * system or signed by its maker, see [CarArtTrust]); a trusted name was
+     * enough before, and any app can take a name that is free on the phone.
+     */
     private fun trustedCaller(): Boolean {
-        if (Binder.getCallingUid() == Process.myUid()) return true
+        val uid = Binder.getCallingUid()
+        if (uid == Process.myUid()) return true
         val caller = try {
             callingPackage
         } catch (_: SecurityException) {
             null
         }
-        return caller != null && caller in TRUSTED_CLIENTS
+        if (!CarArtTrust.isKnownClient(caller)) return false
+        val key = "$caller:$uid"
+        synchronized(verified) { verified[key] }?.let { return it }
+        val trusted = try {
+            verify(caller!!)
+        } catch (_: Exception) {
+            false
+        }
+        synchronized(verified) { verified[key] = trusted }
+        return trusted
+    }
+
+    /** Verdicts by package and uid (a reinstalled app gets another uid). */
+    private val verified = HashMap<String, Boolean>()
+
+    private fun verify(caller: String): Boolean {
+        val manager = context?.packageManager ?: return false
+        val flags = manager.getApplicationInfo(caller, 0).flags
+        val systemFlags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+        val system = (flags and systemFlags) != 0
+        if (system) return CarArtTrust.trusted(caller, true, emptyList())
+        return CarArtTrust.trusted(caller, false, certificates(manager, caller))
+    }
+
+    /** SHA-256 of the certificates [packageName] is signed with. */
+    @Suppress("DEPRECATION")
+    private fun certificates(manager: PackageManager, packageName: String): List<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = manager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                .signingInfo ?: return emptyList()
+            // Several signers: all of them. One: it and the keys it had
+            // before (a rotated key carries its history).
+            if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+        } else {
+            manager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures
+        } ?: return emptyList()
+        val digest = MessageDigest.getInstance("SHA-256")
+        return signatures.map { CarArtTrust.hex(digest.digest(it.toByteArray())) }
     }
 
     private fun isImage(file: File) =
