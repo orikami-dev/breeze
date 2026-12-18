@@ -154,17 +154,23 @@ class CarArtProvider : ContentProvider() {
                     target.setLastModified(System.currentTimeMillis())
                     return target
                 }
-                var lastError: Exception? = null
                 for (candidate in listOf(url) + youtubeFallbacks(url)) {
                     try {
                         download(candidate, dir, target)
                         prune(dir)
                         return target
-                    } catch (error: Exception) {
-                        lastError = error
+                    } catch (_: FileNotFoundException) {
+                        // The server answered without this picture: the
+                        // next address.
+                    } catch (_: Exception) {
+                        // Breeze 3.0.3: no answer (no network, a timeout):
+                        // the other addresses are on the same server, and
+                        // each would hold this binder thread for its whole
+                        // timeout while the car waits for the app.
+                        break
                     }
                 }
-                throw lastError as? FileNotFoundException ?: FileNotFoundException()
+                throw FileNotFoundException()
             }
         } finally {
             synchronized(downloads) { downloads.remove(target.name) }
