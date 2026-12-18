@@ -4,7 +4,7 @@ Thank you for your interest in Breeze! Bug reports, ideas and pull requests are 
 
 ## Reporting a bug or an idea
 
-Open an [issue](https://github.com/orikami-dev/breeze/issues) with the template. For a bug, give your Breeze version (Settings > About), your device and Android version, and the steps to reproduce it.
+Open an [issue](https://github.com/orikami-dev/breeze/issues) with the template. For a bug, give your Breeze version (Settings > About and help), your device and Android version, and the steps to reproduce it.
 
 ## Pull requests
 

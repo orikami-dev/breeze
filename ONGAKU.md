@@ -1,26 +1,31 @@
 # Breeze
 
 Apple Music style edition of [Musify](https://github.com/gokadzev/Musify) (GPL-3.0).
-Same features and library as Musify, new interface, plus local file playback.
-Layouts adapt to phones, foldables, tablets and desktops.
+Same features and library as Musify, new interface, plus many features of its
+own (see the sections below). Android only: phones, foldables, tablets,
+Android TV, Android Auto and Wear OS media controls (Musify's Linux and
+Windows folders stay for upstream merges, they are not shipped).
 
-**Formerly Ongaku.** The app is called Ondéa from 2.0 on; up to 1.3 it was
-Ongaku. The code keeps the old name where users never see it: the
-`lib/ongaku/` folder, `Ongaku*` classes and `ongaku*` functions, Hive keys,
-the theme value `ongaku` (the Ondéa theme) and its launcher alias. The
-application id is `dev.orikami.breeze` from 2.3 on (`com.orikami.ongaku` up
-to 1.3, `com.orikami.breeze` for 2.0–2.2): each id is a new app for
-Android, so the library comes over with « Importer depuis l'ancienne app »
-(`lib/ongaku/bibliotheque/ongaku_import.dart`). Everything the user sees
-comes from
-`lib/ongaku/brand.dart` (`appName`), `android/.../values/strings.xml`
-(`app_name`) and `scripts/brand_strings.py` (texts).
+**Formerly Ongaku, then Ondéa.** The app was Ongaku up to 1.3, then Ondéa
+(2.0), and is Breeze since (see « Changing the name » and the 2.0 sections
+below, written under the old names). The code keeps the old names where users
+never see them: the `lib/ongaku/` folder, `Ongaku*` / `Ondea*` classes and
+functions, Hive keys, the theme value `ongaku` (the default theme) and its
+launcher alias. The application id is `dev.orikami.breeze` from 2.3 on
+(`com.orikami.ongaku` up to 1.3, `com.orikami.breeze` for 2.0–2.2): each id
+is a new app for Android, so the library comes over with « Importer depuis
+l'ancienne app » (`lib/ongaku/bibliotheque/ongaku_import.dart`). Everything
+the user sees comes from `lib/ongaku/brand.dart` (`appName`),
+`android/app/src/main/res/values/strings.xml` (`app_name`) and
+`scripts/brand_strings.py` (texts); `test/breeze_old_names_test.dart` keeps
+the old names out of the texts.
 
 ## How it stays in sync with Musify
 
-All Ondéa code lives in **`lib/ongaku/`** (theme, shell, mini player, full-screen
-player, local files, layout helpers, branding). Upstream files are only touched by
-small hooks marked `Ongaku:` or `Ondéa:`, or importing `package:musify/ongaku/...`:
+All Breeze code lives in **`lib/ongaku/`** (theme, shell, mini player, full-screen
+player, local files, layout helpers, branding, and every feature since). Upstream
+files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
+`Breeze x.y:`, or importing `package:musify/ongaku/...`:
 
 | File | Hook |
 | --- | --- |
@@ -496,7 +501,7 @@ cannot update the installed one.
 
 ## v9
 
-* About: Ongaku's banner (replaced in 2.0 by `assets/icons/ondea_banner.png`,
+* About: Ongaku's banner (replaced in 2.0 by `assets/icons/ondea_banner.webp`,
   made by `scripts/make_ondea_icon.py`) replaces the icon and name; Musify
   keeps only its banner.
 * "Vous" is a Replay page: month chips, a gradient card with the minutes,
