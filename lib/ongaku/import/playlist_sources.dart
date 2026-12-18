@@ -926,10 +926,18 @@ Future<List<ImportedTrack>> _spotifyApiTracks(
   return tracks;
 }
 
+/// Breeze 3.0.3: the largest playlist file read (a library of tens of
+/// thousands of songs exported by iTunes is a few megabytes). The file
+/// picked was read whole whatever its size.
+const playlistFileMaxBytes = 32 * 1024 * 1024;
+
 /// Reads a playlist exported from the Music app or iTunes
 /// (File > Library > Export Playlist, "Text" format: UTF-16, one song per
 /// line, tab-separated), or a CSV file with title and artist columns.
 ImportedPlaylist parsePlaylistFile(Uint8List bytes, {String? fileName}) {
+  if (bytes.length > playlistFileMaxBytes) {
+    throw const PlaylistImportException(ImportError.badFile);
+  }
   final text = decodeText(bytes);
   final lines = text
       .split(RegExp(r'\r\n|\r|\n'))

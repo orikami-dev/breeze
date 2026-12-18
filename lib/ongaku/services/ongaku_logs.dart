@@ -104,6 +104,7 @@ String? _readCrash() {
 /// YouTube ids (numbered, so a sequence can still be followed), URL
 /// parameters, IP and MAC addresses, the names given to the phone, its
 /// accessories and the devices it syncs with, and the user's searches.
+/// Breeze 3.0.3: also the user's music servers and account names.
 class OngakuScrubber {
   OngakuScrubber({
     Iterable<String> titles = const [],
@@ -111,6 +112,8 @@ class OngakuScrubber {
     Iterable<String> albums = const [],
     Iterable<String> deviceNames = const [],
     Iterable<String> searches = const [],
+    Iterable<String> servers = const [],
+    Iterable<String> accounts = const [],
   }) {
     void addAll(Iterable<String> words, String tag) {
       for (final w in words) {
@@ -120,6 +123,15 @@ class OngakuScrubber {
       }
     }
 
+    // Breeze 3.0.3: the user's music servers (their host and name: a home
+    // address says who they are) and account names (servers, Last.fm,
+    // ListenBrainz, profiles). An error of the network names the host it
+    // could not reach.
+    addAll(servers, '<serveur>');
+    for (final account in accounts) {
+      final t = account.trim();
+      if (t.length >= 3 && !_words.containsKey(t)) _accounts.add(t);
+    }
     addAll(deviceNames, '<appareil>');
     addAll(titles, '<titre>');
     addAll(albums, '<album>');
@@ -128,6 +140,10 @@ class OngakuScrubber {
   }
 
   final _words = <String, String>{};
+
+  /// Account names: often an ordinary word or a first name, so only
+  /// removed as a whole word (never inside a longer one).
+  final _accounts = <String>{};
   final _ids = <String, int>{};
 
   // Ondéa: also "name%40host" (an e-mail inside a URL).
@@ -196,6 +212,18 @@ class OngakuScrubber {
       out = out.replaceAll(
         RegExp(RegExp.escape(w), caseSensitive: false),
         _words[w]!,
+      );
+    }
+    final accounts = _accounts.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    for (final a in accounts) {
+      out = out.replaceAll(
+        RegExp(
+          '(?<![\\p{L}\\p{N}_])${RegExp.escape(a)}(?![\\p{L}\\p{N}_])',
+          caseSensitive: false,
+          unicode: true,
+        ),
+        '<compte>',
       );
     }
     out = out.replaceAllMapped(_listId, (m) => _number(m[0]!));
