@@ -148,4 +148,20 @@ void main() {
     expect(count, greaterThan(2000));
     expect(found, isEmpty, reason: found.join('\n'));
   });
+
+  test('the English and French ARB texts use the ellipsis « … »', () {
+    final found = <String>[];
+    for (final name in ['app_en.arb', 'app_fr.arb']) {
+      final map = jsonDecode(
+        File('lib/localization/$name').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      expect(map.length, greaterThan(100));
+      map.forEach((key, value) {
+        if (value is String && value.contains('...')) {
+          found.add('$name $key: $value');
+        }
+      });
+    }
+    expect(found, isEmpty, reason: found.join('\n'));
+  });
 }
