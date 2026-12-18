@@ -561,13 +561,29 @@ bool isPlaylistFullyOffline(List songs) {
   return songs.every((s) => _cachedOfflineSongIds.contains(songYtid(s)));
 }
 
+// Breeze 3.0.3: the downloads by id, made once per change of the list (the
+// first of two entries with the same id, as the scan found it). Every song
+// row and every queue entry asks (mapToMediaItem): the scan of the whole
+// list for each froze the car's lists and long queues.
+List? _offlineSongIndexSource;
+int _offlineSongIndexLength = -1;
+final _offlineSongIndex = <String, Map>{};
+
 Map<String, dynamic> getOfflineSongByYtid(String ytid) {
   try {
-    final song = userOfflineSongs.value.firstWhere(
-      (s) => s['ytid'] == ytid,
-      orElse: () => <String, dynamic>{},
-    );
-    return Map<String, dynamic>.from(song);
+    final songs = userOfflineSongs.value;
+    if (!identical(songs, _offlineSongIndexSource) ||
+        songs.length != _offlineSongIndexLength) {
+      _offlineSongIndex.clear();
+      for (final song in songs) {
+        final id = song is Map ? song['ytid'] : null;
+        if (id is String) _offlineSongIndex.putIfAbsent(id, () => song as Map);
+      }
+      _offlineSongIndexSource = songs;
+      _offlineSongIndexLength = songs.length;
+    }
+    final song = _offlineSongIndex[ytid];
+    return song == null ? <String, dynamic>{} : Map<String, dynamic>.from(song);
   } catch (_) {
     return <String, dynamic>{};
   }

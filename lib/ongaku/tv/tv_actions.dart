@@ -16,11 +16,12 @@ library;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/main.dart' show audioHandler, logger;
+import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
+import 'package:musify/ongaku/tv/tv_player.dart' show BreezeTvTransport;
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart' show isSongAlreadyLiked;
@@ -245,15 +246,8 @@ List<BreezeTvAction> breezeTvCollectionActions(
 }
 
 /// Plays [song], with the rest of [list] after it when given.
-Future<void> breezeTvPlaySong(Map song, {List<Map>? list, int index = 0}) {
-  if (list == null || list.isEmpty) {
-    return audioHandler.addPlaylistToQueue([song], replace: true);
-  }
-  return audioHandler.playPlaylistSong(
-    playlist: {'title': song['title'], 'list': list},
-    songIndex: index.clamp(0, list.length - 1),
-  );
-}
+Future<void> breezeTvPlaySong(Map song, {List<Map>? list, int index = 0}) =>
+    BreezeTvTransport.instance.playSong(song, list: list, index: index);
 
 bool _safe(bool Function() test) {
   try {

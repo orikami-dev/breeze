@@ -926,6 +926,47 @@ void main() {
       expect(host.playedIndex, 100);
     });
 
+    // Breeze 3.0.3: the list of the pages, and each page, made every row
+    // of the whole list (seconds of work for a library of 3,000 songs).
+    test('a long list only makes the rows the car shows', () async {
+      host.queue.addAll([
+        for (var i = 0; i < 250; i++) _song('q$i', 'Song ${1000 + i}'),
+      ]);
+      final pages = await browser.children('current_queue');
+      expect(pages.map((p) => p.title), ['1 – 100', '101 – 200', '201 – 250']);
+      expect(host.rowsMade, 0);
+
+      final second = await browser.children(pages[1].id);
+      expect(second.map((s) => s.title), [
+        for (var i = 100; i < 200; i++) 'Song ${1000 + i}',
+      ]);
+      expect(host.rowsMade, 100);
+
+      // The car's own paging: the slice only, too.
+      host.rowsMade = 0;
+      final slice = await browser.children('current_queue', {
+        'android.media.browse.extra.PAGE': 4,
+        'android.media.browse.extra.PAGE_SIZE': 50,
+      });
+      expect(slice.first.title, 'Song 1200');
+      expect(host.rowsMade, 50);
+    });
+
+    test('Titres in pages: each page is named by its letters', () async {
+      userLikedSongsList.value = [
+        for (var i = 0; i < 150; i++) _song('a$i', 'Aube ${1000 + i}'),
+        for (var i = 0; i < 100; i++) _song('z$i', 'Zénith ${1000 + i}'),
+      ];
+      final items = await browser.children('ongaku_all');
+      expect(items.first.id, 'ongaku_shuffle:ongaku_all');
+      expect(items.skip(1).map((p) => p.title), ['A', 'A – Z', 'Z']);
+      final second = await browser.children(items[2].id);
+      expect(second.first.title, 'Aube 1100');
+      expect(second.first.extras?[_groupTitle], 'A');
+      expect(second.last.title, 'Zénith 1049');
+      expect(second.last.extras?[_groupTitle], 'Z');
+    });
+
     test('a page asked by the car is a slice of the list', () async {
       userLikedSongsList.value = [
         for (var i = 0; i < 30; i++) _song('s$i', 'Song ${100 + i}'),
@@ -1406,8 +1447,14 @@ class _Host implements AndroidAutoHost {
   @override
   Future<void> playResumableSong(Map song) async {}
 
+  /// Rows of the queue made for the car (each asks for its entry id).
+  int rowsMade = 0;
+
   @override
-  String ensureBrowserQueueEntryId(Map song) => 'entry-${song['ytid']}';
+  String ensureBrowserQueueEntryId(Map song) {
+    rowsMade++;
+    return 'entry-${song['ytid']}';
+  }
 
   @override
   void logBrowserError(

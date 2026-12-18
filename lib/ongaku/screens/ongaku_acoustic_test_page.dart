@@ -60,6 +60,7 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
     // The before/after sample must not play over the test.
     stopCorrectionCompare();
     if (!await OngakuSoundEngine.requestMicrophone()) {
+      if (!mounted) return; // Breeze 3.0.3: left meanwhile
       setState(() {
         _step = _Step.failed;
         _error = strings.micDenied;
@@ -67,9 +68,11 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
       return;
     }
     if (audioHandler.audioPlayer.playing) await audioHandler.pause();
+    if (!mounted) return;
     setState(() => _step = _Step.checking);
     try {
       final noise = await OngakuSound.noiseLevel();
+      if (!mounted) return;
       if (noise > _noiseLimit) {
         setState(() {
           _step = _Step.failed;

@@ -339,13 +339,26 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     );
   }
 
-  List<MediaItem> _songItems(List<Map> songs, String container) {
+  /// The rows of [songs], made when asked for ([_Rows]).
+  _Rows _songRows(
+    List<Map> songs,
+    String container, {
+    String? Function(Map song)? group,
+  }) {
     _shown[container] = songs;
-    return [
+    final rows = [
       for (final song in songs)
-        if ((song['ytid']?.toString() ?? '').isNotEmpty)
-          _songItem(song, container),
+        if ((song['ytid']?.toString() ?? '').isNotEmpty) song,
     ];
+    return _Rows(
+      rows.length,
+      (start, end) => [
+        for (final song in rows.getRange(start, end))
+          _songItem(song, container, group: group?.call(song)),
+      ],
+      groupOf: group == null ? null : (index) => group(rows[index]),
+      playable: rows.length,
+    );
   }
 
   MediaItem _shuffleItem(String parent) => MediaItem(
@@ -560,7 +573,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   List<MediaItem> _mixRows(String group) {
     final s = _s;
-    final hasLibrary = _computeAllSongs().isNotEmpty;
+    final hasLibrary = _hasLibrarySongs();
     final hasMix =
         _safe(_sources.keptMix, const <Map>[]).isNotEmpty ||
         (hasLibrary && !offlineMode.value);
@@ -780,15 +793,25 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     local: localSongs.value,
   );
 
-  /// Titres, A to Z with the letter as the group title.
-  List<MediaItem> _allSongItems() {
-    final songs = _computeAllSongs();
-    _shown[_allSongs] = songs;
-    return [
-      for (final song in songs)
-        _songItem(song, _allSongs, group: indexLetter(song['title'])),
-    ];
+  /// Whether [_computeAllSongs] would find a song. Breeze 3.0.3: asked
+  /// for Accueil and for the suggestions at each change of the queue; the
+  /// whole library was merged and sorted to answer.
+  bool _hasLibrarySongs() {
+    bool song(Object? entry) => entry is Map;
+    return userLikedSongsList.value.any(song) ||
+        userOfflineSongs.value.any(song) ||
+        localSongs.value.isNotEmpty ||
+        userCustomPlaylists.value.any(
+          (playlist) => (playlist['list'] as List? ?? const []).any(song),
+        );
   }
+
+  /// Titres, A to Z with the letter as the group title.
+  _Rows _allSongRows() => _songRows(
+    _computeAllSongs(),
+    _allSongs,
+    group: (song) => indexLetter(song['title']),
+  );
 
   String _artistOf(Map song) => song['artist']?.toString().trim() ?? '';
 
@@ -1087,24 +1110,25 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   /// Every item of a list (songs, or folders), before the Shuffle row and
   /// pages; null when it could not be loaded.
-  Future<List<MediaItem>?> _listItems(String parent) async {
+  /// The rows of the list [parent]; null when it could not be loaded.
+  Future<_Rows?> _listItems(String parent) async {
     switch (parent) {
       case _allSongs:
-        return _allSongItems();
+        return _allSongRows();
       case _artists:
-        return _artistItems();
+        return _Rows.of(_artistItems());
       case _albums:
-        return _albumItems();
+        return _Rows.of(_albumItems());
       case _playlists:
-        return _playlistItems();
+        return _Rows.of(_playlistItems());
       case _podcasts:
-        return _podcastItems();
+        return _Rows.of(_podcastItems());
       case _servers:
-        return _serverFolders();
+        return _Rows.of(_serverFolders());
       case _releases:
-        return _releaseRows(_s.sorties);
+        return _Rows.of(_releaseRows(_s.sorties));
       case _freeMusic:
-        return [
+        return _Rows.of([
           for (final catalogue in _safe(
             _sources.freeCatalogues,
             const <AutoCatalogue>[],
@@ -1114,11 +1138,11 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
               catalogue.name,
               'free_music',
             ),
-        ];
+        ]);
     }
     final songs = await _songsOf(parent);
     if (songs == null) return null;
-    return _songItems(songs, parent);
+    return _songRows(songs, parent);
   }
 
   ({int page, int size})? _requestedPage(Map<String, dynamic>? options) {
@@ -1130,10 +1154,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     return null;
   }
 
-  String _pageLabel(List<MediaItem> items, int start, int end) {
-    String? group(MediaItem item) => item.extras?[_groupTitle]?.toString();
-    final first = group(items[start]);
-    final last = group(items[end - 1]);
+  String _pageLabel(_Rows items, int start, int end) {
+    final first = items.group(start);
+    final last = items.group(end - 1);
     if (first != null && last != null) {
       return first == last ? first : _s.page(first, last);
     }
@@ -1145,7 +1168,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   /// a page itself.
   List<MediaItem> _present(
     String parent,
-    List<MediaItem>? items,
+    _Rows? items,
     Map<String, dynamic>? options,
   ) {
     final requested = _requestedPage(options);
@@ -1161,14 +1184,13 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
             ? [_message(parent, _emptyText(parent))]
             : const [];
       }
-      return items.sublist(start, min(start + requested.size, items.length));
+      return items.range(start, min(start + requested.size, items.length));
     }
-    if (items.isEmpty) return [_message(parent, _emptyText(parent))];
-    final shuffle =
-        _shufflable(parent) &&
-        items.where((i) => i.playable ?? false).length > 1;
+    if (items.length == 0) return [_message(parent, _emptyText(parent))];
+    final shuffle = _shufflable(parent) && items.playable > 1;
     final head = [if (shuffle) _shuffleItem(parent)];
-    if (items.length <= pageSize) return [...head, ...items];
+    if (items.length <= pageSize)
+      return [...head, ...items.range(0, items.length)];
     final pages = (items.length / pageSize).ceil();
     return [
       ...head,
@@ -1262,10 +1284,10 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     if (server != null) return _serverItems(server);
     final page = _parsePage(parent);
     if (page != null) {
-      final items = await _listItems(page.container) ?? const [];
+      final items = await _listItems(page.container);
       final start = page.page * pageSize;
-      if (start >= items.length) return const [];
-      return items.sublist(start, min(start + pageSize, items.length));
+      if (items == null || start >= items.length) return const [];
+      return items.range(start, min(start + pageSize, items.length));
     }
     return _present(parent, await _listItems(parent), options);
   }
@@ -1700,4 +1722,36 @@ void _showOnCarPlayer(String message) {
   } catch (_) {
     // No handler yet (tests, very early start).
   }
+}
+
+/// Breeze 3.0.3: the rows of a list, made only when the car shows them.
+/// A long list is shown as pages of [OngakuAutoBrowser.pageSize] rows: the
+/// list of the pages, and each page, made every row of the whole list
+/// (3,000 songs: 3,000 rows for the 30 page names, again for the 100 rows
+/// of a page), which froze the car's lists and the phone for a moment.
+class _Rows {
+  _Rows(this.length, this.range, {this.groupOf, required this.playable});
+
+  /// Rows that are made already.
+  factory _Rows.of(List<MediaItem> items) => _Rows(
+    items.length,
+    items.sublist,
+    groupOf: (index) => items[index]
+        .extras?['android.media.browse.CONTENT_STYLE_GROUP_TITLE']
+        ?.toString(),
+    playable: items.where((item) => item.playable ?? false).length,
+  );
+
+  final int length;
+
+  /// The rows from `start` to `end` (not included).
+  final List<MediaItem> Function(int start, int end) range;
+
+  final String? Function(int index)? groupOf;
+
+  /// How many rows play something (the Shuffle row needs two).
+  final int playable;
+
+  /// The group title of the row at [index] (the letter of « Titres »).
+  String? group(int index) => groupOf?.call(index);
 }

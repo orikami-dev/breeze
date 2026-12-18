@@ -51,15 +51,23 @@ List<Map> librarySongs({
   }
   local.forEach(add);
 
-  songs.sort((a, b) {
-    final byTitle = sortKey(a['title']).compareTo(sortKey(b['title']));
-    return byTitle != 0
-        ? byTitle
-        : sortKey(a['artist']).compareTo(sortKey(b['artist']));
-  });
+  // Breeze 3.0.3: each title is folded once, not at every comparison (a
+  // library of 3,000 songs folded 100,000 titles per sort, at every list
+  // the car or the phone asked for).
+  final keyed =
+      [for (final song in songs) (key: sortKey(song['title']), song: song)]
+        ..sort((a, b) {
+          final byTitle = a.key.compareTo(b.key);
+          return byTitle != 0
+              ? byTitle
+              : sortKey(a.song['artist']).compareTo(sortKey(b.song['artist']));
+        });
   // Titles that do not start with a Latin letter go last, under "#".
-  final letters = songs.where((s) => indexLetter(s['title']) != '#');
-  final others = songs.where((s) => indexLetter(s['title']) == '#');
+  final letters = <Map>[];
+  final others = <Map>[];
+  for (final entry in keyed) {
+    (_letterOfKey(entry.key) == '#' ? others : letters).add(entry.song);
+  }
   return [...letters, ...others];
 }
 
@@ -71,23 +79,28 @@ const _accents = {
   'ý': 'y', 'ÿ': 'y', 'ß': 's',
 };
 
+final _leadingPunctuation = RegExp(r'''^["'(\[¿¡«“‘.\-_*]+''');
+final _latinLetter = RegExp('[a-z]');
+
 /// The title folded for sorting: lower case, without accents or the
 /// punctuation some titles start with.
 String sortKey(Object? title) {
   final lower = (title?.toString() ?? '').toLowerCase().trimLeft();
   final buffer = StringBuffer();
-  for (final char in lower.split('')) {
+  for (var i = 0; i < lower.length; i++) {
+    final char = lower[i];
     buffer.write(_accents[char] ?? char);
   }
-  return buffer.toString().replaceFirst(RegExp(r'''^["'(\[¿¡«“‘.\-_*]+'''), '');
+  return buffer.toString().replaceFirst(_leadingPunctuation, '');
 }
 
 /// The letter a title is filed under, or "#".
-String indexLetter(Object? title) {
-  final key = sortKey(title);
+String indexLetter(Object? title) => _letterOfKey(sortKey(title));
+
+String _letterOfKey(String key) {
   if (key.isEmpty) return '#';
   final first = key[0];
-  return RegExp('[a-z]').hasMatch(first) ? first.toUpperCase() : '#';
+  return _latinLetter.hasMatch(first) ? first.toUpperCase() : '#';
 }
 
 /// Library > All Songs.

@@ -209,6 +209,7 @@ check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platfor
 check lib/main.dart "BreezeProfils.start()"
 check lib/services/common_services.dart "BreezeProfils.adoptSharedDownload"
 check lib/services/common_services.dart "BreezeProfils.keptByAnotherProfile"
+check lib/services/common_services.dart "_offlineSongIndex"
 check lib/screens/settings_page.dart "breezeProfilsSettingsEntry"
 check lib/screens/settings_page.dart "breezeSynchroSettingsEntry"
 check lib/services/router_service.dart "breezeSynchroRoutes(_pushPage)"
@@ -222,6 +223,7 @@ check lib/ongaku/reglages/settings_browser.dart "BreezeTvSettings("
 # Breeze 3.0.1, auto (the car's covers and accent)
 check lib/utilities/mediaitem.dart "breezeCarArtExtra(shownArt)"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioServicePlugin.java "BreezeCarArt.artUri"
+check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java "Collections.synchronizedMap"
 check android/app/src/main/AndroidManifest.xml "BreezeCarTheme"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }

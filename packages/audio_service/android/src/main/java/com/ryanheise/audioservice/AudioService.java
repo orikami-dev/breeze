@@ -43,6 +43,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -105,7 +106,11 @@ public class AudioService extends MediaBrowserServiceCompat {
     private static PendingIntent contentIntent;
     private static ServiceListener listener;
     private static List<MediaSessionCompat.QueueItem> queue = new ArrayList<>();
-    private static final Map<String, MediaMetadataCompat> mediaMetadataCache = new HashMap<>();
+    // Breeze 3.0.3: written from three threads (BreezeCarArt.METADATA and
+    // QUEUE, and the main thread for the rows of the car's lists), read on
+    // the main thread: a plain HashMap loses entries, or breaks, when two
+    // of them write at once.
+    private static final Map<String, MediaMetadataCompat> mediaMetadataCache = Collections.synchronizedMap(new HashMap<>());
 
     public static void init(ServiceListener listener) {
         AudioService.listener = listener;
