@@ -20,6 +20,7 @@
  */
 
 import 'dart:async';
+import 'dart:io' show Platform; // Breeze 3.0.3
 
 import 'package:app_links/app_links.dart';
 import 'package:audio_service/audio_service.dart';
@@ -433,7 +434,11 @@ Future<void> initialisation() async {
 }
 
 Future<void> initializeWindowsMediaControls() async {
-  if (defaultTargetPlatform != TargetPlatform.windows) return;
+  // Breeze 3.0.3: Platform.isWindows is a compile-time constant in release
+  // builds, so Android's build leaves this desktop code out (dbus...).
+  if (!Platform.isWindows || defaultTargetPlatform != TargetPlatform.windows) {
+    return;
+  }
   final artwork = DesktopMediaArtwork();
   final controls = WindowsMediaControls(
     canGoNext: () => audioHandler.canSkipToNext,
@@ -463,7 +468,11 @@ Future<void> initializeWindowsMediaControls() async {
 }
 
 Future<void> initializeLinuxMediaControls() async {
-  if (defaultTargetPlatform != TargetPlatform.linux) return;
+  // Breeze 3.0.3: Platform.isLinux is a compile-time constant in release
+  // builds, so Android's build leaves this desktop code out (dbus...).
+  if (!Platform.isLinux || defaultTargetPlatform != TargetPlatform.linux) {
+    return;
+  }
 
   final artwork = DesktopMediaArtwork();
   final controls = LinuxMediaControls(
