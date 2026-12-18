@@ -5,7 +5,7 @@ repository: https://github.com/gokadzev/Musify
 issue_tracker: https://github.com/gokadzev/Musify/issues
 
 publish_to: 'none'
-version: 3.0.2+3022 # Ongaku: own version (see lib/ongaku/brand.dart), code only goes up
+version: 3.0.3+3030 # Ongaku: own version (see lib/ongaku/brand.dart), code only goes up
 
 environment:
   sdk: '>=3.14.0 <4.0.0'
@@ -104,6 +104,8 @@ flutter:
     # Breeze 2.5: AutoEq's list of models and its licence (MIT), for
     # « Égaliseur automatique » (lib/ongaku/casque/).
     - assets/casque/
+    # Breeze 3.0.3: Inter's licence (SIL OFL), shown in Licences.
+    - assets/fonts/inter/OFL.txt
 
   fonts:
     # --- Ongaku: Inter (SIL OFL, see assets/fonts/inter/OFL.txt) ---

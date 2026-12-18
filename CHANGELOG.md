@@ -2,6 +2,16 @@
 
 Studio: ORIKAMI.
 
+## 3.0.3
+
+- Breeze is lighter: 1.7 MB smaller, with nothing taken away
+- Android Auto: long lists open much faster
+- Stronger security against a hostile app or a hostile device on the Wi-Fi (covers, casting, Listen together)
+- Exported logs hide your music server addresses and account names
+- Floating lyrics: the app no longer closes on Android 11
+- A radio's live video stops properly if you close it while it starts
+- Consistent wording and icons: the favourites star everywhere
+
 ## 3.0.2
 
 - Android Auto: the right cover for every song, never the previous one

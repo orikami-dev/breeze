@@ -20,22 +20,26 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '3.0.2';
+const breezeBundledNotesVersion = '3.0.3';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    'Android Auto : la bonne pochette pour chaque titre, jamais celle du précédent',
-    'Android Auto : la carte du lecteur propose « À suivre » ou vos mix au lieu des radios',
-    "Android Auto : l'Accueil s'ouvre tout de suite, et la voiture ne recharge plus ses listes à chaque titre",
-    'Reprise du dernier titre depuis la carte multimédia du système',
-    '« À propos et aide » sur une seule page : quoi de neuf, mises à jour, code source et crédits',
+    'Breeze est plus léger : 1,7 Mo de moins, sans rien perdre',
+    "Android Auto : les longues listes s'ouvrent nettement plus vite",
+    'Sécurité renforcée face à une appli ou un appareil malveillant sur le Wi-Fi (pochettes, diffusion, Écouter ensemble)',
+    "Les journaux exportés masquent l'adresse de vos serveurs et vos noms de compte",
+    "Paroles flottantes : plus de fermeture de l'app sur Android 11",
+    "La vidéo en direct d'une radio s'arrête bien si vous la fermez pendant son démarrage",
+    "Textes et icônes harmonisés : l'étoile des favoris partout",
   ],
   'en': [
-    'Android Auto: the right cover for every song, never the previous one',
-    'Android Auto: the player card suggests Up Next or your mixes instead of radios',
-    'Android Auto: Home opens at once, and the car no longer reloads its lists at every song',
-    "Resume the last song from the system's media card",
-    "About and help on one page: what's new, updates, source code and credits",
+    'Breeze is lighter: 1.7 MB smaller, with nothing taken away',
+    'Android Auto: long lists open much faster',
+    'Stronger security against a hostile app or a hostile device on the Wi-Fi (covers, casting, Listen together)',
+    'Exported logs hide your music server addresses and account names',
+    'Floating lyrics: the app no longer closes on Android 11',
+    "A radio's live video stops properly if you close it while it starts",
+    'Consistent wording and icons: the favourites star everywhere',
   ],
 };
 

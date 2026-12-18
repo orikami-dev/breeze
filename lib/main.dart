@@ -188,7 +188,16 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     }
 
     // Breeze 3.0.3: Paytone One (and its licence) no longer shipped: never
-    // shown, getOngakuTheme gives app bar titles Inter.
+    // shown, getOngakuTheme gives app bar titles Inter. Inter's own licence
+    // (SIL OFL) is listed in Licences instead.
+    LicenseRegistry.addLicense(() async* {
+      try {
+        final license = await rootBundle.loadString(
+          'assets/fonts/inter/OFL.txt',
+        );
+        yield LicenseEntryWithLineBreaks(['Inter'], license);
+      } catch (_) {}
+    });
 
     if (!isFdroidBuild && isMobilePlatform) {
       // Ongaku: automatic updates on (once; the setting still turns them off).

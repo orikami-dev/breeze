@@ -1124,7 +1124,7 @@ téléchargement » (library downloaded again after the app id change).
 
 Release APK (`flutter build apk --release --flavor github --target-platform
 android-arm64`): 20.9 MB in 2.2 -> 17.4 MB. `scripts/apk_size.sh` prints
-the breakdown and fails above the budget (18.5 MB) or when a native library
+the breakdown and fails above the budget (17 MB) or when a native library
 of another ABI slips in: run it after every release build.
 
 * Icons (`scripts/make_ondea_icon.py`): the adaptive layers are flat, so

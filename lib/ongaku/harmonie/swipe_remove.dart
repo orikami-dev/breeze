@@ -100,6 +100,7 @@ OndeaUndo? ondeaRemoveFromHistoryWithUndo(Map song) {
 const ondeaDownloadUndoWindow = Duration(seconds: 5);
 
 final _pendingDownloads = <String, Timer>{};
+AppLifecycleListener? _lifecycle;
 
 /// Takes the download of [song] off the list at once and deletes its file
 /// after [window], unless the undo is called before: the song is then back
@@ -134,6 +135,16 @@ OndeaUndo? ondeaRemoveDownloadWithUndo(
 
   _pendingDownloads[id]?.cancel();
   _pendingDownloads[id] = Timer(window, commit);
+  // Breeze 3.0.3: the app leaving the screen ends the wait, so a file swiped
+  // away is never left on the phone when the app is closed at once.
+  _lifecycle ??= AppLifecycleListener(
+    onStateChange: (state) {
+      if (state == AppLifecycleState.paused ||
+          state == AppLifecycleState.detached) {
+        ondeaFlushSwipedDownloads();
+      }
+    },
+  );
   return () {
     _pendingDownloads.remove(id)?.cancel();
     final now = List<dynamic>.from(userOfflineSongs.value);

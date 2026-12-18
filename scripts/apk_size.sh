@@ -15,7 +15,7 @@ set -euo pipefail
 
 APK="${1:-build/app/outputs/flutter-apk/app-github-release.apk}"
 # 2.3: 17.4 MB (17 422 884 bytes) + about 1 MB of headroom.
-BUDGET_MB="${BUDGET_MB:-18.5}"
+BUDGET_MB="${BUDGET_MB:-17.0}"
 
 if [[ ! -f "$APK" ]]; then
   echo "No APK at $APK: build it first (see the top of this script)." >&2
