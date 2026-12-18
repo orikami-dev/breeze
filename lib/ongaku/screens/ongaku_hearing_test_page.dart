@@ -55,6 +55,7 @@ class _OngakuHearingTestPageState extends State<OngakuHearingTestPage> {
     // The before/after sample must not play over the test.
     stopCorrectionCompare();
     if (audioHandler.audioPlayer.playing) await audioHandler.pause();
+    if (!mounted) return; // Breeze 3.0.3: left during the pause fade
     setState(() {
       _step = _Step.testing;
       _band = 0;

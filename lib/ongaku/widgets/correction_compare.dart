@@ -136,6 +136,7 @@ class _CorrectionCompareState extends State<CorrectionCompare> {
     if (source == _source) return;
     final wasPlaying = _playing;
     await _stop();
+    if (_disposed) return; // Breeze 3.0.3: the page was left meanwhile
     setState(() => _source = source);
     if (wasPlaying) await _play();
   }
