@@ -36,7 +36,6 @@ import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
-import 'package:musify/services/update_manager.dart' show getCPUArchitecture;
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:ondea_storage/ondea_storage.dart' show NetworkKind;
@@ -220,13 +219,7 @@ class BreezeUpdates {
     return File('${dir.path}/$breezeUpdateFileName');
   }
 
-  static Future<bool> _isArm64() async {
-    try {
-      return (await getCPUArchitecture()).contains('aarch64');
-    } catch (_) {
-      return false;
-    }
-  }
+  static Future<bool> _isArm64() async => BreezeUpdateInfo.runsArm64();
 
   /// Ongaku's checks, unchanged: same package, newer version code, same
   /// signing key, and the SHA-256 of check.json when it gives one.

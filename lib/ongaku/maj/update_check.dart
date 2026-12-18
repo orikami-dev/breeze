@@ -9,6 +9,7 @@
  */
 
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 
 import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/ongaku/services/ongaku_updates.dart'
@@ -100,6 +101,13 @@ class BreezeUpdateInfo {
   /// The APK link for this phone: the arm64 one on arm64 when there is one.
   Uri? downloadUrl({required bool arm64}) =>
       arm64 ? (arm64Url ?? url) : (url ?? arm64Url);
+
+  /// Breeze 3.0.3: whether this copy of the app runs as arm64, the ABI the
+  /// arm64 APK needs. The process's own ABI, not the kernel's (`uname -m`):
+  /// many TV boxes run a 64-bit kernel under a 32-bit-only system, where an
+  /// arm64 APK does not install.
+  static bool runsArm64([Abi? abi]) =>
+      (abi ?? Abi.current()) == Abi.androidArm64;
 
   /// The checksum that goes with [downloadUrl].
   String? expectedSha256({required bool arm64}) =>
