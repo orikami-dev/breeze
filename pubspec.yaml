@@ -95,10 +95,9 @@ flutter:
     - assets/icons/ondea_banner.webp
     - assets/icons/ondea_glyph.png
     - assets/icons/musify_banner.webp
-    # Ongaku: theme icons, demo loops (one per theme) to compare a sound
-    # correction.
+    # Ongaku: theme icons. (Breeze 3.0.3: the demo loops are made on the
+    # phone, lib/ongaku/sound/demo_loop.dart.)
     - assets/icons/palettes/
-    - assets/sounds/
     # Breeze 2.5: AutoEq's list of models and its licence (MIT), for
     # « Égaliseur automatique » (lib/ongaku/casque/).
     - assets/casque/

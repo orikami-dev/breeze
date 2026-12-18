@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Synthesises Ongaku's demo samples, one per theme
-(assets/sounds/demo_<theme>.ogg).
+(build/demo_samples/demo_<theme>.ogg, to listen to on a computer).
+
+Breeze 3.0.3 (léger): the app no longer ships these files; it renders the
+same loops on the phone (lib/ongaku/sound/demo_loop.dart, a port of this
+script that gives the same samples, the white noise apart). Change both
+together, and bump `_demoLoopVersion` there.
 
 Short original loops that each cover the whole spectrum (deep kick and bass,
 warm chords, a melody, crisp hats), so the difference before and after a
@@ -295,7 +300,7 @@ def render(name, style):
     stereo *= 10 ** (-1 / 20) / np.abs(stereo).max()
 
     root = Path(__file__).resolve().parent.parent
-    out = root / "assets" / "sounds" / f"demo_{name}.ogg"
+    out = root / "build" / "demo_samples" / f"demo_{name}.ogg"
     out.parent.mkdir(parents=True, exist_ok=True)
     wav = out.with_suffix(".wav")
     with wave.open(str(wav), "wb") as w:
