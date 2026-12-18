@@ -1322,7 +1322,6 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         userCustomPlaylists,
         userLikedPlaylists,
         userPlaylistFolders,
-        userRecentlyPlayed,
         localSongs,
         userLikedRadioStations,
         radioStationsRevision,
@@ -1333,6 +1332,15 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     for (final extra in autoExtraListenables()) {
       watch(extra);
     }
+    // Breeze 3.0.2: played songs change at every song: only the lists that
+    // show them are redrawn (every list the car had opened was, Explorer
+    // and playlists included).
+    userRecentlyPlayed.addListener(
+      () => _notify([
+        for (final parent in const [_home, _recents])
+          if (_opened.contains(parent)) parent,
+      ]),
+    );
     // Breeze 3.0: a profile switch changes the whole library.
     final profiles = autoProfileListenable();
     if (profiles != null) watch(profiles, _forgetUser);

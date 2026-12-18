@@ -804,6 +804,76 @@ void main() {
       expect(events, isNotEmpty);
     });
 
+    // Breeze 3.0.2: « parfois ça lag »: a song change redrew every list
+    // the car had opened.
+    test(
+      'a new played song redraws Accueil and Écoutés récemment only',
+      () async {
+        _sampleLibrary(host, src);
+        browser.setupMediaBrowserSubscriptions();
+        for (final parent in [
+          'ongaku_home',
+          'recently_played',
+          'liked_songs',
+          'playlist:user-created:p1',
+        ]) {
+          await browser.children(parent);
+        }
+        final redrawn = <String>{};
+        for (final parent in [
+          'ongaku_home',
+          'recently_played',
+          'liked_songs',
+          'playlist:user-created:p1',
+        ]) {
+          final sub = browser
+              .subscribeToChildren(parent)
+              .skip(1)
+              .listen((_) => redrawn.add(parent));
+          addTearDown(sub.cancel);
+        }
+        userRecentlyPlayed.value = [_song('n', 'Nouveau')];
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        // (The upstream base also redraws its own recent lists.)
+        expect(redrawn, {'ongaku_home', 'recently_played'});
+      },
+    );
+
+    test(
+      'the queue redraws the suggestions, Accueil when it empties',
+      () async {
+        _sampleLibrary(host, src);
+        browser.setupMediaBrowserSubscriptions();
+        await browser.children('ongaku_home');
+        await browser.children(AudioService.suggestedRootId);
+        await browser.children('liked_songs');
+        final redrawn = <String>[];
+        for (final parent in [
+          'ongaku_home',
+          AudioService.suggestedRootId,
+          'liked_songs',
+        ]) {
+          final sub = browser
+              .subscribeToChildren(parent)
+              .skip(1)
+              .listen((_) => redrawn.add(parent));
+          addTearDown(sub.cancel);
+        }
+        host.queueEvents.add(const []);
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        expect(redrawn, [AudioService.suggestedRootId]);
+        redrawn.clear();
+        host.queue.clear();
+        await Future<void>.delayed(const Duration(milliseconds: 2100));
+        host.queueEvents.add(const []);
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        expect(
+          redrawn,
+          containsAll(['ongaku_home', AudioService.suggestedRootId]),
+        );
+      },
+    );
+
     test('a profile switch forgets the other profile', () async {
       offlineMode.value = false;
       browser.setupMediaBrowserSubscriptions();
@@ -1316,8 +1386,10 @@ class _Host implements AndroidAutoHost {
   @override
   List<Map> get browserQueue => queue;
 
+  final queueEvents = StreamController<List<MediaItem>>.broadcast();
+
   @override
-  Stream<List<MediaItem>> get browserQueueStream => const Stream.empty();
+  Stream<List<MediaItem>> get browserQueueStream => queueEvents.stream;
 
   Map? resumable;
 
