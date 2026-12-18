@@ -88,7 +88,7 @@ const upstreamSponsorUrl = 'https://ko-fi.com/gokadzev';
 const ondeaAccentValue = 0xFFFF2E7E;
 
 /// Small one-colour wave of the app, for the listening recap card.
-const appGlyphAsset = 'assets/icons/ondea_glyph.png';
+const appGlyphAsset = 'assets/icons/ondea_glyph.webp';
 
 /// Language used until the user picks one: the phone's, when the app has
 /// it, otherwise English (Musify always starts in English).

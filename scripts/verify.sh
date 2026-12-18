@@ -158,7 +158,7 @@ check pubspec.yaml "flutter_local_notifications"
 check android/app/build.gradle.kts "isCoreLibraryDesugaringEnabled = true"
 check android/app/build.gradle.kts "localeFilters"
 check android/app/build.gradle.kts "isShrinkResources = true"
-check android/app/src/main/res/raw/keep.xml "@drawable/\*"
+check android/app/src/main/res/raw/keep.xml "@drawable/audio_service_\*,@drawable/breeze_\*"
 # Breeze 2.3, harmonie (glass menus, sheets, dialogs, toasts; swipe to remove)
 check lib/widgets/song_bar.dart "OndeaSongMenuButton("
 check lib/widgets/song_bar.dart "onRemove: widget.onRemove"

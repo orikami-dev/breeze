@@ -82,6 +82,10 @@ dev_dependencies:
 dependency_overrides:
   audio_service:
     path: ./packages/audio_service
+  # Breeze 3.0.3 (léger): dynamic_color without Material Components on Android
+  # (packages/dynamic_color/BREEZE.md).
+  dynamic_color:
+    path: ./packages/dynamic_color
 
 flutter:
   generate: true
@@ -89,24 +93,19 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/licenses/
     - assets/icons/ic_launcher.png
     # Ondéa: About page banner, wave of the recap card.
     - assets/icons/ondea_banner.webp
-    - assets/icons/ondea_glyph.png
+    - assets/icons/ondea_glyph.webp
     - assets/icons/musify_banner.webp
-    # Ongaku: theme icons, demo loops (one per theme) to compare a sound
-    # correction.
+    # Ongaku: theme icons. (Breeze 3.0.3: the demo loops are made on the
+    # phone, lib/ongaku/sound/demo_loop.dart.)
     - assets/icons/palettes/
-    - assets/sounds/
     # Breeze 2.5: AutoEq's list of models and its licence (MIT), for
     # « Égaliseur automatique » (lib/ongaku/casque/).
     - assets/casque/
 
   fonts:
-    - family: paytoneOne
-      fonts:
-        - asset: assets/fonts/paytone/PaytoneOne-Regular.ttf
     # --- Ongaku: Inter (SIL OFL, see assets/fonts/inter/OFL.txt) ---
     - family: Inter
       fonts:

@@ -15,14 +15,15 @@ import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
+import 'package:musify/ongaku/sound/demo_loop.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
 
-/// Demo loop of the theme in use, made by `scripts/make_demo_sample.py`:
-/// each theme has its own mood (pop, lo-fi, synthwave, koto, bossa, city
-/// pop, funk).
-String get _demoAsset => 'assets/sounds/demo_${ongakuPalette.value.name}.ogg';
+/// Demo loop of the theme in use (`lib/ongaku/sound/demo_loop.dart`, the
+/// music of `scripts/make_demo_sample.py`): each theme has its own mood (pop,
+/// lo-fi, synthwave, koto, bossa, city pop, funk).
+String get _demoTheme => ongakuPalette.value.name;
 
 enum _Source { demo, song }
 
@@ -103,9 +104,13 @@ class _CorrectionCompareState extends State<CorrectionCompare> {
         }).ignore();
         await demo.setLoopMode(LoopMode.one);
       }
-      if (_demoLoaded != _demoAsset) {
-        _demoLoaded = _demoAsset;
-        await demo.setAsset(_demoAsset);
+      final theme = _demoTheme;
+      if (_demoLoaded != theme) {
+        final file = await demoLoopFile(theme);
+        // Stopped (or the page closed) while the loop was being made.
+        if (!identical(_demo, demo)) return;
+        _demoLoaded = theme;
+        await demo.setFilePath(file.path);
       }
       unawaited(demo.play());
     } catch (e) {

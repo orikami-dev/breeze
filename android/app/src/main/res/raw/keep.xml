@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Breeze 2.3 (léger): resources the release shrinker must keep. Dart passes
      drawable names to audio_service (notification, Android Auto actions) and
-     to flutter_local_notifications by name, so no code reference shows them. -->
+     to flutter_local_notifications by name, so no code reference shows them.
+     Breeze 3.0.3 (léger): only the app's own drawables (ic_breeze_*,
+     ic_launcher*, audio_service_*, breeze_*, ongaku_*), no longer every
+     library drawable (AppCompat abc_*, Material mtrl_*...) that no code
+     reaches. A drawable named at run time must match one of these. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-  tools:keep="@drawable/*,@mipmap/*,@xml/*"
+  tools:keep="@drawable/ic_breeze_*,@drawable/ic_launcher*,@drawable/audio_service_*,@drawable/breeze_*,@drawable/ongaku_*,@mipmap/*,@xml/*"
 />

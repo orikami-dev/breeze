@@ -28,9 +28,9 @@ Writes, from the repository root:
                                            (variants; Ondéa Glass: bitmap)
   android/app/src/main/res/drawable-*/ic_launcher_foreground.png
                                            notification icon (white wave)
-  assets/icons/palettes/*.png              theme previews (Settings, Home)
+  assets/icons/palettes/*.webp             theme previews (Settings, Home)
   assets/icons/ic_launcher.png             desktop icon (Linux)
-  assets/icons/ondea_glyph.png             one-colour wave (recap card)
+  assets/icons/ondea_glyph.webp            one-colour wave (recap card)
   assets/icons/ondea_icon.png              1024 tile (sources, store)
   assets/icons/ondea_banner.png            About page banner
   windows/runner/resources/app_icon.{png,ico}
@@ -848,8 +848,10 @@ def main():
                 save_webp(big_round.resize((round(48 * f),) * 2, Image.LANCZOS), f'{dd}/{name}_round.webp')
                 stale += [f'{dd}/{n}.png' for n in (f'{name}_round', f'{name}_fore', f'{name}_back', fore, back)]
             if name == base:
-                big_tile.resize((192, 192), Image.LANCZOS).save(
-                    f'assets/icons/palettes/{theme}.png', optimize=True)
+                # Breeze 3.0.3 (léger): lossless WebP, 40 % smaller.
+                save_webp(big_tile.resize((192, 192), Image.LANCZOS),
+                          f'assets/icons/palettes/{theme}.webp')
+                stale.append(f'assets/icons/palettes/{theme}.png')
         DAY = False
         # Adaptive layers: the b in the theme's gradient (the same by day and
         # by night) on a plain tile colour (night, or white for "_auto" by day).
@@ -888,7 +890,7 @@ def main():
     icon.save('assets/icons/ondea_icon.png', optimize=True)
     icon.resize((512, 512), Image.LANCZOS).save('docs/images/breeze-icon.png', optimize=True)
     icon.resize((192, 192), Image.LANCZOS).save('assets/icons/ic_launcher.png', optimize=True)
-    silhouette(128, 0.92).save('assets/icons/ondea_glyph.png', optimize=True)
+    save_webp(silhouette(128, 0.92), 'assets/icons/ondea_glyph.webp')  # 3.0.3: WebP
     # Windows: the PNG is the Android xxxhdpi icon, byte for byte (upstream's
     # icon check), the ICO carries every size Windows scales to.
     with open(f'{res}/mipmap-xxxhdpi/ic_launcher.png', 'rb') as src:
