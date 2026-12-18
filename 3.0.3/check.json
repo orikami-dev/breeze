@@ -1,0 +1,29 @@
+{
+  "version": "3.0.3",
+  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.0.3/Breeze.apk",
+  "sha256": "9c809912fe0ba024c332a8c4af82ea400d20370aa1e6b17327ce536efad95c40",
+  "size": 15673290,
+  "date": "2026-12-18",
+  "major": false,
+  "notes": {
+    "fr": [
+      "Breeze est plus léger : 1,7 Mo de moins, sans rien perdre",
+      "Android Auto : les longues listes s'ouvrent nettement plus vite",
+      "Sécurité renforcée face à une appli ou un appareil malveillant sur le Wi-Fi (pochettes, diffusion, Écouter ensemble)",
+      "Les journaux exportés masquent l'adresse de vos serveurs et vos noms de compte",
+      "Paroles flottantes : plus de fermeture de l'app sur Android 11",
+      "La vidéo en direct d'une radio s'arrête bien si vous la fermez pendant son démarrage",
+      "Textes et icônes harmonisés : l'étoile des favoris partout"
+    ],
+    "en": [
+      "Breeze is lighter: 1.7 MB smaller, with nothing taken away",
+      "Android Auto: long lists open much faster",
+      "Stronger security against a hostile app or a hostile device on the Wi-Fi (covers, casting, Listen together)",
+      "Exported logs hide your music server addresses and account names",
+      "Floating lyrics: the app no longer closes on Android 11",
+      "A radio's live video stops properly if you close it while it starts",
+      "Consistent wording and icons: the favourites star everywhere"
+    ]
+  },
+  "announcementurl": null
+}
