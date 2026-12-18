@@ -8,6 +8,7 @@ Studio: ORIKAMI.
 - Android Auto: the player card suggests Up Next or your mixes instead of radios
 - Android Auto: Home opens at once, and the car no longer reloads its lists at every song
 - Resume the last song from the system's media card
+- About page redone: what's new, source code, all versions and report a problem
 
 ## 3.0.1
 

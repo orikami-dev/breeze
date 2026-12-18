@@ -58,7 +58,7 @@ const ongakuVersion = '3.0.2';
 
 /// The version code of pubspec.yaml, for the logs report and the in-app
 /// update check (an update must have a higher code).
-const ongakuVersionCode = 3020;
+const ongakuVersionCode = 3021;
 
 /// The app's author, credited first on the About and sponsor sections.
 const ongakuAuthor = 'Orikami';
