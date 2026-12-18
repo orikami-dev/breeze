@@ -482,8 +482,8 @@ cannot update the installed one.
 * Sound layers are accent pills (the chips could not be chosen on the
   phone).
 * "Écouter la différence" on the test results and on the output card:
-  play the demo loop of the current theme (`assets/sounds/demo_<theme>.ogg`, made by
-  `scripts/make_demo_sample.py`) or the current song, switching between
+  play the demo loop of the current theme (rendered on the phone since 3.0.3 by
+  `lib/ongaku/sound/demo_loop.dart`, the music of `scripts/make_demo_sample.py`) or the current song, switching between
   Avant (flat) and Après (the correction), via `OngakuSoundEngine.preview`.
 * Musify's equalizer is gone from the settings and switched off at start,
   so it never stacks with the calibrated sound.
