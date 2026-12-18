@@ -1388,6 +1388,23 @@ Léger 3.0 (release APK, arm64, measured build by build): 18 178 430 -> 16 858 4
 Still not done: `--split-debug-info` (refused: readable logs), dropping Dart packages (the biggest
 optional ones, `html`+`csslib` ≈ 240 KB and `dbus` ≈ 100 KB of AOT code before compression, are
 used).
+
+Léger 3.0.3 (release APK, arm64, measured): 17 371 044 -> 15 668 776 bytes (-1.70 MB).
+
+| Change | Saved in the APK |
+| --- | --- |
+| Demo loops of « Avant / après » made on the phone (`lib/ongaku/sound/demo_loop.dart`, same samples as `scripts/make_demo_sample.py` noise apart, one WAV at a time in the cache) instead of 7 Opus files | 1 105 KB (+9 KB of code) |
+| `dynamic_color` copy without Material Components (`packages/dynamic_color/BREEZE.md`): no AppCompat/Material code nor their resources | 319 KB |
+| `raw/keep.xml` keeps only the app's drawables (was `@drawable/*`, every library drawable) | 99 KB |
+| `Platform.isLinux` / `isWindows` guards (constants in AOT): no `dbus` nor desktop media controls in Android (146 KB of AOT code) | ≈ 60 KB |
+| Paytone One (upstream's app bar font, never shown) and its licence | 56 KB |
+| Kotlin builtins, `META-INF/*.version`, androidx licence copies, `DebugProbesKt.bin` | 35 KB |
+| Theme previews and the wave glyph in lossless WebP | 35 KB |
+
+`dbus` above was in fact Linux-only. Still possible (see the 3.0.3 report): framework strings of
+~80 locales (`material_ui`/`cupertino_ui`/`flutter_localizations`, ≈ 245 KB of AOT code) for the
+app's 21 languages, `path_provider_android` 2.3 brings `package:jni` (`libdartjni.so` + an FFI
+trampoline page), Inter as one variable font.
 ## Breeze 3.0: Mix DJ
 
 * « Mix DJ » is the fourth mode of « Enchaînement » (`CrossfadeMode.dj`, same Hive key
