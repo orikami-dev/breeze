@@ -82,6 +82,10 @@ dev_dependencies:
 dependency_overrides:
   audio_service:
     path: ./packages/audio_service
+  # Breeze 3.0.3 (léger): dynamic_color without Material Components on Android
+  # (packages/dynamic_color/BREEZE.md).
+  dynamic_color:
+    path: ./packages/dynamic_color
 
 flutter:
   generate: true
