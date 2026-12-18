@@ -34,7 +34,10 @@ Future<String?> fetchDlnaDescription(
 }) async {
   final c = client ?? http.Client();
   try {
+    // Breeze 3.0.3: no redirect. [location] was checked to be the device
+    // that answered; a redirect would send the phone anywhere else.
     final request = http.Request('GET', location)
+      ..followRedirects = false
       ..headers['User-Agent'] = 'Breeze/3.0 UPnP/1.0';
     final response = await c.send(request).timeout(const Duration(seconds: 4));
     if (response.statusCode != 200) return null;
@@ -207,6 +210,9 @@ class CastDiscovery {
       }
       return;
     }
+    // Breeze 3.0.3: at most [_maxDescribed] descriptions remembered (old
+    // ones leave in [_prune]).
+    if (_described.length >= _maxDescribed) return;
     if (!_describing.add(key) || _describing.length > 16) {
       _describing.remove(key);
       return;
@@ -223,6 +229,12 @@ class CastDiscovery {
     }
   }
 
+  /// Breeze 3.0.3: devices listed at most. A home has a handful; a device
+  /// that answers under endless names must not fill the list and the
+  /// memory.
+  static const maxDevices = 48;
+  static const _maxDescribed = 256;
+
   /// Adds or refreshes [device] in the list.
   @visibleForTesting
   void addDevice(CastDevice device) {
@@ -234,6 +246,7 @@ class CastDiscovery {
       previous.lastSeen = DateTime.now();
       return;
     }
+    if (previous == null && _found.length >= maxDevices) return;
     // A Google Cast TV is often a DLNA renderer too: keep one row.
     if (device.kind == CastKind.dlna &&
         _found.values.any(
@@ -255,6 +268,9 @@ class CastDiscovery {
     final before = _found.length;
     _found.removeWhere(
       (id, d) => id != keepId && now.difference(d.lastSeen) > forgetAfter,
+    );
+    _described.removeWhere(
+      (_, at) => now.difference(at) > const Duration(minutes: 5),
     );
     if (_found.length != before) _publish();
   }

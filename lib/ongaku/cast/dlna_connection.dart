@@ -16,6 +16,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:musify/ongaku/cast/cast_models.dart';
@@ -76,22 +77,19 @@ class DlnaConnection implements CastConnection {
       'InstanceID': '0',
       ...arguments,
     });
-    final response = await _client
-        .post(
-          url,
-          headers: {
-            'Content-Type': 'text/xml; charset="utf-8"',
-            'SOAPACTION': call.soapAction,
-            'User-Agent': 'Breeze/3.0 UPnP/1.0 DLNADOC/1.50',
-          },
-          body: utf8.encode(call.body),
-        )
-        .timeout(const Duration(seconds: 6));
-    if (response.bodyBytes.length > maxSoapBytes) {
-      throw const FormatException('answer too big');
-    }
+    // Breeze 3.0.3: the renderer is a device of the network, not a friend:
+    // its answer is read up to [maxSoapBytes] and no further (it was read
+    // whole before being measured), and a redirect is not followed (the
+    // control address was checked to be the device's own).
+    final request = http.Request('POST', url)
+      ..followRedirects = false
+      ..headers['Content-Type'] = 'text/xml; charset="utf-8"'
+      ..headers['SOAPACTION'] = call.soapAction
+      ..headers['User-Agent'] = 'Breeze/3.0 UPnP/1.0 DLNADOC/1.50'
+      ..bodyBytes = utf8.encode(call.body);
+    final response = await _post(request).timeout(const Duration(seconds: 6));
     final answer = parseSoapAnswer(
-      utf8.decode(response.bodyBytes, allowMalformed: true),
+      utf8.decode(response.bytes, allowMalformed: true),
     );
     if (answer == null) throw const FormatException('not SOAP');
     final fault = answer.fault;
@@ -100,6 +98,20 @@ class DlnaConnection implements CastConnection {
       throw FormatException('HTTP ${response.statusCode}');
     }
     return answer;
+  }
+
+  Future<({int statusCode, Uint8List bytes})> _post(
+    http.Request request,
+  ) async {
+    final response = await _client.send(request);
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response.stream) {
+      if (bytes.length + chunk.length > maxSoapBytes) {
+        throw const FormatException('answer too big');
+      }
+      bytes.add(chunk);
+    }
+    return (statusCode: response.statusCode, bytes: bytes.takeBytes());
   }
 
   @override
