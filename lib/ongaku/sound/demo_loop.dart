@@ -523,5 +523,17 @@ Future<File> demoLoopFile(String theme, {Directory? directory}) async {
   final part = File('${file.path}.part');
   await part.writeAsBytes(bytes, flush: true);
   await part.rename(file.path);
+  // One loop at a time on the phone (3 to 4 MB each): the theme's loop
+  // replaces the one of another theme or of an older version.
+  try {
+    for (final old in dir.listSync()) {
+      final oldName = old.uri.pathSegments.last;
+      if (old is File &&
+          oldName.startsWith('breeze_demo_') &&
+          old.path != file.path) {
+        old.deleteSync();
+      }
+    }
+  } catch (_) {}
   return file;
 }

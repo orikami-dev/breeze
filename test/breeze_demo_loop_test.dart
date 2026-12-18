@@ -72,9 +72,12 @@ void main() {
     final again = await demoLoopFile('kin', directory: dir);
     expect(again.path, file.path);
     expect(again.lastModifiedSync(), made);
-    // An unknown theme falls back to Breeze's loop.
+    // An unknown theme falls back to Breeze's loop, which replaces the
+    // previous one: one loop at a time in the cache.
     final other = await demoLoopFile('nope', directory: dir);
     expect(other.path, contains('ongaku'));
-    expect(dir.listSync().where((f) => f.path.endsWith('.part')), isEmpty);
+    expect(dir.listSync().map((f) => f.uri.pathSegments.last), [
+      other.uri.pathSegments.last,
+    ]);
   });
 }
