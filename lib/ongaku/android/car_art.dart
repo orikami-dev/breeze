@@ -9,9 +9,12 @@
  */
 
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:musify/main.dart' show isFdroidBuild;
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/storage/artwork/artwork_urls.dart';
 
 /// Installed package name, read from Android by the bridge: debug and
 /// F-Droid builds add their own suffix to [androidApplicationId].
@@ -89,3 +92,85 @@ Map<String, String> breezeCarArtExtra(Uri? art, {bool? fdroid}) {
 Uri androidDrawableUri(String name, {bool fdroid = false}) => Uri.parse(
   'android.resource://${androidPackageOr(fdroid: fdroid)}/drawable/$name',
 );
+
+// ---------------------------------------------------------------------------
+// Breeze 3.0.2: the cover of the song playing (car, lock screen, watch).
+
+/// The app's picture shown while the cover of the song is downloading.
+const breezeWaitingCoverDrawable = 'breeze_auto_cover_song';
+
+/// The car cover of the song playing: [artFile] is its downloaded picture,
+/// null while it is not there yet (see audio_service's
+/// `breeze_now_playing_art.dart`).
+///
+/// - Downloaded: the provider's address of that file, with the file's date
+///   and size in it (`?v=`): another picture, even at the same place (a
+///   download done again, a cover changed), is another address, so the
+///   car never keeps the picture it drew for an address before.
+/// - Not yet, or the file is gone: the app's waiting picture. Never an
+///   address the car would have to download itself (3.0.1): when that
+///   download was slow or failed, the car kept the previous song's cover.
+Future<Map<String, dynamic>> breezeNowPlayingCarArt(
+  MediaItem item,
+  String? artFile, {
+  bool? fdroid,
+}) async {
+  final isFdroid = fdroid ?? isFdroidBuild;
+  final art = item.artUri;
+  if (art != null && art.scheme == 'android.resource') {
+    return {breezeCarArtKey: art.toString()};
+  }
+  if (artFile != null && artFile.startsWith('/')) {
+    try {
+      final stat = await File(artFile).stat();
+      if (stat.type == FileSystemEntityType.file && stat.size > 0) {
+        return {
+          breezeCarArtKey: carFileArtUri(
+            artFile,
+            version: '${stat.modified.millisecondsSinceEpoch}-${stat.size}',
+            fdroid: isFdroid,
+          ).toString(),
+        };
+      }
+    } catch (_) {
+      // Unreadable: the waiting picture.
+    }
+  }
+  return {
+    breezeCarArtKey: androidDrawableUri(
+      breezeWaitingCoverDrawable,
+      fdroid: isFdroid,
+    ).toString(),
+  };
+}
+
+/// The provider's address of the picture file [path]; [version] tells
+/// two pictures at the same place apart (the provider does not read it).
+Uri carFileArtUri(String path, {String? version, bool fdroid = false}) {
+  final authority = '${androidPackageOr(fdroid: fdroid)}.ongaku.art';
+  final query = version == null || version.isEmpty ? '' : '?v=$version';
+  return Uri.parse('content://$authority/f/${_encode(path)}$query');
+}
+
+/// Other pictures for [art] when it cannot be had: YouTube makes its
+/// 1280 px frame (`maxresdefault`) for recent videos only, so a song's
+/// cover may not exist; the 640 then the 480 px frames always come.
+List<Uri> breezeArtFallbacks(Uri art) {
+  final videoId = youtubeVideoIdFromImage(art.toString());
+  if (videoId == null || art.pathSegments.isEmpty) return const [];
+  final name = art.pathSegments.last.split('.').first;
+  return switch (name) {
+    'maxresdefault' => [
+      Uri.parse(YoutubeThumbnail.sd.urlFor(videoId)),
+      Uri.parse(YoutubeThumbnail.hq.urlFor(videoId)),
+    ],
+    'sddefault' => [Uri.parse(YoutubeThumbnail.hq.urlFor(videoId))],
+    _ => const [],
+  };
+}
+
+/// Hands both to audio_service, before it starts.
+void breezeCarArtInit() {
+  AudioService.breezeArtExtras = breezeNowPlayingCarArt;
+  AudioService.breezeArtFallbacks = breezeArtFallbacks;
+}

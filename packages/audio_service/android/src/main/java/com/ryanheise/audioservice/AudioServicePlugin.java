@@ -837,7 +837,8 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                 Map<?, ?> args = (Map<?, ?>)call.arguments;
                 switch (call.method) {
                 case "setMediaItem": {
-                    Executors.newSingleThreadExecutor().execute(() -> {
+                    // Breeze 3.0.2: one thread for every song, in order (see BreezeCarArt).
+                    BreezeCarArt.METADATA.execute(() -> {
                         try {
                             Map<?, ?> rawMediaItem = (Map<?, ?>)args.get("mediaItem");
                             MediaMetadataCompat mediaMetadata = createMediaMetadata(rawMediaItem);
@@ -852,7 +853,8 @@ public class AudioServicePlugin implements FlutterPlugin, ActivityAware {
                     break;
                 }
                 case "setQueue": {
-                    Executors.newSingleThreadExecutor().execute(() -> {
+                    // Breeze 3.0.2: queues in order too.
+                    BreezeCarArt.QUEUE.execute(() -> {
                         try {
                             @SuppressWarnings("unchecked") List<Map<?, ?>> rawQueue = (List<Map<?, ?>>) args.get("queue");
                             List<MediaSessionCompat.QueueItem> queue = raw2queue(rawQueue);

@@ -13,6 +13,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:rxdart/rxdart.dart';
 
+import 'breeze_now_playing_art.dart'; // Breeze 3.0.2
+
+export 'breeze_now_playing_art.dart'; // Breeze 3.0.2
+
 AudioServicePlatform _platform = AudioServicePlatform.instance;
 
 /// The buttons on a headset.
@@ -1026,73 +1030,43 @@ class AudioService {
     return handler;
   }
 
+  // Breeze 3.0.2: the app's say on the cover of the song playing (see
+  // breeze_now_playing_art.dart and ONDEA.md). Set before [init].
+  /// Breeze 3.0.2: the app's extras for the song playing (its car cover).
+  static BreezeArtExtras? breezeArtExtras;
+
+  /// Breeze 3.0.2: other pictures to try when a cover cannot be had.
+  static BreezeArtFallbacks? breezeArtFallbacks;
+
   static Future<void> _observeMediaItem() async {
     Object? artFetchOperationId;
+    // Breeze 3.0.2: a picture already on the phone (memory, then the disk
+    // cache) or a waiting one, then the downloaded file; other pictures
+    // when the first fails.
+    final art = BreezeNowPlayingArt(
+      cached: (uri) async {
+        final key = uri.toString();
+        final memory = await cacheManager.getFileFromMemory(key);
+        if (memory != null) return memory.file.path;
+        return (await cacheManager.getFileFromCache(key))?.file.path;
+      },
+      download: (uri, item) => _loadArtworkFrom(uri, item.artHeaders),
+      send: (item) =>
+          _platform.setMediaItem(SetMediaItemRequest(mediaItem: item._toMessage())),
+      extras: (item, file) =>
+          breezeArtExtras?.call(item, file) ?? Future.value(const {}),
+      fallbacks: (uri) => breezeArtFallbacks?.call(uri) ?? const [],
+    );
     _handler.mediaItem.listen((mediaItem) async {
       if (mediaItem == null) {
         return;
       }
       final operationId = Object();
       artFetchOperationId = operationId;
-      final artUri = mediaItem.artUri;
-      if (artUri == null || artUri.scheme == 'content') {
-        _platform
-            .setMediaItem(
-                SetMediaItemRequest(mediaItem: mediaItem._toMessage()))
-            .catchError(_asyncError.add);
-      } else {
-        /// Sends media item to the platform.
-        /// We potentially need to fetch the art before that.
-        Future<void> sendToPlatform(String? filePath) async {
-          final extras = mediaItem.extras;
-          final platformMediaItem = mediaItem.copyWith(
-            extras: <String, dynamic>{
-              if (extras != null) ...extras,
-              'artCacheFile': filePath,
-            },
-          );
-          await _platform.setMediaItem(
-              SetMediaItemRequest(mediaItem: platformMediaItem._toMessage()));
-        }
-
-        if (artUri.scheme == 'file') {
-          sendToPlatform(artUri.toFilePath()).catchError(_asyncError.add);
-        } else {
-          // Try to load a cached file from memory.
-          final fileInfo =
-              await cacheManager.getFileFromMemory(artUri.toString());
-          final filePath = fileInfo?.file.path;
-          if (operationId != artFetchOperationId) {
-            return;
-          }
-
-          if (filePath != null) {
-            // If we successfully downloaded the art call to platform.
-            sendToPlatform(filePath).catchError(_asyncError.add);
-          } else {
-            // We haven't fetched the art yet, so show the metadata now, and again
-            // after we load the art.
-            try {
-              await _platform.setMediaItem(
-                  SetMediaItemRequest(mediaItem: mediaItem._toMessage()));
-            } catch (e) {
-              _asyncError.add(e);
-              return;
-            }
-            if (operationId != artFetchOperationId) {
-              return;
-            }
-            // Load the art.
-            final loadedFilePath = await _loadArtwork(mediaItem);
-            if (operationId != artFetchOperationId) {
-              return;
-            }
-            // If we successfully downloaded the art, call to platform.
-            if (loadedFilePath != null) {
-              sendToPlatform(loadedFilePath).catchError(_asyncError.add);
-            }
-          }
-        }
+      try {
+        await art.run(mediaItem, () => operationId == artFetchOperationId);
+      } catch (e) {
+        _asyncError.add(e);
       }
     });
   }
@@ -1236,6 +1210,20 @@ class AudioService {
   static Future<void> _loadAllArtwork(List<MediaItem> queue) async {
     for (var mediaItem in queue) {
       await _loadArtwork(mediaItem);
+    }
+  }
+
+  // Breeze 3.0.2: [_loadArtwork] for another address than the item's.
+  static Future<String?> _loadArtworkFrom(
+      Uri artUri, Map<String, String>? headers) async {
+    try {
+      if (artUri.scheme == 'file') return artUri.toFilePath();
+      final file = headers != null
+          ? await cacheManager.getSingleFile(artUri.toString(), headers: headers)
+          : await cacheManager.getSingleFile(artUri.toString());
+      return file.path;
+    } catch (_) {
+      return null;
     }
   }
 
