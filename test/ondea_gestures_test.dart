@@ -211,7 +211,7 @@ void main() {
       return (on, events);
     }
 
-    testWidgets('single tap fires at once, double tap likes with a heart', (
+    testWidgets('single tap fires at once, double tap likes with a star', (
       tester,
     ) async {
       final (_, events) = await pumpArt(tester);
@@ -224,9 +224,9 @@ void main() {
       // The like is seen first: the page can drop the second tap.
       expect(events, ['tap', 'like', 'tap']);
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+      expect(find.byIcon(Icons.star_rounded), findsNothing);
     });
 
     testWidgets('off: no like', (tester) async {

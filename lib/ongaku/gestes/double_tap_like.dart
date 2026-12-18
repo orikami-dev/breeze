@@ -214,7 +214,8 @@ class _GlassHeart extends StatelessWidget {
                 ),
               ),
               child: Icon(
-                liked ? Icons.favorite_rounded : Icons.heart_broken_rounded,
+                // Breeze 3.0.3: the favourites' star, as everywhere else.
+                liked ? Icons.star_rounded : Icons.star_outline_rounded,
                 color: Colors.white,
                 size: 42,
               ),
