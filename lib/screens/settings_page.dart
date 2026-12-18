@@ -37,6 +37,7 @@ import 'package:musify/ongaku/filtres/hidden_page.dart'; // Breeze 2.3
 import 'package:musify/ongaku/gestes/gesture_settings.dart'; // Breeze 2.2: gestures
 import 'package:musify/ongaku/invite/guest_widgets.dart'; // Breeze 2.5
 import 'package:musify/ongaku/l10n/bulle_strings.dart'; // Breeze 2.4
+import 'package:musify/ongaku/l10n/lecteur_strings.dart'; // Breeze 3.0.3
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/reglages_strings.dart'; // Breeze 2.3: groups
@@ -289,7 +290,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   return CustomBar(
                     l10n.automaticSongPicker,
                     FluentIcons.music_note_2_play_20_regular,
-                    description: l10n.automaticSongPickerDescription,
+                    // Breeze 3.0.3: similar songs, as in the queue (not
+                    // Musify's « random song »).
+                    description: LecteurStrings.of(context).autoplayDesc,
                     trailing: Switch(
                       value: value,
                       onChanged: (value) {
