@@ -59,8 +59,8 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/utilities/flutter_bottom_sheet.dart` | `isCustomBottomSheetOpen`; one handle; modal sheet on the root navigator, above the floating dock (since 2.3 through `showOndeaModalSheet`, see the 2.3 harmonie row) |
 | `lib/widgets/confirmation_dialog.dart`, `rename_song_dialog.dart` | readable text on the coloured confirm button |
 | `lib/screens/{home,about}_page.dart`, `listening_recap_card.dart`, `linux_media_controls.dart` | app name |
-| `android/`, `linux/`, `windows/` | app id `dev.orikami.breeze` (2.3), labels and window titles "Ondéa" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |
-| `lib/localization/app_*.arb` | "Ondéa" instead of "Musify" or "Ongaku" in texts (local sync's "Musify devices" included, Crowdin texts excepted), rewritten by `scripts/brand_strings.py` after each merge |
+| `android/`, `linux/`, `windows/` | app id `dev.orikami.breeze` (2.3), labels and window titles "Breeze" (`@string/app_name` on the application and every theme alias; `linux/install-linux-desktop.sh` entry name; `windows/runner/main.cpp` title) |
+| `lib/localization/app_*.arb` | The app's name (`appName`, Breeze) instead of "Musify" or "Ongaku" in texts (local sync's "Musify devices" included, Crowdin texts excepted), rewritten by `scripts/brand_strings.py` after each merge |
 | `pubspec.yaml` | 4 dependencies (`# Ongaku`, including the local `packages/ongaku_sound` plugin), Inter font, About page artwork |
 | `lib/main.dart` (start) | `ongakuStartSound(audioHandler)`: calibrated sound and Mode doux; `ongakuWatchPaletteIcon()`: app icon of the theme |
 | `lib/main.dart` (app builder) | `OngakuSystemBars`: status and navigation bars follow the app theme, not the system |
@@ -83,7 +83,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/services/playlist_sharing.dart` (network audit) | Ondéa: a `musify://playlist/custom/...` link (any page or app can open one) goes through `ondeaSafeSharedPlaylist` (`lib/ongaku/reseau/net_guards.dart`): name cleaned and cut, https cover only, YouTube video ids only (1,000 at most), no id or other field from the link |
 | `lib/services/common_services.dart` (network audit) | Ondéa: the HEAD check of a cached stream URL gives up after 10 s (a fresh URL is fetched) instead of waiting for ever |
 | `lib/screens/settings_page.dart` | Listening statistics switch, clear play history and clear statistics rows removed (now on the Statistiques d'écoute page), clear search history row removed (Search tab); `_toggleWrapped` removed with them |
-| `lib/screens/settings_page.dart` (2.0) | Ondéa: six sections in order (Lecture, Son, Stockage, Apparence, Sources, À propos et aide) as `OndeaSettingsSection` / `OndeaSettingsItem` (`lib/ongaku/marque/settings_search.dart`); `OndeaSettingsSearchField` "Rechercher dans les réglages" filters the rows; places `// Ondéa: entrée <zone>` for the other zones' pages; back chevron when pushed (`ModalRoute.canPop`); sub-pages pushed with `context.push`; Musify 10.7's local sync row back (Stockage) |
+| `lib/screens/settings_page.dart` (2.0) | Ondéa: six sections in order (Lecture, Son, Stockage, Apparence, Sources, À propos et aide) as `OndeaSettingsSection` / `OndeaSettingsItem` (`lib/ongaku/marque/settings_search.dart`); `OndeaSettingsSearchField` "Rechercher un paramètre" filters the rows; places `// Ondéa: entrée <zone>` for the other zones' pages; back chevron when pushed (`ModalRoute.canPop`); sub-pages pushed with `context.push`; Musify 10.7's local sync row back (Stockage) |
 | `lib/services/local_sync_service.dart`, `lib/screens/local_sync_page.dart` | Ondéa: this device's name and the fallback names use `appName` |
 | `lib/widgets/listening_recap_card.dart` | Ondéa: `appGlyphAsset` (the wave) instead of Musify's logo |
 | `lib/services/common_services.dart`, `audio_service.dart`, `lib/main.dart` (2.1 sources) | Breeze 2.1: songs of another source have `ytid` `src:<source>:<id>` (`lib/ongaku/sources/`): `fetchSongStreamUrl` asks the source (`ondeaSourceStreamUrl`), YouTube lookups and downloads skip them (`isNotYoutubeSongId`), plain-HTTP server streams go through the 127.0.0.1 proxy (`ondeaSourceStreamHeaders`), no SponsorBlock; `ondeaRegisterSources()` before `AudioService.init` |
@@ -207,7 +207,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/services/audio_service.dart` (`skipToPrevious`) | Ondéa: past 3 s, or with nothing before, "previous" restarts the current song through `playAgain()` |
 | `lib/services/audio_service_android_auto.dart` | optional `options` on `children` and `extras` on `playFromSearch` (`// Ondéa:`) |
 | `pubspec.yaml` | `ongaku_android` local plugin: home screen widgets, Quick Settings tile, car artwork provider, car connection |
-| `android/app/src/main/AndroidManifest.xml`, `res/values/strings.xml` | application label `@string/app_name` ("Ondéa") |
+| `android/app/src/main/AndroidManifest.xml`, `res/values/strings.xml` | application label `@string/app_name` ("Breeze") |
 | `lib/screens/library_page.dart` | Ondéa 2.0: `ongakuPlaylistsOnly` returns `OndeaPlaylistsPage` (folders, grid or list, create, move to a folder) |
 | `lib/screens/playlist_folder_page.dart` | Ondéa 2.0: `ondeaFolderPages` opens `OndeaFolderPage` (cover mosaic, add playlists, rename, delete) |
 | `lib/screens/playlist_page.dart`, `lib/screens/user_songs_page.dart` | Ondéa 2.0: multi-select, `.ondeaSongSelection(...)` on the `Scaffold` and `.ondeaSelectable(song)` on each `SongBar` (long press, action bar) |
