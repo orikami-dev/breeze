@@ -33,6 +33,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_motion.dart';
+import 'package:musify/ongaku/tv/tv_shell.dart' show breezeTvFirstFocus;
 
 /// Sizes for a screen seen from the sofa (960 x 540 dp).
 ///
@@ -161,6 +162,8 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
   void initState() {
     super.initState();
     _pages.add(this);
+    // The route takes the remote a moment after its first frame.
+    _claimFocus(tries: 3);
   }
 
   @override
@@ -170,7 +173,87 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
     super.dispose();
   }
 
-  void _add(_BreezeTvRowState row) => _rows.add(row);
+  void _add(_BreezeTvRowState row) {
+    _rows.add(row);
+    _claimFocus();
+  }
+
+  bool _claiming = false;
+
+  /// Breeze 3.1.1: a page opened (or whose rows just came in) while the
+  /// remote is on nothing in it (its route, no widget: a page without a
+  /// button that takes it first, rows still loading) takes the remote: its
+  /// first row, else its first focusable widget, else the rail (an empty
+  /// page). Before, the arrows did nothing on such a page (« buggy »).
+  void _claimFocus({int tries = 1}) {
+    if (_claiming) return;
+    _claiming = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _claiming = false;
+      if (!mounted || !_showing) return;
+      final focused = FocusManager.instance.primaryFocus;
+      final scope = FocusScope.of(context);
+      final lost =
+          focused == null ||
+          (focused is FocusScopeNode &&
+              (identical(focused, scope) || scope.ancestors.contains(focused)));
+      if (!lost) {
+        // Still on the page left (the new route takes the remote after
+        // this frame): look again on the next one.
+        final here =
+            identical(focused, scope) || focused.ancestors.contains(scope);
+        if (!here && tries > 1) _claimFocus(tries: tries - 1);
+        return;
+      }
+      if (_ordered.isNotEmpty) {
+        focusContent();
+        return;
+      }
+      final first = breezeTvFirstFocus(scope);
+      if (first != null) {
+        first.requestFocus();
+      } else if (_rows.isEmpty) {
+        _railLentBy = ModalRoute.of(context);
+        BreezeTvNavigation.toRail(context);
+      }
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  /// The empty page that gave the remote to the rail: when it is closed
+  /// (Back), the page under it takes the remote back (it would stay on the
+  /// rail).
+  static Route<Object?>? _railLentBy;
+
+  bool? _wasCurrent;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (current && _wasCurrent == false) _shownAgain();
+    _wasCurrent = current;
+  }
+
+  void _shownAgain() {
+    final lender = _railLentBy;
+    // Still open (another tab was chosen, then this one again): nothing.
+    if (lender == null || lender == ModalRoute.of(context) || lender.isActive) {
+      return;
+    }
+    _railLentBy = null;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_showing) return;
+      final focused = FocusManager.instance.primaryFocus;
+      final scope = FocusScope.of(context);
+      if (focused != null &&
+          (identical(focused, scope) || focused.ancestors.contains(scope)) &&
+          focused is! FocusScopeNode) {
+        return;
+      }
+      focusContent();
+    });
+  }
 
   void _remove(_BreezeTvRowState row) {
     _rows.remove(row);

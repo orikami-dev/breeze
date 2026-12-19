@@ -16,7 +16,7 @@ import 'dart:ui' as ui;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/rendering.dart'
-    show RenderRepaintBoundary, debugDisableShadows;
+    show RenderOffstage, RenderRepaintBoundary, debugDisableShadows;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -732,6 +732,170 @@ void main() {
       // Back on Accueil's entry: the app closes.
       await back(tester);
       expect(_platformCalls, contains('SystemNavigator.pop'));
+    });
+  });
+
+  // Breeze 3.1.1 (« un peu buggy par moment »): the remote never ends on
+  // nothing, nor on a widget out of view, whatever the way back: Back from
+  // a page, an action list closed by its action, the player closed, a tab
+  // changed and changed back, Settings closed, the rail left without
+  // choosing.
+  testWidgets('the remote is never lost: after Back, a closed list, the '
+      'player, a tab and back, Settings', (tester) async {
+    await tester.runAsync(() async {
+      audioHandler.mediaItem.add(
+        const MediaItem(id: 'tv-focus', title: 'Titre', artist: 'Artiste'),
+      );
+      await start(tester);
+      void sane(String step) {
+        final node = focused();
+        expect(node, isNotNull, reason: '$step: focus lost');
+        expect(node, isNot(isA<FocusScopeNode>()), reason: '$step: no widget');
+        expect(node!.context?.mounted, isTrue, reason: '$step: unmounted');
+        final box = node.context!.findRenderObject()! as RenderBox;
+        expect(box.attached, isTrue, reason: step);
+        RenderObject? up = box;
+        while (up != null) {
+          if (up is RenderOffstage) {
+            expect(up.offstage, isFalse, reason: '$step: on a hidden page');
+          }
+          up = up.parent;
+        }
+        final rect = box.localToGlobal(Offset.zero) & box.size;
+        expect(
+          rect.overlaps(Offset.zero & const Size(960, 540)),
+          isTrue,
+          reason: '$step: out of the screen ($rect)',
+        );
+        expect(tester.takeException(), isNull, reason: step);
+      }
+
+      // The rail's [entry]; returns where the remote was in the page just
+      // before (Left goes along the row first).
+      Future<FocusNode?> railTo(String entry) async {
+        FocusNode? last;
+        for (var i = 0; i < 6 && !inRail(); i++) {
+          last = focused();
+          await key(tester, LogicalKeyboardKey.arrowLeft);
+        }
+        expect(inRail(), isTrue, reason: entry);
+        for (var i = 0; i < 8 && !inside(ValueKey(entry)); i++) {
+          await key(tester, LogicalKeyboardKey.arrowUp);
+        }
+        for (var i = 0; i < 8 && !inside(ValueKey(entry)); i++) {
+          await key(tester, LogicalKeyboardKey.arrowDown);
+        }
+        expect(inside(ValueKey(entry)), isTrue, reason: entry);
+        return last;
+      }
+
+      sane('start');
+      // A card of « Récemment écoutés », then its action list, closed by
+      // its action « Lire » (the test's transport): the remote is back on
+      // the card.
+      for (var i = 0; i < 5; i++) {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      final card = focused();
+      await holdOk(tester);
+      expect(find.byKey(const ValueKey('breeze-tv-actions')), findsOneWidget);
+      expect(inside(const ValueKey('breeze-tv-action-play')), isTrue);
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.byKey(const ValueKey('breeze-tv-actions')), findsNothing);
+      expect(_transport.calls.last, startsWith('song rcid0000001'));
+      sane('the list closed by its action');
+      expect(focused(), card);
+
+      // Another tab and back: the remote where it was.
+      final left = await railTo('breeze-tv-tab-${OndeaBranch.library}');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      sane('Bibliothèque');
+      expect(inRail(), isFalse);
+      await railTo('breeze-tv-tab-${OndeaBranch.home}');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      sane('Accueil again');
+      expect(focused(), left);
+
+      // The rail left with Right without choosing: the same card.
+      final before = await railTo('breeze-tv-tab-${OndeaBranch.search}');
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      sane('the rail left');
+      expect(focused(), before);
+
+      // Settings, then Back: the page and its card.
+      await railTo('breeze-tv-settings');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      sane('Settings');
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      sane('Settings, a row');
+      for (
+        var i = 0;
+        i < 3 && find.byType(BreezeTvSettings).evaluate().isNotEmpty;
+        i++
+      ) {
+        await back(tester);
+        await _pump(tester);
+      }
+      expect(find.byType(BreezeTvSettings), findsNothing);
+      sane('Settings closed');
+
+      // The player, from the hero, closed by Back.
+      for (var i = 0; i < 8; i++) {
+        await key(tester, LogicalKeyboardKey.arrowUp);
+      }
+      for (
+        var i = 0;
+        i < 6 && !inside(const ValueKey('breeze-tv-hero-open'));
+        i++
+      ) {
+        await key(tester, LogicalKeyboardKey.arrowRight);
+      }
+      final open = focused();
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester, frames: 8);
+      expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
+      sane('the player');
+      for (
+        var i = 0;
+        i < 3 && find.byType(BreezeTvPlayerPage).evaluate().isNotEmpty;
+        i++
+      ) {
+        await back(tester);
+        await _pump(tester);
+      }
+      expect(find.byType(BreezeTvPlayerPage), findsNothing);
+      sane('the player closed');
+      expect(focused(), open);
+
+      // A page opened in Bibliothèque, another tab, Bibliothèque again:
+      // the remote in that page; Back: the library's card.
+      await railTo('breeze-tv-tab-${OndeaBranch.library}');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      final libraryCard = focused();
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      sane('a page of the library');
+      final inPage = focused();
+      expect(inPage, isNot(libraryCard));
+      await railTo('breeze-tv-tab-${OndeaBranch.explore}');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      sane('Explorer');
+      await railTo('breeze-tv-tab-${OndeaBranch.library}');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      sane('Bibliothèque again');
+      expect(focused(), inPage);
+      await back(tester);
+      await _pump(tester);
+      sane('Back from the page');
+      expect(focused(), libraryCard);
     });
   });
 
