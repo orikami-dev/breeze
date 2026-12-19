@@ -25,6 +25,7 @@ import 'package:musify/ongaku/synchro/synchro_logic.dart';
 import 'package:musify/ongaku/synchro/synchro_page.dart';
 import 'package:musify/ongaku/synchro/synchro_service.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/screens/settings_page.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart' as themes;
@@ -311,6 +312,24 @@ void main() {
       await tester.pumpAndSettle();
       await _capture(tester, name);
     }
+    // On a TV the same rows: Stockage holds « Synchro ».
+    ondeaSettingsSelection.value = 'storage';
+    BreezeTv.active.value = true;
+    await show(tester, const SettingsPage(), size: const Size(960, 540));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('breeze-sync-row')),
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('breeze-tv-settings-rows-storage')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _capture(tester, 'settings-tv');
+    await show(tester, const BreezeSyncPage(), size: const Size(960, 540));
+    await _capture(tester, 'synchro-tv');
+    BreezeTv.active.value = false;
     ondeaSettingsSelection.value = null;
     await tester.pumpWidget(const SizedBox());
   }, skip: !_shots);
