@@ -23,6 +23,13 @@ package dev.orikami.breeze.platform
  * `allowed_media_browser_callers.xml` of the Universal Android Music
  * Player sample, read 2026-12).
  *
+ * Breeze 3.1: one rule with the media browser service. The same table is in
+ * packages/audio_service/.../OndeaCallerCheck.java (PINNED), which also
+ * trusts these clients by their key (and, as before, any system app and
+ * apps signed like Google Play services): every caller trusted here is
+ * trusted there. test/breeze_caller_trust_test.dart fails when the two
+ * tables differ: change both.
+ *
  * No android.* import: tested on a plain JVM (scripts/test_car_art_trust.sh).
  */
 object CarArtTrust {
