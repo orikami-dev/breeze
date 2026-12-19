@@ -18,6 +18,8 @@ import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
 import 'package:musify/ongaku/reco/taste_actions.dart';
+import 'package:musify/ongaku/tv/tv_collections.dart' show BreezeTvMixPage;
+import 'package:musify/ongaku/tv/tv_widgets.dart' show BreezeTvSwitch;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/widgets/song_bar.dart';
 
@@ -287,7 +289,19 @@ class OndeaSongListPage extends StatelessWidget {
   final Widget? actions;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BreezeTvSwitch(
+    // Breeze 3.1: on a TV, the page of songs made for the remote.
+    tv: (_) => BreezeTvMixPage(
+      title: title,
+      subtitle: subtitle,
+      songs: songs,
+      colors: colors,
+      cover: cover,
+    ),
+    child: Builder(builder: _phone),
+  );
+
+  Widget _phone(BuildContext context) {
     final strings = NavigationStrings.of(context);
     final top = MediaQuery.paddingOf(context).top;
     final margin = ongakuPageMargin(context);

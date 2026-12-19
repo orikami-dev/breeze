@@ -72,6 +72,18 @@ class BreezeTvTransport {
     );
   }
 
+  /// Breeze 3.1: « Lire » and « Aléatoire » of a TV page: all of [songs]
+  /// (those that can play), from the first or shuffled.
+  Future<void> playAll(List<Map> songs, {bool shuffle = false}) async {
+    final list = [
+      for (final song in songs)
+        if ((song['ytid']?.toString() ?? '').isNotEmpty) song,
+    ];
+    if (list.isEmpty) return;
+    if (!shuffle) return playSong(list.first, list: list);
+    await audioHandler.addPlaylistToQueue(list, replace: true, shuffle: true);
+  }
+
   /// Moves the song playing by [by] (the progress bar, ⏪ ⏩).
   Future<void> seekBy(Duration by) async {
     final player = audioHandler.audioPlayer;

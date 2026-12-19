@@ -76,6 +76,20 @@ class TvStrings {
   String get mix => _t('mix');
   String get remoteHint => _t('remoteHint');
 
+  // Breeze 3.1: the pages opened from the TV pages.
+  String get playlist => _t('playlist');
+  String get album => _t('album');
+  String get artist => _t('artist');
+  String get follow => _t('follow');
+  String get following => _t('following');
+  String get download => _t('download');
+  String get loading => _t('loading');
+  String get noSongs => _t('noSongs');
+  String get popular => _t('popular');
+  String minutes(int n) => _t('minutes').replaceAll('{n}', '$n');
+  String hours(int h, int m) =>
+      _t('hours').replaceAll('{h}', '$h').replaceAll('{m}', '$m');
+
   static const _all = <String, Map<String, String>>{
     'en': {
       'nowPlaying': 'Now Playing',
@@ -117,6 +131,17 @@ class TvStrings {
       'newRelease': 'New Release',
       'mix': 'Mix',
       'remoteHint': 'Hold OK for more',
+      'playlist': 'Playlist',
+      'album': 'Album',
+      'artist': 'Artist',
+      'follow': 'Follow',
+      'following': 'Following',
+      'download': 'Download',
+      'loading': 'Loading…',
+      'noSongs': 'No songs',
+      'popular': 'Popular',
+      'minutes': '{n} min',
+      'hours': '{h} h {m} min',
     },
     'fr': {
       'nowPlaying': 'À l’écoute',
@@ -158,6 +183,17 @@ class TvStrings {
       'newRelease': 'Nouveauté',
       'mix': 'Mix',
       'remoteHint': 'Maintenez OK pour plus d’options',
+      'playlist': 'Playlist',
+      'album': 'Album',
+      'artist': 'Artiste',
+      'follow': 'Suivre',
+      'following': 'Suivi',
+      'download': 'Télécharger',
+      'loading': 'Chargement…',
+      'noSongs': 'Aucun titre',
+      'popular': 'Populaires',
+      'minutes': '{n} min',
+      'hours': '{h} h {m} min',
     },
     'de': {
       'nowPlaying': 'Läuft gerade',
