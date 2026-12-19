@@ -33,6 +33,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
+import 'package:musify/ongaku/android/app_language.dart'; // Breeze 3.1
 import 'package:musify/ongaku/android/car_art.dart'; // Breeze 3.0.2
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/ensemble/ensemble_routes.dart'
@@ -145,6 +146,10 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     super.initState();
 
     WidgetsBinding.instance.addObserver(this);
+    // Breeze 3.1: one language setting with Android 13+'s « Langue des applis ».
+    BreezeAppLanguage.start((locale) {
+      if (mounted) changeSettings(newLocale: locale);
+    });
 
     if (isMobilePlatform) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

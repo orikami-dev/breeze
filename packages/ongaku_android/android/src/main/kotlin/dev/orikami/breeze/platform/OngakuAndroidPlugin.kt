@@ -116,6 +116,10 @@ class OngakuAndroidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Acti
                     result.success(null)
                 }
                 "takeLaunchAction" -> result.success(NowPlayingStore.takeLaunchAction(context))
+                // Breeze 3.1: Android 13+'s per-app language (AppLanguage.kt).
+                "appLanguage" -> result.success(AppLanguage.get(context))
+                "setAppLanguage" ->
+                    result.success(AppLanguage.set(context, call.argument<String>("tag") ?: ""))
                 else -> result.notImplemented()
             }
         } catch (error: Exception) {

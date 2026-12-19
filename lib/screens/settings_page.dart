@@ -26,6 +26,7 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/android/android_settings.dart';
+import 'package:musify/ongaku/android/app_language.dart'; // Breeze 3.1
 import 'package:musify/ongaku/android/widget_settings.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart';
 import 'package:musify/ongaku/brand.dart';
@@ -999,6 +1000,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
       return BottomSheetBar(getLanguageDisplayName(context, language), () {
         addOrUpdateData<String>('settings', 'languageCode', newLocaleFullCode);
+        // Breeze 3.1: Android 13+'s « Langue des applis » follows.
+        BreezeAppLanguage.pickedInApp(newLocaleFullCode);
         Musify.updateAppState(context, newLocale: newLocale);
         showToast(context, context.l10n!.languageMsg);
         ongakuClosePicker(context);
