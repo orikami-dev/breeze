@@ -23,6 +23,7 @@ import 'package:musify/ongaku/lecteur/queue_view.dart'
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_actions.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/synced_lyrics_view.dart';
@@ -36,12 +37,12 @@ const breezeTvSeekStep = Duration(seconds: 10);
 Future<void> openBreezeTvPlayer(BuildContext context) {
   return Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
-      reverseTransitionDuration: OngakuMotion.quick,
+      // Breeze 3.1.1: the TV's cheap transition, no cross-fade (lot
+      // fluidité, BreezeTvMotion).
+      transitionDuration: BreezeTvMotion.pageIn,
+      reverseTransitionDuration: Duration.zero,
       pageBuilder: (_, _, _) => const BreezeTvPlayerPage(),
-      transitionsBuilder: (_, animation, _, child) => FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: OngakuMotion.curve),
-        child: child,
-      ),
+      transitionsBuilder: BreezeTvMotion.transition,
     ),
   );
 }
