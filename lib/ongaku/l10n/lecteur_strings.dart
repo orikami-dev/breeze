@@ -98,6 +98,8 @@ class LecteurStrings {
   String errorNotPlayable(String title) =>
       _t('errorNotPlayable').replaceAll('{title}', title);
   String get errorStopped => _t('errorStopped');
+  String get errorStoppedSlow => _t('errorStoppedSlow');
+  String get errorRetrying => _t('errorRetrying');
 
   // Sound
   String get soundTitle => _t('soundTitle');
@@ -181,6 +183,8 @@ class LecteurStrings {
       'errorSkipped': "Couldn't play “{title}”. Skipping.",
       'errorNotPlayable': "Couldn't play “{title}”.",
       'errorStopped': 'Playback stopped: several songs failed.',
+      'errorStoppedSlow': 'Playback stopped: connection too slow.',
+      'errorRetrying': 'Slow connection. Trying again…',
       'soundTitle': 'Sound',
       'calibrated': 'Calibrated sound',
       'calibratedDesc': 'A profile for each output: speaker, earbuds, car',
@@ -261,6 +265,8 @@ class LecteurStrings {
       'errorSkipped': '« {title} » illisible. Titre suivant.',
       'errorNotPlayable': '« {title} » illisible.',
       'errorStopped': 'Lecture arrêtée : plusieurs titres illisibles.',
+      'errorStoppedSlow': 'Lecture arrêtée : connexion trop lente.',
+      'errorRetrying': 'Connexion lente. Nouvel essai…',
       'soundTitle': 'Son',
       'calibrated': 'Son calibré',
       'calibratedDesc':

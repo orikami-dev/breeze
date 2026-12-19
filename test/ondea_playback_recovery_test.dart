@@ -20,6 +20,13 @@ class FakePlayer implements RecoveryPlayer {
 
   /// Songs that fail as soon as they are loaded (reported to [recovery]).
   final failing = <String>{};
+
+  /// Breeze 3.1.1: why each song fails (unplayable when not said).
+  final kinds = <String, LoadFailureKind>{};
+
+  /// Breeze 3.1.1: songs that play when loaded again.
+  final playOnRetry = <String>{};
+  int retries = 0;
   PlaybackRecovery? recovery;
 
   @override
@@ -60,12 +67,26 @@ class FakePlayer implements RecoveryPlayer {
 
   @override
   Future<void> stop() async => stopped = true;
+
+  @override
+  Future<void> retryCurrent() async {
+    retries++;
+    final song = songs[index];
+    if (failing.contains(song) && !playOnRetry.contains(song)) {
+      await recovery!.onLoadFailed('retry failed');
+    }
+  }
+
+  @override
+  LoadFailureKind failureKind(Object? error) =>
+      kinds[currentKey] ?? LoadFailureKind.unplayable;
 }
 
 void main() {
   late DateTime now;
   late List<RecoveryMessage> toasts;
   late List<String> logs;
+  late List<Duration> waits;
 
   PlaybackRecovery build(FakePlayer player, {int max = 4}) {
     final recovery = PlaybackRecovery(
@@ -73,6 +94,11 @@ void main() {
       notify: toasts.add,
       log: (message, [error]) => logs.add(message),
       clock: () => now,
+      // Breeze 3.1.1: pauses pass at once and move the clock.
+      wait: (duration) async {
+        waits.add(duration);
+        now = now.add(duration);
+      },
       maxFailuresInARow: max,
     );
     player.recovery = recovery;
@@ -83,6 +109,7 @@ void main() {
     now = DateTime(2026, 12, 7, 20);
     toasts = [];
     logs = [];
+    waits = [];
   });
 
   test('a stream that fails while playing is reloaded once, where it '
@@ -245,6 +272,146 @@ void main() {
     player.finish(true);
     expect(await first, RecoveryOutcome.retried);
     expect(recovery.busy, isFalse);
+  });
+
+  group('Breeze 3.1.1: slow devices', () {
+    test('a song too slow to start is loaded again after a pause, with '
+        '« Nouvel essai… »', () async {
+      final player = FakePlayer(['a', 'b'])
+        ..failing.add('a')
+        ..playOnRetry.add('a')
+        ..kinds['a'] = LoadFailureKind.slow;
+      final recovery = build(player);
+
+      expect(await recovery.onLoadFailed('timeout'), RecoveryOutcome.reloading);
+      expect(player.retries, 1);
+      expect(player.skips, 0);
+      expect(player.currentKey, 'a');
+      expect(waits, [const Duration(seconds: 3)]);
+      expect(toasts.single.kind, RecoveryMessageKind.retrying);
+    });
+
+    test('still too slow after the second try: the next song', () async {
+      final player = FakePlayer(['a', 'b'])
+        ..failing.add('a')
+        ..kinds['a'] = LoadFailureKind.slow;
+      final recovery = build(player);
+
+      await recovery.onLoadFailed('timeout');
+      expect(player.retries, 1);
+      expect(player.currentKey, 'b');
+      expect(recovery.slowFailuresInARow, 1);
+      expect(recovery.failuresInARow, 0);
+      expect(toasts.map((t) => t.kind), [
+        RecoveryMessageKind.retrying,
+        RecoveryMessageKind.skipped,
+      ]);
+    });
+
+    test('the owner\'s TV: songs timing out one after the other no longer '
+        'stop the queue in 22 seconds', () async {
+      final songs = [for (var i = 0; i < 40; i++) 's$i'];
+      final player = FakePlayer(songs)..failing.addAll(songs);
+      for (final song in songs) {
+        player.kinds[song] = LoadFailureKind.slow;
+      }
+      final recovery = build(player);
+      final start = now;
+
+      await recovery.onLoadFailed('timeout');
+
+      expect(player.stopped, isTrue);
+      expect(toasts.last.kind, RecoveryMessageKind.stoppedSlow);
+      // Each song had a second try, and the queue went on well past the
+      // old 5 songs.
+      expect(player.skips, greaterThanOrEqualTo(8));
+      expect(player.retries, player.skips + 1);
+      expect(
+        now.difference(start),
+        greaterThanOrEqualTo(const Duration(seconds: 60)),
+      );
+      // Only one « Nouvel essai… » for the whole streak.
+      expect(
+        toasts.where((t) => t.kind == RecoveryMessageKind.retrying),
+        hasLength(1),
+      );
+    });
+
+    test('unplayable songs still stop after 5, with short pauses between '
+        'them', () async {
+      final songs = [for (var i = 0; i < 10; i++) 's$i'];
+      final player = FakePlayer(songs)..failing.addAll(songs);
+      final recovery = build(player);
+
+      await recovery.onLoadFailed('unavailable');
+
+      expect(player.stopped, isTrue);
+      expect(player.skips, 4);
+      expect(player.retries, 0);
+      expect(toasts.last.kind, RecoveryMessageKind.stopped);
+      expect(waits, const [
+        Duration(seconds: 1),
+        Duration(seconds: 2),
+        Duration(seconds: 3),
+      ]);
+    });
+
+    test('pauses grow between songs given up in a row', () {
+      Duration pause(int n, bool transient) =>
+          PlaybackRecovery.pauseBeforeNext(n, transient: transient);
+      expect(pause(1, true), Duration.zero);
+      expect(pause(2, true), const Duration(seconds: 2));
+      expect(pause(5, true), const Duration(seconds: 15));
+      expect(pause(9, true), const Duration(seconds: 15));
+      expect(pause(1, false), Duration.zero);
+      expect(pause(2, false), const Duration(seconds: 1));
+      expect(pause(8, false), const Duration(seconds: 3));
+    });
+
+    test('a song played long enough clears the slow streak too', () async {
+      final player = FakePlayer(['a', 'b', 'c'])
+        ..failing.add('a')
+        ..kinds['a'] = LoadFailureKind.network;
+      final recovery = build(player);
+
+      await recovery.onLoadFailed('socket');
+      expect(recovery.slowFailuresInARow, 1);
+      recovery.onProgress(const Duration(seconds: 20));
+      expect(recovery.slowFailuresInARow, 0);
+    });
+
+    test(
+      'the user moving on during the pause cancels the second try',
+      () async {
+        final player = FakePlayer(['a', 'b'])
+          ..failing.add('a')
+          ..kinds['a'] = LoadFailureKind.slow;
+        final recovery = PlaybackRecovery(
+          player,
+          notify: toasts.add,
+          clock: () => now,
+          wait: (_) async => player.index = 1,
+        );
+        player.recovery = recovery;
+
+        expect(await recovery.onLoadFailed('timeout'), RecoveryOutcome.ignored);
+        expect(player.retries, 0);
+        expect(player.currentKey, 'b');
+      },
+    );
+
+    test('logs carry no song key', () async {
+      final player = FakePlayer(['secret-id', 'other'])
+        ..failing.add('secret-id')
+        ..kinds['secret-id'] = LoadFailureKind.slow;
+      final recovery = build(player);
+
+      await recovery.onLoadFailed('timeout');
+      await recovery.onPlaybackError('403');
+      expect(logs, isNotEmpty);
+      expect(logs.join('\n'), isNot(contains('secret-id')));
+      expect(logs.join('\n'), contains('kind=slow'));
+    });
   });
 }
 

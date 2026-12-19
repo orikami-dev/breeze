@@ -15,7 +15,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
+import 'package:musify/ongaku/lecteur/playback_device.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery.dart';
+import 'package:musify/ongaku/lecteur/stream_resolve.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
@@ -33,6 +35,8 @@ class OndeaPlaybackRecovery {
   /// Started with the sound (mobile). Elsewhere Musify's own handling stays.
   static void start(MusifyAudioHandler handler) {
     if (_recovery != null) return;
+    // Breeze 3.1.1: equalizer available? TV or low RAM? (asked once)
+    unawaited(BreezePlaybackDevice.start());
     final player = _HandlerPlayer(handler);
     final recovery = PlaybackRecovery(
       player,
@@ -80,13 +84,17 @@ class OndeaPlaybackRecovery {
         message.title,
       ),
       RecoveryMessageKind.stopped => strings.errorStopped,
+      RecoveryMessageKind.stoppedSlow => strings.errorStoppedSlow,
+      RecoveryMessageKind.retrying => strings.errorRetrying,
     };
     showOndeaBanner(
       overlay,
       text,
-      icon: message.kind == RecoveryMessageKind.skipped
-          ? Icons.skip_next_rounded
-          : Icons.error_outline_rounded,
+      icon: switch (message.kind) {
+        RecoveryMessageKind.skipped => Icons.skip_next_rounded,
+        RecoveryMessageKind.retrying => Icons.refresh_rounded,
+        _ => Icons.error_outline_rounded,
+      },
     );
   }
 }
@@ -140,10 +148,15 @@ class _HandlerPlayer implements RecoveryPlayer {
     final ytid = song?['ytid']?.toString();
     if (song == null || ytid == null) return false;
     await invalidateSongStreamCache(ytid);
+    // Breeze 3.1.1: as long as a lookup may take on this device (20 s
+    // before; the lookup itself goes on and is shared).
+    final limit =
+        BreezeStreamResolver.instance.timeouts().hard +
+        const Duration(seconds: 5);
     final url = await fetchSongStreamUrl(
       ytid,
       false,
-    ).timeout(const Duration(seconds: 20), onTimeout: () => null);
+    ).timeout(limit, onTimeout: () => null);
     if (url == null || url.isEmpty || currentKey != key) return false;
     final source = await handler.buildAudioSource(song, url, false);
     // The user moved on meanwhile: leave the player to the new song.
@@ -183,4 +196,49 @@ class _HandlerPlayer implements RecoveryPlayer {
 
   @override
   Future<void> stop() => handler.stop();
+
+  @override
+  Future<void> retryCurrent() async {
+    final index = handler.currentQueueIndex;
+    if (index < 0) return;
+    await handler.skipToQueueItem(index);
+  }
+
+  @override
+  LoadFailureKind failureKind(Object? error) {
+    final ytid = _song?['ytid']?.toString();
+    return breezeLoadFailureKind(
+      error,
+      BreezeStreamResolver.instance.failureOf(ytid),
+    );
+  }
+}
+
+/// Breeze 3.1.1: what a failure of the current song means for the
+/// recovery: the stream lookup's own verdict when there is a recent one,
+/// else what Musify's error says (a time limit is « slow », a connection
+/// error « network », anything else « unplayable » as before).
+LoadFailureKind breezeLoadFailureKind(Object? error, ResolveFailure? lookup) {
+  if (lookup != null) {
+    return switch (lookup.kind) {
+      ResolveFailureKind.slow => LoadFailureKind.slow,
+      ResolveFailureKind.network ||
+      ResolveFailureKind.blocked => LoadFailureKind.network,
+      ResolveFailureKind.unplayable => LoadFailureKind.unplayable,
+    };
+  }
+  if (error is TimeoutException) return LoadFailureKind.slow;
+  final text = '$error';
+  if (text.contains('TimeoutException') || text.contains('timed out')) {
+    return LoadFailureKind.slow;
+  }
+  if (text.contains('SocketException') ||
+      text.contains('ClientException') ||
+      text.contains('HttpException') ||
+      text.contains('HandshakeException') ||
+      text.contains('Connection') ||
+      text.contains('Network')) {
+    return LoadFailureKind.network;
+  }
+  return LoadFailureKind.unplayable;
 }
