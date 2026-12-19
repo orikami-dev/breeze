@@ -298,7 +298,7 @@ void main() {
           then: () async {
             expect(find.byType(OndeaQueueView), findsOneWidget);
             // Short with large text: tabs choose the card.
-            final tab = find.text('File d’attente');
+            final tab = find.text("File d'attente");
             if (tab.hitTestable().evaluate().isNotEmpty) {
               await tester.tap(tab.hitTestable().first);
               await _pump(tester);

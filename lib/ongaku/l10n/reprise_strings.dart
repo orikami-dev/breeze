@@ -40,9 +40,9 @@ class RepriseStrings {
       'terms': 'resume|resume playback|last song|restore|queue',
     },
     'fr': {
-      'title': 'Reprise à l’ouverture',
+      'title': "Reprise à l'ouverture",
       'description': 'Le dernier titre revient, en pause, à la réouverture.',
-      'terms': 'reprise|reprendre la lecture|dernier titre|file d’attente',
+      'terms': "reprise|reprendre la lecture|dernier titre|file d'attente",
     },
   };
 }

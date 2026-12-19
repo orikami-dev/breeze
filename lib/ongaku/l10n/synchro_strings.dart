@@ -41,7 +41,6 @@ class SynchroStrings {
   String get cancel => _t('cancel');
   String get now => _t('now');
   String get last => _t('last');
-  String lastLine(String date) => _t('lastLine').replaceAll('{date}', date);
   String get never => _t('never');
   String get devices => _t('devices');
   String get noDevice => _t('noDevice');
@@ -81,7 +80,6 @@ class SynchroStrings {
       'cancel': 'Cancel',
       'now': 'Sync Now',
       'last': 'Last sync',
-      'lastLine': 'Last sync: {date}',
       'never': 'Never',
       'devices': 'Devices seen',
       'noDevice': 'No other device yet.',
@@ -115,7 +113,6 @@ class SynchroStrings {
       'cancel': 'Annuler',
       'now': 'Synchroniser maintenant',
       'last': 'Dernière synchro',
-      'lastLine': 'Dernière synchro : {date}',
       'never': 'Jamais',
       'devices': 'Appareils vus',
       'noDevice': 'Aucun autre appareil pour l\'instant.',

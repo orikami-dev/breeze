@@ -203,7 +203,7 @@ class ReveilStrings {
       'add': 'Add',
       'emptyBody': 'Your music rises gently at the time you choose.',
       'offlineNote':
-          'With no network, a downloaded song or the phone’s alarm sound '
+          "With no network, a downloaded song or the phone's alarm sound "
           'plays.',
       'once': 'Once',
       'everyDay': 'Every day',
@@ -267,7 +267,7 @@ class ReveilStrings {
           'It uses the alarm volume, not the media volume, and plays on '
           'the speaker even with headphones connected.',
       'tipsOffline':
-          'With no network it plays a downloaded song, else the phone’s '
+          "With no network it plays a downloaded song, else the phone's "
           'alarm sound.',
       'appSettings': 'App settings',
       'askNotifications': 'Notifications',
@@ -354,7 +354,7 @@ class ReveilStrings {
           'après un redémarrage.',
       'tipsBattery':
           'Sur Samsung, gardez Breeze hors des « Applications en veille '
-          'prolongée » (Paramètres > Batterie > Limites d’utilisation en '
+          "prolongée » (Paramètres > Batterie > Limites d'utilisation en "
           'arrière-plan).',
       'tipsVolume':
           "Il utilise le volume d'alarme, pas le volume multimédia, et "
@@ -374,7 +374,7 @@ class ReveilStrings {
       'snoozeFor': 'Répéter · {m} min',
       'phoneSound': 'Sonnerie du téléphone',
       'starting': 'Démarrage…',
-      'held': 'Après l’appel',
+      'held': "Après l'appel",
       'missed': 'Réveil manqué',
       'backup': 'Réveil (secours)',
       'stopped': 'Réveil arrêté',

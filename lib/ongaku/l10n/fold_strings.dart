@@ -30,6 +30,6 @@ class FoldStrings {
 
   static const _all = <String, Map<String, String>>{
     'en': {'resize': 'Resize lyrics and queue'},
-    'fr': {'resize': 'Ajuster paroles et file d’attente'},
+    'fr': {'resize': "Ajuster paroles et file d'attente"},
   };
 }

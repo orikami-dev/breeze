@@ -19,9 +19,10 @@ enum HomeSection {
   resume,
   mixes,
   discoveries,
+  // Breeze 3.1: the releases of the followed artists and of those heard
+  // most, one section (2.3 to 3.0 had a second one, `sorties`, see
+  // [HomeLayout.read]).
   releases,
-  // Breeze 2.3: new releases of the followed artists (nothing without any).
-  sorties,
   because,
   recent,
   replay,
@@ -43,7 +44,6 @@ enum HomeSection {
     mixes => Icons.queue_music_rounded,
     discoveries => Icons.explore_rounded,
     releases => Icons.new_releases_rounded,
-    sorties => Icons.notifications_active_rounded,
     because => Icons.recommend_rounded,
     recent => Icons.schedule_rounded,
     replay => Icons.replay_rounded,
@@ -89,16 +89,46 @@ class HomeLayout {
 
   /// Reads what was saved; sections added by a later version take their
   /// standard place and state.
+  ///
+  /// Breeze 3.1: « Sorties de vos artistes » (`sorties`) joined
+  /// « Nouveautés de vos artistes » (`releases`). A save that has both
+  /// keeps one: shown when either was shown, at the place of the first
+  /// shown one (else of the first one); hidden only when both were.
   static HomeLayout read(Object? savedOrder, Object? savedHidden) {
     if (savedOrder is! List) return standard;
+    final hiddenNames = {
+      if (savedHidden is List)
+        for (final name in savedHidden) name,
+    };
+    final names = [...savedOrder];
+    final merged = [
+      for (final name in names)
+        if (name == HomeSection.releases.name || name == _sortiesName) name,
+    ];
+    var releasesHidden = hiddenNames.contains(HomeSection.releases.name);
+    if (merged.isNotEmpty) {
+      final shown = merged.where((n) => !hiddenNames.contains(n));
+      final keep = shown.isNotEmpty ? shown.first : merged.first;
+      final at = names.indexOf(keep);
+      names
+        ..removeWhere(
+          (n) => n == HomeSection.releases.name || n == _sortiesName,
+        )
+        ..insert(
+          names.take(at).where((n) => !merged.contains(n)).length,
+          HomeSection.releases.name,
+        );
+      releasesHidden = shown.isEmpty;
+    }
     final order = <HomeSection>[];
-    for (final name in savedOrder) {
+    for (final name in names) {
       final section = HomeSection.byName(name);
       if (section != null && !order.contains(section)) order.add(section);
     }
     final hidden = <HomeSection>{
-      if (savedHidden is List)
-        for (final name in savedHidden) ?HomeSection.byName(name),
+      for (final name in hiddenNames)
+        if (name != HomeSection.releases.name) ?HomeSection.byName(name),
+      if (releasesHidden) HomeSection.releases,
     };
     for (final section in HomeSection.values) {
       if (order.contains(section)) continue;
@@ -112,6 +142,9 @@ class HomeLayout {
     }
     return HomeLayout(List.unmodifiable(order), Set.unmodifiable(hidden));
   }
+
+  /// The section of 2.3 to 3.0 that [HomeSection.releases] took in.
+  static const _sortiesName = 'sorties';
 
   List<String> get orderNames => [for (final s in order) s.name];
   List<String> get hiddenNames => [for (final s in hidden) s.name];
@@ -188,7 +221,6 @@ class HomeLayoutStrings {
       'mixes': 'Mixes for you',
       'discoveries': 'Discover Weekly',
       'releases': 'New from your artists',
-      'sorties': 'New from artists you follow',
       'because': 'Because you listened to…',
       'recent': 'Recently played',
       'replay': 'Replay',
@@ -210,7 +242,6 @@ class HomeLayoutStrings {
       'mixes': 'Mixes pour vous',
       'discoveries': 'Découvertes de la semaine',
       'releases': 'Nouveautés de vos artistes',
-      'sorties': 'Sorties de vos artistes',
       'because': 'Parce que vous avez écouté…',
       'recent': 'Écouté récemment',
       'replay': 'Replay',
@@ -232,7 +263,6 @@ class HomeLayoutStrings {
       'mixes': 'Mixes para ti',
       'discoveries': 'Descubrimientos de la semana',
       'releases': 'Novedades de tus artistas',
-      'sorties': 'Lanzamientos de artistas que sigues',
       'because': 'Porque escuchaste…',
       'recent': 'Escuchado recientemente',
       'replay': 'Replay',

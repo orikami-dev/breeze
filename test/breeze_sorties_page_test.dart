@@ -1,7 +1,7 @@
 // Breeze 2.3 « Sorties »: the service (check at start at most every 12 h,
 // notifications only when asked and never on the first check), the page
 // (newest first, dot until opened, « Tout marquer comme vu ») and the Home
-// shelf. Made-up releases, no network.
+// shelf (one with the feed's releases since 3.1). Made-up releases, no network.
 
 import 'dart:io';
 
@@ -15,7 +15,9 @@ import 'package:musify/ongaku/decouverte/sorties_logic.dart';
 import 'package:musify/ongaku/decouverte/sorties_notifications.dart';
 import 'package:musify/ongaku/decouverte/sorties_page.dart';
 import 'package:musify/ongaku/decouverte/sorties_service.dart';
+import 'package:musify/ongaku/home/artist_news.dart';
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
+import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 
 class _Fetcher extends SortiesFetcher {
@@ -224,18 +226,52 @@ void main() {
     testWidgets('Home shelf: hidden when empty, shown with releases', (
       tester,
     ) async {
-      final strings = DecouverteStrings.forLanguage('fr');
+      // Breeze 3.1: the shelf is Home's one « Nouveautés de vos artistes ».
+      final title = NavigationStrings.forLanguage('fr').newFromArtists;
       await show(
         tester,
-        const Scaffold(body: Column(children: [BreezeSortiesShelf()])),
+        const Scaffold(
+          body: Column(children: [BreezeArtistNewsShelf(feed: [])]),
+        ),
       );
-      expect(find.text(strings.sortiesShelf), findsNothing);
+      expect(find.text(title), findsNothing);
       BreezeSorties.state.value = SortiesState(
         releases: [release('MPREb_new', 'Lumière', 1)],
       );
       await tester.pump();
-      expect(find.text(strings.sortiesShelf), findsOneWidget);
+      expect(find.text(title), findsOneWidget);
       expect(find.text('Lumière'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('breeze-artist-news-dot')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Home shelf: the feed releases join, once each', (
+      tester,
+    ) async {
+      final title = NavigationStrings.forLanguage('fr').newFromArtists;
+      BreezeSorties.state.value = SortiesState(
+        releases: [release('MPREb_new', 'Lumière', 1)],
+      );
+      await show(
+        tester,
+        const Scaffold(
+          body: Column(
+            children: [
+              BreezeArtistNewsShelf(
+                feed: [
+                  {'ytid': 'MPREb_new', 'title': 'Lumière', 'year': '2026'},
+                  {'ytid': 'MPREb_top', 'title': 'Écouté', 'year': '2025'},
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Lumière'), findsOneWidget);
+      expect(find.text('Écouté'), findsOneWidget);
     });
   });
 }

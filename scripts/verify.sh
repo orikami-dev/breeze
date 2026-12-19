@@ -211,7 +211,7 @@ check lib/services/common_services.dart "BreezeProfils.adoptSharedDownload"
 check lib/services/common_services.dart "BreezeProfils.keptByAnotherProfile"
 check lib/services/common_services.dart "_offlineSongIndex"
 check lib/screens/settings_page.dart "breezeProfilsSettingsEntry"
-check lib/screens/settings_page.dart "breezeSynchroSettingsEntry"
+check lib/screens/settings_page.dart "breezeSyncSettingsEntry"
 check lib/services/router_service.dart "breezeSynchroRoutes(_pushPage)"
 # Breeze 3.0, tv (remote-first pages on a TV)
 check lib/services/router_service.dart "breezeTvOr(BreezeTvRoot.home"

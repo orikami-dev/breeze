@@ -6,7 +6,11 @@
 //   texts of removed features were still shipped);
 // - the French texts use the app's words: « Favori » (not « J'aime »),
 //   « titres » (not « morceaux »), « Enchaînement » (not « Mode doux »),
-//   « Paramètres » (not « Réglages »), and the ellipsis « … ».
+//   « Paramètres » (not « Réglages »), and the ellipsis « … »;
+// - Breeze 3.1: French has one apostrophe, the straight one ('), in the
+//   strings maps of lib/ongaku/l10n and those elsewhere (Home's layout,
+//   lyrics translation, greetings), Musify's app_fr.arb, the Android
+//   string resources and the Kotlin of packages/ongaku_android.
 import 'dart:convert';
 import 'dart:io';
 
@@ -162,6 +166,76 @@ void main() {
         }
       });
     }
+    expect(found, isEmpty, reason: found.join('\n'));
+  });
+
+  // Breeze 3.1 (Orikami: one apostrophe everywhere, the straight one).
+  test('French uses the straight apostrophe only', () {
+    final found = <String>[];
+    var count = 0;
+    void check(String where, String text) {
+      count++;
+      if (text.contains('\u2019')) found.add('$where: $text');
+    }
+
+    for (final file in files) {
+      (_maps(file.readAsStringSync())['fr'] ?? const {}).forEach(
+        (k, v) => check('${file.uri.pathSegments.last} $k', v),
+      );
+    }
+    // Strings maps outside lib/ongaku/l10n: every `'fr': {` block.
+    for (final path in [
+      'lib/ongaku/home/home_layout.dart',
+      'lib/ongaku/lyrics/lyrics_translation.dart',
+    ]) {
+      var inFrench = false;
+      var depth = 0;
+      for (final line in File(path).readAsLinesSync()) {
+        if (!inFrench &&
+            RegExp(r"'fr': (?:const )?(?:<[^>]*>)?\{").hasMatch(line)) {
+          inFrench = true;
+          depth = 0;
+        }
+        if (!inFrench) continue;
+        for (final m in _literal.allMatches(line)) {
+          check(path, m.group(1) ?? m.group(2) ?? '');
+        }
+        depth += '{'.allMatches(line).length - '}'.allMatches(line).length;
+        if (depth <= 0) inFrench = false;
+      }
+    }
+    // The French greetings of Home's title.
+    for (final line in File(
+      'lib/ongaku/home/greetings.dart',
+    ).readAsLinesSync()) {
+      if (line.contains("Greeting('fr.")) check('greetings.dart', line);
+    }
+    (jsonDecode(
+      File('lib/localization/app_fr.arb').readAsStringSync(),
+    ) as Map<String, dynamic>).forEach((key, value) {
+      if (value is String) check('app_fr.arb $key', value);
+    });
+    for (final dir in [
+      Directory('android/app/src/main/res'),
+      Directory('packages/ongaku_android/android/src/main/res'),
+    ]) {
+      for (final file in dir.listSync(recursive: true).whereType<File>()) {
+        if (file.path.contains('values-fr') && file.path.endsWith('.xml')) {
+          check(file.path, file.readAsStringSync());
+        }
+      }
+    }
+    for (final dir in [
+      Directory('packages/ongaku_android/android/src'),
+      Directory('android/app/src/main/kotlin'),
+    ]) {
+      for (final file in dir.listSync(recursive: true).whereType<File>()) {
+        if (file.path.endsWith('.kt') || file.path.endsWith('.java')) {
+          check(file.path, file.readAsStringSync());
+        }
+      }
+    }
+    expect(count, greaterThan(2500));
     expect(found, isEmpty, reason: found.join('\n'));
   });
 }

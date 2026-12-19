@@ -12,7 +12,10 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
+import 'package:musify/ongaku/l10n/accueil_strings.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
@@ -163,7 +166,18 @@ class _OngakuAllSongsPageState extends State<OngakuAllSongsPage> {
               playlists: userCustomPlaylists.value,
               local: localSongs.value,
             );
-            if (sorted.isEmpty) return _Empty(text: strings.allSongsEmpty);
+            if (sorted.isEmpty) {
+              // Breeze 3.1: the shared empty state.
+              return Center(
+                child: SingleChildScrollView(
+                  child: OndeaEmptyMessage(
+                    icon: FluentIcons.music_note_2_24_regular,
+                    title: AccueilStrings.of(context).noSongs,
+                    body: strings.allSongsEmpty,
+                  ),
+                ),
+              );
+            }
 
             final visible = _query.isEmpty
                 ? sorted
@@ -477,38 +491,6 @@ class _LetterIndex extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              FluentIcons.music_note_2_24_regular,
-              size: 56,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

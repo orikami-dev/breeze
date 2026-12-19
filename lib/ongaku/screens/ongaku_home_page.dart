@@ -18,9 +18,8 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/bibliotheque/bibliotheque_routes.dart';
 import 'package:musify/ongaku/decouverte/daily_mix_page.dart'
     show BreezeDailyMixTile;
-import 'package:musify/ongaku/decouverte/sorties_page.dart'
-    show BreezeSortiesShelf;
 import 'package:musify/ongaku/filtres/offline_radio_card.dart';
+import 'package:musify/ongaku/home/artist_news.dart';
 import 'package:musify/ongaku/home/greeting_title.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_layout.dart';
@@ -49,7 +48,6 @@ import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlists_manager.dart';
-import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -232,7 +230,6 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
             HomeSection.moods,
             HomeSection.discoveries,
             HomeSection.releases,
-            HomeSection.sorties,
             HomeSection.because,
             HomeSection.radios,
           }.contains(section))
@@ -264,9 +261,12 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
       discoveries: feed?.discoveries,
       waiting: waiting,
     ),
-    HomeSection.releases => _releases(context, feed, waiting),
-    // Breeze 2.3: releases of the followed artists (hidden when none).
-    HomeSection.sorties => const BreezeSortiesShelf(),
+    // Breeze 3.1: the followed artists' releases and those of the artists
+    // heard most, one shelf (hidden when none).
+    HomeSection.releases => BreezeArtistNewsShelf(
+      feed: feed?.releases ?? const [],
+      waiting: waiting && userRecentlyPlayed.value.isNotEmpty,
+    ),
     HomeSection.because => _because(context, feed, waiting),
     HomeSection.recent => _recentlyPlayed(context, offlineMode.value),
     HomeSection.replay => _replay(context),
@@ -403,47 +403,6 @@ class _OngakuHomePageState extends State<OngakuHomePage> {
                   'number': mix.number,
                   'songs': mix.songs,
                 },
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  /// "Nouveautés de tes artistes".
-  Widget _releases(BuildContext context, HomeFeed? feed, bool waiting) {
-    final releases = feed?.releases ?? const [];
-    final width = _squareWidth(context);
-    if (releases.isEmpty) {
-      return waiting && userRecentlyPlayed.value.isNotEmpty
-          ? OndeaSkeletonShelf(itemWidth: width, count: 4)
-          : const SizedBox.shrink();
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        OngakuSectionTitle(title: NavigationStrings.of(context).newFromArtists),
-        OngakuShelf(
-          height: _shelfHeight(context, width),
-          itemWidth: width,
-          itemCount: releases.length,
-          itemBuilder: (context, index) {
-            final release = releases[index];
-            final subtitle = [
-              release['artist']?.toString(),
-              release['year']?.toString(),
-            ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
-            return OngakuSquareTile(
-              artwork: OngakuCoverImage(release['image']?.toString()),
-              title: release['title']?.toString() ?? '',
-              subtitle: subtitle,
-              onTap: () => context.push(
-                NavigationManager.albumPath(
-                  context,
-                  release['ytid']?.toString() ?? '',
-                ),
-                extra: release,
               ),
             );
           },

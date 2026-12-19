@@ -218,7 +218,7 @@ void main() {
     expect(find.text('Chercher la pochette'), findsOneWidget);
     expect(find.text('Numéroter les pistes'), findsNothing);
     expect(
-      find.text('Android vous demandera d’autoriser la modification.'),
+      find.text("Android vous demandera d'autoriser la modification."),
       findsOneWidget,
     );
 

@@ -93,7 +93,7 @@ class FiltresStrings {
       'artistHidden': '{artist} ne sera plus proposé',
       'undo': 'Annuler',
       'hiddenTitle': 'Titres et artistes masqués',
-      'hiddenEntry': 'Jamais proposés par l’app',
+      'hiddenEntry': "Jamais proposés par l'app",
       'hiddenInfo':
           'Ils restent dans la recherche, les albums et vos playlists.',
       'songs': 'Titres',

@@ -14,6 +14,8 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/harmonie/glass_menu.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
@@ -174,9 +176,19 @@ class _LocalFilesPageState extends State<LocalFilesPage> {
           valueListenable: localSongs,
           builder: (context, songs, _) {
             if (songs.isEmpty)
-              return _EmptyState(
-                onAddFiles: _addFiles,
-                onAddFolder: _addFolder,
+              // Breeze 3.1: the shared empty state.
+              return Center(
+                child: SingleChildScrollView(
+                  child: OndeaEmptyMessage(
+                    icon: FluentIcons.folder_open_24_regular,
+                    title: strings.emptyTitle,
+                    body: strings.emptyBody,
+                    action: strings.addFolder,
+                    onAction: _addFolder,
+                    secondaryAction: strings.addFiles,
+                    onSecondaryAction: _addFiles,
+                  ),
+                ),
               );
 
             final sorted = _sorted(songs);
@@ -325,74 +337,6 @@ class _FolderChips extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAddFiles, required this.onAddFolder});
-
-  final VoidCallback onAddFiles;
-  final VoidCallback onAddFolder;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = OngakuStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                FluentIcons.folder_open_24_regular,
-                size: 64,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                strings.emptyTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                strings.emptyBody,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  icon: const Icon(FluentIcons.folder_add_24_regular),
-                  label: Text(strings.addFolder),
-                  onPressed: onAddFolder,
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  icon: const Icon(FluentIcons.document_add_24_regular),
-                  label: Text(strings.addFiles),
-                  onPressed: onAddFiles,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

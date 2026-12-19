@@ -167,7 +167,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `pubspec.yaml` (3.0 ensemble) | Breeze 3.0: `qr` (pure Dart, depends on `meta` only): draws the session's QR code; no camera library (friends scan with their camera app) |
 | `lib/main.dart` (3.0 profils) | Breeze 3.0: `BreezeProfils.start()` right after Hive opens its boxes: finishes a profile switch cut short, creates the first profile on the first start of 3.0 (`lib/ongaku/profils/`) |
 | `lib/services/common_services.dart` (3.0 profils) | Breeze 3.0: `_makeSongOffline` takes the file another profile already downloaded (`BreezeProfils.adoptSharedDownload`); `removeSongFromOffline` keeps a file another profile keeps (`BreezeProfils.keptByAnotherProfile`) |
-| `lib/screens/settings_page.dart` (3.0 profils, synchro) | Breeze 3.0: « Profils » and « Synchro entre appareils » rows at the end of the storage category (`breezeProfilsSettingsEntry`, `breezeSynchroSettingsEntry`) |
+| `lib/screens/settings_page.dart` (3.0 profils, synchro) | Breeze 3.0: « Profils » row at the end of the storage category (`breezeProfilsSettingsEntry`); Breeze 3.1: one « Synchro » row (`breezeSyncSettingsEntry`, `lib/ongaku/synchro/synchro_hub.dart`) instead of Musify's local sync row and « Synchro entre appareils » |
 | `lib/services/router_service.dart` (3.0 synchro) | Breeze 3.0: `breezeSynchroRoutes(_pushPage)`: `/settings/synchro` |
 | `lib/services/router_service.dart` (3.0 tv) | Breeze 3.0: Home and Library branch pages are `breezeTvOr(BreezeTvRoot.home/library, …)` (the TV pages only while `BreezeTv.active`); one import line |
 | `lib/ongaku/navigation/ondea_routes.dart` (3.0 tv) | Breeze 3.0: Explore root is `breezeTvOr(BreezeTvRoot.explore, const OndeaExplorePage())` |
@@ -203,6 +203,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `packages/audio_service` (3.1 early foreground) | Breeze 3.1: `BreezeEarlyStart.java`; in `AudioService.java`, `onStartCommand` first asks `breezeEarlyCommand(intent)` (the service goes to the foreground before the first song, or gives that back), and `enterPlayingState` wraps upstream's body (now `breezeEnterPlayingState`) in a try: Android refusing the foreground no longer crashes, `breezeStartRefused()` pauses the player and tells `PlaybackRefusedReceiver` (`packages/ongaku_android`) |
 | `android/app/src/main/res/raw/keep.xml` (3.1) | Breeze 3.1: also keeps `@string/breeze_start_preparing`, which `BreezeEarlyStart.java` reads by its name |
 | `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_*.webp` (3.1 legacy tiles) | Breeze 3.1: the Android 7 launcher tiles (square and round, every theme) are lossy WebP at quality 90 with lossless alpha (`LEGACY_WEBP_QUALITY` in `scripts/make_ondea_icon.py`), 216 KB -> 94 KB; adaptive icons and `mipmap-xxxhdpi/ic_launcher.png` (the Windows icon's source) untouched |
+| `lib/services/router_service.dart` (3.1 old settings routes) | Breeze 3.1: Musify's `/settings/equalizer` (`EqualizerPage`) and `/settings/import-spotify-playlist` (`ImportSpotifyPlaylistPage`) are no longer routed (nothing opened them; the files stay, we follow upstream): `breezeOldSettingsRedirects()` (`lib/ongaku/ongaku_routes.dart`) sends them, and Breeze's old `import-spotify`, `import-deezer-playlist`, `import-soundcloud-playlist`, to `/settings/audio/equalizer` or `/settings/transfer` |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1724,3 +1725,25 @@ language makes Breeze follow the phone again. A language chosen in Breeze before
 
 **Release checks**: `scripts/release_checks.sh` (see « Publication »); its advisory part is tested
 with saved answers (`test/breeze_release_checks_test.dart`, `test/release_checks/`).
+## Breeze 3.1: accueil
+
+* **Synchro** (`lib/ongaku/synchro/synchro_hub.dart`, `/settings/sync`): one row of Paramètres
+  (Stockage) for Musify's Wi-Fi sync and Breeze's cloud folder sync. The page says when to use
+  each and how each stands (on or off, last sync). `/settings/local-sync` and `/settings/synchro`
+  still open their pages; the settings search finds the row by either way's words. Tests and
+  captures: `test/breeze_sync_hub_test.dart`.
+* **Nouveautés de vos artistes** (`lib/ongaku/home/artist_news.dart`): Home's one shelf for the
+  followed artists' releases (« Sorties ») and those of the artists heard most (Home's feed), one
+  card per release, newest first. A saved 3.0 layout moves to it (`HomeLayout.read`: place of the
+  first shown of the two, hidden only if both were). Sorties notifications are unchanged. Tests:
+  `test/breeze_artist_news_test.dart`, `test/ondea_home_layout_test.dart`.
+* **Empty states**: seven private empty widgets use `OndeaEmptyMessage`
+  (`test/breeze_empty_states_test.dart`); unknown routes show `OndeaNotFoundPage`.
+* **Apostrophes**: French texts use the straight `'` only; rule in
+  `test/breeze_strings_coherence_test.dart` (l10n maps, other French maps, `app_fr.arb`,
+  `values-fr`, Kotlin).
+* **Inter**: one subset variable font (`assets/fonts/inter/Inter-Variable.ttf`, weights 400 to
+  800, `scripts/subset_inter.sh`) instead of five static files; `test/breeze_inter_weights_test.dart`.
+* **Old settings routes** (`breezeOldSettingsPaths` in `lib/ongaku/ongaku_routes.dart`):
+  `/settings/equalizer` goes to Breeze's equalizer, the Spotify, Deezer and SoundCloud import
+  links go to the transfer page. Their pages, unreachable, are removed.

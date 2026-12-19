@@ -450,7 +450,7 @@ void main() {
         'Lire ensuite',
         'Ajouter à la file',
         'Ajouter aux favoris',
-        'Aller à l’artiste',
+        "Aller à l'artiste",
       ]) {
         expect(
           find.descendant(

@@ -48,7 +48,7 @@ class DjStrings {
     },
     'fr': {
       'mixDj': 'Mix DJ',
-      'mixDjHelp': 'Les titres s’enchaînent sur le tempo, comme un DJ.',
+      'mixDjHelp': "Les titres s'enchaînent sur le tempo, comme un DJ.",
       'badgeLabel': 'Enchaîné sur le tempo avec le titre précédent',
       'toggleOn': 'Mix DJ activé',
       'toggleOff': 'Mix DJ désactivé',

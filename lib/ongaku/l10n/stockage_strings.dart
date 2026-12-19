@@ -126,7 +126,7 @@ class StockageStrings {
       'moved': '{count} files moved',
       'moveBusy': 'Wait for downloads to finish.',
       'moveNoSpace': 'Not enough space.',
-      'moveFailed': 'Couldn’t move downloads.',
+      'moveFailed': "Couldn't move downloads.",
       'moveSomeFailed': '{count} files not moved',
       'smartDownloads': 'Smart downloads',
       'smartDownloadsDescription':
@@ -147,7 +147,7 @@ class StockageStrings {
       'nothingToClear': 'Rien à vider',
       'freed': '{size} libérés',
       'clearFailed': 'Impossible de vider',
-      'cat_listenCache': 'Cache d’écoute',
+      'cat_listenCache': "Cache d'écoute",
       'cat_downloads': 'Téléchargements',
       'cat_artwork': 'Pochettes',
       'cat_lyrics': 'Paroles',
@@ -156,10 +156,10 @@ class StockageStrings {
           'Les titres en cache seront supprimés et relus en ligne.',
       'ask_downloads':
           'Tous les titres téléchargés ({count}) seront supprimés.',
-      'ask_artwork': 'Les pochettes seront rechargées à l’affichage.',
+      'ask_artwork': "Les pochettes seront rechargées à l'affichage.",
       'ask_lyrics': 'Les paroles enregistrées seront supprimées.',
       'ask_other': 'Les données temporaires seront supprimées.',
-      'groupCache': 'Cache d’écoute',
+      'groupCache': "Cache d'écoute",
       'cacheMax': 'Taille max. du cache',
       'cacheDescription':
           'Garde les titres écoutés en Wi-Fi pour l\'écoute hors ligne.',

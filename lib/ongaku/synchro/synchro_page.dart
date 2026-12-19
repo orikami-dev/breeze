@@ -20,6 +20,7 @@ import 'package:musify/ongaku/profils/profil.dart';
 import 'package:musify/ongaku/profils/profils_service.dart';
 import 'package:musify/ongaku/sauvegarde/auto_backup_section.dart'
     show breezeBackupDate, breezePickBackupFolder;
+import 'package:musify/ongaku/synchro/synchro_hub.dart' show breezeSyncRoutes;
 import 'package:musify/ongaku/synchro/synchro_service.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -29,7 +30,7 @@ import 'package:musify/utilities/platform_utils.dart' show isAndroidPlatform;
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
 /// Breeze 3.0 « Synchro entre appareils »: Paramètres > Stockage >
-/// Synchro entre appareils.
+/// Synchro > Par un dossier cloud (Breeze 3.1, `synchro_hub.dart`).
 
 const breezeSynchroPath = '/settings/synchro';
 const _tint = Color(0xFF0A84FF);
@@ -40,50 +41,9 @@ List<GoRoute> breezeSynchroRoutes(PushPageBuilder pushPage) => [
     pageBuilder: (context, state) =>
         pushPage(child: const BreezeSynchroPage(), state: state),
   ),
+  // Breeze 3.1: « Synchro », the one entry of both ways.
+  ...breezeSyncRoutes(pushPage),
 ];
-
-/// Words the settings search finds the row by.
-List<String> breezeSynchroSettingsTerms(BuildContext context) {
-  final strings = SynchroStrings.of(context);
-  return [strings.title, strings.description, ...strings.terms];
-}
-
-/// The settings row: the last synchro, or what it is for.
-Widget breezeSynchroSettingsEntry(BuildContext context) =>
-    const _SynchroSettingsRow();
-
-class _SynchroSettingsRow extends StatelessWidget {
-  const _SynchroSettingsRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = SynchroStrings.of(context);
-    unawaited(BreezeSynchro.load());
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        BreezeSynchro.config,
-        BreezeProfils.registry,
-      ]),
-      builder: (context, _) {
-        final c = BreezeSynchro.config.value;
-        final last = c.statusOf(_profileId()).lastAt;
-        return OngakuSettingsRow(
-          key: const ValueKey('breeze-synchro-row'),
-          title: strings.title,
-          icon: FluentIcons.cloud_sync_24_regular,
-          description: c.enabled && c.tree != null
-              ? strings.lastLine(
-                  last == null
-                      ? strings.never
-                      : breezeBackupDate(context, last),
-                )
-              : strings.description,
-          onTap: () => context.push(breezeSynchroPath),
-        );
-      },
-    );
-  }
-}
 
 String _profileId() => BreezeProfils.current?.id ?? BreezeProfil.mainId;
 

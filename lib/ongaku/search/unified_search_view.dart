@@ -15,6 +15,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show audioHandler;
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_search.dart';
 import 'package:musify/ongaku/credits/search_request.dart';
@@ -548,9 +550,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     if (nothing) {
       return [
         SliverToBoxAdapter(
-          child: waiting
-              ? const _Searching()
-              : _NoResults(query: _query, hint: strings.noResultsHint),
+          child: waiting ? const _Searching() : _noResultsFor(_query, strings),
         ),
       ];
     }
@@ -668,7 +668,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
         SliverToBoxAdapter(
           child: _pending.contains(kind)
               ? const _Searching()
-              : _NoResults(query: _query, hint: strings.noResultsHint),
+              : _noResultsFor(_query, strings),
         ),
       ];
     }
@@ -1204,51 +1204,6 @@ class _Searching extends StatelessWidget {
   }
 }
 
-class _NoResults extends StatelessWidget {
-  const _NoResults({required this.query, required this.hint});
-
-  final String query;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = SourcesStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final margin = ongakuPageMargin(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(margin, 48, margin, 24),
-      child: Column(
-        children: [
-          Icon(
-            FluentIcons.search_24_regular,
-            size: 40,
-            color: colorScheme.onSurface.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            strings.noResults(query),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            hint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: colorScheme.onSurface.withValues(alpha: 0.55),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Notice extends StatelessWidget {
   const _Notice({required this.icon, required this.text});
 
@@ -1283,3 +1238,10 @@ class _Notice extends StatelessWidget {
     );
   }
 }
+
+/// Breeze 3.1: no result, as the shared empty state.
+Widget _noResultsFor(String query, SourcesStrings strings) => OndeaEmptyMessage(
+  icon: FluentIcons.search_24_regular,
+  title: strings.noResults(query),
+  body: strings.noResultsHint,
+);

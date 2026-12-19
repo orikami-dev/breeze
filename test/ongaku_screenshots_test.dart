@@ -32,6 +32,8 @@ import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/credits/credits_service.dart';
 import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/credits/musicbrainz_credits.dart';
+import 'package:musify/ongaku/decouverte/sorties_logic.dart';
+import 'package:musify/ongaku/decouverte/sorties_service.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/tile_art.dart';
@@ -339,7 +341,6 @@ void main() {
         '/library/albums',
         '/library/artists',
         '/home/playlist/customId-1',
-        '/settings/import-deezer-playlist',
         '/settings/import-apple-music-playlist',
       ],
     );
@@ -506,6 +507,26 @@ void main() {
     final previousFeed = ondeaHomeFeedSource;
     ondeaExploreSource = _ShotExplore();
     ondeaHomeFeedSource = _ShotFeed();
+    // Breeze 3.1 (breeze31-sorties-seed): two releases of a followed
+    // artist, one of them also in the feed.
+    BreezeSorties.state.value = SortiesState(
+      releases: [
+        for (final (id, title, type) in [
+          ('MPREb_follow', 'Origami Rain', 'Single'),
+          ('MPREb_shot0', 'Paper Moons', 'Album'),
+        ])
+          SortieRelease(
+            id: id,
+            title: title,
+            artist: 'Nami',
+            artistId: 'UCnami',
+            foundAt: DateTime(2026, 12, 18),
+            year: 2026,
+            type: type,
+          ),
+      ],
+    );
+    addTearDown(() => BreezeSorties.state.value = const SortiesState());
     addTearDown(() {
       ondeaExploreSource = previousExplore;
       ondeaHomeFeedSource = previousFeed;

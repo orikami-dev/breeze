@@ -674,7 +674,7 @@ void main() {
   test('strings are short, French says vous', () {
     final fr = RepriseStrings.forLanguage('fr');
     final en = RepriseStrings.forLanguage('en');
-    expect(fr.title, 'Reprise à l’ouverture');
+    expect(fr.title, "Reprise à l'ouverture");
     expect(en.title, 'Resume on open');
     expect(RepriseStrings.forLanguage('de').title, en.title);
     expect(fr.terms, contains('reprise'));
