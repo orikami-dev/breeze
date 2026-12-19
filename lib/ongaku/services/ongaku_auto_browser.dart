@@ -215,11 +215,13 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   // Pictures
 
   /// The car's picture for [art], else the drawable [fallback]: never
-  /// blank.
+  /// blank. Breeze 3.1: a small one, every picture here is a row.
   Uri _art(Object? art, String fallback) {
     final uri = art is Uri ? art : Uri.tryParse(art?.toString() ?? '');
-    return (uri == null ? null : carArtUri(uri, fdroid: isFdroidBuild)) ??
-        _drawable(fallback);
+    final car = uri == null
+        ? null
+        : carArtUri(uri, fdroid: isFdroidBuild, thumb: breezeCarRowArtPixels);
+    return car ?? _drawable(fallback);
   }
 
   // ---------------------------------------------------------------------

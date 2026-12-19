@@ -83,6 +83,9 @@ fun main() {
     check("no client", !CarArtTrust.isKnownClient(null))
     check("hex", CarArtTrust.hex(byteArrayOf(0, 15, -1)) == "000fff")
 
+    // Breeze 3.1: the small covers (CarArtSizeTest.kt).
+    carArtSizeChecks(::check)
+
     println("$checks checks, $failures failures")
     if (failures > 0) exitProcess(1)
 }

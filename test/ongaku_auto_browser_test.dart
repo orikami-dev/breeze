@@ -589,6 +589,66 @@ void main() {
       expect(_decoded(art), 'https://example.com/a.jpg');
     });
 
+    // Breeze 3.1: rows carry a small cover (about 300 px), the picture and
+    // the extra the car's lists read (decision 7).
+    test('rows of lists, search and queue get a small cover', () async {
+      userLikedSongsList.value = [
+        _song('a', 'Aoi Sora'),
+        {
+          ..._song('yt', 'Clip'),
+          'highResImage':
+              'https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg',
+        },
+      ];
+      host.queue.addAll([_song('q1', 'Un')]);
+      final liked = await browser.children('liked_songs');
+      final queue = await browser.children('current_queue');
+      final found = await browser.search('Aoi');
+      final songs = [
+        for (final row in [...liked, ...queue, ...found])
+          if (row.playable == true && !row.id.startsWith('ongaku_shuffle:'))
+            row,
+      ];
+      expect(songs, hasLength(4));
+      for (final row in songs) {
+        final car = row.extras?['breezeCarArt'] as String?;
+        expect(car, isNotNull, reason: row.id);
+        for (final art in [row.artUri!, Uri.parse(car!)]) {
+          expect(art.scheme, 'content', reason: row.id);
+          final small =
+              art.queryParameters['s'] == '300' ||
+              _decoded(art).contains('/mqdefault.');
+          expect(small, isTrue, reason: '${row.id}: $art');
+        }
+      }
+      expect(_decoded(songs.first.artUri!), 'https://example.com/a.jpg');
+      expect(
+        _decoded(songs[1].artUri!),
+        'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg',
+      );
+    });
+
+    test('a local song keeps its own cover, small', () async {
+      final rows = [
+        carArtUri(Uri.file('/data/user/0/app/art/a.jpg'), thumb: 300)!,
+        carArtUri(Uri.parse('/data/user/0/app/art/a.jpg'), thumb: 300)!,
+        carArtUri(
+          Uri.parse('http://127.0.0.1:41397/art/nav/al-1'),
+          thumb: 300,
+        )!,
+      ];
+      expect(rows.map(_decoded), [
+        '/data/user/0/app/art/a.jpg',
+        '/data/user/0/app/art/a.jpg',
+        'http://127.0.0.1:41397/art/nav/al-1',
+      ]);
+      expect(rows.map((u) => u.queryParameters['s']), ['300', '300', '300']);
+      final drawable = Uri.parse(
+        'android.resource://$androidApplicationId/drawable/x',
+      );
+      expect(carArtUri(drawable, thumb: 300), drawable);
+    });
+
     // Bug: server covers come from the app's loopback proxy (http): they
     // were turned to https and never loaded.
     test('server covers keep the loopback http address', () {
