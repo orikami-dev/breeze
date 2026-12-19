@@ -36,9 +36,9 @@ void main() {
   });
 
   test('a slow request is noted at once, six a minute at most', () {
-    final t = timing();
-    t.record('children', 'home', rows: 8, ms: 20);
-    t.record('children', 'home', rows: 8, ms: 1500);
+    final t = timing()
+      ..record('children', 'home', rows: 8, ms: 20)
+      ..record('children', 'home', rows: 8, ms: 1500);
     expect(lines.last, 'Car timing: children home rows=8 ms=1500 slow');
     for (var i = 0; i < 10; i++) {
       t.record('play', 'song:liked', rows: 1, ms: 900 + i);
