@@ -41,6 +41,7 @@ import 'package:musify/ongaku/l10n/lecteur_strings.dart'; // Breeze 3.0.3
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/reglages_strings.dart'; // Breeze 2.3: groups
+import 'package:musify/ongaku/l10n/reseau_strings.dart'; // Breeze 3.1
 import 'package:musify/ongaku/maj/update_widgets.dart'; // Breeze 2.3
 import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/profils/profils_sheet.dart'; // Breeze 3.0
@@ -575,14 +576,19 @@ class _SettingsPageState extends State<SettingsPage> {
           OndeaSettingsItem(
             id: 'useProxy',
             group: reglages.groupConnection,
-            terms: [l10n.useProxy, l10n.useProxyDescription, 'proxy'],
+            // Breeze 3.1: the description says what the switch does.
+            terms: [
+              l10n.useProxy,
+              ReseauStrings.of(context).proxyDescription,
+              'proxy',
+            ],
             builder: (context) => ValueListenableBuilder<bool>(
               valueListenable: useProxy,
               builder: (_, value, __) {
                 return CustomBar(
                   l10n.useProxy,
                   FluentIcons.shield_24_regular,
-                  description: l10n.useProxyDescription,
+                  description: ReseauStrings.of(context).proxyDescription,
                   trailing: Switch(
                     value: value,
                     onChanged: (value) {

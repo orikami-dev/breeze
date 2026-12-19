@@ -34,6 +34,7 @@ import 'package:musify/ongaku/invite/guest_mode.dart'; // Breeze 2.5
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/profils/profils_service.dart'; // Breeze 3.0
 import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
+import 'package:musify/ongaku/reseau/proxy_switch.dart'; // Breeze 3.1
 import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
 import 'package:musify/services/data_manager.dart';
@@ -112,30 +113,15 @@ const Duration _manifestTimeout = Duration(seconds: 30);
 const Duration _cacheValidationDuration = Duration(hours: 1);
 
 /// Fetches a stream manifest for a song, honoring proxy settings.
-Future<StreamManifest?> _fetchStreamManifest(String songId) async {
-  if (useProxy.value) {
-    return ProxyManager().getSongManifest(songId).timeout(_manifestTimeout);
-  }
-
-  try {
-    return await getManifestWithFallback(
-      ytClient,
+// Breeze 3.1: « Utiliser un proxy » off = no proxy at all (Musify fell back
+// on public proxy lists after any failed lookup).
+Future<StreamManifest?> _fetchStreamManifest(String songId) =>
+    breezeFetchStreamManifest(
       songId,
-      timeout: _manifestTimeout,
+      proxyOn: useProxy.value,
+      direct: (id) =>
+          getManifestWithFallback(ytClient, id, timeout: _manifestTimeout),
     );
-  } on Exception catch (error, stackTrace) {
-    logger.log(
-      'Direct stream lookup failed for $songId; trying proxy fallback',
-      error: error,
-      stackTrace: stackTrace,
-    );
-    final manifest = await ProxyManager()
-        .getSongManifestViaProxy(songId)
-        .timeout(_manifestTimeout);
-    if (manifest != null) return manifest;
-    Error.throwWithStackTrace(error, stackTrace);
-  }
-}
 
 /// Returns a cached song URL if present and still valid.
 Future<String?> _getCachedSongUrl(

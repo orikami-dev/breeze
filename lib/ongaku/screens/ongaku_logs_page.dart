@@ -20,6 +20,7 @@ import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/profils/profil.dart';
 import 'package:musify/ongaku/profils/profils_service.dart';
+import 'package:musify/ongaku/reseau/logs_preview.dart';
 import 'package:musify/ongaku/scrobble/scrobble_service.dart';
 import 'package:musify/ongaku/serveurs/server_store.dart';
 import 'package:musify/ongaku/services/ongaku_logs.dart';
@@ -193,15 +194,18 @@ class _OngakuLogsPageState extends State<OngakuLogsPage> {
 
   Future<void> _send(OngakuStrings strings) async {
     final note = _description.text.trim();
-    final opened = await OngakuSound.sendLogs(
-      to: ongakuLogsAddress,
-      subject: '[$appName $ongakuVersion] Journaux',
-      text: note.isEmpty ? strings.logsMailBody : note,
-      fileName: 'breeze-journaux.txt',
-      content: _full(),
-    );
-    if (!mounted) return;
-    if (!opened) showToast(context, strings.logsNoMailApp);
+    // Breeze 3.1: the exact text first, sent only on « Envoyer ».
+    await breezeSendLogsAfterPreview(context, _full(), (content) async {
+      final opened = await OngakuSound.sendLogs(
+        to: ongakuLogsAddress,
+        subject: '[$appName $ongakuVersion] Journaux',
+        text: note.isEmpty ? strings.logsMailBody : note,
+        fileName: 'breeze-journaux.txt',
+        content: content,
+      );
+      if (!mounted) return;
+      if (!opened) showToast(context, strings.logsNoMailApp);
+    });
   }
 
   Future<void> _copy(OngakuStrings strings) async {

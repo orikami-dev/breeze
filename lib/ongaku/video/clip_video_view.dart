@@ -17,8 +17,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/l10n/clip_strings.dart';
 import 'package:musify/ongaku/l10n/motion_strings.dart';
+import 'package:musify/ongaku/l10n/reseau_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/video/clip_resolver.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
@@ -532,6 +535,7 @@ class _FullScreenShell extends StatefulWidget {
     this.positions,
     this.onSeek,
     this.live = false,
+    this.canPlay = true,
   });
 
   final String title;
@@ -543,6 +547,9 @@ class _FullScreenShell extends StatefulWidget {
   final Stream<PositionData>? positions;
   final ValueChanged<Duration>? onSeek;
   final bool live;
+
+  /// Breeze 3.1: false while there is nothing to play (the live failed).
+  final bool canPlay;
 
   @override
   State<_FullScreenShell> createState() => _FullScreenShellState();
@@ -690,22 +697,23 @@ class _FullScreenShellState extends State<_FullScreenShell>
                   curve: OngakuMotion.settle,
                   child: Row(
                     children: [
-                      StreamBuilder<bool>(
-                        stream: widget.playing,
-                        builder: (context, snapshot) {
-                          final playing = snapshot.data ?? false;
-                          return OndeaGlassRoundButton(
-                            size: 48,
-                            icon: playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            onTap: () {
-                              widget.onPlayPause(playing);
-                              _scheduleHide();
-                            },
-                          );
-                        },
-                      ),
+                      if (widget.canPlay)
+                        StreamBuilder<bool>(
+                          stream: widget.playing,
+                          builder: (context, snapshot) {
+                            final playing = snapshot.data ?? false;
+                            return OndeaGlassRoundButton(
+                              size: 48,
+                              icon: playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              onTap: () {
+                                widget.onPlayPause(playing);
+                                _scheduleHide();
+                              },
+                            );
+                          },
+                        ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: widget.positions != null
@@ -891,6 +899,11 @@ Future<void> openLiveVideo(
   );
 }
 
+/// Breeze 3.1: how long a live video may take to start before the page
+/// says so (tests shorten it).
+@visibleForTesting
+Duration breezeLiveVideoStartLimit = const Duration(seconds: 20);
+
 /// Makes the player of a live video (tests give a fake).
 @visibleForTesting
 VideoPlayerController Function(Uri url) breezeLiveVideoController =
@@ -913,6 +926,11 @@ class _LiveVideoPageState extends State<_LiveVideoPage> {
   Size? _screen;
   final _playing = StreamController<bool>.broadcast();
 
+  /// Breeze 3.1: the try under way; a late answer of an older one (after
+  /// the time limit or « Réessayer ») is stopped, never shown.
+  int _attempt = 0;
+  Timer? _limit;
+
   @override
   void initState() {
     super.initState();
@@ -924,29 +942,60 @@ class _LiveVideoPageState extends State<_LiveVideoPage> {
   }
 
   Future<void> _load() async {
+    final attempt = ++_attempt;
+    // Breeze 3.1: a live that never starts (no network, a stalled stream)
+    // ends on a message with « Réessayer », not an endless spinner.
+    _limit?.cancel();
+    _limit = Timer(breezeLiveVideoStartLimit, () {
+      if (mounted && attempt == _attempt) _fail('timeout');
+    });
     VideoPlayerController? video;
     try {
       final url = await widget.url();
+      if (!mounted || attempt != _attempt) return;
       final loading = video = breezeLiveVideoController(url);
       await loading.initialize();
-      if (mounted) {
+      if (mounted && attempt == _attempt) {
         loading.addListener(() {
           if (!_playing.isClosed) _playing.add(loading.value.isPlaying);
+          // Breeze 3.1: the stream broke after it started.
+          if (loading.value.hasError &&
+              identical(loading, _video) &&
+              mounted &&
+              !_failed) {
+            _fail(loading.value.errorDescription ?? 'error');
+          }
         });
         await loading.play();
       }
       // Breeze 3.0.3: closed while the video was starting: it is stopped
       // (it kept playing its sound behind the app, with nothing to stop
       // it: dispose() only knows a video that reached the screen).
-      if (!mounted) {
+      if (!mounted || attempt != _attempt) {
         await loading.dispose();
         return;
       }
+      _limit?.cancel();
       setState(() => _video = loading);
-    } catch (_) {
+    } catch (error) {
       if (!identical(video, _video)) unawaited(video?.dispose());
-      if (mounted) setState(() => _failed = true);
+      if (mounted && attempt == _attempt) _fail(error);
     }
+  }
+
+  void _fail(Object reason) {
+    logger.log('Breeze radio: live video did not start', error: reason);
+    _limit?.cancel();
+    _attempt++;
+    setState(() => _failed = true);
+  }
+
+  void _retry() {
+    final old = _video;
+    _video = null;
+    if (old != null) unawaited(old.dispose());
+    setState(() => _failed = false);
+    unawaited(_load());
   }
 
   @override
@@ -957,6 +1006,7 @@ class _LiveVideoPageState extends State<_LiveVideoPage> {
 
   @override
   void dispose() {
+    _limit?.cancel();
     unawaited(_video?.dispose());
     unawaited(_playing.close());
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -974,22 +1024,56 @@ class _LiveVideoPageState extends State<_LiveVideoPage> {
       title: widget.title,
       subtitle: strings.liveVideo,
       live: true,
+      canPlay: !_failed,
       onClose: () => Navigator.of(context).pop(),
       playing: _playing.stream,
       onPlayPause: (playing) => playing ? video?.pause() : video?.play(),
-      video: video != null
+      video: _failed
+          ? _LiveFailed(onRetry: _retry)
+          : video != null
           ? AspectRatio(
               aspectRatio: video.value.aspectRatio <= 0
                   ? 16 / 9
                   : video.value.aspectRatio,
               child: VideoPlayer(video),
             )
-          : _failed
-          ? Text(
-              strings.videoUnavailable,
-              style: const TextStyle(color: Colors.white70, fontSize: 16),
-            )
           : const SizedBox.square(dimension: 40, child: Spinner()),
+    );
+  }
+}
+
+/// Breeze 3.1: the live did not start (no network, the station's stream
+/// down, too long): the app's empty message on the black page, with
+/// « Réessayer ».
+class _LiveFailed extends StatelessWidget {
+  const _LiveFailed({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ReseauStrings.of(context);
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          brightness: Brightness.dark,
+          onSurface: Colors.white,
+        ),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
+          child: OndeaEmptyMessage(
+            key: const ValueKey('breeze-live-failed'),
+            icon: Icons.live_tv_rounded,
+            title: strings.liveFailedTitle,
+            body: strings.liveFailedBody,
+            action: strings.liveRetry,
+            onAction: onRetry,
+          ),
+        ),
+      ),
     );
   }
 }

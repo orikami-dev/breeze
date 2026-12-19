@@ -35,7 +35,6 @@ class ClipStrings {
   String get exitFullScreen => _t('exitFullScreen');
   String get fullScreen => _t('fullScreen');
   String get close => _t('close');
-  String get videoUnavailable => _t('videoUnavailable');
   String get liveVideo => _t('liveVideo');
   String get live => _t('live');
 
@@ -53,7 +52,6 @@ class ClipStrings {
       'exitFullScreen': 'Exit full screen',
       'fullScreen': 'Full screen',
       'close': 'Close',
-      'videoUnavailable': 'No video for this song',
       'liveVideo': 'Live video',
       'live': 'LIVE',
     },
@@ -70,7 +68,6 @@ class ClipStrings {
       'exitFullScreen': 'Quitter le plein écran',
       'fullScreen': 'Plein écran',
       'close': 'Fermer',
-      'videoUnavailable': 'Pas de vidéo pour ce titre',
       'liveVideo': 'Vidéo en direct',
       'live': 'DIRECT',
     },
@@ -91,7 +88,6 @@ class ClipStrings {
       'exitFullScreen': 'Salir de pantalla completa',
       'fullScreen': 'Pantalla completa',
       'close': 'Cerrar',
-      'videoUnavailable': 'Vídeo no disponible para esta canción',
       'liveVideo': 'Vídeo en directo',
       'live': 'DIRECTO',
     },
