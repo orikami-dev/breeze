@@ -18,7 +18,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
-import 'package:musify/ongaku/maj/update_check.dart' show breezeUpdateLink;
+import 'package:musify/ongaku/maj/update_check.dart'
+    show BreezeApk, breezeCurrentAbi, breezeUpdateInfoFrom, breezeUpdateLink;
 import 'package:musify/ongaku/maj/update_service.dart' show BreezeUpdates;
 import 'package:musify/ongaku/reseau/net_guards.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
@@ -99,6 +100,12 @@ Map<String, dynamic>? ondeaValidUpdateCheck(Object? decoded) {
   }
   return map;
 }
+
+/// Breeze 3.1: the APK of [check] (check.json) for the ABI this copy of the
+/// app runs as, or null when it has none: one rule for Musify's dialog and
+/// the pop-up (`BreezeUpdateInfo.apkFor`).
+BreezeApk? ondeaUpdateApk(Map<String, dynamic> check, {String? abi}) =>
+    breezeUpdateInfoFrom(check)?.apkFor(abi ?? breezeCurrentAbi());
 
 /// Downloads [url] into [target]: https only, an answer of 200, at most
 /// [maxBytes], and given up when the server stalls. The file is written
@@ -233,14 +240,14 @@ Future<bool> _offerUpdate(
 
   final context = NavigationManager().context;
   final strings = OngakuStrings.of(context);
-  final arm64 = (await getCPUArchitecture()).contains('aarch64');
-  final expected = (arm64 ? check['arm64sha256'] : null) ?? check['sha256'];
+  // Breeze 3.1: the checksum of the same file as the link (this ABI's).
+  final expected = ondeaUpdateApk(check)?.sha256;
   String? problem;
   try {
     problem = ongakuUpdateProblem(
       await OngakuSound.apkInfo(file.path),
       currentCode: ongakuVersionCode,
-      expectedSha256: expected?.toString(),
+      expectedSha256: expected,
     );
   } catch (e) {
     problem = 'unreadable ($e)';

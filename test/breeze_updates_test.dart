@@ -178,7 +178,7 @@ void main() {
         )['fr'],
       );
       expect(
-        info.downloadUrl(arm64: true).toString(),
+        info.apkFor(breezeAbiArm64)!.url.toString(),
         'https://github.com/orikami-dev/breeze/releases/download/v2.3.0/Breeze.apk',
       );
       // Unfilled, it is refused quietly (not JSON).
@@ -672,7 +672,7 @@ void main() {
         downloader: fake,
         updateFile: () async => File('${dir.path}/u.apk'),
         verify: (file, sha) async => sha == _sha ? null : 'bad sha',
-        isArm64: () async => true,
+        apk: _info().apkFor(breezeAbiArm64),
         onReady: (version, sha) => readyVersion = version,
       );
       final phases = <BreezeFlowPhase>[];
@@ -711,7 +711,7 @@ void main() {
         downloader: fake,
         updateFile: () async => file,
         verify: (file, sha) async => null,
-        isArm64: () async => false,
+        apk: _info().apkFor(null),
       );
       final done = flow.start();
       await Future<void>.delayed(Duration.zero);
@@ -731,7 +731,7 @@ void main() {
         downloader: _FakeDownloader(),
         updateFile: () async => file,
         verify: (file, sha) async => 'not signed with the same key',
-        isArm64: () async => false,
+        apk: _info().apkFor(null),
       );
       await flow.start();
       expect(flow.value.phase, BreezeFlowPhase.refused);
@@ -794,14 +794,20 @@ void main() {
       return () async => closed ? result : null;
     }
 
-    BreezeUpdateFlow flow(_FakeDownloader fake, Directory dir) =>
-        BreezeUpdateFlow(
-          info: _info(),
-          downloader: fake,
-          updateFile: () async => File('${dir.path}/u.apk'),
-          verify: (file, sha) async => null,
-          isArm64: () async => false,
-        );
+    BreezeUpdateFlow flow(
+      _FakeDownloader fake,
+      Directory dir, {
+      BreezeUpdateInfo? of,
+    }) {
+      final info = of ?? _info();
+      return BreezeUpdateFlow(
+        info: info,
+        downloader: fake,
+        updateFile: () async => File('${dir.path}/u.apk'),
+        verify: (file, sha) async => null,
+        apk: info.apkFor(null),
+      );
+    }
 
     testWidgets('says what is new, the size, and offers « Plus tard »', (
       tester,
@@ -843,7 +849,7 @@ void main() {
       addTearDown(() => dir.deleteSync(recursive: true));
       await open(
         tester,
-        flow: flow(_FakeDownloader(), dir),
+        flow: flow(_FakeDownloader(), dir, of: _info(size: null)),
         info: _info(size: null),
         notes: const [],
         // The folded cover screen.
@@ -854,6 +860,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Voir les nouveautés'), findsOneWidget);
       expect(find.textContaining('Mo'), findsNothing);
+    });
+
+    testWidgets('the size shown is this phone\'s file; cover screen, large '
+        'text', (tester) async {
+      final dir = Directory.systemTemp.createTempSync('breeze_pop_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      // check.json's size is the arm64 file's; this copy takes the 32-bit one.
+      final info = BreezeUpdateInfo(
+        version: '2.4.0',
+        url: Uri.parse(_apk),
+        sha256: _sha,
+        size: 17345678,
+        apks: {
+          breezeAbiArm32: BreezeApk(
+            url: Uri.parse(_apk.replaceAll('.apk', '-armeabi-v7a.apk')),
+            sha256: 'b' * 64,
+            size: 14200000,
+          ),
+        },
+        notes: const {
+          'fr': ['Nouvelle page Radio', 'Paroles plus rapides'],
+        },
+        date: DateTime(2026, 12, 24),
+      );
+      final flow = BreezeUpdateFlow(
+        info: info,
+        downloader: _FakeDownloader(),
+        updateFile: () async => File('${dir.path}/u.apk'),
+        verify: (file, sha) async => null,
+        apk: info.apkFor(breezeAbiArm32),
+      );
+      for (final scale in [1.0, 1.3, 2.0]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await open(
+          tester,
+          flow: flow,
+          info: info,
+          metered: true,
+          size: const Size(300, 560),
+        );
+        await tester.pump();
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(RegExp(r'14\sMo')), findsOneWidget);
+        expect(find.textContaining(RegExp(r'17\sMo')), findsNothing);
+        expect(tester.takeException(), isNull, reason: 'text scale $scale');
+        await tester.tap(find.text('Mettre à jour'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(RegExp(r'utilise 14\sMo de données mobiles')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull, reason: 'text scale $scale');
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('on mobile data it asks first; « Attendre le Wi-Fi »', (

@@ -2,34 +2,53 @@
 # Breeze 2.3 (léger): size breakdown of the release APK, and a budget so a
 # new version cannot grow silently. Measures an APK already built with
 #   flutter build apk --release --flavor github --target-platform android-arm64
+#   flutter build apk --release --flavor github --target-platform android-arm
 #
 #   scripts/apk_size.sh                 # build/app/outputs/flutter-apk/app-github-release.apk
 #   scripts/apk_size.sh path/to.apk     # another APK
+#   scripts/apk_size.sh path/to.apk armeabi-v7a   # and it must be that ABI's
 #   BUDGET_MB=19 scripts/apk_size.sh    # another budget
 #
-# Fails (exit 1) when the APK is over the budget or ships native libraries
-# for another ABI than arm64-v8a. Raise the budget only on purpose, after
-# measuring what the new weight buys (see "What keeps Breeze light" in
-# ONGAKU.md).
+# Breeze 3.1: two APKs, one per ABI (never a universal one). The ABI is read
+# from the APK (its lib/<abi>/ folders) and each has its own budget; a second
+# argument (arm64-v8a or armeabi-v7a) says which one the file must be.
+#
+# Fails (exit 1) when the APK is over its budget, ships native libraries for
+# more than one ABI or for another than arm64-v8a / armeabi-v7a, or is not
+# the ABI asked for. Raise a budget only on purpose, after measuring what the
+# new weight buys (see "What keeps Breeze light" in ONGAKU.md).
 set -euo pipefail
 
 APK="${1:-build/app/outputs/flutter-apk/app-github-release.apk}"
-# 2.3: 17.4 MB (17 422 884 bytes) + about 1 MB of headroom.
-BUDGET_MB="${BUDGET_MB:-17.0}"
+WANT_ABI="${2:-}"
+# arm64: 3.0.3 is 15.67 MB (15 673 290 bytes) + about 1.3 MB of headroom.
+BUDGET_ARM64_MB=17.0
+# 32-bit: same budget until measured (set after the first build).
+BUDGET_ARM32_MB=17.0
 
 if [[ ! -f "$APK" ]]; then
   echo "No APK at $APK: build it first (see the top of this script)." >&2
   exit 2
 fi
+case "$WANT_ABI" in
+  ""|arm64-v8a|armeabi-v7a) ;;
+  *) echo "Unknown ABI '$WANT_ABI' (arm64-v8a or armeabi-v7a)." >&2; exit 2 ;;
+esac
 
-python3 -I - "$APK" "$BUDGET_MB" <<'PY'
+python3 -I - "$APK" "$WANT_ABI" "${BUDGET_MB:-}" "$BUDGET_ARM64_MB" "$BUDGET_ARM32_MB" <<'PY'
 import os
 import sys
 import zipfile
 
-apk, budget_mb = sys.argv[1], float(sys.argv[2])
+apk, want_abi, budget_env = sys.argv[1], sys.argv[2], sys.argv[3]
+budgets = {'arm64-v8a': float(sys.argv[4]), 'armeabi-v7a': float(sys.argv[5])}
 size = os.path.getsize(apk)
 entries = zipfile.ZipFile(apk).infolist()
+# The ABIs this APK holds native code for: exactly one is expected.
+abis = sorted({e.filename.split('/')[1] for e in entries
+               if e.filename.startswith('lib/') and e.filename.endswith('.so')})
+abi = abis[0] if len(abis) == 1 else None
+budget_mb = float(budget_env) if budget_env else budgets.get(abi, budgets['arm64-v8a'])
 
 
 def category(name):
@@ -60,7 +79,8 @@ for e in entries:
     c[2] += 1
 
 mb = 1_000_000
-print(f'{apk}: {size / mb:.2f} MB ({size} bytes), budget {budget_mb:.2f} MB\n')
+print(f'{apk}: {", ".join(abis) or "no native code"}, '
+      f'{size / mb:.2f} MB ({size} bytes), budget {budget_mb:.2f} MB\n')
 print(f'{"category":44s} {"in APK":>9s} {"unpacked":>9s} files')
 for name, (stored, raw, n) in sorted(cats.items(), key=lambda kv: -kv[1][0]):
     print(f'{name:44s} {stored / mb:8.2f}M {raw / mb:8.2f}M {n:5d}')
@@ -79,9 +99,11 @@ print(f'\non the phone: about {(size + extracted) / mb:.1f} MB '
       'before ART\'s compiled code and the app\'s data)')
 
 errors = []
-abis = sorted({e.filename.split('/')[1] for e in libs})
-if abis and abis != ['arm64-v8a']:
-    errors.append(f'native libraries for {", ".join(abis)} (only arm64-v8a expected)')
+if abi not in budgets:
+    errors.append(f'native libraries for {", ".join(abis) or "no ABI"} '
+                  '(one ABI per APK: arm64-v8a or armeabi-v7a)')
+elif want_abi and abi != want_abi:
+    errors.append(f'this is the {abi} APK, not the {want_abi} one')
 if size > budget_mb * mb:
     errors.append(f'{size / mb:.2f} MB is over the {budget_mb:.2f} MB budget')
 if errors:

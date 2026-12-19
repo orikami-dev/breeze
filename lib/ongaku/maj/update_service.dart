@@ -20,6 +20,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/brand.dart';
+import 'package:musify/ongaku/l10n/android_strings.dart';
 import 'package:musify/ongaku/l10n/maj_strings.dart';
 import 'package:musify/ongaku/maj/update_check.dart';
 import 'package:musify/ongaku/maj/update_download.dart';
@@ -219,7 +220,10 @@ class BreezeUpdates {
     return File('${dir.path}/$breezeUpdateFileName');
   }
 
-  static Future<bool> _isArm64() async => BreezeUpdateInfo.runsArm64();
+  /// Breeze 3.1: Android's name of the ABI the app runs as (replaced in
+  /// tests): the APK of check.json this phone takes.
+  @visibleForTesting
+  static String? Function() currentAbi = breezeCurrentAbi;
 
   /// Ongaku's checks, unchanged: same package, newer version code, same
   /// signing key, and the SHA-256 of check.json when it gives one.
@@ -230,17 +234,19 @@ class BreezeUpdates {
         expectedSha256: sha256,
       );
 
-  /// The flow of [info]'s version (one at a time).
-  static BreezeUpdateFlow _flowFor(BreezeUpdateInfo info) {
+  /// The flow of [info]'s version (one at a time). [apk]: the file to
+  /// download, when it is not simply the one of the app's ABI (its size
+  /// read from the network).
+  static BreezeUpdateFlow _flowFor(BreezeUpdateInfo info, [BreezeApk? apk]) {
     final flow = _flow;
     if (flow != null && flow.info.version == info.version) return flow;
     flow?.cancel();
     return _flow = BreezeUpdateFlow(
       info: info,
+      apk: apk ?? info.apkFor(currentAbi()),
       downloader: downloader,
       updateFile: _updateFile,
       verify: _verify,
-      isArm64: _isArm64,
       notifier: const BreezeUpdateNotifications(),
       onReady: (version, sha) {
         state = state.copyWith(
@@ -326,11 +332,21 @@ class BreezeUpdates {
     } catch (_) {}
   }
 
+  /// Breeze 3.1: whether [info] has no APK for the ABI this copy runs as
+  /// (a 32-bit copy and a release that ships the arm64 APK only): it is
+  /// not an update for this phone.
+  static bool _notForThisPhone(BreezeUpdateInfo? info) =>
+      info != null && info.apkFor(currentAbi()) == null;
+
   /// Decides and acts on [info]. Returns whether something was offered.
   static Future<bool> _act(
     BreezeUpdateInfo? info, {
     required bool manual,
   }) async {
+    if (_notForThisPhone(info)) {
+      logger.log('Breeze update: no APK for this phone in ${info!.version}');
+      info = null;
+    }
     final s = state;
     final action = breezeUpdateDecision(
       info: info,
@@ -379,31 +395,35 @@ class BreezeUpdates {
       _waitForWifi(info!);
       return true;
     }
-    final full = await _complete(info!);
+    final (full, apk) = await _complete(info!);
     if (!manual && !_inFront) {
       unawaited(BreezeUpdateNotifications.available(full.version));
     }
     _enqueue(
-      (context) => _showPopup(context, full),
+      (context) => _showPopup(context, full, apk),
       delay: manual ? Duration.zero : const Duration(seconds: 3),
     );
     return true;
   }
 
-  /// Adds the size and the notes when check.json has none.
-  static Future<BreezeUpdateInfo> _complete(BreezeUpdateInfo info) async {
-    if (info.size != null && info.notes.isNotEmpty) return info;
+  /// Adds the notes when check.json has none, and the size of this phone's
+  /// APK when check.json does not give it.
+  static Future<(BreezeUpdateInfo, BreezeApk?)> _complete(
+    BreezeUpdateInfo info,
+  ) async {
+    final apk = info.apkFor(currentAbi());
+    if ((apk == null || apk.size != null) && info.notes.isNotEmpty) {
+      return (info, apk);
+    }
     final client = newClient();
     try {
-      final arm64 = await _isArm64();
-      final url = info.downloadUrl(arm64: arm64);
-      final size =
-          info.size ??
-          (url == null ? null : await breezeFetchUpdateSize(client, url));
+      final size = apk == null || apk.size != null
+          ? null
+          : await breezeFetchUpdateSize(client, apk.url);
       final notes = info.notes.isNotEmpty
           ? info.notes
           : await breezeFetchUpdateNotes(client, info);
-      return info.copyWith(size: size, notes: notes);
+      return (info.copyWith(notes: notes), apk?.withSize(size));
     } finally {
       client.close();
     }
@@ -462,10 +482,18 @@ class BreezeUpdates {
       return;
     }
     if (!await _act(result.info, manual: true) && context.mounted) {
+      // Breeze 3.1: a newer version that has no file for this phone yet.
+      final notYet =
+          _notForThisPhone(result.info) &&
+          breezeVersionIsNewer(ongakuVersion, result.info!.version);
       showToast(
         context,
-        strings.upToDate,
-        icon: FluentIcons.checkmark_circle_24_regular,
+        notYet
+            ? AndroidStrings.of(context).updateNotForPhone
+            : strings.upToDate,
+        icon: notYet
+            ? FluentIcons.phone_24_regular
+            : FluentIcons.checkmark_circle_24_regular,
       );
     }
   }
@@ -509,11 +537,12 @@ class BreezeUpdates {
 
   static Future<void> _showPopup(
     BuildContext context,
-    BreezeUpdateInfo info,
-  ) async {
+    BreezeUpdateInfo info, [
+    BreezeApk? apk,
+  ]) async {
     if (_popupOpen) return;
     _popupOpen = true;
-    final flow = _flowFor(info);
+    final flow = _flowFor(info, apk);
     BreezePopupResult? result;
     try {
       result = await showOndeaDialog<BreezePopupResult>(
