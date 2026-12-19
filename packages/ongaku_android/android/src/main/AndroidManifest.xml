@@ -87,6 +87,12 @@
             android:name="dev.orikami.breeze.platform.MediaCommandReceiver"
             android:exported="false" />
 
+        <!-- Breeze 3.1: the playback service could not go to the foreground
+             (PlaybackStart.kt): only the app's own service sends this. -->
+        <receiver
+            android:name="dev.orikami.breeze.platform.PlaybackRefusedReceiver"
+            android:exported="false" />
+
         <!-- Quick Settings tile: play / pause with the current song. -->
         <service
             android:name="dev.orikami.breeze.platform.NowPlayingTileService"

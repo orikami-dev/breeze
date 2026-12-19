@@ -52,7 +52,14 @@ class NowPlayingTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val state = NowPlayingStore.load(this)
-        if (state.active && NowPlayingStore.playerAlive) {
+        // Breeze 3.1: before a play, the playback service goes to the
+        // foreground (PlaybackStart); refused, the app is opened instead.
+        fun mayPlay() = state.playing || PlaybackStart.before(
+            this,
+            PlaybackStartLogic.Entry.TILE,
+            LAUNCH_PLAY,
+        ) == PlaybackStartLogic.Action.PLAY
+        if (state.active && NowPlayingStore.playerAlive && mayPlay()) {
             MediaCommands.send(this, MediaCommand.PLAY_PAUSE)
             // Optimistic: the player sends the real state right after.
             refresh(state.copy(playing = !state.playing))

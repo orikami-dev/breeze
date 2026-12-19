@@ -27,4 +27,9 @@
     <string name="breeze_w_sc_favorites_long">Favoris, lecture aléatoire</string>
     <string name="breeze_w_sc_offline">Hors ligne</string>
     <string name="breeze_w_sc_offline_long">Radio hors ligne</string>
+
+    <string name="breeze_start_preparing">Préparation de la lecture…</string>
+    <string name="breeze_start_channel">Lancement de la lecture</string>
+    <string name="breeze_start_tap_title">Touchez pour lancer la lecture</string>
+    <string name="breeze_start_tap_text">Android n\'a pas laissé Breeze démarrer seul.</string>
 </resources>

@@ -37,4 +37,22 @@ class BreezeCasqueNative {
         'enabled': enabled,
       }) ??
       false;
+
+  /// Breeze 3.1: before a song starts by itself, the playback service
+  /// goes to the foreground (`PlaybackStart.kt`). False when Android
+  /// refused: « Touchez pour lancer la lecture » is shown, nothing plays.
+  static Future<bool> prepareToPlay() async =>
+      await _channel.invokeMethod<bool>('prepareToPlay') ?? true;
+
+  /// Nothing starts after all: the service leaves the foreground it took
+  /// when the connection arrived.
+  static Future<void> releasePlayStart() =>
+      _channel.invokeMethod<void>('releasePlayStart');
+
+  /// Whether « Batterie non restreinte » is worth showing: the option is
+  /// [enabled], the phone runs Android 12 or later and the user has not
+  /// done it yet.
+  static Future<bool> batteryHint({required bool enabled}) async =>
+      await _channel.invokeMethod<bool>('batteryHint', {'enabled': enabled}) ??
+      false;
 }

@@ -20,6 +20,7 @@ import 'package:musify/ongaku/android/widget_glass.dart';
 import 'package:musify/ongaku/android/widget_settings.dart';
 import 'package:musify/ongaku/android/widget_shortcuts.dart';
 import 'package:musify/ongaku/bulle/bulle_binding.dart'; // Breeze 2.4
+import 'package:musify/ongaku/casque/casque_binding.dart'; // Breeze 3.1
 import 'package:musify/ongaku/routines/routine_runner.dart'; // Breeze 2.5
 import 'package:musify/ongaku/services/ongaku_notification.dart'
     show ongakuIsLiked;
@@ -88,6 +89,12 @@ Future<void> _takeLaunchAction() async {
     if (action == null) return;
     if (action == 'play') {
       if (!audioHandler.playbackState.value.playing) await audioHandler.play();
+      return;
+    }
+    // Breeze 3.1: « Touchez pour lancer la lecture » after a Bluetooth
+    // connection (PlaybackStart.kt): the connected device's rule.
+    if (action == 'connect') {
+      await BreezeCasque.playForConnected(audioHandler.play);
       return;
     }
     // Breeze 2.5: breeze:// links and « play from search » (routines/).

@@ -40,6 +40,20 @@ class MediaCommandReceiver : BroadcastReceiver() {
         // song as playing): draw what is true now; the player sends the
         // rest once it runs.
         if (!NowPlayingStore.playerAlive) NowPlayingWidgets.updateAll(context)
+        // Breeze 3.1: a command that may start a song puts the playback
+        // service in the foreground first (PlaybackStart); now, while the
+        // tap on the widget still allows it.
+        val plays = NowPlayingStore.playerAlive && NowPlayingStore.load(context).playing
+        if (command != MediaCommand.LIKE && !plays) {
+            val outcome = PlaybackStart.before(
+                context,
+                PlaybackStartLogic.Entry.WIDGET,
+                NowPlayingTileService.LAUNCH_PLAY,
+            )
+            // Refused: « Touchez pour lancer la lecture » is shown instead
+            // of a play that Android would mute.
+            if (outcome != PlaybackStartLogic.Action.PLAY && command == MediaCommand.PLAY_PAUSE) return
+        }
         MediaCommands.send(context.applicationContext, command)
     }
 }

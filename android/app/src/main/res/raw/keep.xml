@@ -5,7 +5,8 @@
      Breeze 3.0.3 (léger): only the app's own drawables (ic_breeze_*,
      ic_launcher*, audio_service_*, breeze_*, ongaku_*), no longer every
      library drawable (AppCompat abc_*, Material mtrl_*...) that no code
-     reaches. A drawable named at run time must match one of these. -->
+     reaches. A drawable named at run time must match one of these.
+     Breeze 3.1: one string read by its name (BreezeEarlyStart.java). -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-  tools:keep="@drawable/ic_breeze_*,@drawable/ic_launcher*,@drawable/audio_service_*,@drawable/breeze_*,@drawable/ongaku_*,@mipmap/*,@xml/*"
+  tools:keep="@drawable/ic_breeze_*,@drawable/ic_launcher*,@drawable/audio_service_*,@drawable/breeze_*,@drawable/ongaku_*,@mipmap/*,@xml/*,@string/breeze_start_preparing"
 />

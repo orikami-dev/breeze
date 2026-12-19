@@ -95,7 +95,16 @@ object BreezeLinks {
             "control" -> {
                 val command = segments.singleOrNull() ?: return
                 if (command !in CONTROLS) return
-                if (NowPlayingStore.playerAlive) {
+                // Breeze 3.1: before a play, the playback service goes to
+                // the foreground (PlaybackStart); refused, the app is
+                // opened instead.
+                val mayPlay = command == "pause" || !NowPlayingStore.playerAlive ||
+                    PlaybackStart.before(
+                        activity,
+                        PlaybackStartLogic.Entry.LINK,
+                        NowPlayingTileService.LAUNCH_PLAY,
+                    ) == PlaybackStartLogic.Action.PLAY
+                if (NowPlayingStore.playerAlive && (mayPlay || command != "play")) {
                     Transport(activity.applicationContext, command).connect()
                 } else if (command == "play") {
                     openApp(activity, NowPlayingTileService.LAUNCH_PLAY)

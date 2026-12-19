@@ -41,6 +41,20 @@ abstract class CasqueChannel {
   /// Android's « Appareils à proximité » (always true before Android 12).
   Future<bool> bluetoothAllowed();
   Future<bool> requestBluetooth();
+
+  /// Breeze 3.1: to call before a song starts by itself. Android 15 mutes
+  /// an app that is neither on screen nor running its playback service in
+  /// the foreground, so the service goes there first. False: Android
+  /// refused it, the user sees « Touchez pour lancer la lecture », and
+  /// nothing must be played.
+  Future<bool> prepareToPlay();
+
+  /// Nothing starts after all (see [prepareToPlay]).
+  Future<void> releasePlayStart();
+
+  /// Whether to show « Batterie non restreinte » while « Même app
+  /// fermée » is [enabled].
+  Future<bool> batteryHint({required bool enabled});
 }
 
 /// The real one (`CasqueBridge.kt` in packages/ongaku_android).
@@ -69,4 +83,14 @@ class AndroidCasqueChannel implements CasqueChannel {
   @override
   Future<bool> requestBluetooth() async =>
       (await Permission.bluetoothConnect.request()).isGranted;
+
+  @override
+  Future<bool> prepareToPlay() => BreezeCasqueNative.prepareToPlay();
+
+  @override
+  Future<void> releasePlayStart() => BreezeCasqueNative.releasePlayStart();
+
+  @override
+  Future<bool> batteryHint({required bool enabled}) =>
+      BreezeCasqueNative.batteryHint(enabled: enabled);
 }

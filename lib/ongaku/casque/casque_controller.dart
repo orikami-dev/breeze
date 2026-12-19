@@ -90,8 +90,52 @@ class CasqueController {
   /// The output is [route]. [woken]: the app was just started by this
   /// device's Bluetooth connection (only looked at for the first route).
   Future<void> routeChanged(OutputRoute route, {bool woken = false}) async {
+    final started = await _routeChanged(route, woken: woken);
+    // Breeze 3.1: the playback service may have gone to the foreground
+    // when the Bluetooth connection arrived; nothing started, it lets go.
+    if (!started) await _release();
+  }
+
+  Future<void> _release() async {
+    try {
+      await channel.releasePlayStart();
+    } catch (_) {}
+  }
+
+  /// Breeze 3.1: « Touchez pour lancer la lecture » was tapped: plays what
+  /// the rule of the output says, or goes on with what was playing.
+  Future<void> playNow() async {
+    if (host.playing) return;
+    // A start that was waiting for the output to settle is replaced by
+    // this one.
+    _generation++;
+    final route = _route;
+    final device = route == null ? null : devices.value[route.id];
+    final outcome = device == null
+        ? ConnectOutcome.resume
+        : decideOnConnect(
+            rule: device.rule,
+            returnedAfterRemoval: false,
+            resumeOnReturn: false,
+            playing: false,
+            carResumes: false,
+          );
+    try {
+      if (device != null &&
+          outcome == ConnectOutcome.start &&
+          await host.start(device.rule)) {
+        return;
+      }
+      await host.resume();
+    } catch (e) {
+      _log('Breeze casque: start after the notification failed', e);
+    }
+  }
+
+  /// True when something was started.
+  Future<bool> _routeChanged(OutputRoute route, {required bool woken}) async {
     final previous = _route;
-    if (previous != null && previous.id == route.id) return;
+    if (previous != null && previous.id == route.id) return true;
     _route = route;
     final now = clock();
     final generation = ++_generation;
@@ -114,18 +158,22 @@ class CasqueController {
         _log('Breeze casque: pause failed', e);
       }
     }
-    if (!remembered) return;
+    if (!remembered) return false;
     final device = devices.value[route.id];
-    if (device == null) return;
+    if (device == null) return false;
     // The output the app starts on is not a connection, unless that
     // connection is what started the app.
     final connected =
         previous != null || (woken && route.type == OutputType.bluetooth);
-    if (!connected) return;
-    await _connected(device, generation, returned: change.returnedAfterRemoval);
+    if (!connected) return false;
+    return _connected(
+      device,
+      generation,
+      returned: change.returnedAfterRemoval,
+    );
   }
 
-  Future<void> _connected(
+  Future<bool> _connected(
     CasqueDevice device,
     int generation, {
     required bool returned,
@@ -137,31 +185,40 @@ class CasqueController {
       playing: host.playing,
       carResumes: carResumes(),
     );
-    if (decide() == ConnectOutcome.nothing) return;
+    if (decide() == ConnectOutcome.nothing) return false;
     await _wait(settle);
     // Gone again, or something changed meanwhile (the user pressed play,
-    // the car took over).
-    if (generation != _generation) return;
+    // the car took over): that newer change answers for itself.
+    if (generation != _generation) return true;
     final outcome = decide();
-    if (outcome == ConnectOutcome.nothing) return;
+    if (outcome == ConnectOutcome.nothing) return false;
     try {
       final status = await channel.audioStatus();
-      if (generation != _generation || host.playing) return;
+      if (generation != _generation || host.playing) return true;
       if (!casqueMayStart(
         audioMode: status.mode,
         otherMusic: status.otherMusic,
         focusLost: machine.focusLost,
       )) {
         _log('Breeze casque: not started (call or other audio)');
-        return;
+        return false;
+      }
+      // Breeze 3.1: the playback service in the foreground first (Android
+      // 15 mutes a background app without it). Refused: the user sees
+      // « Touchez pour lancer la lecture » and nothing plays.
+      if (!await channel.prepareToPlay()) {
+        _log('Breeze casque: Android refused the start in the background');
+        return true;
       }
       if (outcome == ConnectOutcome.resume) {
         await host.resume();
-      } else if (!await host.start(device.rule)) {
-        _log('Breeze casque: nothing to play for the rule');
+        return true;
       }
+      if (await host.start(device.rule)) return true;
+      _log('Breeze casque: nothing to play for the rule');
     } catch (e) {
       _log('Breeze casque: start on connection failed', e);
     }
+    return false;
   }
 }
