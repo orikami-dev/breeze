@@ -1081,6 +1081,11 @@ Future<void> showOndeaAddMenu(BuildContext context) {
 }
 
 /// A centred message for an empty list, with an optional button.
+///
+/// Breeze 3.1: the one empty state of the app (Fichiers du téléphone, Tous
+/// les titres, Réveil, the searches, a page not found, « Diffuser » use it
+/// too). [secondaryAction] is a second button under the first;
+/// [onActionFrom] gets the button's context (a menu opened next to it).
 class OndeaEmptyMessage extends StatelessWidget {
   const OndeaEmptyMessage({
     super.key,
@@ -1089,6 +1094,9 @@ class OndeaEmptyMessage extends StatelessWidget {
     this.body,
     this.action,
     this.onAction,
+    this.onActionFrom,
+    this.secondaryAction,
+    this.onSecondaryAction,
   });
 
   final IconData icon;
@@ -1096,6 +1104,9 @@ class OndeaEmptyMessage extends StatelessWidget {
   final String? body;
   final String? action;
   final VoidCallback? onAction;
+  final ValueChanged<BuildContext>? onActionFrom;
+  final String? secondaryAction;
+  final VoidCallback? onSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
@@ -1133,9 +1144,23 @@ class OndeaEmptyMessage extends StatelessWidget {
               ),
             ),
           ],
-          if (action != null && onAction != null) ...[
+          if (action != null && (onAction != null || onActionFrom != null)) ...[
             const SizedBox(height: 16),
-            FilledButton.tonal(onPressed: onAction, child: Text(action!)),
+            Builder(
+              builder: (button) => FilledButton.tonal(
+                onPressed: onActionFrom != null
+                    ? () => onActionFrom!(button)
+                    : onAction,
+                child: Text(action!, textAlign: TextAlign.center),
+              ),
+            ),
+          ],
+          if (secondaryAction != null && onSecondaryAction != null) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: onSecondaryAction,
+              child: Text(secondaryAction!, textAlign: TextAlign.center),
+            ),
           ],
         ],
       ),

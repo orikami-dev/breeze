@@ -12,6 +12,8 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/harmonie/glass_parts.dart';
 import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/reveil_strings.dart';
@@ -226,7 +228,14 @@ class _ReveilPageState extends State<ReveilPage> {
                   children: [
                     if (supported) _Warnings(status: status, strings: strings),
                     if (alarms.isEmpty)
-                      _Empty(strings: strings, onAdd: (c) => _edit(null, c))
+                      // Breeze 3.1: the shared empty state.
+                      OndeaEmptyMessage(
+                        icon: Icons.alarm_rounded,
+                        title: strings.none,
+                        body: strings.emptyBody,
+                        action: strings.add,
+                        onActionFrom: (c) => _edit(null, c),
+                      )
                     else ...[
                       _NextLine(strings: strings),
                       for (final alarm in alarms)
@@ -436,60 +445,6 @@ class _AlarmTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.strings, required this.onAdd});
-
-  final ReveilStrings strings;
-  final void Function(BuildContext anchor) onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 28),
-      child: Column(
-        children: [
-          Icon(
-            Icons.alarm_rounded,
-            size: 44,
-            color: colorScheme.primary.withValues(alpha: 0.9),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            strings.none,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            strings.emptyBody,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14.5,
-              height: 1.3,
-              color: colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Builder(
-            builder: (button) => BreezePill(
-              label: strings.add,
-              icon: Icons.add_rounded,
-              selected: true,
-              onTap: () => onAdd(button),
-            ),
-          ),
-        ],
       ),
     );
   }

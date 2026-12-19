@@ -10,6 +10,8 @@
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/catalogues/catalogue_routes.dart';
 import 'package:musify/ongaku/decouverte/decouverte_routes.dart';
 import 'package:musify/ongaku/explore/explore_browse_page.dart';
@@ -120,7 +122,7 @@ StatefulShellBranch ondeaExploreBranch({
                           NavigationStrings.of(context).genresAndMoods,
                       color: category?.color,
                     )
-                  : const _NotFound(),
+                  : const OndeaNotFoundPage(),
               state: state,
             );
           },
@@ -132,7 +134,7 @@ StatefulShellBranch ondeaExploreBranch({
             final genre = ondeaGenres.where((g) => g.key == key).firstOrNull;
             return pushPage(
               child: genre == null
-                  ? const _NotFound()
+                  ? const OndeaNotFoundPage()
                   : ExploreBrowsePage.genre(
                       genre: genre,
                       title: NavigationStrings.of(context).genre(genre.key),
@@ -174,7 +176,7 @@ GoRoute _moodRoute(PushPageBuilder pushPage) => GoRoute(
     final mood = ondeaMoodByKey(state.pathParameters['moodKey'] ?? '');
     return pushPage(
       child: mood == null
-          ? const _NotFound()
+          ? const OndeaNotFoundPage()
           : ExploreBrowsePage.mood(
               language: exploreLanguageOf(context),
               mood: mood,
@@ -206,7 +208,7 @@ Widget _songListPage(String id, Object? extra) {
         );
       }
       final list = HomeFeedCache.read()?.songList(id);
-      if (list == null) return const _NotFound();
+      if (list == null) return const OndeaNotFoundPage();
       final mix = list.mix;
       return OndeaSongListPage(
         title: mix != null
@@ -228,12 +230,12 @@ Widget _coverFor(String id, int number, List<Map<String, dynamic>> songs) =>
       mix: HomeMix(id: id, number: number, artists: const [], songs: songs),
     );
 
-class _NotFound extends StatelessWidget {
-  const _NotFound();
+/// A link to a page that does not exist (or no longer).
+class OndeaNotFoundPage extends StatelessWidget {
+  const OndeaNotFoundPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -243,13 +245,13 @@ class _NotFound extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: _Back(),
             ),
+            // Breeze 3.1: the shared empty state.
             Expanded(
               child: Center(
-                child: Text(
-                  NavigationStrings.of(context).nothingHere,
-                  style: TextStyle(
-                    color: colorScheme.onSurface.withValues(alpha: 0.6),
-                    fontSize: 16,
+                child: SingleChildScrollView(
+                  child: OndeaEmptyMessage(
+                    icon: Icons.search_off_rounded,
+                    title: NavigationStrings.of(context).nothingHere,
                   ),
                 ),
               ),

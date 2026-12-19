@@ -10,6 +10,8 @@
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -151,53 +153,18 @@ class OndeaSettingsSections extends StatelessWidget {
         ),
       );
     }
-    if (groups.isEmpty) return _NoResult(query: query.trim());
+    if (groups.isEmpty) {
+      // Breeze 3.1: the shared empty state.
+      final strings = MarqueStrings.of(context);
+      return OndeaEmptyMessage(
+        icon: FluentIcons.search_24_regular,
+        title: strings.noSettingFound(query.trim()),
+        body: strings.noSettingFoundHint,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: groups,
-    );
-  }
-}
-
-class _NoResult extends StatelessWidget {
-  const _NoResult({required this.query});
-
-  final String query;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = MarqueStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
-      child: Column(
-        children: [
-          Icon(
-            FluentIcons.search_24_regular,
-            size: 40,
-            color: colorScheme.onSurface.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            strings.noSettingFound(query),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            strings.noSettingFoundHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: colorScheme.onSurface.withValues(alpha: 0.55),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

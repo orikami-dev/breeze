@@ -40,6 +40,7 @@ class AccueilStrings {
   String last(String date) => _t('last').replaceAll('{date}', date);
   String get wifiShort => _t('wifiShort');
   String get cloudShort => _t('cloudShort');
+  String get noSongs => _t('noSongs');
 
   static const Map<String, Map<String, String>> _all = {
     'en': {
@@ -55,6 +56,7 @@ class AccueilStrings {
       'last': 'Last sync: {date}',
       'wifiShort': 'Wi-Fi',
       'cloudShort': 'cloud',
+      'noSongs': 'No Songs Yet',
     },
     'fr': {
       'sync': 'Synchro',
@@ -69,6 +71,7 @@ class AccueilStrings {
       'last': 'Dernière synchro : {date}',
       'wifiShort': 'Wi-Fi',
       'cloudShort': 'cloud',
+      'noSongs': 'Aucun titre',
     },
   };
 }

@@ -19,6 +19,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
+    show OndeaEmptyMessage;
 import 'package:musify/ongaku/cast/cast_controller.dart';
 import 'package:musify/ongaku/cast/cast_discovery.dart';
 import 'package:musify/ongaku/cast/cast_models.dart';
@@ -132,7 +134,17 @@ class BreezeCastPanel extends StatelessWidget {
                 if (session != null && !devices.contains(session.device))
                   session.device,
               ];
-              if (shown.isEmpty) return _Empty(discovery: discovery);
+              if (shown.isEmpty) {
+                // Breeze 3.1: the shared empty state.
+                return ValueListenableBuilder<bool>(
+                  valueListenable: discovery.searching,
+                  builder: (context, searching, _) => OndeaEmptyMessage(
+                    icon: Icons.cast_rounded,
+                    title: searching ? strings.searching : strings.nothingFound,
+                    body: searching ? null : strings.nothingFoundHint,
+                  ),
+                );
+              }
               return OndeaMenuList(
                 children: [
                   for (final device in shown)
@@ -207,48 +219,6 @@ class _SectionLabel extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.discovery});
-
-  final CastDiscovery discovery;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = CastStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    return ValueListenableBuilder<bool>(
-      valueListenable: discovery.searching,
-      builder: (context, searching, _) => Padding(
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              searching ? strings.searching : strings.nothingFound,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 15,
-                color: colorScheme.onSurface.withValues(alpha: 0.8),
-              ),
-            ),
-            if (!searching) ...[
-              const SizedBox(height: 2),
-              Text(
-                strings.nothingFoundHint,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12.5,
-                  color: colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
