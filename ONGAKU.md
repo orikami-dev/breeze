@@ -167,7 +167,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `pubspec.yaml` (3.0 ensemble) | Breeze 3.0: `qr` (pure Dart, depends on `meta` only): draws the session's QR code; no camera library (friends scan with their camera app) |
 | `lib/main.dart` (3.0 profils) | Breeze 3.0: `BreezeProfils.start()` right after Hive opens its boxes: finishes a profile switch cut short, creates the first profile on the first start of 3.0 (`lib/ongaku/profils/`) |
 | `lib/services/common_services.dart` (3.0 profils) | Breeze 3.0: `_makeSongOffline` takes the file another profile already downloaded (`BreezeProfils.adoptSharedDownload`); `removeSongFromOffline` keeps a file another profile keeps (`BreezeProfils.keptByAnotherProfile`) |
-| `lib/screens/settings_page.dart` (3.0 profils, synchro) | Breeze 3.0: « Profils » and « Synchro entre appareils » rows at the end of the storage category (`breezeProfilsSettingsEntry`, `breezeSynchroSettingsEntry`) |
+| `lib/screens/settings_page.dart` (3.0 profils, synchro) | Breeze 3.0: « Profils » row at the end of the storage category (`breezeProfilsSettingsEntry`); Breeze 3.1: one « Synchro » row (`breezeSyncSettingsEntry`, `lib/ongaku/synchro/synchro_hub.dart`) instead of Musify's local sync row and « Synchro entre appareils » |
 | `lib/services/router_service.dart` (3.0 synchro) | Breeze 3.0: `breezeSynchroRoutes(_pushPage)`: `/settings/synchro` |
 | `lib/services/router_service.dart` (3.0 tv) | Breeze 3.0: Home and Library branch pages are `breezeTvOr(BreezeTvRoot.home/library, …)` (the TV pages only while `BreezeTv.active`); one import line |
 | `lib/ongaku/navigation/ondea_routes.dart` (3.0 tv) | Breeze 3.0: Explore root is `breezeTvOr(BreezeTvRoot.explore, const OndeaExplorePage())` |

@@ -58,7 +58,7 @@ import 'package:musify/ongaku/services/ongaku_updates.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
 import 'package:musify/ongaku/storage/quality_settings.dart'; // Breeze 2.3
 import 'package:musify/ongaku/storage/storage_page.dart';
-import 'package:musify/ongaku/synchro/synchro_page.dart'; // Breeze 3.0
+import 'package:musify/ongaku/synchro/synchro_hub.dart'; // Breeze 3.1
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/visuel/visuel_settings.dart'; // Breeze 2.4
@@ -67,7 +67,6 @@ import 'package:musify/ongaku/widgets/ongaku_credits.dart';
 import 'package:musify/ongaku/widgets/ongaku_palette_picker.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/data_manager.dart';
-import 'package:musify/services/local_sync_service.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_colors.dart';
@@ -387,27 +386,6 @@ class _SettingsPageState extends State<SettingsPage> {
           // Ongaku: the listening statistics switch, "clear play history"
           // and "clear statistics" live on the Statistiques d'écoute page,
           // "clear search history" on the Search tab.
-          // Ondéa: Musify's local sync (10.7), opening its page.
-          if (LocalSyncService.instance.isSupportedPlatform)
-            OndeaSettingsItem(
-              id: 'localSync',
-              terms: [
-                l10n.syncTitle,
-                l10n.syncOverNetwork,
-                l10n.syncOffDescription,
-                'sync',
-                'wi-fi',
-              ],
-              builder: (context) => ValueListenableBuilder<bool>(
-                valueListenable: localSyncEnabled,
-                builder: (context, enabled, _) => CustomBar(
-                  l10n.syncOverNetwork,
-                  FluentIcons.phone_desktop_24_regular,
-                  description: enabled ? l10n.syncVisible : l10n.syncIsOff,
-                  onTap: () => context.push('/settings/local-sync'),
-                ),
-              ),
-            ),
           // Breeze 3.0: « Profils » and « Synchro entre appareils »
           // (lib/ongaku/profils/, lib/ongaku/synchro/).
           OndeaSettingsItem(
@@ -415,11 +393,13 @@ class _SettingsPageState extends State<SettingsPage> {
             terms: breezeProfilsSettingsTerms(context),
             builder: breezeProfilsSettingsEntry,
           ),
-          if (isAndroidPlatform)
+          // Breeze 3.1: one « Synchro » for Musify's local sync (Wi-Fi) and
+          // the cloud folder one (lib/ongaku/synchro/synchro_hub.dart).
+          if (breezeSyncAvailable())
             OndeaSettingsItem(
-              id: 'driveSync',
-              terms: breezeSynchroSettingsTerms(context),
-              builder: breezeSynchroSettingsEntry,
+              id: 'synchro',
+              terms: breezeSyncSettingsTerms(context),
+              builder: breezeSyncSettingsEntry,
             ),
         ],
       ),
