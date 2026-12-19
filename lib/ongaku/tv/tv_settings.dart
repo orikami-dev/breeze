@@ -327,7 +327,10 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
                 ),
             ],
           ),
-        ?widget.footer?.call(context, section.key),
+        // Breeze 3.1.1: the credits and sponsor cards are web links; a TV
+        // with no browser leaves them out (nothing would open).
+        if (BreezeTvCapabilities.browser.value)
+          ?widget.footer?.call(context, section.key),
       ],
     );
   }
