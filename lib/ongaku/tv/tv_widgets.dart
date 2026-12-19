@@ -189,7 +189,12 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
 
   void _rowFocused(_BreezeTvRowState row) {
     _lastRow = row;
-    _reveal(row);
+    // Breeze 3.1: after the next layout (the focus may move while the page
+    // is being built, a lazy row may have just come in).
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && row.mounted && _lastRow == row) _reveal(row);
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   /// Scrolls so [row] sits in the band near the top (the first rows, near
@@ -197,7 +202,7 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
   void _reveal(_BreezeTvRowState row) {
     if (!_scroll.hasClients) return;
     final box = row.context.findRenderObject();
-    if (box is! RenderBox || !box.attached) return;
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
     final viewport = RenderAbstractViewport.maybeOf(box);
     if (viewport == null) return;
     final position = _scroll.position;
