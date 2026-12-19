@@ -208,13 +208,17 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
       key: const ValueKey('breeze-tv-home-moods'),
       title: TvStrings.of(context).moods,
       itemCount: ondeaMoods.length,
-      itemWidth: 240,
-      height: BreezeTvCard.shelfHeight(context, width: 240, aspectRatio: 2),
+      itemWidth: TvMetrics.wideCard,
+      height: BreezeTvCard.shelfHeight(
+        context,
+        width: TvMetrics.wideCard,
+        aspectRatio: 2,
+      ),
       itemBuilder: (context, index) {
         final mood = ondeaMoods[index];
         final label = strings.mood(mood.key);
         return BreezeTvCard(
-          width: 240,
+          width: TvMetrics.wideCard,
           aspectRatio: 2,
           artwork: BreezeTvTileArt(
             colors: mood.colors,

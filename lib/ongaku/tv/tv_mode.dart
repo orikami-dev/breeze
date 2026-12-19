@@ -31,9 +31,10 @@ abstract final class BreezeTv {
   /// start), and always false on phones, tablets and desktops.
   static final ValueNotifier<bool> active = ValueNotifier<bool>(false);
 
-  /// Text a little larger than on a phone: the screen is seen from the
-  /// sofa (10-foot layout).
-  static const double textScale = 1.12;
+  /// Text size on a TV. Breeze 3.1.1: 1 (1.12 before): the TV pages set
+  /// their own 10-foot sizes, and the larger text filled the screen too
+  /// much (Orikami, on a real TV).
+  static const double textScale = 1;
 
   /// TV safe area (overscan): Android TV's 5 % of the screen, on a
   /// 960 x 540 dp screen.

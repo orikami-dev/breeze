@@ -100,7 +100,8 @@ class BreezeTvGridView extends StatelessWidget {
 
   /// Cards per line in [width].
   static int columnsFor(double width) {
-    final room = width - TvMetrics.pageStart - 48 + TvMetrics.gap;
+    final room =
+        width - TvMetrics.pageStart - TvMetrics.pageEnd + TvMetrics.gap;
     return (room / (TvMetrics.card + TvMetrics.gap)).floor().clamp(2, 12);
   }
 
@@ -153,7 +154,7 @@ class BreezeTvGridView extends StatelessWidget {
               if (header)
                 BreezeTvHero(
                   key: const ValueKey('breeze-tv-list-header'),
-                  size: 150,
+                  size: 120,
                   artwork: artwork,
                   eyebrow: eyebrow ?? '',
                   title: title,
@@ -201,7 +202,12 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 14, 48, 0),
+      padding: const EdgeInsets.fromLTRB(
+        TvMetrics.pageStart,
+        12,
+        TvMetrics.pageEnd,
+        0,
+      ),
       child: Text(
         title,
         maxLines: 1,

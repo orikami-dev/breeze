@@ -403,9 +403,9 @@ void main() {
       expect(inside(const ValueKey('breeze-tv-list-shuffle')), isTrue);
       await key(tester, LogicalKeyboardKey.select);
       expect(_transport.calls.last, 'shuffle 40');
-      // Down: « Télécharger », on the line below at this size, then the
-      // songs; OK plays the list from that song.
-      await key(tester, LogicalKeyboardKey.arrowDown);
+      // Breeze 3.1.1: « Télécharger » on the same line; Down: the songs;
+      // OK plays the list from that song.
+      await key(tester, LogicalKeyboardKey.arrowRight);
       expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowDown);
       expect(rowKey(), 'breeze-tv-song-0');
@@ -428,14 +428,14 @@ void main() {
       expect(rowKey(), 'breeze-tv-song-39');
       inView(tester, 'the last song is in view');
       expect(find.byKey(const ValueKey('breeze-tv-song-0')), findsNothing);
-      // Up all the way: back on the header, on « Télécharger », then on
-      // the line above.
+      // Up all the way: back on the header, on « Télécharger » (the button
+      // it had); Up again stays there (one line of buttons).
       for (var i = 0; i < 40; i++) {
         await key(tester, LogicalKeyboardKey.arrowUp);
       }
       expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowUp);
-      expect(inside(const ValueKey('breeze-tv-list-play')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
       // Back: the library again, the remote on the playlist's card.
       await back(tester);
       expect(find.byType(BreezeTvPlaylistPage), findsNothing);

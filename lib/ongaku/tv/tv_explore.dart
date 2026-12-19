@@ -132,8 +132,12 @@ class BreezeTvExplorePage extends StatelessWidget {
       key: const ValueKey('breeze-tv-explore-charts'),
       title: strings.charts,
       itemCount: codes.length,
-      itemWidth: 240,
-      height: BreezeTvCard.shelfHeight(context, width: 240, aspectRatio: 1.6),
+      itemWidth: TvMetrics.wideCard,
+      height: BreezeTvCard.shelfHeight(
+        context,
+        width: TvMetrics.wideCard,
+        aspectRatio: 1.6,
+      ),
       itemBuilder: (context, index) {
         final code = codes[index];
         final title = code == 'ZZ'
@@ -141,7 +145,7 @@ class BreezeTvExplorePage extends StatelessWidget {
             : strings.topCountry(strings.country(code));
         return BreezeTvCard(
           key: ValueKey('breeze-tv-chart-$code'),
-          width: 240,
+          width: TvMetrics.wideCard,
           aspectRatio: 1.6,
           artwork: BreezeTvTileArt(
             colors: chartColors(code),
@@ -164,12 +168,16 @@ class BreezeTvExplorePage extends StatelessWidget {
         key: const ValueKey('breeze-tv-explore-genres'),
         title: strings.genresAndMoods,
         itemCount: tiles.length,
-        itemWidth: 240,
-        height: BreezeTvCard.shelfHeight(context, width: 240, aspectRatio: 2),
+        itemWidth: TvMetrics.wideCard,
+        height: BreezeTvCard.shelfHeight(
+          context,
+          width: TvMetrics.wideCard,
+          aspectRatio: 2,
+        ),
         itemBuilder: (context, index) {
           final (title, colors, open) = tiles[index];
           return BreezeTvCard(
-            width: 240,
+            width: TvMetrics.wideCard,
             aspectRatio: 2,
             artwork: BreezeTvTileArt(
               colors: colors,

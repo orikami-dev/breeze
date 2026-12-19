@@ -22,7 +22,6 @@ import 'package:musify/ongaku/navigation/ondea_navigation.dart'
     show ondeaExplorePath;
 import 'package:musify/ongaku/search/search_history.dart';
 import 'package:musify/ongaku/search/unified_search.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_actions.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart' show breezeTvVoiceSearch;
 import 'package:musify/ongaku/tv/tv_home.dart' show breezeTvSongShelf;
@@ -218,7 +217,12 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
 
   Widget _searchRow(BuildContext context, TvStrings tv) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 4, 48, 14),
+      padding: const EdgeInsets.fromLTRB(
+        TvMetrics.pageStart,
+        4,
+        TvMetrics.pageEnd,
+        12,
+      ),
       child: BreezeTvRow.custom(
         itemCount: 2,
         child: Row(
@@ -253,10 +257,9 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
       key: const ValueKey('breeze-tv-search-field'),
       onTap: _edit,
       semanticLabel: tv.searchHint,
-      builder: (context, focused) => AnimatedContainer(
-        duration: OngakuMotion.quick,
-        height: 58,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+      builder: (context, focused) => Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(
           color: colorScheme.onSurface.withValues(alpha: focused ? 0.14 : 0.08),
           borderRadius: BorderRadius.circular(30),
@@ -271,7 +274,7 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
           children: [
             Icon(
               Icons.search_rounded,
-              size: 28,
+              size: 24,
               color: colorScheme.onSurface.withValues(alpha: 0.6),
             ),
             const SizedBox(width: 14),
@@ -288,7 +291,7 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
                 },
                 style: TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 21,
+                  fontSize: 18,
                   fontWeight: FontWeight.w600,
                   color: colorScheme.onSurface,
                 ),
@@ -298,7 +301,7 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
                   hintText: tv.searchHint,
                   hintStyle: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 21,
+                    fontSize: 18,
                     color: colorScheme.onSurface.withValues(alpha: 0.45),
                   ),
                 ),
@@ -326,8 +329,8 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
           key: const ValueKey('breeze-tv-search-history'),
           title: tv.recentSearches,
           itemCount: history.length,
-          itemWidth: 240,
-          height: 84,
+          itemWidth: TvMetrics.wideCard,
+          height: 64,
           itemBuilder: (context, index) => BreezeTvButton(
             icon: Icons.history_rounded,
             label: history[index],
@@ -342,13 +345,17 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
         key: const ValueKey('breeze-tv-search-genres'),
         title: tv.browse,
         itemCount: ondeaGenres.length,
-        itemWidth: 240,
-        height: BreezeTvCard.shelfHeight(context, width: 240, aspectRatio: 2),
+        itemWidth: TvMetrics.wideCard,
+        height: BreezeTvCard.shelfHeight(
+          context,
+          width: TvMetrics.wideCard,
+          aspectRatio: 2,
+        ),
         itemBuilder: (context, index) {
           final genre = ondeaGenres[index];
           final label = nav.genre(genre.key);
           return BreezeTvCard(
-            width: 240,
+            width: TvMetrics.wideCard,
             aspectRatio: 2,
             artwork: BreezeTvTileArt(
               colors: genre.colors,
@@ -365,12 +372,17 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
 
   Widget _message(BuildContext context, String text) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 30, 48, 30),
+      padding: const EdgeInsets.fromLTRB(
+        TvMetrics.pageStart,
+        24,
+        TvMetrics.pageEnd,
+        24,
+      ),
       child: Text(
         text,
         style: TextStyle(
           fontFamily: 'Inter',
-          fontSize: 22,
+          fontSize: 19,
           fontWeight: FontWeight.w600,
           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
         ),

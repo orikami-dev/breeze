@@ -350,9 +350,8 @@ void main() {
       expect(inside(const ValueKey('breeze-tv-hero-play')), isTrue);
       expect(inRail(), isFalse);
 
-      // Breeze 3.1: at 960 x 540 the hero's buttons are on two lines: Down
-      // goes to the one below first.
-      await key(tester, LogicalKeyboardKey.arrowDown);
+      // Breeze 3.1.1: the hero's buttons fit on one line at 960 x 540.
+      await key(tester, LogicalKeyboardKey.arrowRight);
       expect(inside(const ValueKey('breeze-tv-hero-open')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowDown);
       expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-home-mixes'));
@@ -394,7 +393,8 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await key(tester, LogicalKeyboardKey.arrowUp);
       }
-      expect(inside(const ValueKey('breeze-tv-hero-play')), isTrue);
+      // The hero, on the button it had.
+      expect(inside(const ValueKey('breeze-tv-hero-open')), isTrue);
       expect(tester.takeException(), isNull);
     });
   });
@@ -403,8 +403,7 @@ void main() {
       'closes when the page takes it back', (tester) async {
     await tester.runAsync(() async {
       await start(tester);
-      // The hero's second line, then the mixes.
-      await key(tester, LogicalKeyboardKey.arrowDown);
+      // The mixes, under the hero.
       await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(item(), 1);
@@ -415,7 +414,7 @@ void main() {
       await key(tester, LogicalKeyboardKey.arrowLeft);
       expect(inRail(), isTrue);
       expect(focused()?.debugLabel, 'Breeze TV tab ${OndeaBranch.home}');
-      expect(railWidth(tester), greaterThan(200));
+      expect(railWidth(tester), greaterThan(180));
       // Down the rail, Right: back to the page, on the same card.
       await key(tester, LogicalKeyboardKey.arrowDown);
       expect(focused()?.debugLabel, 'Breeze TV tab ${OndeaBranch.explore}');

@@ -151,7 +151,7 @@ class _BreezeTvArtistPageState extends State<BreezeTvArtistPage> {
         children: [
           BreezeTvHero(
             key: const ValueKey('breeze-tv-list-header'),
-            size: 200,
+            size: 150,
             round: true,
             artwork: image == null || image.isEmpty
                 ? breezeTvIconArt(context, Icons.person_rounded)
@@ -311,7 +311,12 @@ class _RowTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 12, 48, 10),
+      padding: const EdgeInsets.fromLTRB(
+        TvMetrics.pageStart,
+        10,
+        TvMetrics.pageEnd,
+        8,
+      ),
       child: Text(
         title,
         maxLines: 1,
