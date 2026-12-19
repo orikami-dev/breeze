@@ -236,6 +236,13 @@ check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/Au
 check android/app/src/main/res/raw/keep.xml "@string/breeze_start_preparing"
 # Breeze 3.1, ensemble (links ask first)
 check lib/main.dart "breezeConfirmPlaylistLink(encodedPlaylist)"
+# Breeze 3.1.1, lecture (stream lookups for slow devices, equalizer guard)
+check lib/services/common_services.dart "breezeSharedManifest("
+check lib/services/common_services.dart "breezeResolveManifest(ytClient"
+check lib/services/audio_service.dart "breezeBackgroundResolve("
+check lib/services/audio_service.dart "BreezePlaybackDevice.equalizerMissing"
+check packages/just_audio/android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java "if (equalizer == null) return; // Breeze 3.1.1"
+check pubspec.yaml "path: ./packages/just_audio"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
