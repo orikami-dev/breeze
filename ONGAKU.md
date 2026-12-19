@@ -192,6 +192,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/services/common_services.dart` (3.1 proxy switch) | Breeze 3.1: `_fetchStreamManifest` calls `breezeFetchStreamManifest` (`lib/ongaku/reseau/proxy_switch.dart`): « Utiliser un proxy » on asks `ProxyManager().getSongManifest` as before; off is a direct lookup only, its failure thrown as it is (Musify then went through public proxy lists: spys.me, geonode, proxyscrape...) |
 | `lib/services/proxy_manager.dart` (3.1 proxy switch) | Breeze 3.1: `getSongManifestViaProxy` returns null with « Utiliser un proxy » off (it was the one path that fetched proxy lists and tried proxies with the switch off) |
 | `lib/screens/settings_page.dart` (3.1 proxy row) | Breeze 3.1: the « Utiliser un proxy » row's description (and search terms) is `ReseauStrings.proxyDescription`: free public proxies Breeze does not run |
+| `packages/audio_service` (3.1 caller trust) | Breeze 3.1: `OndeaCallerCheck.java` also trusts the known media clients signed with their maker's pinned release key (`PINNED`, the same table as `CarArtTrust.kt`: Android Auto from the store on Android 9 and older); system apps and Google-signed apps as before. `test/breeze_caller_trust_test.dart` fails when the two tables differ |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1606,3 +1607,30 @@ outside, updater, secrets, logs). No hook in an upstream file. What changed:
 * **Files from outside**: a playlist file to import is refused above `playlistFileMaxBytes`
   (32 MB) and a `.lrc` next to a song above `ondeaLrcFileMaxBytes` (1 MB), both measured before
   they are read. Tests: `test/breeze_hostile_files_test.dart`.
+
+## Breeze 3.1: Android Auto
+
+No hook in an upstream Musify file (one in the audio_service fork, see the table).
+
+* **Small covers in the car's lists**: rows (browse, search results, queue) carry a cover of
+  about 300 px (`breezeCarRowArtPixels`, `carArtUri(..., thumb:)` in
+  `lib/ongaku/android/car_art.dart`): YouTube's 320 px frame (`mqdefault`, made for every video),
+  album art resized by its server (`=w300-h300`, `300x300bb`), else `?s=300` and the artwork
+  provider makes a small copy itself (`CarArtProvider.small`, `CarArtSize.kt`: decoded with
+  `inSampleSize`, JPEG or PNG when transparent, `cache/ongaku_car_thumbs`, 600 files at most,
+  the original served when no copy can be made). The song playing keeps its full-size downloaded
+  file (`breezeNowPlayingCarArt`, unchanged). Tests: `test/breeze_car_cover_test.dart`,
+  `test/ongaku_auto_browser_test.dart`, `scripts/test_car_art_trust.sh` (JVM).
+* **Timing in the journal** (`lib/ongaku/services/auto_timing.dart`): lists, search, row taps
+  and voice requests of the car as `Car timing: <request> <kind> rows=N ms=M [slow]`, the kind
+  of list only (`autoRequestKind`), one line per kind every 10 s (the others folded into the
+  next one), slow ones (800 ms or more) at once, six a minute at most. The provider notes slow
+  covers in logcat only (`BreezeCarArt`, kind and time). Tests:
+  `test/breeze_auto_timing_test.dart`.
+* **One caller-trust rule**: the media browser (`OndeaCallerCheck.java`) and the artwork
+  provider (`CarArtTrust.kt`) keep the same table of known clients and release keys; the
+  browser also trusts system apps and Google-signed apps, the provider only the known clients
+  (part of the system or signed with their key). Every caller the provider serves is trusted by
+  the browser.
+* **Library merged once per change** (`_computeAllSongs`): kept while the four lists it comes
+  from are the same objects, forgotten on a library change or a profile switch.

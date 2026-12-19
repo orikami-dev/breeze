@@ -180,6 +180,71 @@ void main() {
     });
   });
 
+  // Breeze 3.1: the rows of the car's lists get a small picture; the song
+  // playing still gets its own file at full size (decision 7).
+  group('small covers in rows, the full one playing', () {
+    test('YouTube frames: the 320 px frame YouTube always makes', () {
+      final row = breezeCarArtExtra(Uri.parse(maxres))[breezeCarArtKey]!;
+      expect(decoded(row), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg');
+      expect(Uri.parse(row).query, isEmpty);
+      // No other picture to try: that one always exists.
+      expect(breezeArtFallbacks(Uri.parse(decoded(row))), isEmpty);
+    });
+
+    test('album art: resized by its server', () {
+      final row = breezeCarArtExtra(Uri.parse(https))[breezeCarArtKey]!;
+      expect(decoded(row), contains('=w300-h300'));
+      final apple = breezeCarArtExtra(
+        Uri.parse('https://is1-ssl.mzstatic.com/image/a/600x600bb.jpg'),
+      )[breezeCarArtKey]!;
+      expect(decoded(apple), endsWith('/300x300bb.jpg'));
+    });
+
+    test('anything else: the provider makes a small copy', () {
+      final web = Uri.parse(
+        breezeCarArtExtra(Uri.parse('https://x.org/a.jpg'))[breezeCarArtKey]!,
+      );
+      expect(decoded('$web'), 'https://x.org/a.jpg');
+      expect(web.queryParameters['s'], '$breezeCarRowArtPixels');
+      final file = Uri.parse(
+        breezeCarArtExtra(Uri.file('/data/a/cover.png'))[breezeCarArtKey]!,
+      );
+      expect(file.pathSegments.first, 'f');
+      expect(file.queryParameters['s'], '$breezeCarRowArtPixels');
+    });
+
+    test('without a size asked, nothing changes', () {
+      final full = carArtUri(Uri.parse(maxres))!;
+      expect(decoded('$full'), maxres);
+      expect(full.query, isEmpty);
+    });
+
+    test('the song playing: its downloaded file, full size', () async {
+      final dir = await Directory.systemTemp.createTemp('breeze_car_cover');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/a.img')..writeAsBytesSync([1, 2, 3]);
+      final sent = <MediaItem>[];
+      final item = song('a', maxres);
+      // The row's small picture is in the song's extras...
+      expect(
+        decoded(item.extras![breezeCarArtKey] as String),
+        contains('mqdefault'),
+      );
+      await BreezeNowPlayingArt(
+        cached: (uri) async => uri.toString() == maxres ? file.path : null,
+        download: (_, _) async => null,
+        send: (item) async => sent.add(item),
+        extras: (item, file) =>
+            breezeNowPlayingCarArt(item, file, fdroid: false),
+      ).run(item, () => true);
+      // ...the session gets the full picture of this song instead.
+      final car = Uri.parse(sent.single.extras![breezeCarArtKey] as String);
+      expect(car.pathSegments.first, 'f');
+      expect(decoded('$car'), file.path);
+      expect(car.queryParameters.containsKey('s'), isFalse);
+    });
+  });
+
   group('one picture, one address', () {
     test('another file at the same place is another address', () async {
       final dir = await Directory.systemTemp.createTemp('breeze_car_cover');

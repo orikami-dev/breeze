@@ -53,6 +53,8 @@ void main() {
   final profile = ValueNotifier<Object?>('a');
   final extra = ValueNotifier<int>(0);
 
+  late List<String> timings;
+
   OngakuAutoBrowser make({Duration timeout = const Duration(seconds: 8)}) =>
       OngakuAutoBrowser(
         host,
@@ -65,6 +67,7 @@ void main() {
         onPlaybackError: errors.add,
         clock: () => now,
         networkTimeout: timeout,
+        timingLog: timings.add,
       );
 
   setUpAll(() async {
@@ -85,6 +88,7 @@ void main() {
     playedRadios = [];
     shuffles = [];
     errors = [];
+    timings = [];
     src = _Sources();
     now = DateTime(2026, 12, 16, 8);
     browser = make();
@@ -587,6 +591,149 @@ void main() {
       expect(art.scheme, 'content');
       expect(art.host, '$androidApplicationId.ongaku.art');
       expect(_decoded(art), 'https://example.com/a.jpg');
+    });
+
+    // Breeze 3.1: timing lines with the kind of list only (addition 7).
+    test('the car requests are timed in the journal, no titles', () async {
+      userLikedSongsList.value = [_song('a', 'Aoi Sora'), _song('b', 'Bao')];
+      final rows = await browser.children('liked_songs');
+      await browser.search('Aoi Sora');
+      await browser.playFromMediaId(rows.last.id);
+      await browser.children('ongaku_artist:X'); // an artist's name stays out
+      expect(timings, hasLength(4));
+      expect(
+        timings[0],
+        matches(r'^Car timing: children liked rows=3 ms=\d+( slow)?$'),
+      );
+      expect(timings[1], startsWith('Car timing: search search rows='));
+      expect(timings[2], startsWith('Car timing: play song:liked rows=1 '));
+      expect(timings[3], startsWith('Car timing: children artist rows='));
+      for (final line in timings) {
+        expect(line, isNot(contains('Aoi')));
+        expect(line, isNot(contains('Bao')));
+        expect(line, isNot(contains(':X')));
+      }
+    });
+
+    // Breeze 3.1: the library is merged once per change of it.
+    test('Titres follow a change of the library, never a stale copy', () async {
+      userLikedSongsList.value = [_song('b', 'Bao')];
+      final first = await browser.children('ongaku_all');
+      expect(
+        first.where(
+          (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+        ),
+        hasLength(1),
+      );
+      // Asked again with nothing changed: the same songs.
+      final again = await browser.children('ongaku_all');
+      expect(again.map((r) => r.id), first.map((r) => r.id));
+      // A new favourite (a new list, as the app does): seen at once.
+      userLikedSongsList.value = [_song('a', 'Aoi'), _song('b', 'Bao')];
+      final after = await browser.children('ongaku_all');
+      expect(
+        after
+            .where(
+              (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+            )
+            .map((r) => r.title),
+        ['Aoi', 'Bao'],
+      );
+      // A download too.
+      userOfflineSongs.value = [_song('c', 'Ciel')];
+      expect(
+        (await browser.children('ongaku_all')).where(
+          (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+        ),
+        hasLength(3),
+      );
+      // Playing the list (which may shuffle what it is given) leaves the
+      // kept library as it is.
+      final shuffle = (await browser.children('ongaku_all')).first;
+      await browser.playFromMediaId(shuffle.id);
+      host.played?.clear();
+      expect(
+        (await browser.children('ongaku_all'))
+            .where(
+              (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+            )
+            .map((r) => r.title),
+        ['Aoi', 'Bao', 'Ciel'],
+      );
+    });
+
+    test('a scroll through pages writes one line, not one per page', () async {
+      userLikedSongsList.value = [
+        for (var i = 0; i < 250; i++) _song('s$i', 'Titre $i'),
+      ];
+      final pages = await browser.children('liked_songs');
+      for (final page in pages.where((p) => p.id.startsWith('ongaku_page:'))) {
+        await browser.children(page.id);
+      }
+      expect(
+        timings.where((l) => l.contains('children page:liked')),
+        hasLength(1),
+      );
+    });
+
+    // Breeze 3.1: rows carry a small cover (about 300 px), the picture and
+    // the extra the car's lists read (decision 7).
+    test('rows of lists, search and queue get a small cover', () async {
+      userLikedSongsList.value = [
+        _song('a', 'Aoi Sora'),
+        {
+          ..._song('yt', 'Clip'),
+          'highResImage':
+              'https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg',
+        },
+      ];
+      host.queue.addAll([_song('q1', 'Un')]);
+      final liked = await browser.children('liked_songs');
+      final queue = await browser.children('current_queue');
+      final found = await browser.search('Aoi');
+      final songs = [
+        for (final row in [...liked, ...queue, ...found])
+          if (row.playable == true && !row.id.startsWith('ongaku_shuffle:'))
+            row,
+      ];
+      expect(songs, hasLength(4));
+      for (final row in songs) {
+        final car = row.extras?['breezeCarArt'] as String?;
+        expect(car, isNotNull, reason: row.id);
+        for (final art in [row.artUri!, Uri.parse(car!)]) {
+          expect(art.scheme, 'content', reason: row.id);
+          final small =
+              art.queryParameters['s'] == '300' ||
+              _decoded(art).contains('/mqdefault.');
+          expect(small, isTrue, reason: '${row.id}: $art');
+        }
+      }
+      expect(_decoded(songs.first.artUri!), 'https://example.com/a.jpg');
+      expect(
+        _decoded(songs[1].artUri!),
+        'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg',
+      );
+    });
+
+    test('a local song keeps its own cover, small', () async {
+      final rows = [
+        carArtUri(Uri.file('/data/user/0/app/art/a.jpg'), thumb: 300)!,
+        carArtUri(Uri.parse('/data/user/0/app/art/a.jpg'), thumb: 300)!,
+        carArtUri(
+          Uri.parse('http://127.0.0.1:41397/art/nav/al-1'),
+          thumb: 300,
+        )!,
+      ];
+      expect(rows.map(_decoded), [
+        '/data/user/0/app/art/a.jpg',
+        '/data/user/0/app/art/a.jpg',
+        'http://127.0.0.1:41397/art/nav/al-1',
+      ]);
+      expect(rows.map((u) => u.queryParameters['s']), ['300', '300', '300']);
+      final drawable = Uri.parse(
+        'android.resource://$androidApplicationId/drawable/x',
+      );
+      expect(carArtUri(drawable, thumb: 300), drawable);
     });
 
     // Bug: server covers come from the app's loopback proxy (http): they

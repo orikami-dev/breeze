@@ -16,12 +16,16 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Binder
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
 import android.util.Base64
+import android.util.Log
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -40,6 +44,10 @@ import java.util.Locale
  *   cover, downloaded once into the cache, full resolution (Breeze 3.0.1:
  *   or a server cover of the app's loopback server, in http).
  *
+ * Breeze 3.1: `?s=<pixels>` asks for a small copy (the rows of the car's
+ * lists, see [CarArtSize]): made once from the file or the download, kept
+ * in a bounded cache, the original served when it cannot be made.
+ *
  * Read only. Image files only. Anything outside the app's own storage, and
  * any download, is served to known media clients only (car, system media
  * controls, assistant), so other apps cannot use this provider to read
@@ -56,6 +64,15 @@ class CarArtProvider : ContentProvider() {
         private const val MAX_CACHED_FILES = 400
         private const val CONNECT_TIMEOUT_MS = 8_000
         private const val READ_TIMEOUT_MS = 12_000
+
+        // Breeze 3.1: the small copies of the car's rows.
+        private const val THUMB_DIR = "ongaku_car_thumbs"
+        private const val MAX_THUMB_FILES = 600
+        private const val JPEG_QUALITY = 85
+        private const val TAG = "BreezeCarArt"
+
+        /** When the last slow request was noted (see [CarArtSize.mayNote]). */
+        @Volatile private var lastNote = 0L
     }
 
     override fun onCreate(): Boolean = true
@@ -85,12 +102,105 @@ class CarArtProvider : ContentProvider() {
         } catch (_: Exception) {
             throw FileNotFoundException()
         }
+        val started = SystemClock.elapsedRealtime()
+        val size = CarArtSize.parse(uri.getQueryParameter("s"))
         val file = when (segments[0]) {
-            "f" -> localFile(appContext, value)
-            "w" -> downloaded(appContext, value)
+            "f" -> localFile(appContext, value).let { source ->
+                if (size == null) {
+                    source
+                } else {
+                    small(appContext, source, "f\n${source.path}\n${source.lastModified()}\n${source.length()}", size)
+                }
+            }
+            "w" -> downloaded(appContext, value).let { source ->
+                if (size == null) source else small(appContext, source, "w\n$value", size)
+            }
             else -> throw FileNotFoundException()
         }
+        note(segments[0], size, SystemClock.elapsedRealtime() - started)
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    /**
+     * Breeze 3.1: a slow cover in the log (its kind, small or not, the
+     * time; never the address), one note per few seconds at most.
+     */
+    private fun note(kind: String, size: Int?, ms: Long) {
+        if (ms < CarArtSize.SLOW_MS) return
+        val now = SystemClock.elapsedRealtime()
+        if (!CarArtSize.mayNote(now, lastNote)) return
+        lastNote = now
+        Log.i(TAG, "Car cover kind=$kind small=${size != null} ms=$ms slow")
+    }
+
+    /**
+     * Breeze 3.1: the copy of [source] at about [size] pixels, made once;
+     * [source] itself when it is small already or cannot be read as a
+     * picture (a row keeps the cover it had).
+     */
+    private fun small(context: Context, source: File, what: String, size: Int): File {
+        val dir = File(context.cacheDir, THUMB_DIR)
+        val target = File(dir, CarArtSize.thumbName(sha256(what), size))
+        val lock = synchronized(downloads) { downloads.getOrPut(target.path) { Any() } }
+        try {
+            synchronized(lock) {
+                if (target.isFile && target.length() > 0) {
+                    target.setLastModified(System.currentTimeMillis())
+                    return target
+                }
+                return try {
+                    shrink(source, dir, target, size) ?: source
+                } catch (_: Throwable) {
+                    // Out of memory, a broken file: the picture as it is.
+                    source
+                }
+            }
+        } finally {
+            synchronized(downloads) { downloads.remove(target.path) }
+        }
+    }
+
+    private fun shrink(source: File, dir: File, target: File, size: Int): File? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(source.path, bounds)
+        val width = bounds.outWidth
+        val height = bounds.outHeight
+        if (!CarArtSize.needsShrink(width, height, size)) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = CarArtSize.sampleSize(width, height, size)
+        }
+        val decoded = BitmapFactory.decodeFile(source.path, options) ?: return null
+        val (w, h) = CarArtSize.scaled(decoded.width, decoded.height, size)
+        val bitmap = if (w != decoded.width || h != decoded.height) {
+            Bitmap.createScaledBitmap(decoded, w, h, true).also {
+                if (it !== decoded) decoded.recycle()
+            }
+        } else {
+            decoded
+        }
+        try {
+            dir.mkdirs()
+            val partial = File.createTempFile("thumb", ".part", dir)
+            try {
+                FileOutputStream(partial).use { output ->
+                    // A picture with transparency (a radio's logo) stays a
+                    // PNG; a photo becomes a JPEG.
+                    val written = if (bitmap.hasAlpha()) {
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    } else {
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)
+                    }
+                    if (!written) return null
+                }
+                if (partial.length() == 0L || !partial.renameTo(target)) return null
+            } finally {
+                partial.delete()
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        prune(dir, MAX_THUMB_FILES)
+        return target
     }
 
     private fun decode(segment: String): String = String(
@@ -196,7 +306,7 @@ class CarArtProvider : ContentProvider() {
                 for (candidate in listOf(url) + youtubeFallbacks(url)) {
                     try {
                         download(candidate, dir, target)
-                        prune(dir)
+                        prune(dir, MAX_CACHED_FILES)
                         return target
                     } catch (_: FileNotFoundException) {
                         // The server answered without this picture: the
@@ -291,11 +401,11 @@ class CarArtProvider : ContentProvider() {
             url.path.startsWith("/art/")
 
     /** Keeps the most recently used covers only. */
-    private fun prune(dir: File) {
+    private fun prune(dir: File, max: Int) {
         val files = dir.listFiles { file -> file.name.endsWith(".img") } ?: return
-        if (files.size <= MAX_CACHED_FILES) return
+        if (files.size <= max) return
         files.sortedBy { it.lastModified() }
-            .take(files.size - MAX_CACHED_FILES)
+            .take(files.size - max)
             .forEach { it.delete() }
     }
 

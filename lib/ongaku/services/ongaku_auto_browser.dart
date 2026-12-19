@@ -35,6 +35,7 @@ import 'package:musify/ongaku/routines/voice_best_result.dart'; // Breeze 2.5
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart'
     show indexLetter, librarySongs, sortKey;
 import 'package:musify/ongaku/serveurs/server_store.dart';
+import 'package:musify/ongaku/services/auto_timing.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart'
     show ondeaOfflineSongsView;
 import 'package:musify/services/audio_service_android_auto.dart';
@@ -93,7 +94,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     DateTime Function()? clock,
     Duration networkTimeout = autoNetworkTimeout,
     int? Function()? queueIndex,
+    void Function(String line)? timingLog,
   }) : _playRadioOverride = playRadio,
+       _timingSink = timingLog,
        _queueIndex = queueIndex ?? _playingQueueIndex,
        _setShuffleOverride = setShuffle,
        _sources = sources ?? AutoSources(recommendations: recommendations),
@@ -113,6 +116,13 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   /// Breeze 3.0.2: where the song playing is in the queue.
   final int? Function() _queueIndex;
+
+  /// Breeze 3.1: the time of the car's requests, in the journal
+  /// (auto_timing.dart).
+  final void Function(String line)? _timingSink;
+  late final AutoTiming _timing = AutoTiming(
+    log: _timingSink ?? _host.logBrowserError,
+  );
 
   /// Longest wait for the network while the car shows its spinner.
   final Duration _timeout;
@@ -211,15 +221,85 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
 
   Uri _drawable(String name) => androidDrawableUri(name, fdroid: isFdroidBuild);
 
+  static const _kinds = {
+    AudioService.browsableRootId: 'root',
+    AudioService.recentRootId: 'recent',
+    AudioService.suggestedRootId: 'suggested',
+    _home: 'home',
+    _explore: 'explore',
+    _library: 'library',
+    _radios: 'radios',
+    _queue: 'queue',
+    _liked: 'liked',
+    _playlists: 'playlists',
+    _downloads: 'downloads',
+    _recents: 'recents',
+    _search: 'search',
+    _allSongs: 'songs',
+    _local: 'local',
+    _forYou: 'for_you',
+    _artists: 'artists',
+    _albums: 'albums',
+    _releases: 'releases',
+    _mix: 'mix',
+    _podcasts: 'podcasts',
+    _newEpisodes: 'new_episodes',
+    _servers: 'servers',
+    _freeMusic: 'free_music',
+    _playMix: 'play_mix',
+    _playOfflineRadio: 'offline_radio',
+  };
+
+  // Longest first where one starts like another.
+  static const _prefixKinds = {
+    _artistPrefix: 'artist',
+    _albumPrefix: 'album',
+    _userPlaylistPrefix: 'playlist',
+    _netPlaylistPrefix: 'net_playlist',
+    _moodPrefix: 'mood',
+    _genrePrefix: 'genre',
+    _showPrefix: 'podcast',
+    _serverListPrefix: 'server_list',
+    _serverPrefix: 'server',
+    _freePrefix: 'free_music_list',
+    _radioPrefix: 'radio',
+    _shufflePrefix: 'shuffle',
+    _playAllPrefix: 'play_all',
+  };
+
+  static String _kindOf(String id, [int depth = 0]) {
+    final fixed = _kinds[id];
+    if (fixed != null) return fixed;
+    if (id.endsWith(_messageSuffix)) return 'message';
+    if (depth < 2 && id.startsWith(_pagePrefix)) {
+      final rest = id.substring(_pagePrefix.length);
+      final separator = rest.indexOf(':');
+      return separator < 0
+          ? 'page'
+          : 'page:${_kindOf(rest.substring(separator + 1), depth + 1)}';
+    }
+    if (depth < 2) {
+      final row = parseAutoSongId(id);
+      if (row != null) return 'song:${_kindOf(row.container, depth + 1)}';
+    }
+    for (final entry in _prefixKinds.entries) {
+      if (id.startsWith(entry.key)) return entry.value;
+    }
+    if (id.startsWith('song:') || id.startsWith('recent:')) return 'song_old';
+    return 'other';
+  }
+
   // ---------------------------------------------------------------------
   // Pictures
 
   /// The car's picture for [art], else the drawable [fallback]: never
-  /// blank.
+  /// blank. Breeze 3.1: a small one, every picture here is a row.
   Uri _art(Object? art, String fallback) {
     final uri = art is Uri ? art : Uri.tryParse(art?.toString() ?? '');
-    return (uri == null ? null : carArtUri(uri, fdroid: isFdroidBuild)) ??
-        _drawable(fallback);
+    final car = uri == null
+        ? null
+        : carArtUri(uri, fdroid: isFdroidBuild, thumb: breezeCarRowArtPixels);
+    return car ?? _drawable(fallback);
   }
 
   // ---------------------------------------------------------------------
@@ -786,12 +866,44 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   // ---------------------------------------------------------------------
   // Library
 
-  List<Map> _computeAllSongs() => librarySongs(
-    liked: userLikedSongsList.value,
-    offline: userOfflineSongs.value,
-    playlists: userCustomPlaylists.value,
-    local: localSongs.value,
-  );
+  /// Breeze 3.1: the library merged and sorted once per change of it, not
+  /// at every list, search and voice request of the car. A change of the
+  /// library replaces one of these four lists (never edits it in place), so
+  /// the same four lists give the same songs; a copy is handed out, so
+  /// nobody changes the kept one.
+  List<Map> _computeAllSongs() {
+    final inputs = [
+      userLikedSongsList.value,
+      userOfflineSongs.value,
+      userCustomPlaylists.value,
+      localSongs.value,
+    ];
+    var songs = _librarySongsMemo;
+    final same =
+        songs != null &&
+        _allSongsFrom.length == inputs.length &&
+        Iterable.generate(inputs.length)
+            .every((i) => identical(inputs[i], _allSongsFrom[i]));
+    if (songs == null || !same) {
+      songs = librarySongs(
+        liked: userLikedSongsList.value,
+        offline: userOfflineSongs.value,
+        playlists: userCustomPlaylists.value,
+        local: localSongs.value,
+      );
+      _librarySongsMemo = songs;
+      _allSongsFrom = inputs;
+    }
+    return List<Map>.of(songs);
+  }
+
+  List<Map>? _librarySongsMemo;
+  List<Object> _allSongsFrom = const [];
+
+  void _forgetAllSongs() {
+    _librarySongsMemo = null;
+    _allSongsFrom = const [];
+  }
 
   /// Whether [_computeAllSongs] would find a song. Breeze 3.0.3: asked
   /// for Accueil and for the suggestions at each change of the queue; the
@@ -1226,7 +1338,17 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   Future<List<MediaItem>> children(
     String parentMediaId, [
     Map<String, dynamic>? options,
-  ]) async {
+  ]) => _timing.measure(
+    'children',
+    autoRequestKind(parentMediaId),
+    () => _timedChildren(parentMediaId, options),
+    rows: (items) => items.length,
+  );
+
+  Future<List<MediaItem>> _timedChildren(
+    String parentMediaId,
+    Map<String, dynamic>? options,
+  ) async {
     try {
       _opened.add(parentMediaId);
       final items = await _children(parentMediaId, options);
@@ -1318,6 +1440,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   /// Forgets what belongs to the user (another profile is in use).
   void _forgetUser() {
     _profileGeneration++;
+    _forgetAllSongs();
     _forYouLoading = null;
     _forYouCache = const [];
     _forYouAt = null;
@@ -1349,6 +1472,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         OndeaHomeLayout.layout,
         offlineMode,
       ]),
+      _forgetAllSongs,
     );
     for (final extra in autoExtraListenables()) {
       watch(extra);
@@ -1386,7 +1510,14 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   // Search and voice
 
   @override
-  Future<List<MediaItem>> search(String query) async {
+  Future<List<MediaItem>> search(String query) => _timing.measure(
+    'search',
+    'search',
+    () => _timedSearch(query),
+    rows: (items) => items.length,
+  );
+
+  Future<List<MediaItem>> _timedSearch(String query) async {
     final s = _s;
     final needle = normalizeVoice(query);
     if (needle.isEmpty) return const [];
@@ -1444,10 +1575,10 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   }
 
   @override
-  Future<void> playFromSearch(
-    String query, [
-    Map<String, dynamic>? extras,
-  ]) async {
+  Future<void> playFromSearch(String query, [Map<String, dynamic>? extras]) =>
+      _timing.measure('voice', 'voice', () => _timedVoice(query, extras));
+
+  Future<void> _timedVoice(String query, Map<String, dynamic>? extras) async {
     try {
       final radios = await loadAutoRadioStations();
       final plan = resolveVoicePlan(
@@ -1576,7 +1707,14 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   }
 
   @override
-  Future<bool> playFromMediaId(String mediaId) async {
+  Future<bool> playFromMediaId(String mediaId) => _timing.measure(
+    'play',
+    autoRequestKind(mediaId),
+    () => _timedPlay(mediaId),
+    rows: (played) => played ? 1 : 0,
+  );
+
+  Future<bool> _timedPlay(String mediaId) async {
     try {
       final played = await _play(mediaId);
       if (!played)
@@ -1755,3 +1893,8 @@ class _Rows {
   /// The group title of the row at [index] (the letter of « Titres »).
   String? group(int index) => groupOf?.call(index);
 }
+
+/// Breeze 3.1: what kind of list or row [id] is, for the timing lines of
+/// the journal (auto_timing.dart): a fixed word, never a title, a search
+/// or an id that says what is listened to.
+String autoRequestKind(String id) => OngakuAutoBrowser._kindOf(id);

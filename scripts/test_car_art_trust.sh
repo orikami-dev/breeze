@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Breeze 3.0.3: tests of who the artwork provider serves (CarArtTrust.kt:
-# a trusted name is not enough) on a plain JVM.
+# a trusted name is not enough) on a plain JVM. Breeze 3.1: and of the
+# small covers of the car's lists (CarArtSize.kt).
 #
 #   scripts/test_car_art_trust.sh
 #
@@ -45,7 +46,9 @@ trap 'rm -rf "$OUT"' EXIT
 java -cp "$CLASSPATH" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -no-stdlib -no-reflect -cp "$STDLIB" -d "$OUT" \
   "$SRC/main/kotlin/dev/orikami/breeze/platform/CarArtTrust.kt" \
+  "$SRC/main/kotlin/dev/orikami/breeze/platform/CarArtSize.kt" \
   "$SRC/test/kotlin/dev/orikami/breeze/platform/CarArtTrustTest.kt" \
+  "$SRC/test/kotlin/dev/orikami/breeze/platform/CarArtSizeTest.kt" \
   2> >(grep -v '^Picked up ' >&2)
 
 java -cp "$OUT:$STDLIB" dev.orikami.breeze.platform.CarArtTrustTestKt \
