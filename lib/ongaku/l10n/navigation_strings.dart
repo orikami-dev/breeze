@@ -124,7 +124,7 @@ class NavigationStrings {
       'offlineTitle': 'Offline mode',
       'offlineBody': 'Downloads, local files and playlists still work.',
       'cachedNotice': 'No connection · saved content',
-      'loadFailed': 'Couldn’t load. Check your connection.',
+      'loadFailed': "Couldn't load. Check your connection.",
       'retry': 'Try again',
       'welcomeTitle': 'Welcome',
       'welcomeBody': 'Play a few songs to fill this page.',

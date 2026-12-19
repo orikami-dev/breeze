@@ -110,10 +110,10 @@ class ReglagesStrings {
       'groupCredits': 'Crédits',
       'lightOrDark': 'Clair ou sombre',
       'updatesAtStart': 'Vérifier au démarrage',
-      'updatesAtStartDesc': 'Cherche une nouvelle version à l’ouverture.',
+      'updatesAtStartDesc': "Cherche une nouvelle version à l'ouverture.",
       'youtubeSuggestions': 'Suggestions YouTube',
       'youtubeSuggestionsDesc':
-          'L’accueil propose des titres liés à vos dernières écoutes.',
+          "L'accueil propose des titres liés à vos dernières écoutes.",
       'hiddenArtist': '{count} artiste masqué',
       'hiddenArtists': '{count} artistes masqués',
       'autoplayOn': 'Lecture auto : oui',

@@ -394,12 +394,12 @@ const frenchGreetings = <Greeting>[
   Greeting('fr.bel_hiver', 'Bel hiver', periods: _daytime, months: _winter),
   Greeting('fr.air_printemps', 'Un air de printemps', periods: _daytime, months: _spring),
   Greeting('fr.beau_printemps', 'Beau printemps', periods: _daytime, months: _spring),
-  Greeting('fr.air_ete', 'Un air d’été', periods: _awake, months: _summer),
+  Greeting('fr.air_ete', "Un air d'été", periods: _awake, months: _summer),
   Greeting('fr.bel_ete', 'Bel été', periods: _daytime, months: _summer),
-  Greeting('fr.soir_ete', 'Douce soirée d’été', periods: _evenings, months: _summer),
-  Greeting('fr.douceur_automne', 'Douceur d’automne', periods: _awake, months: _autumn),
+  Greeting('fr.soir_ete', "Douce soirée d'été", periods: _evenings, months: _summer),
+  Greeting('fr.douceur_automne', "Douceur d'automne", periods: _awake, months: _autumn),
   Greeting('fr.bel_automne', 'Bel automne', periods: _daytime, months: _autumn),
-  Greeting('fr.fin_annee', 'Belle fin d’année', periods: _awake, date: (12, 15, 30)),
+  Greeting('fr.fin_annee', "Belle fin d'année", periods: _awake, date: (12, 15, 30)),
 
   // Dates of the year.
   Greeting('fr.bonne_annee', 'Bonne année', kind: GreetingKind.date, date: (1, 1, 3)),
@@ -407,7 +407,7 @@ const frenchGreetings = <Greeting>[
   Greeting('fr.premier_printemps', 'Bonjour le printemps', kind: GreetingKind.date, periods: _awake, date: (3, 20, 20)),
   Greeting('fr.fete_musique', 'Fête de la musique', kind: GreetingKind.date, date: (6, 21, 21)),
   Greeting('fr.journee_musique', 'Journée de la musique', kind: GreetingKind.date, periods: _awake, date: (10, 1, 1)),
-  Greeting('fr.dernier_jour', 'Dernier jour de l’an', kind: GreetingKind.date, periods: _daytime, date: (12, 31, 31)),
+  Greeting('fr.dernier_jour', "Dernier jour de l'an", kind: GreetingKind.date, periods: _daytime, date: (12, 31, 31)),
   Greeting('fr.bon_reveillon', 'Bon réveillon', kind: GreetingKind.date, periods: _evenings, date: (12, 31, 31)),
 
   // What the app knows.
@@ -470,7 +470,7 @@ const englishGreetings = <Greeting>[
   Greeting('en.midnight_music', 'Midnight music', periods: _night),
 
   // Now and then, any time of the day.
-  Greeting('en.whats_playing', 'What’s playing?', periods: _awake),
+  Greeting('en.whats_playing', "What's playing?", periods: _awake),
   Greeting('en.turn_it_up', 'Turn it up', periods: _daytime),
   Greeting('en.press_play', 'Press play', periods: _awake),
   Greeting('en.music_time', 'Music time', periods: _awake),
@@ -512,7 +512,7 @@ const englishGreetings = <Greeting>[
   Greeting('en.music_day', 'World Music Day', kind: GreetingKind.date, date: (6, 21, 21)),
   Greeting('en.intl_music_day', 'Happy Music Day', kind: GreetingKind.date, periods: _awake, date: (10, 1, 1)),
   Greeting('en.last_day', 'Last day of the year', kind: GreetingKind.date, periods: _daytime, date: (12, 31, 31)),
-  Greeting('en.new_years_eve', 'New Year’s Eve', kind: GreetingKind.date, periods: _evenings, date: (12, 31, 31)),
+  Greeting('en.new_years_eve', "New Year's Eve", kind: GreetingKind.date, periods: _evenings, date: (12, 31, 31)),
 
   // What the app knows.
   Greeting('en.brand_new_day', 'A brand new day', kind: GreetingKind.context, periods: _mornings, flag: GreetingFlag.firstToday),
@@ -520,7 +520,7 @@ const englishGreetings = <Greeting>[
   Greeting('en.back_for_more', 'Back for more?', kind: GreetingKind.context, flag: GreetingFlag.comingBack),
   Greeting('en.hello_again', 'Hello again', kind: GreetingKind.context, flag: GreetingFlag.comingBack),
   Greeting('en.long_time', 'Long time no see', kind: GreetingKind.context, flag: GreetingFlag.longAbsence, weight: 2),
-  Greeting('en.been_a_while', 'It’s been a while', kind: GreetingKind.context, flag: GreetingFlag.longAbsence),
+  Greeting('en.been_a_while', "It's been a while", kind: GreetingKind.context, flag: GreetingFlag.longAbsence),
   Greeting('en.offline', 'Your music, offline', kind: GreetingKind.context, flag: GreetingFlag.offline),
   Greeting('en.on_a_roll', 'On a roll', kind: GreetingKind.context, flag: GreetingFlag.streak),
   Greeting('en.keeping_beat', 'Keeping the beat', kind: GreetingKind.context, flag: GreetingFlag.streak),

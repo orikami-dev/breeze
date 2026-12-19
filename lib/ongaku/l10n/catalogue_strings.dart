@@ -151,7 +151,7 @@ class CatalogueStrings {
       'play': 'Lecture',
       'shuffle': 'Aléatoire',
       'seeOn': 'Voir sur {name}',
-      'creditAudius': 'Musique d’Audius, par ses artistes.',
+      'creditAudius': "Musique d'Audius, par ses artistes.",
       'creditJamendo': 'Musique de Jamendo, sous Creative Commons.',
       'unreachable': '{name} est injoignable.',
       'retry': 'Réessayer',

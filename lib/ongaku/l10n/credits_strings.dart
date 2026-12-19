@@ -75,7 +75,7 @@ class CreditsStrings {
       'released': 'Released',
       'label': 'Label',
       'duration': 'Duration',
-      'fromTags': 'From the file’s tags',
+      'fromTags': "From the file's tags",
       'fromMusicBrainz': 'Source: MusicBrainz',
       'searchFor': 'Search {name}',
       'role.writer': 'Songwriter',

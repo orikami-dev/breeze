@@ -107,7 +107,7 @@ class SourcesStrings {
       'country': 'Country',
       'chooseCountry': 'Choose Country',
       'searchCountry': 'Search countries',
-      'phoneCountry': 'This phone’s country',
+      'phoneCountry': "This phone's country",
       'directoryUnreachable':
           'Directory unavailable. Showing built-in stations.',
       'builtInStations': 'Built-in Stations',
@@ -124,7 +124,7 @@ class SourcesStrings {
       'tags': 'Genres',
       'popularity': 'Popularity',
       'plays': '{n} plays today',
-      'playFailed': 'Can’t play this station.',
+      'playFailed': "Can't play this station.",
       'directoryCredit':
           'Stations from radio-browser.info, a community directory.',
       'liveRadio': 'Live Radio',
@@ -211,7 +211,7 @@ class SourcesStrings {
       'language': 'Langue',
       'tags': 'Genres',
       'popularity': 'Popularité',
-      'plays': '{n} écoutes aujourd’hui',
+      'plays': "{n} écoutes aujourd'hui",
       'playFailed': 'Impossible de lire cette station.',
       'directoryCredit':
           'Stations issues de radio-browser.info, annuaire communautaire.',
@@ -263,7 +263,7 @@ class SourcesStrings {
       'kindLocal': 'Sur le téléphone',
       'browse': 'Parcourir',
       'noResults': 'Aucun résultat pour « {query} »',
-      'noResultsHint': 'Vérifiez l’orthographe ou changez de filtre.',
+      'noResultsHint': "Vérifiez l'orthographe ou changez de filtre.",
       'voiceSearch': 'Recherche vocale',
       'voicePrompt': 'Dites un titre, un artiste ou une radio',
       'offlineSearch':

@@ -237,7 +237,7 @@ void main() {
     expect(crossfadeMode.value, CrossfadeMode.dj);
     expect(Hive.box('settings').get('ongakuCrossfadeMode'), 'dj');
     expect(
-      find.text('Les titres s’enchaînent sur le tempo, comme un DJ.'),
+      find.text("Les titres s'enchaînent sur le tempo, comme un DJ."),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

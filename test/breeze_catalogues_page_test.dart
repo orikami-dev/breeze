@@ -233,7 +233,7 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Musique d’Audius, par ses artistes.'), findsOneWidget);
+    expect(find.text("Musique d'Audius, par ses artistes."), findsOneWidget);
   });
 
   testWidgets('Jamendo page: popular albums, then an album in track order', (

@@ -170,7 +170,7 @@ class OptimiserStrings {
       'lightenStart': 'Alléger',
       'stop': 'Arrêter',
       'cap': 'Limite des téléchargements',
-      'capDescription': 'Les moins écoutés partent d’abord. Favoris gardés.',
+      'capDescription': "Les moins écoutés partent d'abord. Favoris gardés.",
       'off': 'Désactivée',
       'cleanupOff': 'Désactivé',
       'custom': 'Personnalisée',

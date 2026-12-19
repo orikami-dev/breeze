@@ -413,7 +413,7 @@ void main() {
       );
       await tester.pumpWidget(_app(const ReveilRingPage()));
       await tester.pump();
-      expect(find.text('Après l’appel'), findsOneWidget);
+      expect(find.text("Après l'appel"), findsOneWidget);
       expect(find.text('Arrêter'), findsOneWidget);
       expect(find.textContaining('Répéter'), findsNothing);
       await tester.pumpWidget(const SizedBox());
