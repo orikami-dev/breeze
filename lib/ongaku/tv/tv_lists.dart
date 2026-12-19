@@ -34,13 +34,20 @@ import 'package:musify/services/common_services.dart'
     show isPlaylistAlreadyLiked;
 import 'package:musify/services/playlists_manager.dart'
     show updatePlaylistLikeStatus, userLikedPlaylists;
-import 'package:musify/utilities/formatter.dart' show formatDuration;
 
 /// Seconds of a song map (`duration` may be a number or text).
 int breezeTvSeconds(Map song) {
   final value = song['duration'];
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+/// « 3:42 », « 1:02:05 ».
+String breezeTvLength(int seconds) {
+  final h = seconds ~/ 3600;
+  final m = (seconds % 3600) ~/ 60;
+  final s = (seconds % 60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$s' : '$m:$s';
 }
 
 /// « 12 titres · 48 min » of [songs].
@@ -139,6 +146,7 @@ class BreezeTvSongsView extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: BreezeTvPage(
         band: 150,
+        keepStart: true,
         lazyCount: songs.length,
         lazyBuilder: (context, index) => BreezeTvSongRow(
           key: ValueKey('breeze-tv-song-$index'),
@@ -424,7 +432,7 @@ class BreezeTvSongRow extends StatelessWidget {
                       if (seconds > 0) ...[
                         const SizedBox(width: 18),
                         Text(
-                          formatDuration(seconds),
+                          breezeTvLength(seconds),
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 17,

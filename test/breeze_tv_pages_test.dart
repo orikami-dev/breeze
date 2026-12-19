@@ -403,7 +403,10 @@ void main() {
       expect(inside(const ValueKey('breeze-tv-list-shuffle')), isTrue);
       await key(tester, LogicalKeyboardKey.select);
       expect(_transport.calls.last, 'shuffle 40');
-      // Down: the songs; OK plays the list from that song.
+      // Down: « Télécharger », on the line below at this size, then the
+      // songs; OK plays the list from that song.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowDown);
       expect(rowKey(), 'breeze-tv-song-0');
       await key(tester, LogicalKeyboardKey.arrowDown);
@@ -425,11 +428,14 @@ void main() {
       expect(rowKey(), 'breeze-tv-song-39');
       inView(tester, 'the last song is in view');
       expect(find.byKey(const ValueKey('breeze-tv-song-0')), findsNothing);
-      // Up all the way: back on the header, on « Aléatoire ».
-      for (var i = 0; i < 41; i++) {
+      // Up all the way: back on the header, on « Télécharger », then on
+      // the line above.
+      for (var i = 0; i < 40; i++) {
         await key(tester, LogicalKeyboardKey.arrowUp);
       }
-      expect(inside(const ValueKey('breeze-tv-list-shuffle')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowUp);
+      expect(inside(const ValueKey('breeze-tv-list-play')), isTrue);
       // Back: the library again, the remote on the playlist's card.
       await back(tester);
       expect(find.byType(BreezeTvPlaylistPage), findsNothing);
@@ -480,7 +486,12 @@ void main() {
       await key(tester, LogicalKeyboardKey.select);
       await _pump(tester, frames: 3);
       expect(_transport.calls.last, 'all catid0000000 12');
+      // Down: the header's second line of buttons, then the popular songs.
       await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(inside(const ValueKey('breeze-tv-list-header')), isTrue);
+      for (var i = 0; i < 3 && rowKey() == null; i++) {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
       expect(rowKey(), 'breeze-tv-song-0');
       await key(tester, LogicalKeyboardKey.select);
       expect(_transport.calls.last, 'song topid0000000 @0 of 5');

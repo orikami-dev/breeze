@@ -95,6 +95,7 @@ class BreezeTvPage extends StatefulWidget {
     this.lazyBuilder,
     this.footer = const [],
     this.band = TvMetrics.band,
+    this.keepStart = false,
   });
 
   final List<Widget> children;
@@ -110,6 +111,11 @@ class BreezeTvPage extends StatefulWidget {
   /// Where the row in focus sits, from the top of the page (a list keeps a
   /// few rows in view above the one in focus).
   final double band;
+
+  /// Breeze 3.1: the page stays at its start while the row in focus fits
+  /// whole on the screen from there (the header of a playlist stays in
+  /// view over its first songs).
+  final bool keepStart;
 
   /// The page the remote is on, or the one in view: brings the remote back
   /// into it (from the rail). False when no TV page is in view.
@@ -209,7 +215,10 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
     // The first row keeps the page at its start, with its title in view.
     final first = _ordered.firstOrNull == row;
     final top = viewport.getOffsetToReveal(box, 0).offset;
-    final target = first
+    final fitsAtStart =
+        widget.keepStart &&
+        top + box.size.height <= position.viewportDimension - 16;
+    final target = first || fitsAtStart
         ? 0.0
         : (top - widget.band).clamp(0.0, position.maxScrollExtent);
     if ((target - position.pixels).abs() < 1) return;
@@ -222,6 +231,39 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
         curve: OngakuMotion.curve,
       );
     }
+  }
+
+  /// In a row of buttons that wrapped on several lines, the item of the
+  /// line below (or above) [index] nearest to it; null when there is none.
+  int? _lineInRow(_BreezeTvRowState row, int index, {required bool down}) {
+    if (row.widget.child == null || row.widget.grid) return null;
+    Rect? rectOf(int i) {
+      final box = row._nodes[i]?.context?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+      return box.localToGlobal(Offset.zero) & box.size;
+    }
+
+    final from = rectOf(index);
+    if (from == null) return null;
+    int? best;
+    var bestScore = double.infinity;
+    for (var i = 0; i < row.count; i++) {
+      if (i == index) continue;
+      final rect = rectOf(i);
+      if (rect == null) continue;
+      final beyond = down
+          ? rect.top >= from.bottom - 1
+          : rect.bottom <= from.top + 1;
+      if (!beyond) continue;
+      final score =
+          (rect.center.dy - from.center.dy).abs() * 4 +
+          (rect.center.dx - from.center.dx).abs();
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    return best;
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -248,6 +290,17 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
     }
     if (key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.arrowDown) {
+      // Breeze 3.1: buttons on two lines (a header at large text): Down
+      // goes to the line below first.
+      final below = _lineInRow(
+        row,
+        index,
+        down: key == LogicalKeyboardKey.arrowDown,
+      );
+      if (below != null) {
+        row.focusIndex(below);
+        return KeyEventResult.handled;
+      }
       final rows = _ordered;
       final at = rows.indexOf(row);
       final next = key == LogicalKeyboardKey.arrowUp ? at - 1 : at + 1;

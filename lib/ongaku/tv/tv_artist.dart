@@ -147,6 +147,7 @@ class _BreezeTvArtistPageState extends State<BreezeTvArtistPage> {
       backgroundColor: Colors.transparent,
       body: BreezeTvPage(
         band: 150,
+        keepStart: true,
         children: [
           BreezeTvHero(
             key: const ValueKey('breeze-tv-list-header'),

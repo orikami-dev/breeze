@@ -137,6 +137,7 @@ class BreezeTvGridView extends StatelessWidget {
           final firstLine = entries.indexWhere((e) => e is List);
           return BreezeTvPage(
             band: 120,
+            keepStart: true,
             lazyCount: entries.length,
             lazyBuilder: (context, index) {
               final entry = entries[index];
