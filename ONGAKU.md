@@ -1384,7 +1384,12 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
 * Paramètres (`tv_settings.dart`, from `OndeaSettingsBrowser` on a TV): two columns, categories on the
   left, their rows on the right (Left/Back go back to the categories); a switch row is toggled by OK on
   the row (`OngakuSettingsRow`, the switch itself out of focus), every row is a bigger target on a TV.
-  `OndeaSettingsHost` has no back chevron on a TV.
+  `OndeaSettingsHost` has no back chevron on a TV. Breeze 3.1.1: what a TV hides is ONE list,
+  `breezeSettingHiddenOnTv(id)` (`tv_hidden_settings.dart`, applied by
+  `OndeaSettingsSection.visibleItems` and a few page rows), partly from what Android says the TV can
+  open (`tv_capabilities.dart`, `TvChannel.capabilities`: file picker, folder picker, browser, share
+  sheet) and `breezeEqualizerAvailable` (`lib/ongaku/sound/equalizer_availability.dart`); Left in the
+  rows moves along a line (theme cards, segments) before going back to the categories.
 * `BreezeTvLayer` (MaterialApp builder): text × 1.12, `NavigationMode.directional`, media keys
   everywhere (play/pause, play, pause, stop, next, previous, fast-forward/rewind ±10 s), and one glass
   ring around `FocusManager.primaryFocus` for the widgets that do not draw their own focus (cards and
