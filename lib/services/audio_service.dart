@@ -34,8 +34,10 @@ import 'package:musify/ongaku/casque/casque_binding.dart'; // Breeze 2.5
 import 'package:musify/ongaku/cast/cast_binding.dart'; // Breeze 3.0
 import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
 import 'package:musify/ongaku/filtres/offline_radio_service.dart'; // Breeze 2.3
+import 'package:musify/ongaku/lecteur/playback_device.dart'; // Breeze 3.1.1
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/lecteur/player_fader.dart';
+import 'package:musify/ongaku/lecteur/stream_resolve.dart'; // Breeze 3.1.1
 import 'package:musify/ongaku/radio/radio_stream.dart';
 import 'package:musify/ongaku/reco/reco_recorder.dart';
 import 'package:musify/ongaku/reprise/resume_binding.dart';
@@ -152,7 +154,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   static const int _queueLookahead = 3;
   static const int _maxConcurrentPreloads = 2;
   static const Duration _errorRetryDelay = Duration(seconds: 2);
-  static const Duration _songTransitionTimeout = Duration(seconds: 30);
+  // Breeze 3.1.1: 45 s on a TV or low-RAM device (stream_resolve.dart).
+  static Duration get _songTransitionTimeout =>
+      breezeTransitionTimeout(const Duration(seconds: 30));
   static const Duration _debounceInterval = Duration(milliseconds: 150);
   static const Duration _positionDataThreshold = Duration(milliseconds: 250);
   static const Duration _playbackStateHeartbeat = Duration(seconds: 1);
@@ -625,6 +629,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   Future<bool> _ensureEqualizerConfigured({bool force = false}) async {
     if (_androidEqualizer == null) return false;
+    // Breeze 3.1.1: no equalizer on this device (some Android TVs).
+    if (BreezePlaybackDevice.equalizerMissing) return false;
     if (_equalizerInitialized) return true;
 
     final now = DateTime.now();
@@ -1567,7 +1573,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       try {
         final songsToPreload = <Map>[];
 
-        for (var i = 1; i <= _queueLookahead; i++) {
+        // Breeze 3.1.1: one song ahead on a slow device.
+        for (var i = 1; i <= breezePreloadLookahead(_queueLookahead); i++) {
           final nextIndex = _currentQueueIndex + i;
           if (nextIndex < _queueList.length) {
             final nextSong = _queueList[nextIndex];
@@ -1623,8 +1630,12 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         preloadUrl = null;
       } else {
         // fetchSongStreamUrl handles caching, freshness checks, and validation
-        preloadUrl = await fetchSongStreamUrl(ytid, nextSong['isLive'] ?? false)
-            .timeout(
+        // Breeze 3.1.1: a song ahead waits its turn and shares the lookup
+        // with the song when it is asked for (stream_resolve.dart).
+        preloadUrl =
+            await breezeBackgroundResolve(
+              () => fetchSongStreamUrl(ytid, nextSong['isLive'] ?? false),
+            ).timeout(
               const Duration(seconds: 8),
               onTimeout: () {
                 logger.log('Preload timeout for song $ytid');

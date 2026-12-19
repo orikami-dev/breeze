@@ -10,6 +10,7 @@
 
 package dev.orikami.breeze.sound
 
+import android.app.ActivityManager
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -28,7 +29,9 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.DynamicsProcessing
+import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
 import android.media.audiofx.Visualizer
 import android.os.Build
@@ -243,6 +246,10 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         try {
             when (call.method) {
                 "isSupported" -> result.success(Build.VERSION.SDK_INT >= 28)
+                // Breeze 3.1.1: whether the player's equalizer (just_audio's
+                // android.media.audiofx.Equalizer) can exist on this device.
+                "equalizerAvailable" -> background(result) { equalizerAvailable() }
+                "isLowRamDevice" -> result.success(isLowRamDevice())
                 "attach" -> {
                     val id = call.argument<Int>("sessionId") ?: 0
                     if (id != sessionId) {
@@ -357,6 +364,46 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 main.post { result.error("ongaku_sound", e.message, null) }
             }
         }.start()
+    }
+
+    // --- Breeze 3.1.1: what the device can do ------------------------------
+
+    /**
+     * True when an Equalizer can be created and has bands: the effect is
+     * listed by the system and one made on a fresh audio session works.
+     * Some Android TVs list none or fail to create it (the player then had
+     * no equalizer and threw on every band change).
+     */
+    private fun equalizerAvailable(): Boolean {
+        val listed = try {
+            AudioEffect.queryEffects()?.any { it.type == AudioEffect.EFFECT_TYPE_EQUALIZER } ?: false
+        } catch (_: Throwable) {
+            false
+        }
+        if (!listed) return false
+        val session = try {
+            audioManager.generateAudioSessionId()
+        } catch (_: Throwable) {
+            return false
+        }
+        if (session <= 0) return false
+        var probe: Equalizer? = null
+        return try {
+            probe = Equalizer(0, session)
+            probe.numberOfBands > 0
+        } catch (_: Throwable) {
+            false
+        } finally {
+            try {
+                probe?.release()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    private fun isLowRamDevice(): Boolean {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        return am?.isLowRamDevice ?: false
     }
 
     // --- Equalizer and widening on the player's session -------------------

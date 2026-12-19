@@ -34,6 +34,11 @@ Future<StreamManifest> getManifestWithFallback(
   Error.throwWithStackTrace(lastError!, lastStack!);
 }
 
+// Breeze 3.1.1: the lookup of lib/ongaku/lecteur/stream_resolve.dart says
+// which client served the song.
+void rememberStreamClient(String songId, YoutubeApiClient client) =>
+    _songClients[songId] = client;
+
 /// Headers googlevideo.com expects for URLs minted by the client that served
 /// [songId]; a mismatched User-Agent can cause HTTP 403.
 Map<String, String> streamPlaybackHeaders(String? songId) {
