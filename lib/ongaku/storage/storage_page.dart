@@ -27,6 +27,7 @@ import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_hidden_settings.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -294,14 +295,15 @@ class _OndeaStoragePageState extends State<OndeaStoragePage> {
             onChanged: (v) => ondeaSmartDownloads.value = v,
           ),
         ),
-        // Breeze 2.3: Mode voyage.
-        OngakuSettingsRow(
-          key: const ValueKey('breeze-travel-entry'),
-          title: DecouverteStrings.of(context).travel,
-          description: DecouverteStrings.of(context).travelDescription,
-          icon: Icons.luggage_rounded,
-          onTap: () => breezeOpenTravel(context),
-        ),
+        // Breeze 2.3: Mode voyage (Breeze 3.1.1: not on a TV).
+        if (!breezeSettingHiddenOnTv('travel'))
+          OngakuSettingsRow(
+            key: const ValueKey('breeze-travel-entry'),
+            title: DecouverteStrings.of(context).travel,
+            description: DecouverteStrings.of(context).travelDescription,
+            icon: Icons.luggage_rounded,
+            onTap: () => breezeOpenTravel(context),
+          ),
         if (waiting > 0)
           OngakuSettingsRow(
             title: strings.waiting(waiting),

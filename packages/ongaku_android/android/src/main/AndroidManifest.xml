@@ -6,6 +6,27 @@
         <package android:name="com.google.android.projection.gearhead" />
     </queries>
 
+    <!-- Breeze 3.1.1: on a TV, whether a file picker, a browser and a share
+         sheet exist (TvChannel.capabilities), so Settings hides what would
+         lead nowhere. Only these intents' handlers become visible. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.CREATE_DOCUMENT" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <!-- Breeze 2.4: « Paroles flottantes » (LyricsBubble). Asked only when
          the option is turned on, on Android's own page. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

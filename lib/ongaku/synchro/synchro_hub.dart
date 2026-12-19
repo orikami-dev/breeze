@@ -31,6 +31,7 @@ import 'package:musify/ongaku/sauvegarde/auto_backup_section.dart'
     show breezeBackupDate;
 import 'package:musify/ongaku/synchro/synchro_page.dart' show breezeSynchroPath;
 import 'package:musify/ongaku/synchro/synchro_service.dart';
+import 'package:musify/ongaku/tv/tv_hidden_settings.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/local_sync_service.dart';
@@ -54,8 +55,12 @@ bool Function() breezeSyncWifiSupported = () =>
 bool Function() breezeSyncCloudSupported = () => isAndroidPlatform;
 
 /// Whether the « Synchro » row shows at all.
-bool breezeSyncAvailable() =>
-    breezeSyncWifiSupported() || breezeSyncCloudSupported();
+bool breezeSyncAvailable() => breezeSyncWifiSupported() || _cloudSupported();
+
+/// Breeze 3.1.1: the cloud folder needs Android's folder picker, which
+/// many TVs lack (lib/ongaku/tv/tv_hidden_settings.dart).
+bool _cloudSupported() =>
+    breezeSyncCloudSupported() && !breezeSettingHiddenOnTv('syncCloud');
 
 List<GoRoute> breezeSyncRoutes(PushPageBuilder pushPage) => [
   GoRoute(
@@ -115,7 +120,7 @@ class _SyncRow extends StatelessWidget {
       builder: (context, _) {
         final ways = [
           if (breezeSyncWifiSupported() && localSyncEnabled.value) s.wifiShort,
-          if (breezeSyncCloudSupported() && _cloudOn()) s.cloudShort,
+          if (_cloudSupported() && _cloudOn()) s.cloudShort,
         ];
         return OngakuSettingsRow(
           key: const ValueKey('breeze-sync-row'),
@@ -184,7 +189,7 @@ class _BreezeSyncPageState extends State<BreezeSyncPage> {
                                 '${_state(s, localSyncEnabled.value, localSyncLastSyncedAt.value)}',
                             onTap: () => context.push(breezeLocalSyncPath),
                           ),
-                        if (breezeSyncCloudSupported())
+                        if (_cloudSupported())
                           OngakuSettingsRow(
                             key: const ValueKey('breeze-sync-cloud'),
                             title: s.cloud,

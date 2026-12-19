@@ -19,6 +19,7 @@ import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/casque/casque_widgets.dart';
 import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show equalizerEnabled;
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -413,6 +414,58 @@ class EqualizerBoard extends StatefulWidget {
 class _EqualizerBoardState extends State<EqualizerBoard> {
   int? _active;
 
+  /// Breeze 3.1.1, on a TV: the band OK took; Up and Down move it, OK or
+  /// Back lets it go (the arrows then go from band to band, and out).
+  int? _held;
+
+  void _step(int band, double delta) => widget.onChanged(
+    band,
+    (widget.gains[band] + delta).clamp(widget.min, widget.max),
+  );
+
+  void _hold(int? band) => setState(() => _active = _held = band);
+
+  /// A band as a remote stop on a TV; [child] alone elsewhere.
+  Widget _remote(int band, Widget child) {
+    if (!BreezeTv.active.value) return child;
+    return Focus(
+      debugLabel: 'Breeze equalizer band $band',
+      onFocusChange: (focused) {
+        if (!focused && _held == band) _hold(null);
+      },
+      onKeyEvent: (node, event) {
+        if (event is KeyUpEvent) return KeyEventResult.ignored;
+        final key = event.logicalKey;
+        final ok =
+            key == LogicalKeyboardKey.select ||
+            key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.gameButtonA;
+        if (ok && event is KeyDownEvent) {
+          HapticFeedback.selectionClick();
+          _hold(_held == band ? null : band);
+          return KeyEventResult.handled;
+        }
+        if (_held != band) return KeyEventResult.ignored;
+        if (key == LogicalKeyboardKey.arrowUp) {
+          _step(band, 1);
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.arrowDown) {
+          _step(band, -1);
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.goBack ||
+            key == LogicalKeyboardKey.escape) {
+          _hold(null);
+          return KeyEventResult.handled;
+        }
+        // Left or Right: the next band (the focus leaves this one).
+        return KeyEventResult.ignored;
+      },
+      child: child,
+    );
+  }
+
   static String _hz(double hz) {
     if (hz >= 1000) {
       final k = hz / 1000;
@@ -463,27 +516,24 @@ class _EqualizerBoardState extends State<EqualizerBoard> {
                   for (var i = 0; i < n; i++)
                     SizedBox(
                       width: column,
-                      child: _BandColumn(
-                        label: _hz(widget.frequencies[i]),
-                        gain: widget.gains[i],
-                        height: widget.height,
-                        labelHeight: labelHeight,
-                        active: _active == i,
-                        min: widget.min,
-                        max: widget.max,
-                        onStart: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _active = i);
-                        },
-                        onDrag: (y) =>
-                            widget.onChanged(i, _gainAt(y, pad, span)),
-                        onEnd: () => setState(() => _active = null),
-                        onStep: (delta) => widget.onChanged(
-                          i,
-                          (widget.gains[i] + delta).clamp(
-                            widget.min,
-                            widget.max,
-                          ),
+                      child: _remote(
+                        i,
+                        _BandColumn(
+                          label: _hz(widget.frequencies[i]),
+                          gain: widget.gains[i],
+                          height: widget.height,
+                          labelHeight: labelHeight,
+                          active: _active == i,
+                          min: widget.min,
+                          max: widget.max,
+                          onStart: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _active = i);
+                          },
+                          onDrag: (y) =>
+                              widget.onChanged(i, _gainAt(y, pad, span)),
+                          onEnd: () => setState(() => _active = null),
+                          onStep: (delta) => _step(i, delta),
                         ),
                       ),
                     ),

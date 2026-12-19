@@ -8,6 +8,8 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +17,8 @@ import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/reglages/settings_browser.dart'
     show ondeaSettingsSectionIcon, ondeaSettingsSelection;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_capabilities.dart';
+import 'package:musify/ongaku/tv/tv_hidden_settings.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 
@@ -65,8 +69,10 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
   final _nodes = <String, FocusNode>{};
   final _rowsScroll = ScrollController();
 
+  /// Breeze 3.1.1: a category whose rows are all hidden on a TV
+  /// (tv_hidden_settings.dart) is not shown either.
   List<OndeaSettingsSection> get _sections =>
-      widget.sections.where((s) => s.items.isNotEmpty).toList();
+      widget.sections.where((s) => s.groups().isNotEmpty).toList();
 
   FocusNode _node(String id) =>
       _nodes[id] ??= FocusNode(debugLabel: 'Breeze TV settings $id');
@@ -75,6 +81,8 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
   void initState() {
     super.initState();
     BreezeTvBack.add(_onBack);
+    // Breeze 3.1.1: which rows this TV can use (file picker, browser).
+    unawaited(BreezeTvCapabilities.probe());
   }
 
   @override
@@ -155,11 +163,15 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
   }
 
   /// Left from a row that does not use it (a slider does) goes back to the
-  /// categories.
+  /// categories. Breeze 3.1.1: unless something sits on its left in the
+  /// rows (a theme card, a segment of « Enchaînement »): the arrow goes
+  /// there, so a horizontal choice is reached whole with the remote.
   KeyEventResult _onRowsKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-      if (breezeTvInTextField(FocusManager.instance.primaryFocus)) {
+      final focus = FocusManager.instance.primaryFocus;
+      if (breezeTvInTextField(focus)) return KeyEventResult.ignored;
+      if (focus != null && _hasLeftNeighbour(focus)) {
         return KeyEventResult.ignored;
       }
       _focusSelected();
@@ -168,12 +180,46 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
     return KeyEventResult.ignored;
   }
 
+  /// Whether a control of the rows sits on the left of [focus], on the
+  /// same line.
+  bool _hasLeftNeighbour(FocusNode focus) {
+    final Rect from;
+    try {
+      from = focus.rect;
+    } on Object {
+      return false;
+    }
+    for (final node in _rows.traversalDescendants) {
+      if (node == focus || !node.canRequestFocus || node.context == null) {
+        continue;
+      }
+      if (node is FocusScopeNode) continue;
+      final Rect rect;
+      try {
+        rect = node.rect;
+      } on Object {
+        continue;
+      }
+      if (rect.isEmpty) continue;
+      final onTheLeft = rect.right <= from.left + 1;
+      final sameLine = rect.top < from.bottom - 1 && rect.bottom > from.top + 1;
+      if (onTheLeft && sameLine) return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return ValueListenableBuilder<String?>(
-      valueListenable: ondeaSettingsSelection,
-      builder: (context, selectedId, _) {
+    // Breeze 3.1.1: rows hidden on a TV come and go with what Android says
+    // it can open (asked once, a moment after start).
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        ondeaSettingsSelection,
+        breezeTvHiddenSettingsChanges,
+      ]),
+      builder: (context, _) {
+        final selectedId = ondeaSettingsSelection.value;
         final sections = _sections;
         final selected = _selected(selectedId);
         return Row(
