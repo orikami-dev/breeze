@@ -7,7 +7,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart' show OffsetLayer;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -741,6 +744,10 @@ void main() {
 
   group('pop-up', () {
     Widget app(Widget home) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      // Captures only: the app's font (the layout is what they show; the
+      // colours are Material's defaults, not Breeze's glass).
+      theme: _shots ? ThemeData(fontFamily: 'Inter') : null,
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: [
@@ -891,6 +898,7 @@ void main() {
         verify: (file, sha) async => null,
         apk: info.apkFor(breezeAbiArm32),
       );
+      await _loadFonts(tester);
       for (final scale in [1.0, 1.3, 2.0]) {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -907,6 +915,7 @@ void main() {
         expect(find.textContaining(RegExp(r'14\sMo')), findsOneWidget);
         expect(find.textContaining(RegExp(r'17\sMo')), findsNothing);
         expect(tester.takeException(), isNull, reason: 'text scale $scale');
+        await _capture(tester, 'update-popup-v7a-cover-x$scale');
         await tester.tap(find.text('Mettre à jour'));
         await tester.pumpAndSettle();
         expect(
@@ -993,4 +1002,45 @@ class _FakeDownloader extends BreezeUpdateDownloader {
     target.writeAsBytesSync([1, 2, 3]);
     onProgress?.call(expectedSize ?? 3, expectedSize);
   }
+}
+
+// Breeze 3.1: captures for Orikami, only with
+//   --dart-define=ONGAKU_SHOTS=true --dart-define=ONGAKU_SHOTS_DIR=<folder>
+const _shots = bool.fromEnvironment('ONGAKU_SHOTS');
+const _shotsDir = String.fromEnvironment(
+  'ONGAKU_SHOTS_DIR',
+  defaultValue: '/tmp/breeze-update-shots',
+);
+bool _fontsLoaded = false;
+
+Future<void> _loadFonts(WidgetTester tester) async {
+  if (!_shots || _fontsLoaded) return;
+  _fontsLoaded = true;
+  await tester.runAsync(() async {
+    final manifest = jsonDecode(
+      await rootBundle.loadString('FontManifest.json'),
+    );
+    for (final font in manifest as List) {
+      final loader = FontLoader(font['family'] as String);
+      for (final asset in font['fonts'] as List) {
+        loader.addFont(rootBundle.load(asset['asset'] as String));
+      }
+      await loader.load();
+    }
+  });
+}
+
+Future<void> _capture(WidgetTester tester, String name) async {
+  if (!_shots) return;
+  await tester.runAsync(() async {
+    // The whole screen: the pop-up is above the page, in the overlay.
+    final view = tester.binding.renderViews.first;
+    final layer = view.debugLayer! as OffsetLayer;
+    final image = await layer.toImage(view.paintBounds);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    await Directory(_shotsDir).create(recursive: true);
+    await File('$_shotsDir/$name.png')
+        .writeAsBytes(bytes!.buffer.asUint8List());
+  });
 }

@@ -731,6 +731,47 @@ void main() {
       }
     }
   }, skip: !_shots);
+
+  // Breeze 3.1: « Batterie non restreinte », cover screen and phone.
+  testWidgets('Breeze 3.1, battery hint captures', (tester) async {
+    casqueDevices.value = {
+      _sony.id: _device(
+        _sony,
+        rule: const ConnectRule(action: ConnectAction.favorites),
+      ),
+    };
+    channel
+      ..allowed = true
+      ..phoneRestricts = true;
+    casqueBackgroundConnect.value = true;
+    addTearDown(() {
+      casqueBackgroundConnect.value = false;
+      BreezeCasque.batteryHint.value = false;
+    });
+    await BreezeCasque.syncBatteryHint();
+    for (final (device, size, scale) in const [
+      ('cover', Size(344, 760), 1.0),
+      ('cover-x2', Size(344, 760), 2.0),
+      ('phone', Size(390, 844), 1.0),
+    ]) {
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        tester.view.physicalSize = size * 3;
+        tester.view.devicePixelRatio = 3;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(app('/settings/audio/devices', mode: mode));
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(Scrollable).first,
+          const Offset(0, -2000),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await _capture(tester, 'battery-hint-$device-${mode.name}');
+      }
+    }
+  }, skip: !_shots);
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {

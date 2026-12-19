@@ -23,7 +23,8 @@ APK="${1:-build/app/outputs/flutter-apk/app-github-release.apk}"
 WANT_ABI="${2:-}"
 # arm64: 3.0.3 is 15.67 MB (15 673 290 bytes) + about 1.3 MB of headroom.
 BUDGET_ARM64_MB=17.0
-# 32-bit: same budget until measured (set after the first build).
+# 32-bit ARM: the first build (3.1 work, 2026-12-19) is 15.74 MB (15 742 200
+# bytes), 0.19 MB more than the arm64 one built the same day: same budget.
 BUDGET_ARM32_MB=17.0
 
 if [[ ! -f "$APK" ]]; then
