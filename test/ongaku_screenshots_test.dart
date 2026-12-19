@@ -26,14 +26,14 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
-import 'package:musify/ongaku/decouverte/sorties_logic.dart';
-import 'package:musify/ongaku/decouverte/sorties_service.dart';
 import 'package:musify/ongaku/bibliotheque/backup_page.dart'
     show ondeaBackupPath;
 import 'package:musify/ongaku/bibliotheque/song_selection.dart';
 import 'package:musify/ongaku/credits/credits_service.dart';
 import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/credits/musicbrainz_credits.dart';
+import 'package:musify/ongaku/decouverte/sorties_logic.dart';
+import 'package:musify/ongaku/decouverte/sorties_service.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/tile_art.dart';

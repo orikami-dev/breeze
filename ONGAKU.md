@@ -1604,3 +1604,26 @@ outside, updater, secrets, logs). No hook in an upstream file. What changed:
 * **Files from outside**: a playlist file to import is refused above `playlistFileMaxBytes`
   (32 MB) and a `.lrc` next to a song above `ondeaLrcFileMaxBytes` (1 MB), both measured before
   they are read. Tests: `test/breeze_hostile_files_test.dart`.
+
+## Breeze 3.1: accueil
+
+* **Synchro** (`lib/ongaku/synchro/synchro_hub.dart`, `/settings/sync`): one row of Paramètres
+  (Stockage) for Musify's Wi-Fi sync and Breeze's cloud folder sync. The page says when to use
+  each and how each stands (on or off, last sync). `/settings/local-sync` and `/settings/synchro`
+  still open their pages; the settings search finds the row by either way's words. Tests and
+  captures: `test/breeze_sync_hub_test.dart`.
+* **Nouveautés de vos artistes** (`lib/ongaku/home/artist_news.dart`): Home's one shelf for the
+  followed artists' releases (« Sorties ») and those of the artists heard most (Home's feed), one
+  card per release, newest first. A saved 3.0 layout moves to it (`HomeLayout.read`: place of the
+  first shown of the two, hidden only if both were). Sorties notifications are unchanged. Tests:
+  `test/breeze_artist_news_test.dart`, `test/ondea_home_layout_test.dart`.
+* **Empty states**: seven private empty widgets use `OndeaEmptyMessage`
+  (`test/breeze_empty_states_test.dart`); unknown routes show `OndeaNotFoundPage`.
+* **Apostrophes**: French texts use the straight `'` only; rule in
+  `test/breeze_strings_coherence_test.dart` (l10n maps, other French maps, `app_fr.arb`,
+  `values-fr`, Kotlin).
+* **Inter**: one subset variable font (`assets/fonts/inter/Inter-Variable.ttf`, weights 400 to
+  800, `scripts/subset_inter.sh`) instead of five static files; `test/breeze_inter_weights_test.dart`.
+* **Old settings routes** (`breezeOldSettingsPaths` in `lib/ongaku/ongaku_routes.dart`):
+  `/settings/equalizer` goes to Breeze's equalizer, the Spotify, Deezer and SoundCloud import
+  links go to the transfer page. Their pages, unreachable, are removed.

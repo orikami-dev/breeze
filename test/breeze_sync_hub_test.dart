@@ -21,7 +21,6 @@ import 'package:musify/ongaku/l10n/accueil_strings.dart';
 import 'package:musify/ongaku/profils/profil.dart';
 import 'package:musify/ongaku/reglages/settings_browser.dart';
 import 'package:musify/ongaku/synchro/synchro_hub.dart';
-import 'package:musify/ongaku/synchro/synchro_logic.dart';
 import 'package:musify/ongaku/synchro/synchro_page.dart';
 import 'package:musify/ongaku/synchro/synchro_service.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';

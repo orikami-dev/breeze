@@ -179,8 +179,9 @@ void main() {
     }
 
     for (final file in files) {
-      final french = _maps(file.readAsStringSync())['fr'] ?? const {};
-      french.forEach((k, v) => check('${file.uri.pathSegments.last} $k', v));
+      (_maps(file.readAsStringSync())['fr'] ?? const {}).forEach(
+        (k, v) => check('${file.uri.pathSegments.last} $k', v),
+      );
     }
     // Strings maps outside lib/ongaku/l10n: every `'fr': {` block.
     for (final path in [
@@ -209,10 +210,9 @@ void main() {
     ).readAsLinesSync()) {
       if (line.contains("Greeting('fr.")) check('greetings.dart', line);
     }
-    final arb = jsonDecode(
+    (jsonDecode(
       File('lib/localization/app_fr.arb').readAsStringSync(),
-    ) as Map<String, dynamic>;
-    arb.forEach((key, value) {
+    ) as Map<String, dynamic>).forEach((key, value) {
       if (value is String) check('app_fr.arb $key', value);
     });
     for (final dir in [

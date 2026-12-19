@@ -9,7 +9,6 @@
 //     --dart-define=ONGAKU_FONT_FILES=a.ttf,b.ttf \
 //     --dart-define=ONGAKU_SHOTS_DIR=/tmp/inter-shots
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
