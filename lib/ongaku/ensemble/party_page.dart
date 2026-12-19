@@ -13,6 +13,11 @@
 /// only the song covers come from YouTube's image server. Texts arrive as
 /// JSON in a script block and are only ever set with `textContent`, so a
 /// song name can never become markup.
+///
+/// Breeze 3.1: the key that lets a friend's Breeze join without asking is
+/// not in the page any more (plain HTTP: anyone reading the Wi-Fi saw it).
+/// The QR code carries it after the `#` of the address, a part browsers
+/// keep to themselves; the page's script adds it to « Ouvrir dans Breeze ».
 library;
 
 import 'dart:convert';
@@ -115,7 +120,8 @@ $("nowLabel").textContent=s.now;$("nextLabel").textContent=s.next;$("searchLabel
 $("q").placeholder=s.hint;$("go").textContent=s.go;$("name").placeholder=s.name;
 try{$("name").value=localStorage.getItem("breezeName")||""}catch(e){}
 $("name").addEventListener("change",function(){try{localStorage.setItem("breezeName",$("name").value)}catch(e){}});
-if(cfg.app){$("app").textContent=s.app;$("app").href=cfg.app;$("app").classList.remove("hidden")}
+var key=(/^#k=([A-Za-z0-9_-]{16,64})$/.exec(location.hash)||[])[1];
+if(cfg.app){$("app").textContent=s.app;$("app").href=key?cfg.app.replace("#Intent","&k="+key+"#Intent"):cfg.app;$("app").classList.remove("hidden")}
 function end(){ended=true;say(s.ended);$("form").classList.add("hidden");$("results").textContent=""}
 function call(path,opts){return fetch(api+path,Object.assign({cache:"no-store",credentials:"omit"},opts||{})).then(function(r){
 if(r.status===404||r.status===410){end();throw 0}

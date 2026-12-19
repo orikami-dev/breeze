@@ -60,6 +60,9 @@ enum GuestEnding {
 
   /// The other phone runs a version of Breeze that speaks differently.
   version,
+
+  /// Breeze 3.1: the QR code used is no longer the session's.
+  code,
 }
 
 enum GuestEvent {
@@ -73,6 +76,7 @@ enum GuestEvent {
   removed,
   full,
   versionMismatch,
+  codeRejected,
   hostEnded,
   leave,
 }
@@ -122,9 +126,12 @@ GuestState nextGuestState(GuestState state, GuestEvent event) {
     GuestEvent.removed => _end(GuestEnding.removed),
     GuestEvent.full => _end(GuestEnding.full),
     GuestEvent.versionMismatch => _end(GuestEnding.version),
+    GuestEvent.codeRejected => _end(GuestEnding.code),
     GuestEvent.hostEnded => _end(GuestEnding.hostEnded),
+    // Breeze 3.1: a phone the host accepted without the code asks again
+    // when it comes back.
     GuestEvent.waitForHost =>
-      phase == GuestPhase.connecting
+      phase == GuestPhase.connecting || phase == GuestPhase.reconnecting
           ? const GuestState(GuestPhase.waiting)
           : state,
     GuestEvent.welcomed =>

@@ -10,8 +10,15 @@
 
 /// Breeze 3.0 « Écouter ensemble »: the host's side. Its queue is the
 /// session; guests connect over the local network, ask to join (the host
-/// accepts or refuses, or they bring the QR code's key), then get what
-/// plays and where, and answer clock pings.
+/// accepts or refuses, or they prove they hold the QR code's key), then
+/// get what plays and where, and answer clock pings.
+///
+/// Breeze 3.1 (protocol 2, `handshake.dart`): the key and the ticket are
+/// proved by both sides and never sent; a connection joined that way has
+/// every line signed. A phone the host accepted without the code holds no
+/// secret: it gets no ticket and asks again when it comes back. A Breeze
+/// 3.0 phone is refused ([EndReason.version]), and if it sent this
+/// session's key in clear the key is replaced at once.
 ///
 /// Limits, as for local sync: local network addresses only, a few
 /// connections per address, a few waiting requests, a hello within a few
@@ -25,6 +32,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:musify/ongaku/ensemble/clock_sync.dart';
 import 'package:musify/ongaku/ensemble/ensemble_links.dart';
+import 'package:musify/ongaku/ensemble/handshake.dart';
 import 'package:musify/ongaku/ensemble/line_channel.dart';
 import 'package:musify/ongaku/ensemble/protocol.dart';
 
@@ -42,19 +50,21 @@ class EnsembleGuestInfo {
 class EnsembleHost {
   EnsembleHost({
     required this.hostName,
-    this.sessionId,
+    String? sessionId,
     this.allowLoopback = false,
     this.maxGuests = 10,
     this.maxPending = 3,
     this.helloTimeout = const Duration(seconds: 5),
     this.approvalTimeout = const Duration(seconds: 90),
     bool guestControl = false,
-  }) : _guestControl = guestControl; // ignore: prefer_initializing_formals
+  }) : sessionId = sessionId ?? ensembleRandomToken(),
+       _guestControl = guestControl; // ignore: prefer_initializing_formals
 
   String hostName;
 
-  /// Sent in the welcome, so a guest can find this host again.
-  final String? sessionId;
+  /// Names the session (in discovery too: it is not a secret). Every proof
+  /// is tied to it, and a guest finds this host again with it.
+  final String sessionId;
   final bool allowLoopback;
   final int maxGuests;
   final int maxPending;
@@ -72,8 +82,19 @@ class EnsembleHost {
   ServerSocket? _server;
   String _key = ensembleRandomToken();
 
-  /// The QR code's key: a phone that brings it joins without asking.
+  /// The QR code's key: a phone that proves it holds it joins without
+  /// asking. Never sent to a phone.
   String get key => _key;
+
+  /// A phone that speaks another protocol (Breeze 3.0) was refused; at
+  /// most once every [_versionNoticeEvery].
+  void Function(String name)? onVersionMismatch;
+
+  /// The key changed by itself: a Breeze 3.0 phone had sent it in clear.
+  VoidCallback? onKeyExposed;
+
+  static const _versionNoticeEvery = Duration(seconds: 20);
+  DateTime? _versionNoticeAt;
 
   int? get port => _server?.port;
 
@@ -165,10 +186,16 @@ class EnsembleHost {
     final channel = EnsembleLineChannel(socket);
     _open.add(channel);
     final first = Completer<HelloMessage?>();
+    Completer<AuthMessage?>? proof;
     int? id;
     final subscription = channel.messages.listen((message) {
       if (!first.isCompleted) {
         first.complete(message is HelloMessage ? message : null);
+        return;
+      }
+      final waited = proof;
+      if (waited != null && !waited.isCompleted) {
+        waited.complete(message is AuthMessage ? message : null);
         return;
       }
       final guestId = id;
@@ -179,6 +206,8 @@ class EnsembleHost {
     unawaited(
       channel.done.then((_) {
         if (!first.isCompleted) first.complete(null);
+        final waited = proof;
+        if (waited != null && !waited.isCompleted) waited.complete(null);
         unawaited(subscription.cancel());
         _open.remove(channel);
         final guestId = id;
@@ -197,6 +226,7 @@ class EnsembleHost {
     if (hello.version != ensembleProtocolVersion) {
       channel.send(const EndMessage(EndReason.version));
       await channel.close();
+      _onOtherVersion(hello);
       return;
     }
     if ((_refusals[hello.device] ?? 0) >= _maxRefusals) {
@@ -215,10 +245,54 @@ class EnsembleHost {
     );
     _infos[guestId] = info;
 
-    final known =
-        hello.ticket != null && _tickets[hello.device] == hello.ticket;
-    final keyed = hello.key != null && hello.key == _key;
-    if (!known && !keyed) {
+    final claim = hello.auth;
+    if (claim != null) {
+      // The guest says it holds the key or its ticket: both sides prove
+      // it, the host first. A wrong or missing proof ends the connection
+      // (no falling back to asking: a 3.1 guest never needs it).
+      final secret = claim == EnsembleAuthKind.key
+          ? _key
+          : _tickets[hello.device];
+      if (secret == null) {
+        await channel.close();
+        return;
+      }
+      final transcript = EnsembleTranscript(
+        kind: claim,
+        sessionId: sessionId,
+        device: hello.device,
+        guestNonce: hello.nonce!,
+        hostNonce: ensembleNonce(),
+      );
+      final answer = proof = Completer<AuthMessage?>();
+      channel.send(
+        ChallengeMessage(
+          sessionId: sessionId,
+          nonce: transcript.hostNonce,
+          proof: transcript.hostProof(secret),
+        ),
+      );
+      final auth = await answer.future.timeout(
+        helloTimeout,
+        onTimeout: () => null,
+      );
+      // The secret must still be the current one (a new code, a removal).
+      final current = claim == EnsembleAuthKind.key
+          ? _key
+          : _tickets[hello.device];
+      if (auth == null ||
+          _server == null ||
+          current != secret ||
+          !ensembleSameProof(auth.proof, transcript.guestProof(secret))) {
+        await channel.close();
+        return;
+      }
+      channel.secure(transcript.sessionKey(secret), host: true);
+      if (claim == EnsembleAuthKind.key) {
+        _tickets[hello.device] = transcript.ticket(secret);
+      }
+    } else {
+      // No secret: the host decides, each time this phone connects.
       if ((_addressRefusals[address.address] ?? 0) >= _maxRefusalsPerAddress) {
         channel.send(const RefusedMessage());
         await channel.close();
@@ -264,12 +338,10 @@ class EnsembleHost {
         unawaited(entry.value.close());
       }
     }
-    final ticket = _tickets[hello.device] ??= ensembleRandomToken();
     _live[guestId] = channel;
     _publish();
     channel.send(
       WelcomeMessage(
-        ticket: ticket,
         hostName: hostName,
         control: _guestControl,
         collab: collabLists?.call() ?? const [],
@@ -278,6 +350,21 @@ class EnsembleHost {
     );
     final last = _lastState;
     if (last != null) channel.send(_withControl(last));
+  }
+
+  /// A phone of another Breeze version was refused.
+  void _onOtherVersion(HelloMessage hello) {
+    final sent = hello.legacyKey;
+    if (sent != null && ensembleSameProof(sent, _key)) {
+      // Breeze 3.0 sends the key in clear: this one is no longer a secret.
+      renewKey();
+      onKeyExposed?.call();
+    }
+    final now = DateTime.now();
+    final last = _versionNoticeAt;
+    if (last != null && now.difference(last) < _versionNoticeEvery) return;
+    _versionNoticeAt = now;
+    onVersionMismatch?.call(hello.name);
   }
 
   void _onMessage(
@@ -326,7 +413,7 @@ class EnsembleHost {
   }
 
   /// Takes a phone out of the session; it may not come back with its
-  /// ticket (it can still ask again).
+  /// ticket (it can still ask again, or scan the code again).
   Future<void> remove(int guestId) async {
     final channel = _live[guestId];
     final info = _infos[guestId];

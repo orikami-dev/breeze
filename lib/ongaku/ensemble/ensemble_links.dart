@@ -50,7 +50,8 @@ class EnsembleJoinTarget {
   final String host;
   final int port;
 
-  /// Present when it came from the QR code: no approval needed.
+  /// Present when it came from the QR code: no approval needed. Proved to
+  /// the host, never sent (Breeze 3.1).
   final String? key;
   final String? name;
   final String? sessionId;
@@ -96,9 +97,15 @@ class EnsembleJoinTarget {
   }
 }
 
-/// The page friends open: `http://<ip>:<port>/s/<token>/`.
-Uri ensemblePartyUrl(String ip, int port, String token) =>
-    Uri(scheme: 'http', host: ip, port: port, path: '/s/$token/');
+/// The page friends open: `http://<ip>:<port>/s/<token>/`, and after `#`
+/// (never sent by a browser) the [key] that lets Breeze join without asking.
+Uri ensemblePartyUrl(String ip, int port, String token, {String? key}) => Uri(
+  scheme: 'http',
+  host: ip,
+  port: port,
+  path: '/s/$token/',
+  fragment: key == null ? null : 'k=$key',
+);
 
 /// The local network address to show in the QR code: Wi-Fi first (the
 /// usual `wlan` names), otherwise any private IPv4 address. Null when the

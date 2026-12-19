@@ -473,7 +473,9 @@ class _QrCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   SelectableText(
-                    text,
+                    // Without the key (after `#`): shorter to read, and a
+                    // screenshot of the address alone lets nobody in.
+                    link?.removeFragment().toString() ?? '',
                     textAlign: TextAlign.center,
                     style: _dim(context, size: 12),
                   ),
@@ -600,6 +602,24 @@ void breezeEnsembleWatchRequests(EnsembleHostSession session) {
   }
 
   session.host.pending.addListener(listener);
+
+  // Breeze 3.1: a phone with Breeze 3.0 tried to join and was refused.
+  void notice() {
+    if (BreezeEnsemble.instance.hostSession != session) {
+      session.otherVersion.removeListener(notice);
+      return;
+    }
+    try {
+      final context = NavigationManager().context;
+      if (!context.mounted) return;
+      showToast(
+        context,
+        EnsembleStrings.of(context).ending(GuestEnding.version),
+      );
+    } catch (_) {}
+  }
+
+  session.otherVersion.addListener(notice);
 }
 
 Future<void> _ask(EnsembleHostSession session, EnsembleGuestInfo guest) async {

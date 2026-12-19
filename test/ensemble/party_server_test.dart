@@ -2,12 +2,21 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:musify/ongaku/ensemble/ensemble_links.dart';
 import 'package:musify/ongaku/ensemble/party_queue.dart';
 import 'package:musify/ongaku/ensemble/party_server.dart';
 import 'package:musify/ongaku/ensemble/protocol.dart';
 
 const a = EnsembleSong(id: 'aaaaaaaaaaa', title: 'Alpha', artist: 'A');
 const b = EnsembleSong(id: 'bbbbbbbbbbb', title: '<script>x</script>');
+
+final bool _chrome = (() {
+  try {
+    return Process.runSync('which', ['google-chrome']).exitCode == 0;
+  } catch (_) {
+    return false;
+  }
+})();
 
 void main() {
   late PartyQueue queue;
@@ -90,6 +99,82 @@ void main() {
     final (_, english, _) = await get(base(), lang: 'en-GB');
     expect(english, contains('<html lang="en">'));
   });
+
+  // Breeze 3.1: the page is plain HTTP, so the key that lets Breeze join
+  // without asking is not in it. It rides after `#` in the QR code's
+  // address, which the browser keeps, and the page's script puts it in
+  // « Ouvrir dans Breeze ». Checked in a real browser when there is one.
+  test(
+    '« Ouvrir dans Breeze » takes the key after #, in the browser',
+    () async {
+      const key = 'KKKKKKKKKKKKKKKKKKKKKK';
+      server.appLink = () => const EnsembleJoinTarget(
+        host: '192.168.1.20',
+        port: 40000,
+        name: 'Fold',
+      ).toIntentLink('dev.orikami.breeze');
+      final (_, html, _) = await get(base());
+      expect(html, isNot(contains(key)));
+      expect(html, isNot(contains('k=K')));
+
+      Future<EnsembleJoinTarget?> opened(String fragment) async {
+        final profile = await Directory.systemTemp.createTemp('chrome');
+        try {
+          final run = await Process.run('google-chrome', [
+            '--headless=new',
+            '--no-sandbox',
+            '--disable-gpu',
+            '--user-data-dir=${profile.path}',
+            // Nothing leaves the machine: no proxy, no name resolves, none
+            // of the browser's own background requests.
+            '--no-proxy-server',
+            '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+            '--disable-background-networking',
+            '--disable-component-update',
+            '--disable-sync',
+            '--no-first-run',
+            '--virtual-time-budget=3000',
+            '--dump-dom',
+            'http://127.0.0.1:${server.port}${base()}$fragment',
+          ]).timeout(const Duration(seconds: 40));
+          final href = RegExp(
+            r'id="app"[^>]*href="([^"]*)"|href="([^"]*)"[^>]*id="app"',
+          ).firstMatch(run.stdout as String);
+          expect(href, isNotNull, reason: 'the link is on the page');
+          final link = (href!.group(1) ?? href.group(2))!.replaceAll(
+            '&amp;',
+            '&',
+          );
+          expect(
+            link,
+            endsWith('#Intent;scheme=musify;package=dev.orikami.breeze;end'),
+          );
+          // What Android hands to Breeze for this intent link.
+          return EnsembleJoinTarget.parseAppLink(
+            Uri.parse(
+              link
+                  .substring(0, link.indexOf('#Intent'))
+                  .replaceFirst('intent://', 'musify://'),
+            ),
+          );
+        } finally {
+          await profile.delete(recursive: true);
+        }
+      }
+
+      final withKey = (await opened('#k=$key'))!;
+      expect(withKey.key, key);
+      expect(withKey.host, '192.168.1.20');
+      expect(withKey.port, 40000);
+      expect(withKey.name, 'Fold');
+      // No key, or something that is not one: the link asks the host.
+      expect((await opened(''))!.key, isNull);
+      expect((await opened('#k=short'))!.key, isNull);
+      expect((await opened('#k=$key%22%3E%3Cb%3E'))!.key, isNull);
+    },
+    skip: _chrome ? false : 'google-chrome is not installed',
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 
   test('wrong tokens, paths and hosts are refused', () async {
     expect((await get('/')).$1, 404);
