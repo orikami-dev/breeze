@@ -582,6 +582,8 @@ class ProxyManager {
   /// Used as a last-resort after normal stream resolution fails, even when
   /// the user has not enabled routine proxy use.
   Future<StreamManifest?> getSongManifestViaProxy(String songId) async {
+    // Breeze 3.1: never with « Utiliser un proxy » off.
+    if (!useProxy.value) return null;
     if (DateTime.now().difference(_lastFetched).inMinutes >=
         _proxyRefreshIntervalMinutes) {
       await _fetchProxies(allowWhenDisabled: true);
