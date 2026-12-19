@@ -6,6 +6,7 @@ import 'package:musify/ongaku/lecteur/playback_device.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/lecteur/stream_resolve.dart';
+import 'package:musify/ongaku/sound/equalizer_availability.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 
 ResolveFailure _lookup(ResolveFailureKind kind) => ResolveFailure(
@@ -128,5 +129,16 @@ void main() {
         LoadFailureKind.unplayable,
       );
     });
+  });
+
+  test('Settings follow the player when the equalizer is missing', () {
+    BreezePlaybackDevice.debugReset();
+    expect(breezeEqualizerAvailable.value, isTrue);
+    BreezePlaybackDevice.debugSet(equalizer: false);
+    expect(breezeEqualizerAvailable.value, isFalse);
+    BreezePlaybackDevice.debugSet(equalizer: true);
+    expect(breezeEqualizerAvailable.value, isTrue);
+    BreezePlaybackDevice.debugReset();
+    expect(breezeEqualizerAvailable.value, isTrue);
   });
 }

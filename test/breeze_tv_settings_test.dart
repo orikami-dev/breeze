@@ -253,6 +253,13 @@ void main() {
     await key(tester, LogicalKeyboardKey.select);
     await _pump(tester);
     expect(find.byType(BreezeTvSettings), findsOneWidget);
+    // ignore: avoid_print
+    // Breeze 3.1.1: Settings may come back where the remote last was
+    // (a row, from an earlier test of this file): Back goes to the
+    // categories, as on the TV.
+    if (!(focused()?.debugLabel ?? '').startsWith('Breeze TV settings ')) {
+      await back(tester);
+    }
     expect(focused()?.debugLabel, startsWith('Breeze TV settings '));
     // Up to the first category.
     for (var i = 0; i < 8; i++) {
