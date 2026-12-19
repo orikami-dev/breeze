@@ -350,6 +350,10 @@ void main() {
       expect(inside(const ValueKey('breeze-tv-hero-play')), isTrue);
       expect(inRail(), isFalse);
 
+      // Breeze 3.1: at 960 x 540 the hero's buttons are on two lines: Down
+      // goes to the one below first.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(inside(const ValueKey('breeze-tv-hero-open')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowDown);
       expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-home-mixes'));
       expect(item(), 0);
@@ -399,6 +403,8 @@ void main() {
       'closes when the page takes it back', (tester) async {
     await tester.runAsync(() async {
       await start(tester);
+      // The hero's second line, then the mixes.
+      await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(item(), 1);

@@ -27,6 +27,7 @@ library;
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,10 +91,31 @@ class BreezeTvPage extends StatefulWidget {
     super.key,
     required this.children,
     this.padding = const EdgeInsets.only(top: 24, bottom: 64),
+    this.lazyCount = 0,
+    this.lazyBuilder,
+    this.footer = const [],
+    this.band = TvMetrics.band,
+    this.keepStart = false,
   });
 
   final List<Widget> children;
   final EdgeInsets padding;
+
+  /// Breeze 3.1: [lazyCount] rows built by [lazyBuilder] when they come
+  /// into view, after [children] (the songs of a playlist, the lines of a
+  /// grid), then [footer]. Each is a [BreezeTvRow].
+  final int lazyCount;
+  final IndexedWidgetBuilder? lazyBuilder;
+  final List<Widget> footer;
+
+  /// Where the row in focus sits, from the top of the page (a list keeps a
+  /// few rows in view above the one in focus).
+  final double band;
+
+  /// Breeze 3.1: the page stays at its start while the row in focus fits
+  /// whole on the screen from there (the header of a playlist stays in
+  /// view over its first songs).
+  final bool keepStart;
 
   /// The page the remote is on, or the one in view: brings the remote back
   /// into it (from the rail). False when no TV page is in view.
@@ -115,7 +137,6 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
   static final _pages = <_BreezeTvPageState>{};
 
   final _scroll = ScrollController();
-  final _content = GlobalKey();
   final _rows = <_BreezeTvRowState>{};
   _BreezeTvRowState? _lastRow;
 
@@ -174,7 +195,12 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
 
   void _rowFocused(_BreezeTvRowState row) {
     _lastRow = row;
-    _reveal(row);
+    // Breeze 3.1: after the next layout (the focus may move while the page
+    // is being built, a lazy row may have just come in).
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && row.mounted && _lastRow == row) _reveal(row);
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   /// Scrolls so [row] sits in the band near the top (the first rows, near
@@ -182,18 +208,19 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
   void _reveal(_BreezeTvRowState row) {
     if (!_scroll.hasClients) return;
     final box = row.context.findRenderObject();
-    final content = _content.currentContext?.findRenderObject();
-    if (box is! RenderBox || content is! RenderBox || !box.attached) return;
-    final top = box.localToGlobal(Offset.zero, ancestor: content).dy;
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (viewport == null) return;
     final position = _scroll.position;
     // The first row keeps the page at its start, with its title in view.
     final first = _ordered.firstOrNull == row;
-    final target = first
+    final top = viewport.getOffsetToReveal(box, 0).offset;
+    final fitsAtStart =
+        widget.keepStart &&
+        top + box.size.height <= position.viewportDimension - 16;
+    final target = first || fitsAtStart
         ? 0.0
-        : (top + widget.padding.top - TvMetrics.band).clamp(
-            0.0,
-            position.maxScrollExtent,
-          );
+        : (top - widget.band).clamp(0.0, position.maxScrollExtent);
     if ((target - position.pixels).abs() < 1) return;
     if (OngakuMotion.reduced(context)) {
       _scroll.jumpTo(target);
@@ -204,6 +231,39 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
         curve: OngakuMotion.curve,
       );
     }
+  }
+
+  /// In a row of buttons that wrapped on several lines, the item of the
+  /// line below (or above) [index] nearest to it; null when there is none.
+  int? _lineInRow(_BreezeTvRowState row, int index, {required bool down}) {
+    if (row.widget.child == null || row.widget.grid) return null;
+    Rect? rectOf(int i) {
+      final box = row._nodes[i]?.context?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+      return box.localToGlobal(Offset.zero) & box.size;
+    }
+
+    final from = rectOf(index);
+    if (from == null) return null;
+    int? best;
+    var bestScore = double.infinity;
+    for (var i = 0; i < row.count; i++) {
+      if (i == index) continue;
+      final rect = rectOf(i);
+      if (rect == null) continue;
+      final beyond = down
+          ? rect.top >= from.bottom - 1
+          : rect.bottom <= from.top + 1;
+      if (!beyond) continue;
+      final score =
+          (rect.center.dy - from.center.dy).abs() * 4 +
+          (rect.center.dx - from.center.dx).abs();
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    return best;
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -230,11 +290,27 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
     }
     if (key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.arrowDown) {
+      // Breeze 3.1: buttons on two lines (a header at large text): Down
+      // goes to the line below first.
+      final below = _lineInRow(
+        row,
+        index,
+        down: key == LogicalKeyboardKey.arrowDown,
+      );
+      if (below != null) {
+        row.focusIndex(below);
+        return KeyEventResult.handled;
+      }
       final rows = _ordered;
       final at = rows.indexOf(row);
       final next = key == LogicalKeyboardKey.arrowUp ? at - 1 : at + 1;
       if (at >= 0 && next >= 0 && next < rows.length) {
-        rows[next].focusRemembered();
+        // Breeze 3.1: the lines of a grid keep the column.
+        if (row.widget.grid && rows[next].widget.grid) {
+          rows[next].focusIndex(index);
+        } else {
+          rows[next].focusRemembered();
+        }
       } else if (at == 0 && key == LogicalKeyboardKey.arrowUp) {
         // Already at the top: the page comes back to its start.
         if (_scroll.hasClients && _scroll.offset > 0) {
@@ -252,23 +328,56 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
 
   @override
   Widget build(BuildContext context) {
+    final lazyBuilder = widget.lazyBuilder;
+    final Widget scroll;
+    if (lazyBuilder == null || widget.lazyCount == 0) {
+      scroll = SingleChildScrollView(
+        controller: _scroll,
+        padding: widget.padding,
+        clipBehavior: Clip.none,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...widget.children, ...widget.footer],
+        ),
+      );
+    } else {
+      // Breeze 3.1: a long list stays lazy; rows a little below the
+      // screen are ready for the remote.
+      scroll = CustomScrollView(
+        controller: _scroll,
+        clipBehavior: Clip.none,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+        slivers: [
+          SliverPadding(
+            padding: widget.padding.copyWith(bottom: 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: widget.children,
+              ),
+            ),
+          ),
+          SliverList.builder(
+            itemCount: widget.lazyCount,
+            itemBuilder: lazyBuilder,
+          ),
+          SliverPadding(
+            padding: EdgeInsets.only(bottom: widget.padding.bottom),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: widget.footer,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: _onKey,
-      child: _PageScope(
-        state: this,
-        child: SingleChildScrollView(
-          controller: _scroll,
-          padding: widget.padding,
-          clipBehavior: Clip.none,
-          child: Column(
-            key: _content,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: widget.children,
-          ),
-        ),
-      ),
+      child: _PageScope(state: this, child: scroll),
     );
   }
 }
@@ -317,12 +426,14 @@ class BreezeTvRow extends StatefulWidget {
     required this.itemWidth,
     required this.height,
     required IndexedWidgetBuilder this.itemBuilder,
-  }) : child = null;
+  }) : child = null,
+       grid = false;
 
   const BreezeTvRow.custom({
     super.key,
     required this.itemCount,
     required Widget this.child,
+    this.grid = false,
   }) : title = null,
        itemWidth = 0,
        height = 0,
@@ -336,6 +447,9 @@ class BreezeTvRow extends StatefulWidget {
   final double height;
   final IndexedWidgetBuilder? itemBuilder;
   final Widget? child;
+
+  /// Breeze 3.1: a line of a grid: Up and Down keep the column.
+  final bool grid;
 
   /// The node of the [BreezeTvRowItem] around [context], if any.
   static FocusNode? nodeOf(BuildContext context) {
@@ -1174,6 +1288,8 @@ class BreezeTvHero extends StatelessWidget {
     required this.title,
     this.subtitle,
     required this.buttons,
+    this.round = false,
+    this.size = 236,
   });
 
   final Widget artwork;
@@ -1181,13 +1297,20 @@ class BreezeTvHero extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// [BreezeTvButton]s, at most three.
+  /// [BreezeTvButton]s, at most three (four on the pages of a playlist).
   final List<Widget> buttons;
+
+  /// Breeze 3.1: a round artwork (an artist).
+  final bool round;
+
+  /// Breeze 3.1: side of the artwork (smaller above a list of songs).
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    const size = 236.0;
+    final size = this.size;
+    final radius = round ? size / 2 : 24.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 8, 48, 18),
       child: BreezeTvRow.custom(
@@ -1215,7 +1338,7 @@ class BreezeTvHero extends StatelessWidget {
                                 tileMode: TileMode.decal,
                               ),
                               child: ClipRRect(
-                                borderRadius: BorderRadius.circular(24),
+                                borderRadius: BorderRadius.circular(radius),
                                 child: artwork,
                               ),
                             ),
@@ -1227,7 +1350,7 @@ class BreezeTvHero extends StatelessWidget {
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(radius),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x40000000),
@@ -1237,7 +1360,7 @@ class BreezeTvHero extends StatelessWidget {
                         ],
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(radius),
                         child: artwork,
                       ),
                     ),

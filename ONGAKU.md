@@ -1391,8 +1391,7 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   widget gets its first one.
 * Back: a panel or a page's own step first (`BreezeTvBack`), Settings closes, then the remote goes
   back to the rail, then Accueil, then the app closes; pages pushed in a tab and the player go back
-  first, as on a phone. Pages pushed from a TV page (playlist, artist, album) are the phone pages,
-  reached by the focus ring.
+  first, as on a phone. Pages pushed from a TV page: see « Breeze 3.1 » below.
 * Search key of the remote (KEYCODE_SEARCH): Android's speech recognition (`OndeaVoiceSearch`), then
   the words in Search; without a recognition service, Search alone. « Ok Google, mets X sur Breeze »
   goes through `BreezeLinkActivity`'s `MEDIA_PLAY_FROM_SEARCH` (2.5) and the media session.
@@ -1403,6 +1402,25 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   open/close, OK held and menu key, player focus/seek/panels, media keys on every page, Settings with
   OK, Back down to closing the app, no focus trap on any page, a phone keeps its dock, manifest);
   captures with `--dart-define=ONGAKU_SHOTS=true` (`captures-3.0/tv/`).
+* Breeze 3.1 (lot tv): the pages opened from the TV pages are TV pages too. `ongakuPushPage`
+  (`ongaku_routes.dart`, every pushed page of every tab) asks `breezeTvPushed` (`tv_routes.dart`):
+  on a TV, by the page's type, PlaylistPage (playlist, album, an artist's songs) →
+  `BreezeTvPlaylistPage`, ArtistPage → `BreezeTvArtistPage`, UserSongsPage (favoris, téléchargés,
+  historique) → `BreezeTvUserSongsPage`, Library Playlists / OngakuCollectionPage (artistes, albums)
+  → `BreezeTvLibraryGridPage`, OngakuAllSongsPage, LocalFilesPage, ExploreBrowsePage (Voir tout,
+  classement, genre, ambiance, catégorie) → `BreezeTvBrowsePage`; `OndeaSongListPage` (mixes, Mix du
+  jour, smart playlists, song mix, catalogues) switches in its own build (`BreezeTvMixPage`). Same
+  ids, same loaders as the phone (`getPlaylistInfoForWidget`, `getArtistProfile` and
+  `getArtistCatalogFromProfile`, the user lists, `ExploreLoader` and `exploreBrowseSongs`, shared
+  with the phone's play button). Shapes: `BreezeTvSongsView` (`tv_lists.dart`: header with Lire,
+  Aléatoire, Favori/Suivre, Télécharger, the remote on Lire; one `BreezeTvSongRow` per song, built
+  lazily: `BreezeTvPage.lazyCount`/`lazyBuilder`), the artist (header, Populaires as rows, shelves
+  Albums, Singles et EP, artists), `BreezeTvGridView` (`tv_grid.dart`: lines of cards,
+  `BreezeTvRow.custom(grid: true)`: Up/Down keep the column). `BreezeTvPage.keepStart` keeps the
+  header in view while the row in focus fits under it; Up/Down in a row of buttons on two lines go
+  to the line below/above first. Lire/Aléatoire go through `BreezeTvTransport.playAll`. Still phone
+  pages on a TV: radios, podcasts and a show, servers, travel, Ensemble, a playlist folder, Sorties,
+  stats. Tests `test/breeze_tv_pages_test.dart` (captures `captures-3.1/tv/`).
 
 Montre (`lib/ongaku/montre/montre_actions.dart`): Wear OS shows Breeze in its system « Media
 controls » from the phone's media session, nothing to install on the watch: title, artist, cover,

@@ -212,37 +212,46 @@ class ExploreBrowsePage extends StatelessWidget {
     List<ExploreSection> sections,
   ) async {
     final strings = NavigationStrings.of(context);
-    final items = [for (final section in sections) ...section.items];
-    // Breeze 2.3: a mix made for the mood: « Ne plus proposer » applies.
-    final songs = OndeaFiltres.proposals([
-      for (final item in items)
-        if (item.kind == ExploreKind.song) item.toSongMap(),
-    ]);
-    if (songs.length >= 3) {
-      await ondeaPlaySongs(context, songs, shuffle: shufflePlay);
-      return;
-    }
-    final source = items
-        .where(
-          (i) => i.kind == ExploreKind.playlist || i.kind == ExploreKind.album,
-        )
-        .firstOrNull;
-    if (source == null) {
+    final songs = await exploreBrowseSongs(
+      sections,
+      onFetch: () => showToast(context, strings.moodMixStarting),
+    );
+    if (!context.mounted) return;
+    if (songs == null) {
       showToast(context, context.l10n!.error);
       return;
     }
-    showToast(context, strings.moodMixStarting);
-    final info = await getPlaylistInfoForWidget(source.id);
-    final list = info?['list'];
-    if (!context.mounted) return;
-    await ondeaPlaySongs(
-      context,
-      OndeaFiltres.proposals(
-        list is List ? list.whereType<Map>().toList() : const <Map>[],
-      ),
-      shuffle: shufflePlay,
-    );
+    await ondeaPlaySongs(context, songs, shuffle: shufflePlay);
   }
+}
+
+/// Breeze 3.1: what the play button of a browse page plays (the phone's
+/// and the TV's): its songs when it has at least three, else those of its
+/// first playlist or album ([onFetch] runs before they are read). Null
+/// when there is nothing to play.
+Future<List<Map>?> exploreBrowseSongs(
+  List<ExploreSection> sections, {
+  VoidCallback? onFetch,
+}) async {
+  final items = [for (final section in sections) ...section.items];
+  // Breeze 2.3: a mix made for the mood: « Ne plus proposer » applies.
+  final songs = OndeaFiltres.proposals([
+    for (final item in items)
+      if (item.kind == ExploreKind.song) item.toSongMap(),
+  ]);
+  if (songs.length >= 3) return songs;
+  final source = items
+      .where(
+        (i) => i.kind == ExploreKind.playlist || i.kind == ExploreKind.album,
+      )
+      .firstOrNull;
+  if (source == null) return null;
+  onFetch?.call();
+  final info = await getPlaylistInfoForWidget(source.id);
+  final list = info?['list'];
+  return OndeaFiltres.proposals(
+    list is List ? list.whereType<Map>().toList() : const <Map>[],
+  );
 }
 
 /// The sections of a Home mood: YouTube Music's page for it, found in the
