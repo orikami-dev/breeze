@@ -857,6 +857,13 @@ void main() {
       );
       expect(banner.existsSync(), isTrue);
       expect(banner.lengthSync(), lessThan(12 * 1024));
+      // Breeze 3.1.1: a card of 320 x 180 dp (640 x 360 px in xhdpi, made
+      // by scripts/make_tv_banner.py), on the launcher activity too.
+      expect(attr(activity, 'banner'), '@drawable/breeze_tv_banner');
+      final bytes = banner.readAsBytesSync();
+      expect(String.fromCharCodes(bytes.sublist(12, 16)), 'VP8 ');
+      int size(int at) => (bytes[at] | bytes[at + 1] << 8) & 0x3fff;
+      expect((size(26), size(28)), (640, 360));
     });
 
     test('nothing a TV lacks is required', () {
