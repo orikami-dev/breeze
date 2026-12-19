@@ -83,6 +83,21 @@ abstract final class BreezeTvMotion {
     child: child,
   );
 
+  /// Hides the page under a page coming in (`delegatedTransition`): a
+  /// route that would not follow the new page's transition otherwise (a
+  /// `MaterialPageRoute` under a `CupertinoPageRoute`) still stops being
+  /// drawn from the first frame.
+  static Widget? covered(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    bool allowSnapshotting,
+    Widget? child,
+  ) => _BreezeTvCovered(
+    secondaryAnimation: secondaryAnimation,
+    child: child ?? const SizedBox.shrink(),
+  );
+
   /// A page of the router with the TV's transition.
   static Page<T> page<T>({
     required LocalKey key,
@@ -123,7 +138,15 @@ class BreezePageRoute<T> extends CupertinoPageRoute<T> {
 
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>
-      BreezeTvMotion.lite ? null : super.delegatedTransition;
+      BreezeTvMotion.lite ? BreezeTvMotion.covered : super.delegatedTransition;
+
+  /// On a TV, any page coming over this one hides it (the iOS route only
+  /// follows iOS routes).
+  @override
+  bool canTransitionTo(TransitionRoute<dynamic> nextRoute) =>
+      BreezeTvMotion.lite
+      ? nextRoute is PageRoute && !nextRoute.fullscreenDialog
+      : super.canTransitionTo(nextRoute);
 
   @override
   Widget buildTransitions(
@@ -153,7 +176,7 @@ class BreezePageTransitionsBuilder extends PageTransitionsBuilder {
 
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>
-      BreezeTvMotion.lite ? null : _phone.delegatedTransition;
+      BreezeTvMotion.lite ? BreezeTvMotion.covered : _phone.delegatedTransition;
 
   @override
   Widget buildTransitions<T>(
@@ -196,7 +219,7 @@ class BreezePageTransitionsBuilder extends PageTransitionsBuilder {
 }
 
 /// The TV page transition: see [BreezeTvMotion].
-class _BreezeTvPageIn extends StatefulWidget {
+class _BreezeTvPageIn extends StatelessWidget {
   const _BreezeTvPageIn({
     required this.animation,
     required this.secondaryAnimation,
@@ -208,59 +231,87 @@ class _BreezeTvPageIn extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_BreezeTvPageIn> createState() => _BreezeTvPageInState();
+  Widget build(BuildContext context) {
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    // The same widgets on every frame: the page keeps its state.
+    return _BreezeTvCovered(
+      secondaryAnimation: secondaryAnimation,
+      child: ColoredBox(
+        color: background,
+        child: CustomPaint(
+          foregroundPainter: _Veil(animation, background),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
-class _BreezeTvPageInState extends State<_BreezeTvPageIn> {
+/// A page with another page over it is no longer drawn, from the very
+/// first frame (the push starts the animation before that frame; the page
+/// coming in is opaque anyway). Back over it (a cut on a TV): drawn again
+/// at once.
+class _BreezeTvCovered extends StatefulWidget {
+  const _BreezeTvCovered({
+    required this.secondaryAnimation,
+    required this.child,
+  });
+
+  final Animation<double> secondaryAnimation;
+  final Widget child;
+
+  @override
+  State<_BreezeTvCovered> createState() => _BreezeTvCoveredState();
+}
+
+class _BreezeTvCoveredState extends State<_BreezeTvCovered> {
   bool _covered = false;
 
   @override
   void initState() {
     super.initState();
-    widget.secondaryAnimation.addListener(_onSecondary);
+    _listen(widget.secondaryAnimation);
     _covered = _isCovered;
   }
 
+  void _listen(Animation<double> animation) => animation
+    ..addListener(_update)
+    ..addStatusListener(_onStatus);
+
+  void _forget(Animation<double> animation) => animation
+    ..removeListener(_update)
+    ..removeStatusListener(_onStatus);
+
   @override
-  void didUpdateWidget(_BreezeTvPageIn oldWidget) {
+  void didUpdateWidget(_BreezeTvCovered oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.secondaryAnimation != widget.secondaryAnimation) {
-      oldWidget.secondaryAnimation.removeListener(_onSecondary);
-      widget.secondaryAnimation.addListener(_onSecondary);
+      _forget(oldWidget.secondaryAnimation);
+      _listen(widget.secondaryAnimation);
       _covered = _isCovered;
     }
   }
 
   @override
   void dispose() {
-    widget.secondaryAnimation.removeListener(_onSecondary);
+    _forget(widget.secondaryAnimation);
     super.dispose();
   }
 
-  /// A page comes over this one: it is no longer drawn, from the very
-  /// first frame (the page coming in is opaque anyway).
-  bool get _isCovered => widget.secondaryAnimation.value > 0;
+  bool get _isCovered =>
+      widget.secondaryAnimation.status != AnimationStatus.dismissed ||
+      widget.secondaryAnimation.value > 0;
 
-  void _onSecondary() {
+  void _onStatus(AnimationStatus status) => _update();
+
+  void _update() {
     final covered = _isCovered;
     if (covered != _covered && mounted) setState(() => _covered = covered);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final background = Theme.of(context).scaffoldBackgroundColor;
-    // The same widgets on every frame: the page keeps its state.
-    return Offstage(
-      offstage: _covered,
-      child: ColoredBox(
-        color: background,
-        child: CustomPaint(
-          foregroundPainter: _Veil(widget.animation, background),
-          child: widget.child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Offstage(offstage: _covered, child: widget.child);
 }
 
 /// The background colour over the new page, clearing as it comes in: a

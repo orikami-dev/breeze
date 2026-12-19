@@ -16,8 +16,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:flutter/rendering.dart'
-    show RenderRepaintBoundary, debugDisableShadows;
+    show
+        RenderAnimatedOpacity,
+        RenderOffstage,
+        RenderOpacity,
+        RenderParagraph,
+        RenderRepaintBoundary,
+        debugDisableShadows;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
@@ -403,8 +410,8 @@ void main() {
       expect(inside(const ValueKey('breeze-tv-list-shuffle')), isTrue);
       await key(tester, LogicalKeyboardKey.select);
       expect(_transport.calls.last, 'shuffle 40');
-      // Breeze 3.1.1: « Télécharger » on the same line; Down: the songs;
-      // OK plays the list from that song.
+      // Breeze 3.1.1: Right: « Télécharger » (Right goes on to the next
+      // line); Down: the songs; OK plays the list from that song.
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowDown);
@@ -429,7 +436,7 @@ void main() {
       inView(tester, 'the last song is in view');
       expect(find.byKey(const ValueKey('breeze-tv-song-0')), findsNothing);
       // Up all the way: back on the header, on « Télécharger » (the button
-      // it had); Up again goes to the start of that line, « Lire ».
+      // it had, on the second line at this size); Up again: « Lire ».
       for (var i = 0; i < 40; i++) {
         await key(tester, LogicalKeyboardKey.arrowUp);
       }
@@ -659,6 +666,95 @@ void main() {
     });
   }
 
+  // Breeze 3.1.1: every TV page, the rail, the player and the action list
+  // keep their text and their controls inside the safe area of a TV
+  // (5 % on each side: 48 x 27 at 960 x 540); only backgrounds go to the
+  // edges.
+  testWidgets('every TV page keeps its text and controls in the safe area', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      audioHandler.mediaItem.add(
+        const MediaItem(id: 'tv-safe', title: 'Titre', artist: 'Artiste'),
+      );
+      userLikedPlaylists.value = [
+        {
+          'ytid': 'MPREalb0',
+          'title': 'Un album',
+          'artist': 'Artiste',
+          'isAlbum': true,
+        },
+      ];
+      await start(tester);
+      final safe = BreezeTvLayer.safeInsets(const Size(960, 540));
+      expect(safe, const EdgeInsets.fromLTRB(48, 27, 48, 27));
+      final area = safe.deflateRect(Offset.zero & const Size(960, 540));
+      void check(String page) {
+        final wrong = _outside(area);
+        expect(wrong, isEmpty, reason: '$page: ${wrong.join('\n')}');
+      }
+
+      for (final path in ['/home', '/explore', '/library', '/search']) {
+        NavigationManager.router.go(path);
+        await _pump(tester);
+        check(path);
+        // Down the page: the rows that come up stay inside too.
+        for (var i = 0; i < 3; i++) {
+          await key(tester, LogicalKeyboardKey.arrowDown);
+        }
+        check('$path, lower');
+      }
+      NavigationManager.router.go('/library');
+      await _pump(tester);
+      for (final (path, extra) in <(String, Object?)>[
+        ('/home/playlist/$_playlistId', null),
+        ('/library/userSongs/liked', null),
+        ('/library/albums', null),
+        ('/library/artist/UCtv31', {'ytid': 'UCtv31', 'title': 'Les Ondes'}),
+        ('/explore/chart/FR', null),
+      ]) {
+        await open(tester, path, extra: extra);
+        check(path);
+        for (var i = 0; i < 4; i++) {
+          await key(tester, LogicalKeyboardKey.arrowDown);
+        }
+        check('$path, lower');
+        await back(tester);
+      }
+      // The rail, open.
+      for (var i = 0; i < 6 && !inRail(); i++) {
+        await key(tester, LogicalKeyboardKey.arrowLeft);
+      }
+      expect(inRail(), isTrue);
+      check('the rail');
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      // The action list of a song.
+      await open(tester, '/home/playlist/$_playlistId');
+      // « Lire », « Télécharger » on the line below, then the songs.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(rowKey(), 'breeze-tv-song-0');
+      await holdOk(tester);
+      expect(find.byKey(const ValueKey('breeze-tv-actions')), findsOneWidget);
+      check('the actions');
+      await back(tester);
+      await back(tester);
+      // Settings.
+      NavigationManager.router.go('/settings');
+      await _pump(tester);
+      check('settings');
+      // The player.
+      NavigationManager.router.go('/home');
+      await _pump(tester);
+      unawaited(openBreezeTvPlayer(tester.element(find.byType(BreezeTvShell))));
+      await _pump(tester);
+      expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
+      check('the player');
+      await back(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('a phone keeps its pages', (tester) async {
     BreezeTv.debugSet(false);
     final page = breezeTvPushed(const UserSongsPage(page: 'liked'));
@@ -794,6 +890,81 @@ class _App extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The text and the controls painted outside [area]: their visible part
+/// (cut by the clips above them; nothing under an invisible fade or an
+/// offstage page) must lie inside it.
+List<String> _outside(Rect area) {
+  final wrong = <String>[];
+  Rect? visible(RenderBox box) {
+    if (!box.attached || !box.hasSize) return null;
+    var rect = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    RenderObject child = box;
+    var parent = box.parent;
+    while (parent != null) {
+      if (parent is RenderOpacity && parent.opacity == 0) return null;
+      if (parent is RenderAnimatedOpacity && parent.opacity.value == 0) {
+        return null;
+      }
+      if (parent is RenderOffstage && parent.offstage) return null;
+      final clip = parent.describeApproximatePaintClip(child);
+      if (clip != null) {
+        rect = rect.intersect(
+          MatrixUtils.transformRect(parent.getTransformTo(null), clip),
+        );
+      }
+      if (rect.width <= 0.5 || rect.height <= 0.5) return null;
+      child = parent;
+      parent = parent.parent;
+    }
+    return rect;
+  }
+
+  bool inside(Rect rect) =>
+      area.inflate(0.5).contains(rect.topLeft) &&
+      area.inflate(0.5).contains(rect.bottomRight);
+
+  void visit(RenderObject object) {
+    if (object is RenderOffstage && object.offstage) return;
+    if (object is RenderParagraph) {
+      final rect = visible(object);
+      if (rect != null && !inside(rect)) {
+        wrong.add('text « ${object.text.toPlainText()} » at $rect');
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  for (final view in WidgetsBinding.instance.renderViews) {
+    visit(view);
+  }
+  for (final node in FocusManager.instance.rootScope.descendants) {
+    // The controls themselves (a node without focusable nodes under it).
+    if (!node.canRequestFocus ||
+        node is FocusScopeNode ||
+        node.descendants.isNotEmpty) {
+      continue;
+    }
+    final context = node.context;
+    if (context == null || !context.mounted) continue;
+    final box = context.findRenderObject();
+    if (box is! RenderBox) continue;
+    final rect = visible(box);
+    if (rect != null && !inside(rect)) {
+      final path = <String>[];
+      context.visitAncestorElements((e) {
+        final t = e.widget.runtimeType.toString();
+        if (!t.startsWith('_') && path.length < 60) path.add(t);
+        return true;
+      });
+      wrong.add('control ${node.debugLabel ?? context.widget} at $rect $path');
+    }
+  }
+  return wrong;
 }
 
 Future<void> _pump(WidgetTester tester, {int frames = 12}) async {
