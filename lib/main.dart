@@ -37,6 +37,8 @@ import 'package:musify/ongaku/android/car_art.dart'; // Breeze 3.0.2
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/ensemble/ensemble_routes.dart'
     show breezeEnsembleLink; // Breeze 3.0
+import 'package:musify/ongaku/ensemble/link_confirm.dart'
+    show breezeConfirmPlaylistLink; // Breeze 3.1
 import 'package:musify/ongaku/integration/ondea_wiring.dart';
 import 'package:musify/ongaku/maj/update_service.dart'; // Breeze 2.3: updates
 import 'package:musify/ongaku/profils/profils_service.dart'; // Breeze 3.0
@@ -533,6 +535,9 @@ void handleIncomingLink(Uri? uri) async {
 
   try {
     final encodedPlaylist = uri.pathSegments[1];
+    // Breeze 3.1: « Ajouter la playlist « <nom> » ? » before anything is
+    // looked up or added.
+    if (!await breezeConfirmPlaylistLink(encodedPlaylist)) return;
     final playlist = await PlaylistSharingService.decodeAndExpandPlaylist(
       encodedPlaylist,
     );

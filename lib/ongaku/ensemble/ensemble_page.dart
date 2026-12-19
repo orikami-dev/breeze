@@ -179,7 +179,7 @@ TextStyle _dim(BuildContext context, {double size = 14}) => TextStyle(
 );
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {super.key});
 
   final String text;
 
@@ -420,6 +420,8 @@ class _HostPanel extends StatelessWidget {
           ),
         ),
         _PartyGroup(session: session),
+        // Breeze 3.1: the page friends open is plain HTTP on the Wi-Fi.
+        _Note(strings.trustedWifi, key: const ValueKey('ensemble-trusted')),
         Padding(
           padding: const EdgeInsets.only(bottom: 22),
           child: OutlinedButton.icon(

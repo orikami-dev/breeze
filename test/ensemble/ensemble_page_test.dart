@@ -123,12 +123,24 @@ void main() {
     });
     final session = BreezeEnsemble.instance.hostSession!;
     expect(session.link.value.toString(), startsWith('http://192.168.1.20:'));
+    // Breeze 3.1: the key is in the QR code (after #, never sent by a
+    // browser), not in the page's « Ouvrir dans Breeze » link nor in the
+    // address shown under the code.
+    final key = session.host.key;
+    expect(session.link.value!.fragment, 'k=$key');
+    expect(session.web.appLink!(), isNot(contains(key)));
+    expect(session.web.appLink!(), contains('h=192.168.1.20'));
     for (final text in [1.3, 2.0]) {
       final problems = await pump(tester, text: text);
       expect(problems, isEmpty, reason: '$text: $problems');
     }
     await top(tester);
     expect(find.byType(EnsembleQrCode), findsOneWidget);
+    expect(
+      tester.widget<EnsembleQrCode>(find.byType(EnsembleQrCode)).data,
+      endsWith('#k=$key'),
+    );
+    expect(find.textContaining(key), findsNothing);
     expect(find.text('Votre session'), findsOneWidget);
     expect(find.text('Personne pour l\'instant.'), findsOneWidget);
 
@@ -144,6 +156,8 @@ void main() {
     expect(find.text('Chanson de Léa'), findsOneWidget);
     expect(find.text('Ajouté par Léa'), findsOneWidget);
     expect(find.text('Suspendre les ajouts'), findsOneWidget);
+    // Breeze 3.1: the page friends open is plain HTTP.
+    expect(find.text('À utiliser sur un Wi-Fi de confiance.'), findsOneWidget);
 
     await tester.runAsync(BreezeEnsemble.instance.stopHosting);
     await tester.pump(const Duration(milliseconds: 300));

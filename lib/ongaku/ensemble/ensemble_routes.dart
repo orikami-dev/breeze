@@ -11,6 +11,9 @@
 /// Breeze 3.0 « Ensemble »: its route (Library > Ensemble) and the links
 /// that open it: `musify://ensemble/join?…` (the web page's « Ouvrir dans
 /// Breeze ») and shared playlist links marked `?collab=1`.
+///
+/// Breeze 3.1: both ask first (`link_confirm.dart`). Until the listener
+/// says yes a link connects to nothing and changes nothing.
 library;
 
 import 'dart:async';
@@ -22,6 +25,7 @@ import 'package:musify/ongaku/ensemble/collab_store.dart';
 import 'package:musify/ongaku/ensemble/ensemble_controller.dart';
 import 'package:musify/ongaku/ensemble/ensemble_links.dart';
 import 'package:musify/ongaku/ensemble/ensemble_page.dart';
+import 'package:musify/ongaku/ensemble/link_confirm.dart';
 import 'package:musify/ongaku/ensemble/session_state.dart';
 import 'package:musify/ongaku/l10n/ensemble_strings.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
@@ -83,6 +87,12 @@ bool breezeEnsembleLink(Uri? uri) {
   return false;
 }
 
+/// What a confirmed link does (replaced in tests: no socket, no lookup).
+Future<void> Function(EnsembleJoinTarget target) breezeLinkJoin =
+    BreezeEnsemble.instance.join;
+Future<({String title, int added})?> Function(Uri uri) breezeLinkCollab =
+    CollabStore.receive;
+
 Future<void> _join(Uri uri) async {
   final target = EnsembleJoinTarget.parseAppLink(uri);
   if (target == null) {
@@ -94,16 +104,36 @@ Future<void> _join(Uri uri) async {
     _toast((s) => s.alreadyIn);
     return;
   }
+  // Breeze 3.1: « Rejoindre l'écoute de <nom> ? » first.
+  if (!await breezeConfirmJoin(target)) return;
+  // A session may have started while the question was shown.
+  if (ensemble.role.value == EnsembleRole.host) {
+    _toast((s) => s.alreadyIn);
+    return;
+  }
   breezeEnsembleWatchEndings();
   try {
     unawaited(NavigationManager.router.push(breezeEnsemblePath));
   } catch (_) {}
-  await ensemble.join(target);
+  await breezeLinkJoin(target);
 }
 
 Future<void> _collab(Uri uri) async {
   try {
-    final result = await CollabStore.receive(uri);
+    // Breeze 3.1: « Ajouter la playlist « <nom> » ? » first, read from the
+    // link alone (nothing is looked up before the answer).
+    if (uri.pathSegments.length < 2) {
+      _toast((s) => s.linkError);
+      return;
+    }
+    final encoded = uri.pathSegments[1];
+    final summary = breezeSharedPlaylistSummary(encoded);
+    final go = await breezeConfirmPlaylistLink(
+      encoded,
+      merges: summary != null && CollabStore.wouldMerge(summary.title),
+    );
+    if (!go) return;
+    final result = await breezeLinkCollab(uri);
     if (result == null) {
       _toast((s) => s.linkError);
     } else if (result.added < 0) {
