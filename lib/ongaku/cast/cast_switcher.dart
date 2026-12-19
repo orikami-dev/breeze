@@ -146,8 +146,6 @@ class BreezeCastPanel extends StatelessWidget {
                   ),
                 );
               }
-              return OndeaMenuList(
-              if (shown.isEmpty) return _Empty(discovery: discovery);
               final list = OndeaMenuList(
                 children: [
                   for (final device in shown)

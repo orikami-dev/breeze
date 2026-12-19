@@ -183,7 +183,6 @@ class TvStrings {
       'newRelease': 'Nouveauté',
       'mix': 'Mix',
       'remoteHint': "Maintenez OK pour plus d'options",
-      'remoteHint': 'Maintenez OK pour plus d’options',
       'playlist': 'Playlist',
       'album': 'Album',
       'artist': 'Artiste',

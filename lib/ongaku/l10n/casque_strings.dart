@@ -151,7 +151,7 @@ class CasqueStrings {
       'batteryTitle': 'Unrestricted battery',
       'batteryBody': 'Otherwise Android may block the start.',
       'batteryNote':
-          'In Breeze’s Android settings: Battery > Unrestricted. When '
+          "In Breeze's Android settings: Battery > Unrestricted. When "
           'Android blocks the start, a notification offers to start playback.',
       'permissionTitle': 'Nearby devices',
       'permissionBody':

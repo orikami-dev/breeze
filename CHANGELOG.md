@@ -2,6 +2,19 @@
 
 Studio: ORIKAMI.
 
+## 3.1.0
+
+- Android TV: playlists, albums, artists and lists built for the remote
+- Listen together: the secret code no longer travels over Wi-Fi (both phones need Breeze 3.1)
+- A link to join a session or add a playlist now asks first
+- Android Auto: lighter covers, smoother lists
+- Breeze is now also available for 32-bit ARM devices
+- Android 15 and later: playback from a widget, the tile or a headset starts again with the app closed
+- Sync brings Wi-Fi and cloud folder together, and Home has a single new releases shelf
+- With Use proxy off, no public proxy is ever used
+- Preview your logs before sending them, and choose Breeze's language in Android's settings
+- An even lighter app
+
 ## 3.0.3
 
 - Breeze is lighter: 1.7 MB smaller, with nothing taken away

@@ -59,7 +59,7 @@ Breeze is a light, ad-free music player for Android with a glass design. It is a
 
 ## 📲 Install
 
-1. Download **Breeze.apk** from the [latest release](https://github.com/orikami-dev/breeze/releases/latest).
+1. Download **Breeze.apk** from the [latest release](https://github.com/orikami-dev/breeze/releases/latest). Two files per release: `Breeze.apk` for almost every phone (64-bit ARM) and `Breeze-armeabi-v7a.apk` for older 32-bit phones and TV boxes. If unsure, take `Breeze.apk`; if it will not install, take the other one.
 2. Open it and allow installation from your browser or file manager if Android asks.
 3. Google Play Protect may offer to scan an app it has not seen before. This is normal for apps installed outside the Play Store.
 
