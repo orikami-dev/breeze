@@ -40,6 +40,8 @@ import 'package:musify/ongaku/tv/tv_home.dart';
 import 'package:musify/ongaku/tv/tv_library.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_player.dart';
+import 'package:musify/ongaku/tv/tv_player_layout.dart';
+import 'package:musify/ongaku/tv/tv_player_panels.dart';
 import 'package:musify/ongaku/tv/tv_search.dart';
 import 'package:musify/ongaku/tv/tv_settings.dart';
 import 'package:musify/ongaku/tv/tv_shell.dart';
@@ -173,6 +175,8 @@ void main() {
     audioHandler = MusifyAudioHandler();
     OndeaVoiceSearch.debugAvailable = false;
     BreezeTvTransport.instance = _transport;
+    // No lyrics lookup (network) from the player's lyrics panel.
+    breezeTvLyricsLoader = (_) async => null;
     breezeTvSearchSources = _fakeSearch;
     if (_shots) {
       await _loadFonts();
@@ -484,10 +488,10 @@ void main() {
   });
 
   testWidgets('the player: the remote starts on play/pause, the progress bar '
-      'moves 10 s, lyrics as a panel, Back closes the panel then the player', (
-    tester,
-  ) async {
+      'moves 10 s, lyrics and queue shown together, Back leaves a panel then '
+      'the player', (tester) async {
     await tester.runAsync(() async {
+      await const BreezeTvPanels().save();
       audioHandler.mediaItem.add(
         const MediaItem(id: 'tv-test', title: 'Titre', artist: 'Artiste'),
       );
@@ -499,6 +503,15 @@ void main() {
       await _pump(tester, frames: 8);
       expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
       expect(inside(const ValueKey('breeze-tv-player-play')), isTrue);
+      // Breeze 3.1.1: lyrics and queue both shown by default.
+      expect(
+        find.byKey(const ValueKey('breeze-tv-player-lyrics-panel')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('breeze-tv-player-queue-panel')),
+        findsOneWidget,
+      );
 
       // OK on play/pause.
       await key(tester, LogicalKeyboardKey.select);
@@ -519,30 +532,25 @@ void main() {
         await key(tester, LogicalKeyboardKey.arrowRight);
       }
       expect(inside(const ValueKey('breeze-tv-player-lyrics')), isTrue);
+      // OK hides the lyrics, again shows them.
       await key(tester, LogicalKeyboardKey.select);
-      expect(
-        find.byKey(const ValueKey('breeze-tv-player-lyrics-panel')),
-        findsOneWidget,
-      );
-      // The panel is reached from the progress bar.
-      await key(tester, LogicalKeyboardKey.arrowUp);
-      await key(tester, LogicalKeyboardKey.arrowUp);
-      expect(focused()?.debugLabel, 'Breeze TV lyrics');
-      // Back: the panel closes, the remote on Paroles; Back: the player.
-      await back(tester);
       expect(
         find.byKey(const ValueKey('breeze-tv-player-lyrics-panel')),
         findsNothing,
       );
-      expect(inside(const ValueKey('breeze-tv-player-lyrics')), isTrue);
-      // The queue opens the same way.
-      await key(tester, LogicalKeyboardKey.arrowRight);
       await key(tester, LogicalKeyboardKey.select);
       expect(
-        find.byKey(const ValueKey('breeze-tv-player-queue-panel')),
+        find.byKey(const ValueKey('breeze-tv-player-lyrics-panel')),
         findsOneWidget,
       );
+      // Right twice: into the lyrics (from the last button).
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(focused()?.debugLabel, 'Breeze TV lyrics');
+      // Back: the remote back on the buttons; Back: the player closes.
       await back(tester);
+      expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
+      expect(inside(const ValueKey('breeze-tv-player-queue')), isTrue);
       await back(tester);
       expect(find.byType(BreezeTvPlayerPage), findsNothing);
       expect(find.byType(BreezeTvHomePage), findsOneWidget);
@@ -552,11 +560,12 @@ void main() {
     });
   });
 
-  testWidgets('the player beside a panel: a title on two lines fits, with '
+  testWidgets('the player beside its panels: a title on two lines fits, with '
       'large text too', (tester) async {
     await tester.runAsync(() async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await const BreezeTvPanels().save();
       audioHandler.mediaItem.add(
         const MediaItem(
           id: 'tv-long',
@@ -569,18 +578,11 @@ void main() {
       await key(tester, LogicalKeyboardKey.select);
       await _pump(tester, frames: 8);
       expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
-      for (var i = 0; i < 3; i++) {
-        await key(tester, LogicalKeyboardKey.arrowRight);
-      }
-      expect(inside(const ValueKey('breeze-tv-player-lyrics')), isTrue);
-      await key(tester, LogicalKeyboardKey.select);
-      await _pump(tester, frames: 8);
       expect(
         find.byKey(const ValueKey('breeze-tv-player-lyrics-panel')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
-      await back(tester);
       await back(tester);
       audioHandler.mediaItem.add(null);
       await _pump(tester);
@@ -1031,14 +1033,8 @@ void main() {
           // The player, then its lyrics.
           await tester.tap(find.byKey(const ValueKey('breeze-tv-now-playing')));
           await _pump(tester);
+          // Breeze 3.1.1: lyrics and queue beside the player by default.
           await _capture(tester, 'tv-player-$m');
-          for (var i = 0; i < 3; i++) {
-            await key(tester, LogicalKeyboardKey.arrowRight);
-          }
-          await key(tester, LogicalKeyboardKey.select);
-          await _pump(tester, frames: 8);
-          await _capture(tester, 'tv-player-lyrics-$m');
-          await back(tester);
           await back(tester);
           audioHandler.mediaItem.add(null);
           await _pump(tester);
