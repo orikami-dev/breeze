@@ -60,10 +60,11 @@ abstract final class BreezePlaybackDevice {
   }
 
   /// Asks Android (once per start). Off Android: nothing changes.
-  static Future<void> start() async {
+  /// [android] stands for the platform in tests.
+  static Future<void> start({@visibleForTesting bool? android}) async {
     if (_started) return;
     _started = true;
-    if (kIsWeb || !Platform.isAndroid) return;
+    if (!(android ?? (!kIsWeb && Platform.isAndroid))) return;
     try {
       _lowRam = await OngakuSound.isLowRamDevice();
       final available = await OngakuSound.equalizerAvailable();
