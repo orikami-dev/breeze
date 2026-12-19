@@ -44,6 +44,7 @@ import 'package:musify/ongaku/storage/storage_page.dart';
 import 'package:musify/ongaku/synchro/synchro_page.dart'; // Breeze 3.0
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart'; // Breeze 3.1.1: TV transition
 import 'package:musify/ongaku/tv/tv_pages.dart'; // Breeze 3.0: TV pages
 import 'package:musify/screens/artist_page.dart';
 import 'package:musify/screens/library_page.dart';
@@ -441,6 +442,10 @@ class NavigationManager {
     required Widget child,
     required GoRouterState state,
   }) {
+    // Breeze 3.1.1: on a TV, the cheap transition (no cross-fade).
+    if (BreezeTvMotion.lite) {
+      return BreezeTvMotion.page<void>(key: state.pageKey, child: child);
+    }
     return CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,

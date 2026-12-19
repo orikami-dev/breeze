@@ -22,6 +22,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/tv/tv_motion.dart';
 
 abstract final class BreezeTv {
   static const _channel = MethodChannel('ongaku_android/tv');
@@ -50,6 +51,8 @@ abstract final class BreezeTv {
       final isTv = await _channel.invokeMethod<bool>('isTv') ?? false;
       if (isTv) {
         logger.log('Breeze TV: 10-foot layout');
+        // Breeze 3.1.1: a TV has little memory for pictures.
+        BreezeTvMotion.applyImageBudget();
         active.value = true;
       }
     } on MissingPluginException {

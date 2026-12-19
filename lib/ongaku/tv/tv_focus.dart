@@ -97,6 +97,10 @@ class BreezeTvLayer extends StatelessWidget {
         return MediaQuery(
           data: media.copyWith(
             navigationMode: NavigationMode.directional,
+            // Breeze 3.1.1: the system's « remove animations », which the
+            // app's helpers follow (sheets and dialogs as a short fade, still
+            // artwork, the cover's colour at once): see BreezeTvMotion.
+            disableAnimations: true,
             textScaler: TextScaler.linear(
               media.textScaler.scale(16) / 16 * BreezeTv.textScale,
             ),

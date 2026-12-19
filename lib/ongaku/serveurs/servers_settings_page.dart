@@ -10,7 +10,6 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
@@ -21,6 +20,7 @@ import 'package:musify/ongaku/serveurs/server_art_proxy.dart';
 import 'package:musify/ongaku/serveurs/server_models.dart';
 import 'package:musify/ongaku/serveurs/server_net.dart';
 import 'package:musify/ongaku/serveurs/server_store.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -73,9 +73,8 @@ class _ServersEntry extends StatelessWidget {
         description: servers.isEmpty
             ? s.entryDescription
             : s.serverCount(servers.length),
-        onTap: () => Navigator.of(
-          context,
-        ).push(CupertinoPageRoute<void>(builder: (_) => const ServersPage())),
+        onTap: () => Navigator.of(context)
+            .push(BreezePageRoute<void>(builder: (_) => const ServersPage())),
       ),
     );
   }
@@ -112,7 +111,7 @@ class _ServersPageState extends State<ServersPage> {
 
   Future<void> _open(MusicServer? server) async {
     await Navigator.of(context).push(
-      CupertinoPageRoute<void>(
+      BreezePageRoute<void>(
         builder: (_) => ServerEditPage(server: server, store: _store),
       ),
     );

@@ -10,7 +10,6 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
@@ -23,6 +22,7 @@ import 'package:musify/ongaku/navigation/ondea_navigation.dart'
     show ondeaExplorePath;
 import 'package:musify/ongaku/navigation/ondea_routes.dart'
     show ondeaExploreNavigatorKey;
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -92,7 +92,7 @@ void ondeaOpenSongMix(BuildContext context, Map song) {
   final seed = Map<String, dynamic>.fromEntries(
     song.entries.map((e) => MapEntry(e.key.toString(), e.value)),
   );
-  final route = CupertinoPageRoute<void>(
+  final route = BreezePageRoute<void>(
     builder: (_) => OndeaSongMixPage(seed: seed),
   );
   final navigator = Navigator.of(context);
@@ -207,7 +207,7 @@ Future<void> ondeaSaveSongMix(BuildContext context, SongMix mix) async {
   showToastWithButton(context, strings.saved, strings.view, () {
     if (!context.mounted) return;
     Navigator.of(context).push(
-      CupertinoPageRoute<void>(
+      BreezePageRoute<void>(
         builder: (_) => PlaylistPage(playlistId: playlistId),
       ),
     );

@@ -11,7 +11,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
@@ -27,6 +26,7 @@ import 'package:musify/ongaku/playlists/smart_playlist_page.dart'
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/storage/title_cleaner.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/screens/playlist_page.dart';
@@ -66,7 +66,7 @@ Future<List<Map<String, dynamic>>> _appMaker(
 /// Opens the page in the current navigator.
 void openPhrasePlaylist(BuildContext context) => unawaited(
   Navigator.of(context).push(
-    CupertinoPageRoute<void>(builder: (_) => const OndeaPhrasePlaylistPage()),
+    BreezePageRoute<void>(builder: (_) => const OndeaPhrasePlaylistPage()),
   ),
 );
 
@@ -171,7 +171,7 @@ class _OndeaPhrasePlaylistPageState extends State<OndeaPhrasePlaylistPage> {
     showToastWithButton(context, strings.saved, strings.view, () {
       if (!mounted) return;
       Navigator.of(context).push(
-        CupertinoPageRoute<void>(
+        BreezePageRoute<void>(
           builder: (_) => PlaylistPage(playlistId: playlistId),
         ),
       );

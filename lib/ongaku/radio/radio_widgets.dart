@@ -9,7 +9,6 @@
  */
 
 import 'package:audio_service/audio_service.dart' show MediaItem;
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +21,7 @@ import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/radio/radio_station.dart';
 import 'package:musify/ongaku/radio/radio_station_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations;
@@ -42,7 +42,7 @@ Future<void> playStation(BuildContext context, WorldStation station) async {
 /// Opens the station's page above the current tab.
 Future<void> openStationPage(BuildContext context, WorldStation station) {
   return Navigator.of(context).push(
-    CupertinoPageRoute<void>(
+    BreezePageRoute<void>(
       builder: (_) => OndeaRadioStationPage(station: station),
     ),
   );
@@ -56,7 +56,7 @@ void openRadioPage(BuildContext context, {String? path}) {
     return;
   }
   Navigator.of(context)
-      .push(CupertinoPageRoute<void>(builder: (_) => const OndeaRadioPage()));
+      .push(BreezePageRoute<void>(builder: (_) => const OndeaRadioPage()));
 }
 
 /// The station's logo on a white square (logos are drawn for white), or

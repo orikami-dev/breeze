@@ -29,6 +29,7 @@ import 'package:musify/ongaku/sound/ondea_sound_page.dart'
 import 'package:musify/ongaku/stats/stats_routes.dart';
 import 'package:musify/ongaku/transfert/transfer_progress.dart'
     show ondeaTransferPath;
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezeTvMotion;
 import 'package:musify/ongaku/tv/tv_routes.dart' show breezeTvPushed;
 import 'package:musify/screens/library_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
@@ -45,11 +46,17 @@ typedef PushPageBuilder = Page<void> Function({
 Page<void> ongakuPushPage({
   required Widget child,
   required GoRouterState state,
-}) => CupertinoPage<void>(
-  key: state.pageKey,
-  // Breeze 3.1: on a TV, the remote-first page when it has one.
-  child: breezeTvPushed(child),
-);
+}) => BreezeTvMotion.lite
+    // Breeze 3.1.1: on a TV, the cheap transition (no slide, no ghost).
+    ? BreezeTvMotion.page<void>(
+        key: state.pageKey,
+        child: breezeTvPushed(child),
+      )
+    : CupertinoPage<void>(
+        key: state.pageKey,
+        // Breeze 3.1: on a TV, the remote-first page when it has one.
+        child: breezeTvPushed(child),
+      );
 
 /// Library > Podcasts (Breeze 2.1).
 const podcastsPath = '/library/podcasts';

@@ -12,6 +12,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
 
 /// Ondéa Glass, the material of the tab bar, the mini player and the
@@ -74,12 +75,16 @@ class GlassSurface extends StatelessWidget {
     final tinted = accent == null
         ? base
         : Color.alphaBlend(accent.withValues(alpha: dark ? 0.1 : 0.06), base);
+    // Breeze 3.1.1: on a TV nothing shows through (no blur): opaque.
+    if (BreezeTvMotion.lite) return tinted.withValues(alpha: 1);
     return tinted.withValues(alpha: dark ? _nightTint : _dayTint);
   }
 
   /// A soft halo behind texts and icons on glass, in the glass's own
   /// colour, so they stand out from whatever shows through.
   static List<Shadow> halo(BuildContext context) {
+    // Breeze 3.1.1: on a TV the glass is opaque, no halo needed.
+    if (BreezeTvMotion.lite) return const [];
     final dark = Theme.of(context).brightness == Brightness.dark;
     return [
       Shadow(
@@ -98,8 +103,10 @@ class GlassSurface extends StatelessWidget {
     final tint = tintOf(context);
     final halo = GlassSurface.halo(context);
 
+    // Breeze 3.1.1: no blur and no shadow on a TV (BreezeTvMotion).
+    final showShadow = this.showShadow && BreezeTvMotion.shadows;
     final glass = BackdropFilter.grouped(
-      enabled: blur,
+      enabled: blur && BreezeTvMotion.blur,
       filter: backdropFilter,
       child: Container(
         height: height,

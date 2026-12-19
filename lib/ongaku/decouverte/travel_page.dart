@@ -10,13 +10,13 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/decouverte/travel_planner.dart';
 import 'package:musify/ongaku/decouverte/travel_service.dart';
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart'
     show ondeaDownloadCap;
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -26,8 +26,9 @@ import 'package:musify/utilities/flutter_toast.dart';
 const breezeTravelPath = '/library/travel';
 
 /// Opens « Mode voyage » over the current page (from Stockage).
-void breezeOpenTravel(BuildContext context) => Navigator.of(context)
-    .push(CupertinoPageRoute<void>(builder: (_) => const BreezeTravelPage()));
+void breezeOpenTravel(BuildContext context) =>
+    Navigator.of(context)
+        .push(BreezePageRoute<void>(builder: (_) => const BreezeTravelPage()));
 
 const _tint = Color(0xFF30B0C7);
 

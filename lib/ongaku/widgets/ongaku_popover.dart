@@ -13,6 +13,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 
 /// Opens a small panel that grows out of the button at [anchor] (the
 /// context of the button), above or below it, like iOS menus. A tap outside
@@ -115,10 +116,14 @@ class _PopoverRoute<T> extends PopupRoute<T> {
       child: ClipRSuperellipse(
         borderRadius: BorderRadius.circular(20),
         child: BackdropFilter(
+          // Breeze 3.1.1: on a TV, an opaque panel without blur.
+          enabled: BreezeTvMotion.blur,
           filter: glass,
           child: DecoratedBox(
             decoration: ShapeDecoration(
-              color: dark
+              color: BreezeTvMotion.lite
+                  ? (dark ? const Color(0xFF1C1C21) : scheme.surface)
+                  : dark
                   ? Colors.black.withValues(alpha: 0.34)
                   : scheme.surface.withValues(alpha: 0.88),
               shape: RoundedSuperellipseBorder(

@@ -8,7 +8,6 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler;
@@ -19,6 +18,7 @@ import 'package:musify/ongaku/explore/explore_widgets.dart';
 import 'package:musify/ongaku/harmonie/song_menu.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/app_utils.dart' show getItemBorderRadius;
@@ -194,7 +194,7 @@ void openCatalogueCollection(
   CatalogueCollection collection,
 ) {
   Navigator.of(context).push(
-    CupertinoPageRoute<void>(
+    BreezePageRoute<void>(
       builder: (_) => CatalogueCollectionPage(collection: collection),
     ),
   );

@@ -9,6 +9,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
 
 /// How many times the app's theme is built while it goes from one cover's
@@ -75,7 +76,8 @@ class _OndeaArtworkThemeState extends State<OndeaArtworkTheme>
         .platformDispatcher
         .accessibilityFeatures
         .disableAnimations;
-    if (still) {
+    // Breeze 3.1.1: on a TV too (one build instead of eight).
+    if (still || BreezeTvMotion.lite) {
       // "Remove animations": the new colour at once.
       _fade.stop();
       _step = artworkThemeSteps;
@@ -109,6 +111,11 @@ class _OndeaArtworkThemeState extends State<OndeaArtworkTheme>
     // reason (light or dark), fades as usual.
     final step = _stepBuild;
     _stepBuild = false;
-    return widget.builder(context, step ? _atOnce : null);
+    // Breeze 3.1.1: on a TV every change of theme is at once (MaterialApp
+    // would build the whole app again on each frame of its fade).
+    return widget.builder(
+      context,
+      step || BreezeTvMotion.lite ? _atOnce : null,
+    );
   }
 }
