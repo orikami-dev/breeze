@@ -208,16 +208,18 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
             ),
           ),
           const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              strings.paletteHint,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: colorScheme.onSurface.withValues(alpha: 0.55),
+          // Breeze 3.1.1: a TV shows a banner, not an icon: no hint there.
+          if (!BreezeTv.active.value)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                strings.paletteHint,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

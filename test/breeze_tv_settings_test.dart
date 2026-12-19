@@ -93,7 +93,11 @@ void main() {
     audioHandler = MusifyAudioHandler();
     OndeaVoiceSearch.debugAvailable = false;
     BreezeTvTransport.instance = _Transport();
-    if (_shots) await _loadFonts();
+    if (_shots) {
+      await _loadFonts();
+      // Captures for Orikami: no « DEBUG » ribbon.
+      WidgetsApp.debugAllowBannerOverride = false;
+    }
   });
 
   tearDownAll(() async {

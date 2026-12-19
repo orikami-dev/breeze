@@ -83,11 +83,35 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
     BreezeTvBack.add(_onBack);
     // Breeze 3.1.1: which rows this TV can use (file picker, browser).
     unawaited(BreezeTvCapabilities.probe());
+    FocusManager.instance.addListener(_onFocus);
+  }
+
+  bool _centering = false;
+
+  /// Breeze 3.1.1: the row under the remote comes to the middle of the
+  /// pane (Flutter only brings it to the edge, where a TV crops it: a
+  /// slider at the bottom was half cut).
+  void _onFocus() {
+    if (_centering || !_rows.hasFocus) return;
+    _centering = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _centering = false;
+      final context = FocusManager.instance.primaryFocus?.context;
+      if (!mounted || !_rows.hasFocus || context == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 120),
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
     BreezeTvBack.remove(_onBack);
+    FocusManager.instance.removeListener(_onFocus);
     for (final node in _nodes.values) {
       node.dispose();
     }
@@ -385,15 +409,9 @@ class _Category extends StatelessWidget {
                   : selected
                   ? colorScheme.onSurface.withValues(alpha: 0.1)
                   : Colors.transparent,
+              // Breeze 3.1.1: no blurred shadow (a weak TV GPU redraws it at
+              // every move); the fill says which one has the remote.
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                if (focused)
-                  BoxShadow(
-                    color: colorScheme.primary.withValues(alpha: 0.4),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                  ),
-              ],
             ),
             child: Row(
               children: [
