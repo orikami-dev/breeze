@@ -86,12 +86,19 @@ void ondeaWireZones() {
   // Breeze 2.5: « Réveil »: the alarms go to Android (they ring with the
   // app closed), the ringing screen shows while one rings, and a restored
   // backup brings its alarms back.
-  unawaited(BreezeReveil.start());
-  ReveilRingPresenter.attach();
-  addOndeaRestoreListener(() {
-    BreezeReveil.load();
-    unawaited(BreezeReveil.sync());
-  });
+  // Breeze 3.1.1: not on a TV (an alarm clock there makes no sense, and
+  // alarms restored from a phone's backup must not ring on it).
+  unawaited(
+    BreezeTv.detect().then((_) {
+      if (BreezeTv.active.value) return;
+      unawaited(BreezeReveil.start());
+      ReveilRingPresenter.attach();
+      addOndeaRestoreListener(() {
+        BreezeReveil.load();
+        unawaited(BreezeReveil.sync());
+      });
+    }),
+  );
   // Breeze 2.5: « Appareils audio »: a restored backup brings its devices
   // and headphone profiles back.
   addOndeaRestoreListener(casqueReload);

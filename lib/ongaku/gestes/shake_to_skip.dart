@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/gestes/gesture_settings.dart';
 import 'package:musify/ongaku/gestes/shake_detector.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 /// One accelerometer sample, gravity left out (m/s²).
@@ -86,7 +87,10 @@ class OndeaShakeToSkip with WidgetsBindingObserver {
   }
 
   void _update() {
-    final want = enabled.value && _playing && _foreground;
+    // Breeze 3.1.1: never on a TV (a setting restored from a phone's
+    // backup would read a sensor the TV does not have).
+    final want =
+        enabled.value && _playing && _foreground && !BreezeTv.active.value;
     if (want && _sensor == null) {
       detector.reset();
       _sensor = samples().listen(

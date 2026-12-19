@@ -14,6 +14,7 @@ import 'package:musify/main.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart' show themeMode;
@@ -35,6 +36,32 @@ class OngakuPalettePicker extends StatefulWidget {
 class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
   bool _open = false;
 
+  /// Breeze 3.1.1: on a TV, OK on « Thème » unfolds the cards and puts the
+  /// remote on the theme in use; Left and Right go from card to card, OK
+  /// applies one (Orikami: « changer de thème c'est impossible »).
+  final _cardNodes = <OngakuPalette, FocusNode>{};
+
+  FocusNode _cardNode(OngakuPalette palette) => _cardNodes[palette] ??=
+      FocusNode(debugLabel: 'Breeze theme ${palette.name}');
+
+  @override
+  void dispose() {
+    for (final node in _cardNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _toggle() {
+    HapticFeedback.selectionClick();
+    setState(() => _open = !_open);
+    if (_open && BreezeTv.active.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _open) _cardNode(ongakuPalette.value).requestFocus();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = OngakuStrings.of(context);
@@ -49,10 +76,7 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
               title: strings.paletteTitle,
               icon: Icons.palette_rounded,
               borderRadius: _open ? BorderRadius.zero : widget.borderRadius,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _open = !_open);
-              },
+              onTap: _toggle,
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -157,6 +181,7 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
                     palette: OngakuPalette.base,
                     width: _baseCardWidth,
                     selected: current == OngakuPalette.base,
+                    focusNode: _cardNode(OngakuPalette.base),
                     onTap: () => choose(OngakuPalette.base),
                   ),
                 ]),
@@ -169,9 +194,13 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
                 group(strings.paletteVariants, [
                   for (final palette in variants)
                     _PaletteCard(
+                      // Breeze 3.1.1: the remote stays on its card when
+                      // the theme it applies rebuilds the app.
+                      key: ValueKey('breeze-theme-${palette.name}'),
                       palette: palette,
                       width: _cardWidth,
                       selected: palette == current,
+                      focusNode: _cardNode(palette),
                       onTap: () => choose(palette),
                     ),
                 ]),
@@ -179,16 +208,18 @@ class _OngakuPalettePickerState extends State<OngakuPalettePicker> {
             ),
           ),
           const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              strings.paletteHint,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: colorScheme.onSurface.withValues(alpha: 0.55),
+          // Breeze 3.1.1: a TV shows a banner, not an icon: no hint there.
+          if (!BreezeTv.active.value)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                strings.paletteHint,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -202,10 +233,12 @@ const double _cardHeight = 150;
 
 class _PaletteCard extends StatelessWidget {
   const _PaletteCard({
+    super.key,
     required this.palette,
     required this.width,
     required this.selected,
     required this.onTap,
+    this.focusNode,
   });
 
   final OngakuPalette palette;
@@ -213,8 +246,30 @@ class _PaletteCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// The card's focus on a TV.
+  final FocusNode? focusNode;
+
   @override
   Widget build(BuildContext context) {
+    final card = _card(context);
+    // Breeze 3.1.1: a card is a remote stop on a TV (OK applies it; the
+    // app's focus ring shows which one), a tap target elsewhere.
+    if (!BreezeTv.active.value) return card;
+    return FocusableActionDetector(
+      focusNode: focusNode,
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            onTap();
+            return null;
+          },
+        ),
+      },
+      child: card,
+    );
+  }
+
+  Widget _card(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final own = primaryColorSetting;
     final dayAccent = palette.dayAccent ?? own;

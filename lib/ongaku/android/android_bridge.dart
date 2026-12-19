@@ -26,6 +26,7 @@ import 'package:musify/ongaku/services/ongaku_notification.dart'
     show ongakuIsLiked;
 import 'package:musify/ongaku/theme/artwork_palette.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/common_services.dart'
     show userLikedRadioStations, userLikedSongsList;
 import 'package:musify/services/settings_manager.dart'
@@ -74,11 +75,16 @@ Future<void> ongakuStartAndroidBridge() async {
     logger.log('Android bridge unavailable', error: error);
     return;
   }
-  _NowPlayingPublisher().start();
-  _watchCar();
   unawaited(_takeLaunchAction());
   OngakuAndroid.onLaunchAction(() => unawaited(_takeLaunchAction()));
   AppLifecycleListener(onResume: () => unawaited(_takeLaunchAction()));
+  // Breeze 3.1.1: a TV has no home screen widget or shortcut, no Quick
+  // Settings, no car and no lock screen: none of them is started there
+  // (no artwork file nor palette per song, no car connection query).
+  await BreezeTv.detect();
+  if (BreezeTv.active.value) return;
+  _NowPlayingPublisher().start();
+  _watchCar();
   breezeStartBulle(); // Breeze 2.4: lyrics outside the app (lib/ongaku/bulle/)
   breezeStartRoutineShortcuts(); // Breeze 2.5: playlist app shortcuts
 }

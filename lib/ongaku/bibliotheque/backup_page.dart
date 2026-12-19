@@ -35,6 +35,7 @@ import 'package:musify/ongaku/screens/ongaku_library_page.dart'
 import 'package:musify/ongaku/sound/sound_math.dart' show SoundLayer;
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/tv/tv_hidden_settings.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -466,17 +467,23 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
               }
             },
           ),
-        OngakuSettingsRow(
-          title: fromOngaku ? appId.chooseFiles : appId.chooseFile,
-          icon: FluentIcons.arrow_import_24_regular,
-          description: fromOngaku
-              ? appId.chooseFilesBody
-              : appId.chooseFileBody,
-          onTap: idle ? _import : null,
-          trailing: spinner(_Task.import),
-        ),
+        if (!breezeSettingHiddenOnTv('backupImport'))
+          OngakuSettingsRow(
+            title: fromOngaku ? appId.chooseFiles : appId.chooseFile,
+            icon: FluentIcons.arrow_import_24_regular,
+            description: fromOngaku
+                ? appId.chooseFilesBody
+                : appId.chooseFileBody,
+            onTap: idle ? _import : null,
+            trailing: spinner(_Task.import),
+          ),
       ],
     );
+    // Breeze 3.1.1: on a TV, only what it can open (file picker, share
+    // sheet, folder: lib/ongaku/tv/tv_hidden_settings.dart).
+    final canExport = !breezeSettingHiddenOnTv('backupExport');
+    final canShare = !breezeSettingHiddenOnTv('backupShare');
+    final canImport = !breezeSettingHiddenOnTv('backupImport');
 
     return Scaffold(
       body: CustomScrollView(
@@ -509,64 +516,70 @@ class _OndeaBackupPageState extends State<OndeaBackupPage> {
                     ),
                   ],
                 ),
-                OngakuSettingsGroup(
-                  title: strings.yourLibrary,
-                  tint: const Color(0xFF007AFF),
-                  children: [
-                    OngakuSettingsRow(
-                      title: strings.backupExport,
-                      icon: FluentIcons.save_24_regular,
-                      onTap: idle ? _export : null,
-                      trailing: spinner(_Task.export),
-                    ),
-                    OngakuSettingsRow(
-                      title: strings.backupShare,
-                      icon: FluentIcons.share_24_regular,
-                      onTap: idle ? _share : null,
-                      trailing: spinner(_Task.share),
-                    ),
-                  ],
-                ),
-                // Breeze 2.5: « Sauvegarde automatique ».
-                BreezeAutoBackupSection(
-                  onSaved: () {
-                    _lastBackupChanged.value++;
-                    setState(() {});
-                    _refreshFound();
-                  },
-                ),
-                OngakuSettingsGroup(
-                  title: strings.restoreSection,
-                  tint: const Color(0xFFFF9500),
-                  children: [
-                    OngakuSettingsRow(
-                      title: strings.backupImport,
-                      icon: FluentIcons.folder_open_24_regular,
-                      description: strings.backupImportBody,
-                      onTap: idle ? _import : null,
-                      trailing: spinner(_Task.import),
-                    ),
-                    if (_found.isNotEmpty)
-                      OngakuSettingsRow(
-                        key: const ValueKey('breeze-auto-found'),
-                        title: SauvegardeStrings.of(context).found,
-                        icon: FluentIcons.arrow_sync_24_regular,
-                        description: SauvegardeStrings.of(context)
-                            .foundBody(_found.length),
-                        onTap: idle ? _importAuto : null,
-                      ),
-                    if (undoSince != null)
-                      OngakuSettingsRow(
-                        title: strings.restoreUndo,
-                        icon: FluentIcons.arrow_counterclockwise_24_regular,
-                        description: strings.restoreUndoBody(
-                          _date(context, undoSince),
+                if (canExport || canShare)
+                  OngakuSettingsGroup(
+                    title: strings.yourLibrary,
+                    tint: const Color(0xFF007AFF),
+                    children: [
+                      if (canExport)
+                        OngakuSettingsRow(
+                          title: strings.backupExport,
+                          icon: FluentIcons.save_24_regular,
+                          onTap: idle ? _export : null,
+                          trailing: spinner(_Task.export),
                         ),
-                        onTap: idle ? _undo : null,
-                        trailing: spinner(_Task.undo),
-                      ),
-                  ],
-                ),
+                      if (canShare)
+                        OngakuSettingsRow(
+                          title: strings.backupShare,
+                          icon: FluentIcons.share_24_regular,
+                          onTap: idle ? _share : null,
+                          trailing: spinner(_Task.share),
+                        ),
+                    ],
+                  ),
+                // Breeze 2.5: « Sauvegarde automatique ».
+                if (!breezeSettingHiddenOnTv('autoBackup'))
+                  BreezeAutoBackupSection(
+                    onSaved: () {
+                      _lastBackupChanged.value++;
+                      setState(() {});
+                      _refreshFound();
+                    },
+                  ),
+                if (canImport || _found.isNotEmpty || undoSince != null)
+                  OngakuSettingsGroup(
+                    title: strings.restoreSection,
+                    tint: const Color(0xFFFF9500),
+                    children: [
+                      if (canImport)
+                        OngakuSettingsRow(
+                          title: strings.backupImport,
+                          icon: FluentIcons.folder_open_24_regular,
+                          description: strings.backupImportBody,
+                          onTap: idle ? _import : null,
+                          trailing: spinner(_Task.import),
+                        ),
+                      if (_found.isNotEmpty)
+                        OngakuSettingsRow(
+                          key: const ValueKey('breeze-auto-found'),
+                          title: SauvegardeStrings.of(context).found,
+                          icon: FluentIcons.arrow_sync_24_regular,
+                          description: SauvegardeStrings.of(context)
+                              .foundBody(_found.length),
+                          onTap: idle ? _importAuto : null,
+                        ),
+                      if (undoSince != null)
+                        OngakuSettingsRow(
+                          title: strings.restoreUndo,
+                          icon: FluentIcons.arrow_counterclockwise_24_regular,
+                          description: strings.restoreUndoBody(
+                            _date(context, undoSince),
+                          ),
+                          onTap: idle ? _undo : null,
+                          trailing: spinner(_Task.undo),
+                        ),
+                    ],
+                  ),
                 if (!widget.fromFormerApp) former,
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),

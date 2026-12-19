@@ -14,6 +14,7 @@ import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
     show OndeaEmptyMessage;
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_hidden_settings.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 
 /// Lower case without accents, so "theme" finds "Thème" and "reglages"
@@ -111,8 +112,13 @@ class OndeaSettingsSection {
     ];
   }
 
-  List<OndeaSettingsItem> visibleItems(List<String> words) =>
-      items.where((item) => item.matches(words, title)).toList();
+  /// Breeze 3.1.1: without the rows a TV hides (tv_hidden_settings.dart).
+  List<OndeaSettingsItem> visibleItems(List<String> words) => items
+      .where(
+        (item) =>
+            !breezeSettingHiddenOnTv(item.id) && item.matches(words, title),
+      )
+      .toList();
 }
 
 /// The words of a search, folded; empty when nothing is typed.

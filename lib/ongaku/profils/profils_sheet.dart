@@ -21,6 +21,7 @@ import 'package:musify/ongaku/l10n/profils_strings.dart';
 import 'package:musify/ongaku/profils/profil.dart';
 import 'package:musify/ongaku/profils/profils_engine.dart';
 import 'package:musify/ongaku/profils/profils_service.dart';
+import 'package:musify/ongaku/tv/tv_focus.dart' show BreezeTvFocusable;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -655,24 +656,28 @@ class _Swatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ring = Theme.of(context).colorScheme.onSurface;
+    // Breeze 3.1.1: a remote stop on a TV (OK picks the colour).
     return Semantics(
       button: true,
       selected: selected,
-      child: GestureDetector(
+      child: BreezeTvFocusable(
         onTap: onTap,
-        child: Container(
-          width: 36,
-          height: 36,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected ? ring : Colors.transparent,
-              width: 2,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 36,
+            height: 36,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? ring : Colors.transparent,
+                width: 2,
+              ),
             ),
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+            child: DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+            ),
           ),
         ),
       ),
