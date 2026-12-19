@@ -15,7 +15,9 @@ import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/ongaku/decouverte/daily_mix_page.dart'
     show DailyMixCover, breezeDailyMixPath;
 import 'package:musify/ongaku/decouverte/daily_mix_service.dart';
+import 'package:musify/ongaku/decouverte/sorties_service.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart' show ondeaMoods;
+import 'package:musify/ongaku/home/artist_news.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_resume.dart';
 import 'package:musify/ongaku/home/home_widgets.dart'
@@ -38,7 +40,6 @@ import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlists_manager.dart';
-import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/listening_stats_utils.dart';
 
@@ -114,6 +115,7 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
           userLikedPlaylists,
           ondeaOfflineSongsView,
           BreezeDailyMix.changes,
+          BreezeSorties.state,
         ]),
         builder: (context, _) => BreezeTvPage(
           children: [
@@ -307,8 +309,14 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     );
   }
 
+  // Breeze 3.1: the followed artists' releases join those of the artists
+  // heard most, as on the phone's Home.
   Widget _releasesRow(BuildContext context, HomeFeed? feed) {
-    final releases = feed?.releases ?? const [];
+    final releases = mergeArtistNews(
+      BreezeSorties.state.value.releases,
+      feed?.releases ?? const [],
+      now: DateTime.now(),
+    );
     return BreezeTvRow.shelf(
       key: const ValueKey('breeze-tv-home-releases'),
       title: NavigationStrings.of(context).newFromArtists,
@@ -317,27 +325,18 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
       height: BreezeTvCard.shelfHeight(context),
       itemBuilder: (context, index) {
         final release = releases[index];
-        final subtitle = [
-          release['artist']?.toString(),
-          release['year']?.toString(),
-        ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
-        void open() => context.push(
-          NavigationManager.albumPath(
-            context,
-            release['ytid']?.toString() ?? '',
-          ),
-          extra: release,
-        );
+        final subtitle = release.subtitle;
+        void open() => openArtistNews(context, release);
         return BreezeTvCard(
-          artwork: OngakuCoverImage(release['image']?.toString()),
-          title: release['title']?.toString() ?? '',
+          artwork: OngakuCoverImage(release.image),
+          title: release.title,
           subtitle: subtitle,
           onTap: open,
           onMenu: () => showBreezeTvActions(
             context,
-            title: release['title']?.toString() ?? '',
+            title: release.title,
             subtitle: subtitle,
-            artwork: OngakuCoverImage(release['image']?.toString()),
+            artwork: OngakuCoverImage(release.image),
             actions: breezeTvCollectionActions(context, open: open),
           ),
         );

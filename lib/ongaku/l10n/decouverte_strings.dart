@@ -32,7 +32,6 @@ class DecouverteStrings {
 
   // ------------------------------------------------------------ Sorties
   String get sorties => _t('sorties');
-  String get sortiesShelf => _t('sortiesShelf');
   String get sortiesEmpty => _t('sortiesEmpty');
   String get sortiesEmptyHint => _t('sortiesEmptyHint');
   String get sortiesCheck => _t('sortiesCheck');
@@ -131,7 +130,6 @@ class DecouverteStrings {
   static const _all = <String, Map<String, String>>{
     'en': {
       'sorties': 'New releases',
-      'sortiesShelf': 'New from artists you follow',
       'sortiesEmpty': 'No new releases yet.',
       'sortiesEmptyHint': 'Follow artists to see their releases here.',
       'sortiesCheck': 'Check now',
@@ -200,7 +198,6 @@ class DecouverteStrings {
     },
     'fr': {
       'sorties': 'Sorties',
-      'sortiesShelf': 'Sorties de vos artistes',
       'sortiesEmpty': 'Aucune sortie pour le moment.',
       'sortiesEmptyHint': 'Suivez des artistes pour voir leurs sorties ici.',
       'sortiesCheck': 'Vérifier',

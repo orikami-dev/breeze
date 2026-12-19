@@ -482,7 +482,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
           await add('mixes', () => _mixRows(nav.mixesForYou));
         case HomeSection.discoveries || HomeSection.because:
           await add('forYou', _forYouRows);
-        case HomeSection.sorties || HomeSection.releases:
+        case HomeSection.releases:
           await add(
             'sorties',
             () => _releaseRows(s.sorties).take(_maxHomeRows),
