@@ -2,6 +2,15 @@
 
 Studio: ORIKAMI.
 
+## 3.1.1
+
+- Android TV: smoother pages with no ghost images, and the app fits the screen with margins
+- Android TV: the player shows lyrics and the queue together, nothing cut off
+- Android TV: every setting, the theme included, can be changed with the remote, and options useless on a TV are hidden
+- Android TV: a new card-style banner, and the app no longer closes on its first launch
+- Big playlists on slow devices: a slow song is tried again instead of stopping playback
+- Fixed an equalizer crash on devices that have none
+
 ## 3.1.0
 
 - Android TV: playlists, albums, artists and lists built for the remote

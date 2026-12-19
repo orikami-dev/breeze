@@ -20,32 +20,24 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '3.1.0';
+const breezeBundledNotesVersion = '3.1.1';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    'Android TV : playlists, albums, artistes et listes pensés pour la télécommande',
-    'Écouter ensemble : le code secret ne circule plus sur le Wi-Fi (Breeze 3.1 requis sur les deux téléphones)',
-    'Un lien pour rejoindre une écoute ou ajouter une playlist demande votre accord',
-    'Android Auto : pochettes plus légères, listes plus fluides',
-    'Breeze existe aussi pour les appareils ARM 32 bits',
-    'Android 15 et plus : la lecture depuis un widget, la tuile ou un casque démarre de nouveau app fermée',
-    "« Synchro » réunit le Wi-Fi et le dossier cloud, et l'accueil n'a plus qu'une étagère « Nouveautés de vos artistes »",
-    '« Utiliser un proxy » désactivé : plus aucun proxy public',
-    "Aperçu des journaux avant l'envoi, et langue de Breeze dans les réglages Android",
-    'App encore plus légère',
+    "Android TV : pages plus fluides, sans images fantômes, et l'app tient dans l'écran avec des marges",
+    "Android TV : le lecteur affiche les paroles et la file d'attente en même temps, sans rien de coupé",
+    'Android TV : tous les réglages se changent à la télécommande, thème compris, et les options inutiles sur une télé sont masquées',
+    "Android TV : nouvelle bannière en forme de carte, et l'app ne se referme plus à son premier lancement",
+    "Grosses playlists sur les appareils lents : un titre trop lent est réessayé au lieu d'arrêter la lecture",
+    "Correction d'un plantage de l'égaliseur sur les appareils qui n'en ont pas",
   ],
   'en': [
-    'Android TV: playlists, albums, artists and lists built for the remote',
-    'Listen together: the secret code no longer travels over Wi-Fi (both phones need Breeze 3.1)',
-    'A link to join a session or add a playlist now asks first',
-    'Android Auto: lighter covers, smoother lists',
-    'Breeze is now also available for 32-bit ARM devices',
-    'Android 15 and later: playback from a widget, the tile or a headset starts again with the app closed',
-    'Sync brings Wi-Fi and cloud folder together, and Home has a single new releases shelf',
-    'With Use proxy off, no public proxy is ever used',
-    "Preview your logs before sending them, and choose Breeze's language in Android's settings",
-    'An even lighter app',
+    'Android TV: smoother pages with no ghost images, and the app fits the screen with margins',
+    'Android TV: the player shows lyrics and the queue together, nothing cut off',
+    'Android TV: every setting, the theme included, can be changed with the remote, and options useless on a TV are hidden',
+    'Android TV: a new card-style banner, and the app no longer closes on its first launch',
+    'Big playlists on slow devices: a slow song is tried again instead of stopping playback',
+    'Fixed an equalizer crash on devices that have none',
   ],
 };
 

@@ -50,11 +50,13 @@ class BreezeTvPlayerGeometry {
     Size size, {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
+    // The TV layer (BreezeTvLayer) already hands the safe area down as
+    // padding: the larger of the two, never both added up.
     final safe = EdgeInsets.fromLTRB(
-      size.width * breezeTvSafeFraction + padding.left,
-      size.height * breezeTvSafeFraction + padding.top,
-      size.width * breezeTvSafeFraction + padding.right,
-      size.height * breezeTvSafeFraction + padding.bottom,
+      math.max(size.width * breezeTvSafeFraction, padding.left),
+      math.max(size.height * breezeTvSafeFraction, padding.top),
+      math.max(size.width * breezeTvSafeFraction, padding.right),
+      math.max(size.height * breezeTvSafeFraction, padding.bottom),
     );
     final content = Size(
       math.max(0, size.width - safe.horizontal),
