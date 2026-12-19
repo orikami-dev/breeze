@@ -15,6 +15,10 @@
 /// [maxEnsembleLineBytes] or a flood of messages ends the connection at
 /// once (nothing large is ever buffered), broken lines are dropped and too
 /// many of them end it too.
+///
+/// Breeze 3.1: once both phones have proved the session's secret
+/// (`secure`), every line is signed and a line with a wrong signature ends
+/// the connection.
 library;
 
 import 'dart:async';
@@ -22,6 +26,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:musify/ongaku/ensemble/handshake.dart';
 import 'package:musify/ongaku/ensemble/protocol.dart';
 
 class EnsembleLineChannel {
@@ -59,6 +64,14 @@ class EnsembleLineChannel {
   int _lastRefillUs = 0;
   int _badLines = 0;
   bool _closed = false;
+  EnsembleSeal? _seal;
+
+  /// Every line from now on, both ways, is signed with [key]. Called by
+  /// each side right after the last unsigned line of the handshake.
+  void secure(List<int> key, {required bool host}) =>
+      _seal ??= EnsembleSeal(key, host: host);
+
+  bool get secured => _seal != null;
 
   /// Why the other phone was cut off, for the log (never its data).
   String? closedBecause;
@@ -114,7 +127,17 @@ class EnsembleLineChannel {
     }
     EnsembleMessage? message;
     try {
-      message = EnsembleMessage.parse(utf8.decode(bytes));
+      var text = utf8.decode(bytes);
+      final seal = _seal;
+      if (seal != null) {
+        final opened = seal.open(text);
+        if (opened == null) {
+          _cut('wrong signature');
+          return false;
+        }
+        text = opened;
+      }
+      message = EnsembleMessage.parse(text);
     } on FormatException {
       message = null;
     }
@@ -138,7 +161,8 @@ class EnsembleLineChannel {
   bool send(EnsembleMessage message) {
     if (_closed) return false;
     try {
-      _socket.add(utf8.encode('${message.encode()}\n'));
+      final text = message.encode();
+      _socket.add(utf8.encode('${_seal?.seal(text) ?? text}\n'));
       return true;
     } catch (_) {
       unawaited(close());

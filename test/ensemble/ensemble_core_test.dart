@@ -7,6 +7,7 @@ import 'package:musify/ongaku/ensemble/clock_sync.dart';
 import 'package:musify/ongaku/ensemble/collab_merge.dart';
 import 'package:musify/ongaku/ensemble/drift.dart';
 import 'package:musify/ongaku/ensemble/ensemble_links.dart';
+import 'package:musify/ongaku/ensemble/handshake.dart';
 import 'package:musify/ongaku/ensemble/party_queue.dart';
 import 'package:musify/ongaku/ensemble/protocol.dart';
 import 'package:musify/ongaku/ensemble/session_state.dart';
@@ -210,6 +211,32 @@ void main() {
       );
     });
 
+    // Breeze 3.1.
+    test('without a ticket, coming back means asking the host again', () {
+      final back = [
+        GuestEvent.join,
+        GuestEvent.waitForHost,
+        GuestEvent.welcomed,
+        GuestEvent.clockReady,
+        GuestEvent.connectionLost,
+        GuestEvent.waitForHost,
+      ];
+      expect(run(back), const GuestState(GuestPhase.waiting));
+      expect(
+        run([...back, GuestEvent.welcomed]),
+        const GuestState(GuestPhase.syncing),
+      );
+      expect(run([...back, GuestEvent.refused]).ending, GuestEnding.refused);
+    });
+
+    test('an out-of-date QR code ends the join with its own reason', () {
+      expect(
+        run([GuestEvent.join, GuestEvent.codeRejected]).ending,
+        GuestEnding.code,
+      );
+      expect(run([GuestEvent.codeRejected]), GuestState.idle);
+    });
+
     test('events out of place change nothing', () {
       expect(run([GuestEvent.welcomed]), GuestState.idle);
       expect(run([GuestEvent.clockReady, GuestEvent.gaveUp]), GuestState.idle);
@@ -240,13 +267,20 @@ void main() {
 
     test('round trips', () {
       final messages = <EnsembleMessage>[
+        const HelloMessage(name: 'Pixel', device: 'abc-123'),
         const HelloMessage(
           name: 'Pixel',
           device: 'abc-123',
-          key: 'AAAAAAAAAAAAAAAAAAAAAA',
+          auth: EnsembleAuthKind.key,
+          nonce: 'AAAAAAAAAAAAAAAAAAAAAA',
         ),
+        const ChallengeMessage(
+          sessionId: 'SSSSSSSSSSSSSSSSSSSSSS',
+          nonce: 'BBBBBBBBBBBBBBBBBBBBBB',
+          proof: 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC',
+        ),
+        const AuthMessage('DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'),
         const WelcomeMessage(
-          ticket: 'BBBBBBBBBBBBBBBBBBBBBB',
           hostName: 'Fold',
           control: true,
           collab: [CollabSummary(id: 'customId-1-2', title: 'Été', count: 3)],
@@ -290,7 +324,20 @@ void main() {
         '{"t":"cmd","do":"format"}',
         '{"t":"ping","a":"1"}',
         '{"t":"collabAdd","list":"x","song":{"id":"local:/a.mp3","title":"a"}}',
-        '{"t":"welcome","ticket":"short","host":"x"}',
+        '{"t":"welcome","control":true}',
+        // Breeze 3.1: a claim without a nonce, an unknown kind of secret,
+        // proofs and nonces that are not tokens.
+        '{"t":"hello","v":2,"name":"a","device":"d","auth":"key"}',
+        jsonEncode({
+          't': 'hello',
+          'v': 2,
+          'name': 'a',
+          'device': 'd',
+          'auth': 'pin',
+          'gn': 'AAAAAAAAAAAAAAAAAAAAAA',
+        }),
+        '{"t":"challenge","session":"x","hn":"y","proof":"z"}',
+        '{"t":"auth","proof":"../../etc"}',
         '{${'"a":1,' * 10}', // broken JSON
         'x' * (maxEnsembleLineBytes + 1),
       ]) {
@@ -309,7 +356,8 @@ void main() {
               as HelloMessage;
       expect(hello.name.startsWith('evil'), isTrue);
       expect(hello.name.runes.length, 60);
-      expect(hello.key, isNull);
+      expect(hello.legacyKey, isNull);
+      expect(hello.auth, isNull);
       final state =
           EnsembleMessage.parse(
                 jsonEncode({
@@ -330,6 +378,120 @@ void main() {
       expect(state.rate, 2.0);
       expect(state.song!.image, isNull);
       expect(state.next.length, maxEnsembleNextSongs);
+    });
+
+    // Breeze 3.1 (protocol 2).
+    test('no message carries the key or a ticket', () {
+      const secret = 'KKKKKKKKKKKKKKKKKKKKKK';
+      const hello = HelloMessage(
+        name: 'Pixel',
+        device: 'abc-123',
+        auth: EnsembleAuthKind.key,
+        nonce: 'AAAAAAAAAAAAAAAAAAAAAA',
+        legacyKey: secret,
+      );
+      expect(hello.encode(), isNot(contains(secret)));
+      expect(hello.toJson().keys, isNot(contains('key')));
+      const welcome = WelcomeMessage(hostName: 'Fold', control: false);
+      expect(welcome.toJson().keys, isNot(contains('ticket')));
+      // What a Breeze 3.0 phone sends is still read, to refuse it and to
+      // know its key was exposed.
+      final old =
+          EnsembleMessage.parse(
+                '{"t":"hello","v":1,"name":"a","device":"d","key":"$secret"}',
+              )!
+              as HelloMessage;
+      expect(old.version, 1);
+      expect(old.legacyKey, secret);
+    });
+
+    test('proofs: tied to the role, the session, the phone, the nonces', () {
+      const secret = 'KKKKKKKKKKKKKKKKKKKKKK';
+      EnsembleTranscript transcript({
+        EnsembleAuthKind kind = EnsembleAuthKind.key,
+        String session = 'SSSSSSSSSSSSSSSSSSSSSS',
+        String device = 'phone-1',
+        String guest = 'AAAAAAAAAAAAAAAAAAAAAA',
+        String host = 'BBBBBBBBBBBBBBBBBBBBBB',
+      }) => EnsembleTranscript(
+        kind: kind,
+        sessionId: session,
+        device: device,
+        guestNonce: guest,
+        hostNonce: host,
+      );
+      final base = transcript();
+      final proof = base.guestProof(secret);
+      expect(isEnsembleToken(proof), isTrue);
+      expect(proof.length, EnsembleSeal.signatureLength);
+      expect(transcript().guestProof(secret), proof);
+      // The same line never works as the other side's proof, the ticket or
+      // the signing key.
+      final outputs = {
+        proof,
+        base.hostProof(secret),
+        base.ticket(secret),
+        base64UrlEncode(base.sessionKey(secret)).replaceAll('=', ''),
+      };
+      expect(outputs.length, 4);
+      for (final other in [
+        transcript(kind: EnsembleAuthKind.ticket),
+        transcript(session: 'TTTTTTTTTTTTTTTTTTTTTT'),
+        transcript(device: 'phone-2'),
+        transcript(guest: 'CCCCCCCCCCCCCCCCCCCCCC'),
+        transcript(host: 'CCCCCCCCCCCCCCCCCCCCCC'),
+        // Moving a character from one field to the next changes it too.
+        transcript(device: 'phone-', guest: '1AAAAAAAAAAAAAAAAAAAAAA'),
+      ]) {
+        expect(other.guestProof(secret), isNot(proof));
+        expect(other.hostProof(secret), isNot(base.hostProof(secret)));
+      }
+      expect(base.guestProof('LLLLLLLLLLLLLLLLLLLLLL'), isNot(proof));
+      expect(isEnsembleToken(base.ticket(secret)), isTrue);
+
+      expect(ensembleSameProof(proof, proof), isTrue);
+      expect(ensembleSameProof(proof, '${proof}x'), isFalse);
+      expect(ensembleSameProof(proof, base.hostProof(secret)), isFalse);
+      expect(ensembleNonce(), isNot(ensembleNonce()));
+      expect(isEnsembleToken(ensembleNonce()), isTrue);
+    });
+
+    test('signed lines: changed, added, replayed, moved or sent back', () {
+      final key = const EnsembleTranscript(
+        kind: EnsembleAuthKind.key,
+        sessionId: 'SSSSSSSSSSSSSSSSSSSSSS',
+        device: 'phone-1',
+        guestNonce: 'AAAAAAAAAAAAAAAAAAAAAA',
+        hostNonce: 'BBBBBBBBBBBBBBBBBBBBBB',
+      ).sessionKey('KKKKKKKKKKKKKKKKKKKKKK');
+      var host = EnsembleSeal(key, host: true);
+      var guest = EnsembleSeal(key, host: false);
+      final one = host.seal('{"t":"wait"}');
+      final two = host.seal('{"t":"bye"}');
+      expect(one, isNot(contains('"t":"wait"}x')));
+      expect(guest.open(one), '{"t":"wait"}');
+      // The same line again, or out of order.
+      expect(guest.open(one), isNull);
+      expect(guest.open(two), '{"t":"bye"}');
+
+      host = EnsembleSeal(key, host: true);
+      guest = EnsembleSeal(key, host: false);
+      final line = host.seal('{"t":"wait"}');
+      // Changed text, a missing or made-up signature, no signature at all.
+      expect(guest.open(line.replaceFirst('wait', 'bye!')), isNull);
+      expect(guest.open('{"t":"wait"}'), isNull);
+      expect(guest.open('${'A' * 43} {"t":"wait"}'), isNull);
+      expect(guest.open(''), isNull);
+      // Its own line sent back to the host.
+      expect(host.open(line), isNull);
+      // Another key.
+      expect(EnsembleSeal(List.filled(32, 7), host: false).open(line), isNull);
+      // After all that the real line is still the one expected.
+      expect(guest.open(line), '{"t":"wait"}');
+      // And the guest's lines are read by the host only.
+      final back = guest.seal('{"t":"bye"}');
+      expect(guest.open(back), isNull);
+      expect(host.open(back), '{"t":"bye"}');
     });
 
     test('songs from other sources are shown, not playable', () {
@@ -392,6 +554,14 @@ void main() {
         ensemblePartyUrl('10.0.0.3', 41000, token).toString(),
         'http://10.0.0.3:41000/s/$token/',
       );
+      // Breeze 3.1: the key rides after `#`, which a browser never sends.
+      final withKey = ensemblePartyUrl('10.0.0.3', 41000, token, key: 'K' * 22);
+      expect(
+        withKey.toString(),
+        'http://10.0.0.3:41000/s/$token/#k=${'K' * 22}',
+      );
+      expect(withKey.path, '/s/$token/');
+      expect(withKey.removeFragment().toString(), isNot(contains('KKKK')));
     });
 
     test('peer addresses', () {

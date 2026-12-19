@@ -115,6 +115,13 @@ class CollabStore {
         '${PlaylistSharingService.encodePlaylist(shareable)}?collab=1';
   }
 
+  /// A link named [title] would go into a playlist shared here (the same
+  /// name) instead of making a new one.
+  static bool wouldMerge(String title) {
+    final key = collabTitleKey(title);
+    return playlists().any((p) => collabTitleKey(p['title']) == key);
+  }
+
   /// A shared playlist link: merged into the shared playlist of the same
   /// name, or added as a new shared playlist. Returns the playlist's name
   /// and how many songs came in (-1 for a new playlist); null when the

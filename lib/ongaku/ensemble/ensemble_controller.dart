@@ -134,8 +134,12 @@ class EnsembleHostSession {
   /// Party Mode: friends may add songs from the page.
   final partyOn = ValueNotifier<bool>(false);
 
-  /// Changes when the QR code's address or token changes.
+  /// Changes when the QR code's address, token or key changes.
   final link = ValueNotifier<Uri?>(null);
+
+  /// Counts the phones refused because their Breeze speaks another
+  /// protocol (3.0), so the host can be told to update both.
+  final otherVersion = ValueNotifier<int>(0);
 
   late final EnsembleHost host;
   late final PartyServer web;
@@ -159,6 +163,8 @@ class EnsembleHostSession {
             guestControl: EnsembleSettings.guestControl.value,
           )
           ..onCommand = _onCommand
+          ..onKeyExposed = _updateLink
+          ..onVersionMismatch = ((_) => otherVersion.value++)
           ..collabLists = CollabStore.summaries
           ..onCollabAdd = (add, guest) => CollabStore.add(add.listId, add.song);
     web = PartyServer(
@@ -169,10 +175,11 @@ class EnsembleHostSession {
         next: [for (final s in _player.upcoming.take(10)) ?_songOf(s)],
       ),
       hostName: EnsembleSettings.displayName,
+      // Breeze 3.1: without the key. The page is plain HTTP; the key stays
+      // in the QR code (after `#`) and the page's script adds it.
       appLink: () => EnsembleJoinTarget(
         host: address.value,
         port: host.port!,
-        key: host.key,
         name: EnsembleSettings.displayName(),
       ).toIntentLink(ensembleAppPackage),
       partyOpen: () => partyOn.value,
@@ -237,7 +244,7 @@ class EnsembleHostSession {
     final port = web.port;
     link.value = port == null
         ? null
-        : ensemblePartyUrl(address.value, port, web.token);
+        : ensemblePartyUrl(address.value, port, web.token, key: host.key);
   }
 
   Future<void> _checkAddress() async {
@@ -356,7 +363,7 @@ class EnsembleGuestSession {
         target: target,
         name: EnsembleSettings.displayName(),
         device: EnsembleSettings.deviceId(),
-        findAgain: () => _findAgain(target.sessionId),
+        findAgain: _findAgain,
       );
 
   final EnsemblePlayer _player;
@@ -384,12 +391,14 @@ class EnsembleGuestSession {
     await client.join();
   }
 
-  static Future<EnsembleJoinTarget?> _findAgain(String? sessionId) async {
-    if (sessionId == null) return null;
+  static Future<List<EnsembleJoinTarget>> _findAgain(String sessionId) async {
     final found = await findNearbySessions(
       duration: const Duration(milliseconds: 1500),
     );
-    return found.where((s) => s.sessionId == sessionId).firstOrNull?.target;
+    return [
+      for (final s in found)
+        if (s.sessionId == sessionId) s.target,
+    ];
   }
 
   void _onControl() => sync.control = client.control.value;

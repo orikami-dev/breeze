@@ -276,6 +276,8 @@ void main() {
     expect(find.text('Groupe · Google Cast'), findsOneWidget);
     expect(find.byIcon(Icons.tv_rounded), findsOneWidget);
     expect(find.byIcon(Icons.speaker_group_rounded), findsOneWidget);
+    // Breeze 3.1: the relay is plain HTTP on the Wi-Fi.
+    expect(find.text('À utiliser sur un Wi-Fi de confiance.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     // TVs come first.
     expect(
@@ -293,6 +295,7 @@ void main() {
     await open(tester);
     expect(find.text('Aucun appareil trouvé'), findsOneWidget);
     expect(find.text('Utilisez le même Wi-Fi que la TV.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cast-trusted-wifi')), findsNothing);
     discovery.searching.value = true;
     await tester.pump();
     expect(find.text('Recherche…'), findsOneWidget);

@@ -102,6 +102,10 @@ class EnsembleStrings {
   String get requests => _t('requests');
   String get linkError => _t('linkError');
   String get alreadyIn => _t('alreadyIn');
+  String get add => _t('add');
+  String get joinAskAnon => _t('joinAskAnon');
+  String get playlistMerge => _t('playlistMerge');
+  String get trustedWifi => _t('trustedWifi');
 
   String guestCount(int n) =>
       n == 1 ? _t('guestsOne') : _t('guestsMany').replaceAll('{n}', '$n');
@@ -123,6 +127,11 @@ class EnsembleStrings {
   String collabImported(String title) =>
       _t('collabImported').replaceAll('{title}', title);
   String ending(GuestEnding why) => _t('end_${why.name}');
+  String joinAsk(String name) => _t('joinAsk').replaceAll('{name}', name);
+  String joinAskBody(String address) =>
+      _t('joinAskBody').replaceAll('{address}', address);
+  String playlistAsk(String title) =>
+      _t('playlistAsk').replaceAll('{title}', title);
   List<String> get terms => _t('terms').split(',');
   String gap(int n) => _t('gap').replaceAll('{n}', '$n');
 
@@ -165,7 +174,8 @@ class EnsembleStrings {
       'end_full': 'The session is full.',
       'end_unreachable': 'Host not reachable on this Wi-Fi.',
       'end_lost': 'Connection lost.',
-      'end_version': 'Update Breeze on both phones.',
+      'end_version': 'Update Breeze on both phones to listen together.',
+      'end_code': 'This QR code no longer works. Scan the new one.',
       'with': 'With {name}',
       'unplayable': 'This song cannot play here.',
       'unplayableInfo':
@@ -238,6 +248,13 @@ class EnsembleStrings {
       'requests': 'Waiting',
       'linkError': 'This link cannot be opened.',
       'alreadyIn': 'Leave the current session first.',
+      'add': 'Add',
+      'joinAsk': 'Join {name}\'s session?',
+      'joinAskAnon': 'Join this session?',
+      'joinAskBody': 'A phone on your local network ({address}). You will hear what it plays.',
+      'playlistAsk': 'Add the playlist « {title} »?',
+      'playlistMerge': 'Merged into your shared playlist.',
+      'trustedWifi': 'Use on a Wi-Fi you trust.',
       'gap': 'Gap {n} ms',
     },
     'fr': {
@@ -279,7 +296,9 @@ class EnsembleStrings {
       'end_full': 'La session est complète.',
       'end_unreachable': 'Hôte injoignable sur ce Wi-Fi.',
       'end_lost': 'Connexion perdue.',
-      'end_version': 'Mettez Breeze à jour sur les deux téléphones.',
+      'end_version':
+          'Mettez Breeze à jour sur les deux téléphones pour écouter ensemble.',
+      'end_code': 'Ce code QR ne marche plus. Scannez le nouveau.',
       'with': 'Avec {name}',
       'unplayable': 'Ce titre ne peut pas être lu ici.',
       'unplayableInfo': 'C\'est un fichier ou un serveur de l\'hôte. Reprise au titre suivant.',
@@ -352,6 +371,13 @@ class EnsembleStrings {
       'requests': 'En attente',
       'linkError': 'Ce lien ne peut pas être ouvert.',
       'alreadyIn': 'Quittez d\'abord la session en cours.',
+      'add': 'Ajouter',
+      'joinAsk': 'Rejoindre l\'écoute de {name} ?',
+      'joinAskAnon': 'Rejoindre cette écoute ?',
+      'joinAskBody': 'Un téléphone de votre réseau local ({address}). Vous écouterez ce qu\'il joue.',
+      'playlistAsk': 'Ajouter la playlist « {title} » ?',
+      'playlistMerge': 'Fusion avec votre playlist partagée.',
+      'trustedWifi': 'À utiliser sur un Wi-Fi de confiance.',
       'gap': 'Écart {n} ms',
     },
   };

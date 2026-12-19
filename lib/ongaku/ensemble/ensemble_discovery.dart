@@ -15,7 +15,8 @@
 /// (test/local_sync/discovery_spoofing_test.dart), answers are read as
 /// hostile: size, address (local network only), every field checked, at
 /// most a few per address and `maxSessions` in all. An answer only shows a
-/// session in the list: joining still needs the host's approval.
+/// session in the list: joining still needs the host's approval, and a
+/// guest that comes back only follows a host that proves the ticket.
 library;
 
 import 'dart:async';
@@ -187,7 +188,13 @@ Future<List<NearbySession>> findNearbySessions({
         datagram.data,
       );
       if (session == null) return;
-      if (found.any((s) => s.sessionId == session.sessionId)) return;
+      // Breeze 3.1: one answer per address and session. The session's id
+      // is public: another phone may claim it, and must not hide the host.
+      if (found.any(
+        (s) => s.sessionId == session.sessionId && s.host == session.host,
+      )) {
+        return;
+      }
       if (found.length >= maxSessions) return;
       if (found.where((s) => s.host == session.host).length >= 2) return;
       found.add(session);

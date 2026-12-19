@@ -179,7 +179,7 @@ TextStyle _dim(BuildContext context, {double size = 14}) => TextStyle(
 );
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {super.key});
 
   final String text;
 
@@ -420,6 +420,8 @@ class _HostPanel extends StatelessWidget {
           ),
         ),
         _PartyGroup(session: session),
+        // Breeze 3.1: the page friends open is plain HTTP on the Wi-Fi.
+        _Note(strings.trustedWifi, key: const ValueKey('ensemble-trusted')),
         Padding(
           padding: const EdgeInsets.only(bottom: 22),
           child: OutlinedButton.icon(
@@ -473,7 +475,9 @@ class _QrCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   SelectableText(
-                    text,
+                    // Without the key (after `#`): shorter to read, and a
+                    // screenshot of the address alone lets nobody in.
+                    link?.removeFragment().toString() ?? '',
                     textAlign: TextAlign.center,
                     style: _dim(context, size: 12),
                   ),
@@ -600,6 +604,24 @@ void breezeEnsembleWatchRequests(EnsembleHostSession session) {
   }
 
   session.host.pending.addListener(listener);
+
+  // Breeze 3.1: a phone with Breeze 3.0 tried to join and was refused.
+  void notice() {
+    if (BreezeEnsemble.instance.hostSession != session) {
+      session.otherVersion.removeListener(notice);
+      return;
+    }
+    try {
+      final context = NavigationManager().context;
+      if (!context.mounted) return;
+      showToast(
+        context,
+        EnsembleStrings.of(context).ending(GuestEnding.version),
+      );
+    } catch (_) {}
+  }
+
+  session.otherVersion.addListener(notice);
 }
 
 Future<void> _ask(EnsembleHostSession session, EnsembleGuestInfo guest) async {

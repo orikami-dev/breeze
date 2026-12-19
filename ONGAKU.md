@@ -204,6 +204,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `android/app/src/main/res/raw/keep.xml` (3.1) | Breeze 3.1: also keeps `@string/breeze_start_preparing`, which `BreezeEarlyStart.java` reads by its name |
 | `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_*.webp` (3.1 legacy tiles) | Breeze 3.1: the Android 7 launcher tiles (square and round, every theme) are lossy WebP at quality 90 with lossless alpha (`LEGACY_WEBP_QUALITY` in `scripts/make_ondea_icon.py`), 216 KB -> 94 KB; adaptive icons and `mipmap-xxxhdpi/ic_launcher.png` (the Windows icon's source) untouched |
 | `lib/services/router_service.dart` (3.1 old settings routes) | Breeze 3.1: Musify's `/settings/equalizer` (`EqualizerPage`) and `/settings/import-spotify-playlist` (`ImportSpotifyPlaylistPage`) are no longer routed (nothing opened them; the files stay, we follow upstream): `breezeOldSettingsRedirects()` (`lib/ongaku/ongaku_routes.dart`) sends them, and Breeze's old `import-spotify`, `import-deezer-playlist`, `import-soundcloud-playlist`, to `/settings/audio/equalizer` or `/settings/transfer` |
+| `lib/main.dart` (3.1 links ask first) | Breeze 3.1: in `handleIncomingLink`, before `decodeAndExpandPlaylist`: `if (!await breezeConfirmPlaylistLink(encodedPlaylist)) return;` (`lib/ongaku/ensemble/link_confirm.dart`): a `musify://playlist/custom/…` link shows « Ajouter la playlist « nom » ? (n titres) », read from the link alone; nothing is looked up or added before « Ajouter »; one import line. The join link and the `?collab=1` link ask the same way inside `breezeEnsembleLink` (`ensemble_routes.dart`, Breeze code) |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1560,6 +1561,56 @@ button beside the audio output) or a join link; everything stops with it.
   about +0.12 MB. No new Android permission. Captures:
   `test/ensemble/ensemble_screenshots_test.dart` (the page in its three
   states, and the web page in headless Chrome).
+## Breeze 3.1: Ensemble (protocol 2, links that ask, trusted Wi-Fi)
+
+- **Links ask first** (`link_confirm.dart`). `musify://ensemble/join?…` shows
+  « Rejoindre l'écoute de <nom> ? » with the host's address (a phone of the
+  local network); `musify://playlist/custom/…`, with or without `?collab=1`,
+  shows « Ajouter la playlist « <nom> » ? » and the number of songs, read
+  from the link alone. Until the answer: no connection, no YouTube lookup,
+  no change. One question at a time (links that arrive meanwhile are
+  dropped). A tap in the nearby list is a choice made in the app: no
+  question. `breeze://` links (play, control, sleep) are the listener's own
+  routines and stay as they were. Tests:
+  `test/ensemble/ensemble_link_confirm_test.dart`.
+- **Protocol 2** (`handshake.dart`, `protocol.dart`). The QR code's key and
+  the ticket are never sent. Hello (guest: name, device id, `auth: key` or
+  `ticket`, a fresh nonce) → challenge (host: session id, its nonce, its
+  proof) → auth (guest: its proof) → welcome. A proof is
+  HMAC-SHA256(secret, label, role, kind, session id, device id, guest nonce,
+  host nonce), compared in constant time. From the same HMAC, with other
+  labels: the ticket (never sent either; kept by both sides after a join
+  with the key) and the key that signs every later line of the connection
+  (`EnsembleSeal`: `<signature> <json>`, covering the sender, the line's
+  rank and its text), so a phone in between can pass the proofs along but
+  cannot add, change, replay or reorder a message. Nothing is encrypted.
+  A guest coming back believes nothing from a host that has not proved the
+  ticket: it may be looked for at a new address by session id (public), the
+  proof decides. A phone accepted without the code holds no secret: no
+  ticket, it comes back to the same address only and the host is asked
+  again. A wrong proof ends the connection; an out-of-date code ends the
+  join with « Ce code QR ne marche plus ».
+- **The key left the web page.** The page is plain HTTP, so « Ouvrir dans
+  Breeze » no longer carries the key: the QR code's address ends with
+  `#k=<key>` (a browser never sends what follows `#`) and the page's script
+  adds it to the link. The address shown under the code is without it.
+- **Breeze 3.0 phones** speak protocol 1 and are refused with
+  `EndReason.version` in both directions: a 3.1 guest and a 3.1 host say
+  « Mettez Breeze à jour sur les deux téléphones pour écouter ensemble »
+  (toast and the page's ending line); a 3.0 guest shows its own « Mettez
+  Breeze à jour sur les deux téléphones. », a 3.0 host shows nothing. A 3.0
+  phone that sends a 3.1 session's key in clear makes that key change at
+  once (the QR code follows). Discovery is unchanged, so 3.0 and 3.1 phones
+  still see each other in the nearby list.
+- **« À utiliser sur un Wi-Fi de confiance »**: under Mode soirée on the
+  hosting screen and under the devices of « Diffuser » (the cast relay is
+  plain HTTP behind a random key too).
+- Tests: `test/ensemble/ensemble_v2_test.dart` (join and rejoin with a tap
+  on the wire, wrong key, replay, fake host, phone in the middle, removed
+  guest, Breeze 3.0 both ways), `ensemble_core_test.dart` (proofs, signed
+  lines), `party_server_test.dart` (the key after `#`, in headless Chrome
+  when installed). Captures: `ensemble_31_screenshots_test.dart`.
+
 ## Breeze 3.0: profils et synchro entre appareils
 
 * Profils (`lib/ongaku/profils/`): the app keeps reading its usual boxes, which always hold the

@@ -27,6 +27,7 @@ import 'package:musify/ongaku/cast/cast_models.dart';
 import 'package:musify/ongaku/harmonie/glass_parts.dart';
 import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/cast_strings.dart';
+import 'package:musify/ongaku/l10n/ensemble_strings.dart';
 
 /// The icon of a device in the lists.
 IconData castDeviceIcon(CastDevice device) => switch (device.type) {
@@ -146,6 +147,8 @@ class BreezeCastPanel extends StatelessWidget {
                 );
               }
               return OndeaMenuList(
+              if (shown.isEmpty) return _Empty(discovery: discovery);
+              final list = OndeaMenuList(
                 children: [
                   for (final device in shown)
                     OndeaMenuRow(
@@ -163,6 +166,28 @@ class BreezeCastPanel extends StatelessWidget {
                           session?.phase == CastPhase.on,
                       onTap: () => unawaited(cast.start(device)),
                     ),
+                ],
+              );
+              // Breeze 3.1: while casting the phone serves the song to the
+              // receiver over the Wi-Fi, in plain HTTP behind a random key.
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  list,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+                    child: Text(
+                      EnsembleStrings.of(context).trustedWifi,
+                      key: const ValueKey('cast-trusted-wifi'),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
                 ],
               );
             },

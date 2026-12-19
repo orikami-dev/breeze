@@ -10,6 +10,10 @@
 
 /// Breeze 3.0 « Écouter ensemble »: the messages two phones exchange.
 ///
+/// Breeze 3.1 speaks protocol 2: the QR code's key and the ticket are
+/// proved, never sent (`handshake.dart`). A phone that speaks protocol 1
+/// (Breeze 3.0) is refused with [EndReason.version].
+///
 /// One JSON object per line over a TCP connection on the local network.
 /// Every message from the other phone is read as hostile: one line is at
 /// most [maxEnsembleLineBytes], every field is checked and cut, an unknown
@@ -20,9 +24,10 @@ library;
 
 import 'dart:convert';
 
+import 'package:musify/ongaku/ensemble/handshake.dart';
 import 'package:musify/ongaku/reseau/net_guards.dart';
 
-const ensembleProtocolVersion = 1;
+const ensembleProtocolVersion = 2;
 
 /// The longest line either side accepts.
 const maxEnsembleLineBytes = 16 * 1024;
@@ -201,6 +206,8 @@ sealed class EnsembleMessage {
     try {
       return switch (decoded['t']) {
         'hello' => HelloMessage._read(decoded),
+        'challenge' => ChallengeMessage._read(decoded),
+        'auth' => AuthMessage._read(decoded),
         'welcome' => WelcomeMessage._read(decoded),
         'wait' => const WaitMessage(),
         'refused' => const RefusedMessage(),
@@ -220,21 +227,31 @@ sealed class EnsembleMessage {
   }
 }
 
-/// Guest → host, first line: who asks to join, with the QR code's key or
-/// the ticket of an earlier welcome when it comes back.
+/// Guest → host, first line: who asks to join. With [auth], the guest says
+/// it holds the QR code's key or a ticket and sends its nonce; the secret
+/// itself is never in a message. Without, the host is asked.
 class HelloMessage extends EnsembleMessage {
   const HelloMessage({
     required this.name,
     required this.device,
-    this.key,
-    this.ticket,
+    this.auth,
+    this.nonce,
+    this.legacyKey,
     this.version = ensembleProtocolVersion,
   });
 
   final String name;
   final String device;
-  final String? key;
-  final String? ticket;
+
+  /// The secret the guest will prove; null to ask the host.
+  final EnsembleAuthKind? auth;
+
+  /// The guest's nonce, with [auth].
+  final String? nonce;
+
+  /// The key a Breeze 3.0 phone sent in clear (protocol 1). Only read, to
+  /// know that this key was exposed; never written.
+  final String? legacyKey;
   final int version;
 
   @override
@@ -247,13 +264,20 @@ class HelloMessage extends EnsembleMessage {
     if (version == null || name == null || !isEnsembleDeviceId(device)) {
       return null;
     }
+    final auth = EnsembleAuthKind.values
+        .where((k) => k.name == raw['auth'])
+        .firstOrNull;
+    final nonce = raw['gn'];
+    if (raw['auth'] != null && (auth == null || !isEnsembleToken(nonce))) {
+      return null;
+    }
     final key = raw['key'];
-    final ticket = raw['ticket'];
     return HelloMessage(
       name: name,
       device: device as String,
-      key: isEnsembleToken(key) ? key as String : null,
-      ticket: isEnsembleToken(ticket) ? ticket as String : null,
+      auth: auth,
+      nonce: auth == null ? null : nonce as String,
+      legacyKey: version < 2 && isEnsembleToken(key) ? key as String : null,
       version: version,
     );
   }
@@ -263,26 +287,82 @@ class HelloMessage extends EnsembleMessage {
     'v': version,
     'name': name,
     'device': device,
-    'key': ?key,
-    'ticket': ?ticket,
+    'auth': ?auth?.name,
+    'gn': ?nonce,
   };
 }
 
-/// Host → guest: you are in.
+/// Host → guest, after a hello with `auth`: the session's id, the host's
+/// nonce, and the host's proof that it holds the secret too.
+class ChallengeMessage extends EnsembleMessage {
+  const ChallengeMessage({
+    required this.sessionId,
+    required this.nonce,
+    required this.proof,
+  });
+
+  final String sessionId;
+  final String nonce;
+  final String proof;
+
+  @override
+  String get type => 'challenge';
+
+  static ChallengeMessage? _read(Map raw) {
+    final session = raw['session'];
+    final nonce = raw['hn'];
+    final proof = raw['proof'];
+    if (!isEnsembleToken(session) ||
+        !isEnsembleToken(nonce) ||
+        !isEnsembleToken(proof)) {
+      return null;
+    }
+    return ChallengeMessage(
+      sessionId: session as String,
+      nonce: nonce as String,
+      proof: proof as String,
+    );
+  }
+
+  @override
+  Map<String, Object?> fields() => {
+    'session': sessionId,
+    'hn': nonce,
+    'proof': proof,
+  };
+}
+
+/// Guest → host: the guest's proof. Every later line is signed.
+class AuthMessage extends EnsembleMessage {
+  const AuthMessage(this.proof);
+
+  final String proof;
+
+  @override
+  String get type => 'auth';
+
+  static AuthMessage? _read(Map raw) {
+    final proof = raw['proof'];
+    return isEnsembleToken(proof) ? AuthMessage(proof as String) : null;
+  }
+
+  @override
+  Map<String, Object?> fields() => {'proof': proof};
+}
+
+/// Host → guest: you are in. No ticket in it: after a join with the QR
+/// code's key both sides work the ticket out; a phone the host accepted
+/// without the code has none and asks again when it comes back.
 class WelcomeMessage extends EnsembleMessage {
   const WelcomeMessage({
-    required this.ticket,
     required this.hostName,
     required this.control,
     this.collab = const [],
     this.sessionId,
   });
 
-  /// The session's id, to find the host again at a new address.
+  /// The session's id (only trusted on a signed connection).
   final String? sessionId;
-
-  /// Lets the same phone come back without asking again (Wi-Fi blip).
-  final String ticket;
   final String hostName;
 
   /// Guests may play, pause, seek and skip.
@@ -293,12 +373,10 @@ class WelcomeMessage extends EnsembleMessage {
   String get type => 'welcome';
 
   static WelcomeMessage? _read(Map raw) {
-    final ticket = raw['ticket'];
     final host = ensembleText(raw['host'], max: 60);
-    if (!isEnsembleToken(ticket) || host == null) return null;
+    if (host == null) return null;
     final session = raw['session'];
     return WelcomeMessage(
-      ticket: ticket as String,
       hostName: host,
       control: raw['control'] == true,
       collab: _collab(raw['collab']),
@@ -308,7 +386,6 @@ class WelcomeMessage extends EnsembleMessage {
 
   @override
   Map<String, Object?> fields() => {
-    'ticket': ticket,
     'host': hostName,
     'control': control,
     'collab': [for (final c in collab) c.toJson()],
