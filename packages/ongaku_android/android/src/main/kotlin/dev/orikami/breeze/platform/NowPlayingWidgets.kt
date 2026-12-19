@@ -116,7 +116,15 @@ class WidgetLaunchActivity : Activity() {
         const val MIX = "mix"
         const val FAVORITES = "favorites"
         const val OFFLINE_RADIO = "offlineRadio"
-        private val ACTIONS = setOf(MIX, FAVORITES, OFFLINE_RADIO, NowPlayingTileService.LAUNCH_PLAY)
+        private val ACTIONS = setOf(
+            MIX,
+            FAVORITES,
+            OFFLINE_RADIO,
+            NowPlayingTileService.LAUNCH_PLAY,
+            // Breeze 3.1: « Touchez pour lancer la lecture » after a
+            // Bluetooth connection (PlaybackStart).
+            PlaybackStart.LAUNCH_CONNECT,
+        )
         private const val ACTION_PREFIX = "dev.orikami.breeze.platform.SHORTCUT."
 
         fun pendingIntent(context: Context, action: String): PendingIntent {
@@ -142,6 +150,7 @@ class WidgetLaunchActivity : Activity() {
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
                 )
                 NowPlayingStore.setLaunchAction(this, action)
+                PlaybackStart.cancelTapToPlay(this)
                 startActivity(launch)
                 // A player already running takes the request once the app
                 // is in front; a new one reads it when it starts.

@@ -91,6 +91,27 @@ object CasqueBridge : MethodChannel.MethodCallHandler {
                 "setBackgroundConnect" -> result.success(
                     setReceiver(context, call.argument<Boolean>("enabled") == true),
                 )
+                // Breeze 3.1 (PlaybackStart): true when the rule of the
+                // connected device may play now; false when Android refused
+                // and « Touchez pour lancer la lecture » is shown.
+                "prepareToPlay" -> result.success(
+                    PlaybackStart.before(
+                        context,
+                        PlaybackStartLogic.Entry.BLUETOOTH,
+                        PlaybackStart.LAUNCH_CONNECT,
+                    ) == PlaybackStartLogic.Action.PLAY,
+                )
+                "releasePlayStart" -> {
+                    PlaybackStart.release(context)
+                    result.success(null)
+                }
+                "batteryHint" -> result.success(
+                    PlaybackStartLogic.batteryHint(
+                        sdk = Build.VERSION.SDK_INT,
+                        backgroundConnect = call.argument<Boolean>("enabled") == true,
+                        batteryUnrestricted = PlaybackStart.batteryUnrestricted(context),
+                    ),
+                )
                 else -> result.notImplemented()
             }
         } catch (error: Exception) {
@@ -135,9 +156,16 @@ object CasqueLogic {
  * broadcast to manifest receivers (one of the documented exceptions to the
  * implicit broadcast limits), only from the system (protected broadcast),
  * and since Android 12 only to apps holding BLUETOOTH_CONNECT. Receiving
- * it is also one of the documented cases where an app in the background
- * may start its foreground service for a few seconds, which the player
- * needs to play.
+ * it is NOT one of the documented cases where an app in the background may
+ * start a foreground service (Android 12+; the list on
+ * developer.android.com, « Restrictions on starting a foreground service
+ * from the background », read on 2026-12-19, has no Bluetooth connection
+ * in it), and since Android 15 audio focus is refused to a background app
+ * with no foreground service. The start is still tried at once
+ * ([PlaybackStart.early]): it is allowed when the user chose « Batterie :
+ * Non restreinte » for Breeze, and some phones allow it for a few seconds
+ * after this broadcast. When Android refuses, the player says so with
+ * « Touchez pour lancer la lecture » instead of staying silent.
  *
  * Off in the manifest; [CasqueBridge] turns it on when the user turns
  * « Même si Breeze est fermé » on. It reads nothing about the device: it
@@ -147,6 +175,10 @@ class CasqueConnectReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
         if (!CasqueLogic.isConnected(intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1))) return
+        // Breeze 3.1: the playback service in the foreground before anything
+        // plays, tried now (see above); it leaves by itself when the device
+        // has nothing to start.
+        PlaybackStart.early(context, PlaybackStartLogic.Entry.BLUETOOTH)
         // The app runs: it sees the new output itself.
         if (CasqueBridge.engineAttached) return
         CasqueBridge.noteWake()

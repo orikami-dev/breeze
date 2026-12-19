@@ -254,6 +254,18 @@ class OngakuAndroid {
   static Future<void> updateNowPlaying(NowPlayingSnapshot snapshot) =>
       _methods.invokeMethod<void>('updateNowPlaying', snapshot.toMap());
 
+  /// Breeze 3.1: the language chosen for the app in Android 13+'s « Langue
+  /// des applis », as a BCP 47 tag; '' when it follows the phone's
+  /// language; null before Android 13 (and off Android).
+  static Future<String?> appLanguage() =>
+      _methods.invokeMethod<String>('appLanguage');
+
+  /// Breeze 3.1: sets it ('' goes back to the phone's language). False
+  /// before Android 13.
+  static Future<bool> setAppLanguage(String tag) async =>
+      await _methods.invokeMethod<bool>('setAppLanguage', {'tag': tag}) ??
+      false;
+
   /// What the tile or the « Raccourcis » widget asked when it opened the
   /// app ("play", "mix", "favorites", "offlineRadio"), once. Requests older
   /// than a minute are dropped.

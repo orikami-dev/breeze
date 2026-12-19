@@ -119,7 +119,7 @@ void main() {
         isTrue,
         reason: launcher,
       );
-      // Legacy tile (Android 7): lossless WebP (the main one stays PNG, it is
+      // Legacy tile (Android 7): WebP, lossy since 3.1 (the main one stays PNG, it is
       // also the Windows icon).
       expect(
         File('$res/mipmap-xxxhdpi/$launcher.png').existsSync() ||

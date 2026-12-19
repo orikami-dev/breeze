@@ -24,6 +24,8 @@ import 'package:musify/ongaku/casque/connect_player.dart';
 import 'package:musify/ongaku/harmonie/glass_parts.dart';
 import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/casque_strings.dart';
+import 'package:musify/ongaku/l10n/reveil_strings.dart';
+import 'package:musify/ongaku/reveil/reveil_service.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart' show ondeaSoundTint;
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart' show showOndeaDialog;
@@ -284,18 +286,56 @@ class BreezeAudioDevicesPage extends StatelessWidget {
                 ),
               ),
             ),
+            // Breeze 3.1: Android 12+ may refuse a start with the app
+            // closed; the way out, as on the alarm's page (« Autoriser »
+            // opens Breeze's page in Android's settings).
+            ValueListenableBuilder<bool>(
+              valueListenable: BreezeCasque.batteryHint,
+              builder: (context, show, _) => !show
+                  ? const SizedBox.shrink()
+                  : OngakuSettingsRow(
+                      key: const ValueKey('casque-battery-hint'),
+                      title: strings.batteryTitle,
+                      description: strings.batteryBody,
+                      icon: Icons.battery_saver_rounded,
+                      onTap: () async {
+                        await BreezeReveil.channel.openSettings('app');
+                        await BreezeCasque.syncBatteryHint();
+                      },
+                      // « Autoriser », as on the alarm's page; with very
+                      // large text the row keeps its width for the words
+                      // (the chevron says it opens).
+                      trailing: MediaQuery.textScalerOf(context).scale(10) > 13
+                          ? null
+                          : Text(
+                              ReveilStrings.of(context).allow,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                    ),
+            ),
           ],
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Transform.translate(
             offset: const Offset(0, -12),
-            child: Text(
-              strings.connectNote,
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.35,
-                color: _muted(context),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: BreezeCasque.batteryHint,
+              builder: (context, hint, _) => Text(
+                // Breeze 3.1: with the hint, where the setting is, and the
+                // alarm's own advice for Samsung phones.
+                hint
+                    ? '${strings.connectNote}\n\n${strings.batteryNote} '
+                          '${ReveilStrings.of(context).tipsBattery}'
+                    : strings.connectNote,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: _muted(context),
+                ),
               ),
             ),
           ),

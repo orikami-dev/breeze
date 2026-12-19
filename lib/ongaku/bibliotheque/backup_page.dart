@@ -19,6 +19,7 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/android/app_language.dart';
 import 'package:musify/ongaku/bibliotheque/backup_service.dart';
 import 'package:musify/ongaku/bibliotheque/ongaku_import.dart';
 import 'package:musify/ongaku/home/home_layout.dart' show OndeaHomeLayout;
@@ -704,6 +705,11 @@ Future<void> ondeaReloadAfterRestore(BuildContext context) async {
   }
   themeMode = getThemeMode(themeModeSetting);
   brightness = getBrightnessFromThemeMode(themeMode);
+  // Breeze 3.1: the restored language is the app's choice (the system's
+  // « Langue des applis » follows it).
+  if (Hive.box('settings').get('languageCode') != null) {
+    BreezeAppLanguage.pickedInApp(languageSetting.languageCode);
+  }
   if (context.mounted) {
     await Musify.updateAppState(
       context,

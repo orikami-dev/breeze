@@ -67,7 +67,7 @@ class BreezeUpdateFlow extends ValueNotifier<BreezeFlowStatus> {
     required this.downloader,
     required this.updateFile,
     required this.verify,
-    required this.isArm64,
+    this.apk,
     this.notifier,
     this.onReady,
   }) : super(const BreezeFlowStatus(BreezeFlowPhase.idle));
@@ -76,7 +76,12 @@ class BreezeUpdateFlow extends ValueNotifier<BreezeFlowStatus> {
   final BreezeUpdateDownloader downloader;
   final Future<File> Function() updateFile;
   final BreezeVerifier verify;
-  final Future<bool> Function() isArm64;
+
+  /// Breeze 3.1: the file this phone downloads ([BreezeUpdateInfo.apkFor]
+  /// of the app's ABI): its link, checksum and size. Null when the release
+  /// has no APK for this phone (nothing to download; a file already
+  /// downloaded can still be installed).
+  final BreezeApk? apk;
   final BreezeProgressNotifier? notifier;
 
   /// Called once the file is verified (to remember it for the next start).
@@ -93,29 +98,27 @@ class BreezeUpdateFlow extends ValueNotifier<BreezeFlowStatus> {
   Future<void> start() async {
     if (value.busy || value.phase == BreezeFlowPhase.ready) return;
     final cancel = _cancel = BreezeCancelToken();
-    value = BreezeFlowStatus(BreezeFlowPhase.downloading, total: info.size);
+    final apk = this.apk;
+    value = BreezeFlowStatus(BreezeFlowPhase.downloading, total: apk?.size);
     final File file;
-    String? sha;
+    final sha = apk?.sha256;
     try {
-      final arm64 = await isArm64();
-      final url = info.downloadUrl(arm64: arm64);
-      sha = info.expectedSha256(arm64: arm64);
-      if (url == null) throw StateError('no download link');
+      if (apk == null) throw StateError('no download link');
       file = await updateFile();
       _forgetOtherVersion(file);
       await downloader.download(
-        url,
+        apk.url,
         file,
         cancel: cancel,
-        expectedSize: arm64 && info.arm64Url != null ? null : info.size,
+        expectedSize: apk.size,
         onProgress: (received, total) {
           if (cancel.cancelled) return;
           value = BreezeFlowStatus(
             BreezeFlowPhase.downloading,
             received: received,
-            total: total ?? info.size,
+            total: total ?? apk.size,
           );
-          _notify(received, total ?? info.size);
+          _notify(received, total ?? apk.size);
         },
       );
     } catch (e) {

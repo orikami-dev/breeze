@@ -994,6 +994,16 @@ void main() {
           r'(?:@string/|R\.string\.)(\w+)',
         ).allMatches(sources))
           match.group(1)!,
+        // Breeze 3.1: one string is read by its name, by the audio_service
+        // fork (the line of the early foreground notification).
+        RegExp(r'TITLE_RESOURCE = "(\w+)"')
+            .firstMatch(
+              File(
+                'packages/audio_service/android/src/main/java/com/ryanheise/'
+                'audioservice/BreezeEarlyStart.java',
+              ).readAsStringSync(),
+            )!
+            .group(1)!,
       };
       expect(
         en.keys.toSet().containsAll(used),

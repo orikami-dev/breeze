@@ -225,6 +225,15 @@ check lib/utilities/mediaitem.dart "breezeCarArtExtra(shownArt)"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioServicePlugin.java "BreezeCarArt.artUri"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java "Collections.synchronizedMap"
 check android/app/src/main/AndroidManifest.xml "BreezeCarTheme"
+# Breeze 3.1, android (two APKs, playback asked from outside the app, per-app language)
+check lib/services/update_manager.dart "ondeaUpdateApk(map)"
+check lib/theme/app_themes.dart "Breeze 3.1: no 'paytoneOne' family"
+check lib/main.dart "BreezeAppLanguage.start"
+check lib/screens/settings_page.dart "BreezeAppLanguage.pickedInApp"
+check android/app/src/main/AndroidManifest.xml "@xml/locales_config"
+check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java "breezeEarlyCommand(intent)"
+check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java "breezeStartRefused()"
+check android/app/src/main/res/raw/keep.xml "@string/breeze_start_preparing"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

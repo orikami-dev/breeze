@@ -558,7 +558,7 @@ def adaptive_xml(background, foreground):
 # they are vector drawables and colours rather than 5 bitmaps per layer and
 # theme: the same drawing, sharp at every density, a fraction of the size
 # (« léger », 2.3). VectorDrawable gradients need API 24 (minSdk 24). Only the
-# legacy tiles (Android 7, no adaptive icons) stay bitmaps, in lossless WebP.
+# legacy tiles (Android 7, no adaptive icons) stay bitmaps: lossy WebP (3.1).
 
 def _f(v):
     return f'{v:.3f}'.rstrip('0').rstrip('.')
@@ -672,6 +672,20 @@ def hexcolour(c):
 def save_webp(img, path):
     """Lossless WebP: the same pixels as the PNG, smaller (Android 4.3+)."""
     img.save(path, 'WEBP', lossless=True, quality=100, method=6)
+
+
+# Breeze 3.1 (léger): the legacy launcher tiles are only ever drawn by
+# Android 7 (8.0+ draws the adaptive icons), at 48 dp on a home screen:
+# lossy WebP at this quality is not told apart from the lossless file there
+# (contact sheet: captures-3.1/android/legacy-icons-before-after.png) and
+# weighs less than half. The transparency stays lossless.
+LEGACY_WEBP_QUALITY = 90
+
+
+def save_webp_lossy(img, path, quality=LEGACY_WEBP_QUALITY):
+    """Lossy WebP (colours), lossless alpha: for the Android 7 tiles only."""
+    img.save(path, 'WEBP', lossless=False, quality=quality, alpha_quality=100,
+             method=6)
 
 
 def remove_files(paths):
@@ -816,8 +830,8 @@ def main():
         fore = 'ic_launcher_adaptive_fore' if theme == 'ongaku' else f'ic_launcher_{theme}_fore'
         back = 'ic_launcher_adaptive_back' if theme == 'ongaku' else f'ic_launcher_{theme}_back'
         auto = 'ic_launcher_auto' if theme == 'ongaku' else f'ic_launcher_{theme}_auto'
-        # Legacy and round tiles (Android 7, before adaptive icons): lossless
-        # WebP; the "_auto" ones by day (Android 7 has no dark mode). No
+        # Legacy and round tiles (Android 7, before adaptive icons): lossy
+        # WebP (3.1); the "_auto" ones by day (Android 7 has no dark mode). No
         # mipmap-night-<dpi> tiles any more (2.3): night outranks density and
         # version when Android picks a resource, so in dark mode they won over
         # mipmap-anydpi-v26 and the "_auto" icons were flat bitmaps instead of
@@ -843,9 +857,10 @@ def main():
                     # (.github/scripts/check_windows_icons.py).
                     small.save(f'{dd}/{name}.png', optimize=True)
                 else:
-                    save_webp(small, f'{dd}/{name}.webp')
+                    save_webp_lossy(small, f'{dd}/{name}.webp')
                     stale.append(f'{dd}/{name}.png')
-                save_webp(big_round.resize((round(48 * f),) * 2, Image.LANCZOS), f'{dd}/{name}_round.webp')
+                save_webp_lossy(big_round.resize((round(48 * f),) * 2, Image.LANCZOS),
+                                f'{dd}/{name}_round.webp')
                 stale += [f'{dd}/{n}.png' for n in (f'{name}_round', f'{name}_fore', f'{name}_back', fore, back)]
             if name == base:
                 # Breeze 3.0.3 (léger): lossless WebP, 40 % smaller.

@@ -149,6 +149,8 @@ object NowPlayingStore {
 
     fun save(context: Context, state: NowPlayingState) {
         playerAlive = true
+        // Breeze 3.1: a song plays, « Touchez pour lancer la lecture » is over.
+        if (state.playing) PlaybackStart.cancelTapToPlay(context)
         val editor = prefs(context).edit()
             .putBoolean("hasItem", state.hasItem)
             .putString("title", state.title)

@@ -67,6 +67,9 @@ class AndroidStrings {
   String get resumeOnCar => _t('resumeOnCar');
   String get resumeOnCarHelp => _t('resumeOnCarHelp');
 
+  // Breeze 3.1: updates (a release without a file for this phone).
+  String get updateNotForPhone => _t('updateNotForPhone');
+
   static const _all = <String, Map<String, String>>{
     'en': {
       'home': 'Home',
@@ -101,6 +104,7 @@ class AndroidStrings {
       'carSection': 'Android Auto',
       'resumeOnCar': 'Resume in the car',
       'resumeOnCarHelp': 'Music resumes when Android Auto connects.',
+      'updateNotForPhone': 'Not available for this device yet',
     },
     'fr': {
       'home': 'Accueil',
@@ -135,6 +139,7 @@ class AndroidStrings {
       'carSection': 'Android Auto',
       'resumeOnCar': 'Reprise en voiture',
       'resumeOnCarHelp': 'La musique reprend quand Android Auto se connecte.',
+      'updateNotForPhone': 'Pas encore disponible pour cet appareil',
     },
   };
 }

@@ -20,7 +20,7 @@
  */
 
 import 'dart:convert';
-import 'dart:io';
+// Breeze 3.1: no dart:io (getCPUArchitecture's `uname -m` is gone, see getDownloadUrl).
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/foundation.dart';
@@ -277,21 +277,12 @@ bool isLatestVersionHigher(String appVersion, String latestVersion) {
   return false;
 }
 
-Future<String> getCPUArchitecture() async {
-  final info = await Process.run('uname', ['-m']);
-  final cpu = info.stdout.toString().replaceAll('\n', '');
-
-  return cpu;
-}
-
-Future<String> getDownloadUrl(Map<String, dynamic> map) async {
-  final cpuArchitecture = await getCPUArchitecture();
-  final url = cpuArchitecture == 'aarch64'
-      ? map[downloadUrlArm64Key].toString()
-      : map[downloadUrlKey].toString();
-
-  return url;
-}
+// Breeze 3.1: the APK of the ABI the app runs as (`apks` of check.json,
+// lib/ongaku/maj/update_check.dart), no longer chosen by `uname -m`
+// (Musify's getCPUArchitecture, removed): the kernel's name is not the
+// app's ABI, and a 32-bit copy must never be handed the arm64 APK.
+Future<String> getDownloadUrl(Map<String, dynamic> map) async =>
+    ondeaUpdateApk(map)?.url.toString() ?? '';
 
 /// Fetch only the announcement URL from the `check.json` file and set the
 /// global `announcementURL` ValueNotifier. This does not trigger releases

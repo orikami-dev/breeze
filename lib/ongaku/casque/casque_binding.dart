@@ -80,6 +80,40 @@ abstract final class BreezeCasque {
     // « Appareils à proximité » taken back in Android's settings: seen
     // when the app comes back.
     AppLifecycleListener(onResume: () => unawaited(syncBackground()));
+    // Breeze 3.1: « Batterie non restreinte » follows the option, and
+    // Android's settings when the app comes back.
+    casqueBackgroundConnect.addListener(() => unawaited(syncBatteryHint()));
+    AppLifecycleListener(onResume: () => unawaited(syncBatteryHint()));
+    unawaited(syncBatteryHint());
+  }
+
+  /// Breeze 3.1: true while « Même app fermée » is on and Android may
+  /// still refuse the start (Android 12+, battery use not « Non
+  /// restreinte »): the page shows the hint.
+  static final batteryHint = ValueNotifier<bool>(false);
+
+  static Future<void> syncBatteryHint() async {
+    try {
+      batteryHint.value = await channel.batteryHint(
+        enabled: casqueBackgroundConnect.value,
+      );
+    } catch (_) {
+      batteryHint.value = false;
+    }
+  }
+
+  /// Breeze 3.1: « Touchez pour lancer la lecture » was tapped after a
+  /// Bluetooth connection Android did not let start: now that the app is
+  /// in front, plays what the device's rule says. [fallback] when the
+  /// devices are not followed (never on Android).
+  static Future<void> playForConnected(Future<void> Function() fallback) async {
+    final controller = _controller;
+    if (controller == null) return fallback();
+    // A cold start: the output is known a moment later.
+    for (var i = 0; i < 10 && controller.route == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    await controller.playNow();
   }
 
   static Future<void> _watchSession(CasqueController controller) async {

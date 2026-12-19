@@ -193,6 +193,16 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/services/proxy_manager.dart` (3.1 proxy switch) | Breeze 3.1: `getSongManifestViaProxy` returns null with « Utiliser un proxy » off (it was the one path that fetched proxy lists and tried proxies with the switch off) |
 | `lib/screens/settings_page.dart` (3.1 proxy row) | Breeze 3.1: the « Utiliser un proxy » row's description (and search terms) is `ReseauStrings.proxyDescription`: free public proxies Breeze does not run |
 | `packages/audio_service` (3.1 caller trust) | Breeze 3.1: `OndeaCallerCheck.java` also trusts the known media clients signed with their maker's pinned release key (`PINNED`, the same table as `CarArtTrust.kt`: Android Auto from the store on Android 9 and older); system apps and Google-signed apps as before. `test/breeze_caller_trust_test.dart` fails when the two tables differ |
+| `lib/services/update_manager.dart` (3.1 android) | Breeze 3.1: `getDownloadUrl` returns `ondeaUpdateApk(map)?.url` (the APK of the ABI the app runs as, from `apks` of check.json; empty when the release has none for this phone) instead of choosing `arm64url` / `url` with `uname -m`; `getCPUArchitecture` and the `dart:io` import are gone |
+| `lib/theme/app_themes.dart` (3.1 android) | Breeze 3.1: the app bar title style no longer names the `paytoneOne` family (the font is not shipped since 3.0.3; the theme's own font applies, as it already did on screen) |
+| `android/app/proguard-rules.pro` (3.1 android) | Breeze 3.1: Musify's `-keep class io.flutter.util.** { *; }` is gone (it was for path_provider_android 2.2.x's JNI calls to `PathUtils`; 2.3.x names framework classes only). `scripts/release_checks.sh` fails if a native library of the APK names an `io/flutter/util` class: then restore the rule. An upstream merge may bring the rule back: harmless, remove it again |
+| `android/app/src/main/kotlin/com/gokadzev/musify/MainActivity.kt`, `android/app/src/main/res/values/colors.xml` (3.1 android) | Breeze 3.1: both removed (the manifest's activity is `com.ryanheise.audioservice.AudioServiceActivity`, so `MainActivity` was never started; `ic_launcher_background` was the only colour of the file and nothing reads it: the adaptive icons use `drawable/ondea_icon_bg_*`). An upstream merge may bring them back: delete them again |
+| `lib/main.dart` (3.1 per-app language) | Breeze 3.1: `BreezeAppLanguage.start(...)` in `initState` (`lib/ongaku/android/app_language.dart`): Android 13+'s « Langue des applis » and the app's own language setting are one choice (see « Breeze 3.1: android ») |
+| `lib/screens/settings_page.dart` (3.1 per-app language) | Breeze 3.1: the language picker calls `BreezeAppLanguage.pickedInApp(code)` after saving, which tells Android |
+| `android/app/src/main/AndroidManifest.xml` (3.1 per-app language), `res/xml/locales_config.xml` | Breeze 3.1: `android:localeConfig="@xml/locales_config"` on `<application>`; the file lists exactly `appLanguages` (`test/breeze_app_language_test.dart` compares the two lists, with Android's old codes `iw`, `in`) |
+| `packages/audio_service` (3.1 early foreground) | Breeze 3.1: `BreezeEarlyStart.java`; in `AudioService.java`, `onStartCommand` first asks `breezeEarlyCommand(intent)` (the service goes to the foreground before the first song, or gives that back), and `enterPlayingState` wraps upstream's body (now `breezeEnterPlayingState`) in a try: Android refusing the foreground no longer crashes, `breezeStartRefused()` pauses the player and tells `PlaybackRefusedReceiver` (`packages/ongaku_android`) |
+| `android/app/src/main/res/raw/keep.xml` (3.1) | Breeze 3.1: also keeps `@string/breeze_start_preparing`, which `BreezeEarlyStart.java` reads by its name |
+| `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_*.webp` (3.1 legacy tiles) | Breeze 3.1: the Android 7 launcher tiles (square and round, every theme) are lossy WebP at quality 90 with lossless alpha (`LEGACY_WEBP_QUALITY` in `scripts/make_ondea_icon.py`), 216 KB -> 94 KB; adaptive icons and `mipmap-xxxhdpi/ic_launcher.png` (the Windows icon's source) untouched |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -591,16 +601,30 @@ Breeze is published at https://github.com/orikami-dev/breeze (Ondéa 2.0–2.2 a
 Ongaku up to 1.3 at `ongaku`). `README.md`, `NOTICE.md`, `CHANGELOG.md`, `docs/` and
 `.github/FUNDING.yml` are Breeze's own: on an upstream merge, keep Breeze's version. Releases are
 tagged `v<version>` (`v2.3.0`; 1.0.x upstream fixes, 1.x.0 new feature, x.0 redesign) with one asset
-`Breeze.apk`. Release title `Breeze <version>`, notes from `docs/releases/<version>.md` (a
+`Breeze.apk` (arm64) and, from 3.1, a second one `Breeze-armeabi-v7a.apk` (32-bit ARM phones; never
+a universal APK). Release title `Breeze <version>`, notes from `docs/releases/<version>.md` (a
 `## Français` and a `## English` section of `- ` bullets; ⭐ in the first heading marks a major
 release), a line in `CHANGELOG.md` and in the README's major updates table.
 
 **In-app updates.** The app reads `check.json` on the branch `update` of the same repository
-(`updateCheckUrl` in `lib/ongaku/brand.dart`). One command writes it:
+(`updateCheckUrl` in `lib/ongaku/brand.dart`). The whole release build, from 3.1 (two APKs, the
+checks, then the file; both builds write the same `app-github-release.apk`, so each is moved aside):
 
-    scripts/make_check_json.sh build/app/outputs/flutter-apk/app-release.apk 2.4.0 docs/releases/2.4.0.md
+    flutter build apk --release --flavor github --target-platform android-arm64
+    mv build/app/outputs/flutter-apk/app-github-release.apk build/Breeze.apk
+    flutter build apk --release --flavor github --target-platform android-arm
+    mv build/app/outputs/flutter-apk/app-github-release.apk build/Breeze-armeabi-v7a.apk
+    scripts/make_check_json.sh build/Breeze.apk 3.1.0 docs/releases/3.1.0.md check.json build/Breeze-armeabi-v7a.apk
+    scripts/release_checks.sh build/Breeze.apk build/Breeze-armeabi-v7a.apk --check check.json
 
-then commit `check.json` alone on the `update` branch (after the release and its asset are online,
+`make_check_json.sh` refuses an arm64 file that is not arm64-only and a fifth argument that is not
+armeabi-v7a-only; without the fifth argument it writes the one-APK file exactly as before 3.1.
+`release_checks.sh` prints one PASS / FAIL / SKIP line per check and exits 1 on a FAIL: size and
+ABI of each file (`apk_size.sh`), signature (not the debug key; `EXPECT_CERT_SHA256=<hex>` compares
+the certificate), 16 KB alignment, package id and version against `pubspec.yaml` and `brand.dart`,
+`check.json` against the files, and the dependency advisories of `pubspec.lock` (OSV, « non
+vérifié (hors ligne) » without network; `OSV_ALLOW` accepts an advisory on purpose). Upload both
+APKs under those two names, then commit `check.json` alone on the `update` branch (after the release and its asset are online,
 so the link works when the app sees the new version). `docs/releases/check-2.3.0.json` is the
 2.3.0 file with `__SHA256__` and `__SIZE__` to fill (`sed -e "s/__SHA256__/$(sha256sum Breeze.apk |
 cut -d' ' -f1)/" -e "s/__SIZE__/$(stat -c %s Breeze.apk)/"`). Schema (everything but `version`
@@ -609,9 +633,9 @@ optional; unknown fields ignored, so old apps read new files and the app reads O
 | Field | Meaning |
 | --- | --- |
 | `version` | dotted numbers (`2.4.0`), compared with `ongakuVersion`; anything else refuses the file |
-| `url`, `arm64url` | the APK; https on `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` or `raw.githubusercontent.com`, else the file is refused |
-| `sha256`, `arm64sha256` | 64 hex characters; the downloaded APK must match (plus same package, higher versionCode, same signing key: `ongakuUpdateProblem`) |
-| `size` | bytes, shown as « 17 Mo »; without it the app asks the APK's size with a HEAD request (5 s) and hides it when unknown |
+| `url`, `sha256`, `size` | the **arm64** APK, always: every version from 2.3.0 to 3.0.3 reads these (they are all arm64-only builds). `url`: https on `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` or `raw.githubusercontent.com`, else the file is refused. `sha256`: 64 hex characters; the downloaded APK must match (plus same package, higher versionCode, same signing key: `ongakuUpdateProblem`). `size`: bytes, shown as « 17 Mo »; without it the app asks the APK's size with a HEAD request (5 s) and hides it when unknown |
+| `apks` (3.1) | one entry per ABI, `{"arm64-v8a": {"url", "sha256", "size"}, "armeabi-v7a": {…}}`: what 3.1 and later read, with the ABI the app itself runs as (`breezeCurrentAbi`, `dart:ffi`'s `Abi.current()`). No entry for the phone's ABI: on arm64 the three fields above; on any other ABI nothing is offered (« Pas encore disponible pour cet appareil » on a manual check), never another ABI's file. A link outside the hosts above refuses the whole file; at most 8 entries are read |
+| `arm64url`, `arm64sha256` | no longer written (Musify's layout, where `url` was a universal APK). Still read from an old file |
 | `date` | `yyyy-mm-dd`, shown as « Publiée le 24 déc. 2026 » |
 | `major` | `true` shows « ⭐ Grande mise à jour » |
 | `notes` | `{"fr": ["…"], "en": ["…"]}` short bullets (16 × 220 characters kept, markdown marks removed); a plain list or text counts as English |
@@ -1634,3 +1658,69 @@ No hook in an upstream Musify file (one in the audio_service fork, see the table
   the browser.
 * **Library merged once per change** (`_computeAllSongs`): kept while the four lists it comes
   from are the same objects, forgotten on a library change or a profile switch.
+## Breeze 3.1: android
+
+Hooks: the ten `(3.1 …)` rows of the table. No new permission, no new dependency.
+
+**Two APKs.** `Breeze.apk` (arm64-v8a) and `Breeze-armeabi-v7a.apk`, same version code, built one
+after the other (see « Publication »). `check.json` stays readable by every published version:
+
+| App | How it chooses | Fields read | Downloads |
+| --- | --- | --- | --- |
+| 2.3.0 to 3.0.2 (arm64 builds) | `uname -m` | `arm64url ?? url` on aarch64, `url` otherwise; `sha256`, `size` | `Breeze.apk` (arm64) |
+| 3.0.3 (arm64 build) | `Abi.current()` | the same fields | `Breeze.apk` (arm64) |
+| 3.1+ on arm64 | `Abi.current()` | `apks["arm64-v8a"]`, else the fields above | `Breeze.apk` |
+| 3.1+ on 32-bit ARM | `Abi.current()` | `apks["armeabi-v7a"]` only | `Breeze-armeabi-v7a.apk`, or nothing |
+
+Proof: `test/breeze_check_json_compat_test.dart` runs `scripts/make_check_json.sh` and reads its
+output with the parsers of the published versions, frozen in `test/legacy_updaters/` (compared with
+the git history's blobs when git is there); `test/breeze_update_abi_test.dart` for 3.1's own choice.
+The pop-up shows the size of the file this phone downloads. Musify's own update dialog (only
+reachable when « Vérifier au démarrage » was never set) goes through the same choice
+(`ondeaUpdateApk`). `scripts/apk_size.sh [apk] [abi]` reads the ABI from the APK and has one
+budget per ABI.
+
+**Playback asked from outside the app** (`PlaybackStart.kt`, `PlaybackStartLogic.kt` in
+`packages/ongaku_android`; `BreezeEarlyStart.java` in the audio_service fork). Two platform rules
+(developer.android.com, read on 2026-12-19: « Restrictions on starting a foreground service from
+the background », « Behavior changes: Apps targeting Android 15 », « Manage audio focus »):
+Android 12+ refuses a foreground service to an app in the background unless a listed exemption
+holds (the app is visible, the user acts on a widget or a notification, battery use is « Non
+restreinte »...; a Bluetooth connection broadcast and a Quick Settings tile are NOT listed), and
+Android 15+ refuses audio focus to an app that is neither the top app nor running a foreground
+service (the player then stays paused, silently). So the media playback service goes to the
+foreground BEFORE the player is told to play:
+
+| Entry point | Before playing | Android refuses |
+| --- | --- | --- |
+| widget button (`MediaCommandReceiver`) | service to the foreground at the tap (listed exemption) | notification « Touchez pour lancer la lecture » |
+| Quick Settings tile | the same (not listed: may be refused) | the app is opened and plays |
+| `breeze://control/play` (`BreezeLinkActivity`) | the same (an activity: listed) | the app is opened and plays |
+| Bluetooth connection, « Même app fermée » (`CasqueConnectReceiver`) | the same, tried when the broadcast arrives (not listed: allowed with « Batterie non restreinte », and on phones that allow it for a few seconds) | the notification, once the Dart side knows the device has something to play (`CasqueChannel.prepareToPlay`) |
+
+Nothing is asked of Android when Breeze is on screen, when the service is already in the
+foreground, or before Android 12 (`PlaybackStartLogic.plan`, tested by
+`scripts/test_playback_start_logic.sh`: entry point x API level x app state). The early foreground
+shows a plain deferred notification (« Préparation de la lecture… », usually never seen) and is
+given back when nothing plays: at once when the device's rule starts nothing
+(`releasePlayStart`), after 30 s otherwise. `enterPlayingState` no longer crashes when Android
+refuses the foreground at the moment a song starts: the player is paused and the notification
+shown. Tapping the notification opens Breeze, which plays the connected device's rule (launch
+action `connect`, `BreezeCasque.playForConnected`) or resumes (`play`). Paramètres > Son >
+Appareils audio shows « Batterie non restreinte » (« Autoriser » opens Breeze's page in Android's
+settings, as the alarm's rows do) while « Même app fermée » is on, on Android 12+, until the user
+has chosen it (`PlaybackStartLogic.batteryHint`). Dart tests: `test/breeze_casque_logic_test.dart`,
+`test/breeze_casque_pages_test.dart`. The service is exported (media browsers): the two actions
+carry no data, and the notification's line is the app's own string.
+
+**Per-app language** (`lib/ongaku/android/app_language.dart`, `AppLanguage.kt`; Android 13+).
+Breeze appears in Paramètres Android > Langues > Langues des applis with exactly its 21 languages.
+One choice, two places: a language picked in Breeze is pushed to Android
+(`LocaleManager.setApplicationLocales`, no AppCompat); a language picked in Android is adopted by
+Breeze at once (and when the app comes back); « Langue du système » chosen in Android after a
+language makes Breeze follow the phone again. A language chosen in Breeze before 3.1 is pushed once
+(the app wins). The last value seen from Android is kept in `userNoBackup`
+(`breezeAppLanguageSeen`) so that the two cases « never chosen » and « reset » are told apart.
+
+**Release checks**: `scripts/release_checks.sh` (see « Publication »); its advisory part is tested
+with saved answers (`test/breeze_release_checks_test.dart`, `test/release_checks/`).

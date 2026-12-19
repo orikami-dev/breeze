@@ -114,6 +114,9 @@ class _BreezeUpdatePopupState extends State<BreezeUpdatePopup> {
             ready ? strings.ready : strings.available(widget.info.version),
             textAlign: TextAlign.center,
           ),
+          // Breeze 3.1: the title and the content scroll when the cover
+          // screen or large text leaves them less room than they need.
+          scrollable: true,
           content: SizedBox(
             width: 360,
             child: _content(context, strings, status),
@@ -137,9 +140,11 @@ class _BreezeUpdatePopupState extends State<BreezeUpdatePopup> {
       color: colorScheme.onSurface.withValues(alpha: 0.65),
     );
     final info = widget.info;
+    final size = widget.flow.apk?.size;
     final facts = [
       '${widget.currentVersion} → ${info.version}',
-      if (info.size != null) strings.size(info.size!),
+      // Breeze 3.1: the size of the file this phone downloads.
+      if (size != null) strings.size(size),
       if (info.date != null) strings.date(info.date!),
     ];
     final maxNotes = math
@@ -169,7 +174,7 @@ class _BreezeUpdatePopupState extends State<BreezeUpdatePopup> {
         if (status.phase == BreezeFlowPhase.ready)
           Text(strings.readyBody(info.version))
         else if (_view == _View.metered)
-          Text(strings.meteredBody(info.size))
+          Text(strings.meteredBody(size))
         else if (_view == _View.later && !status.busy)
           _laterChoices(strings)
         else ...[

@@ -47,6 +47,7 @@ class FakeHost implements CasqueHost {
   final calls = <String>[];
   bool hasSongs = true;
   void Function(bool playing)? onPlaying;
+  void Function()? onStart;
 
   void _set(bool value) {
     playing = value;
@@ -67,6 +68,7 @@ class FakeHost implements CasqueHost {
 
   @override
   Future<bool> start(ConnectRule rule) async {
+    onStart?.call();
     calls.add('start:${rule.action.name}${rule.shuffle ? ':shuffle' : ''}');
     if (hasSongs) _set(true);
     return hasSongs;
@@ -100,6 +102,23 @@ class FakeChannel implements CasqueChannel {
 
   @override
   Future<bool> requestBluetooth() async => allowed;
+
+  /// Breeze 3.1: whether Android lets the playback service go to the
+  /// foreground, and what was asked, in order.
+  bool mayPlay = true;
+  final starts = <String>[];
+
+  @override
+  Future<bool> prepareToPlay() async {
+    starts.add('prepare');
+    return mayPlay;
+  }
+
+  @override
+  Future<void> releasePlayStart() async => starts.add('release');
+
+  @override
+  Future<bool> batteryHint({required bool enabled}) async => false;
 }
 
 void main() {
@@ -653,6 +672,81 @@ void main() {
       rule(carBt, const ConnectRule(action: ConnectAction.resume));
       await controller.routeChanged(carBt);
       expect(host.calls, isEmpty);
+    });
+
+    // Breeze 3.1: Android 15 mutes a background app that has no
+    // foreground service, so the service is asked first.
+    test('the playback service is asked before anything plays', () async {
+      rule(carBt, const ConnectRule(action: ConnectAction.favorites));
+      await controller.routeChanged(speaker);
+      channel.starts.clear();
+      host.onStart = () => expect(channel.starts, ['prepare']);
+      await controller.routeChanged(carBt);
+      expect(host.calls, ['start:favorites']);
+      // Something plays: the foreground is kept.
+      expect(channel.starts, ['prepare']);
+    });
+
+    test('Android refuses the start: nothing plays, nothing is taken back '
+        '(the notification invites)', () async {
+      rule(carBt, const ConnectRule(action: ConnectAction.resume));
+      channel.mayPlay = false;
+      await controller.routeChanged(carBt, woken: true);
+      expect(host.calls, isEmpty);
+      expect(channel.starts, ['prepare']);
+    });
+
+    test(
+      'a connection that starts nothing gives the foreground back',
+      () async {
+        await controller.routeChanged(speaker);
+        channel.starts.clear();
+        // No rule for this device.
+        await controller.routeChanged(buds, woken: true);
+        expect(host.calls, isEmpty);
+        expect(channel.starts, ['release']);
+        // A rule with nothing to play.
+        rule(carBt, const ConnectRule(action: ConnectAction.favorites));
+        host.hasSongs = false;
+        channel.starts.clear();
+        await controller.routeChanged(carBt);
+        expect(channel.starts, ['prepare', 'release']);
+        // A call: not started, given back.
+        host.hasSongs = true;
+        await controller.routeChanged(speaker);
+        channel
+          ..status = const CasqueAudioStatus(mode: 2)
+          ..starts.clear();
+        await controller.routeChanged(carBt);
+        expect(host.calls, ['start:favorites']);
+        expect(channel.starts, ['release']);
+      },
+    );
+
+    test('« Touchez pour lancer la lecture »: the rule of the output, or '
+        'what was playing', () async {
+      // No output known yet: go on with the last session.
+      await controller.playNow();
+      expect(host.calls, ['resume']);
+      host
+        .._set(false)
+        ..calls.clear();
+      rule(carBt, const ConnectRule(action: ConnectAction.favorites));
+      channel.mayPlay = false;
+      await controller.routeChanged(carBt, woken: true);
+      expect(host.calls, isEmpty);
+      await controller.playNow();
+      expect(host.calls, ['start:favorites']);
+      // Already playing: nothing more.
+      await controller.playNow();
+      expect(host.calls, ['start:favorites']);
+      // A device without a rule: what was playing.
+      host
+        .._set(false)
+        ..calls.clear();
+      await controller.routeChanged(buds);
+      await controller.playNow();
+      expect(host.calls, ['resume']);
     });
 
     test('unless that Bluetooth connection is what started the app', () async {

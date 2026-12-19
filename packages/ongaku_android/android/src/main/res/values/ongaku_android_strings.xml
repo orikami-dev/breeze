@@ -32,4 +32,12 @@
     <string name="breeze_w_sc_favorites_long">Favourites, shuffled</string>
     <string name="breeze_w_sc_offline">Offline</string>
     <string name="breeze_w_sc_offline_long">Offline radio</string>
+
+    <!-- Breeze 3.1: playback asked while the app is closed (PlaybackStart.kt).
+         breeze_start_preparing is read by its name (BreezeEarlyStart.java in
+         packages/audio_service): keep the name. -->
+    <string name="breeze_start_preparing">Getting playback ready…</string>
+    <string name="breeze_start_channel">Playback start</string>
+    <string name="breeze_start_tap_title">Tap to start playback</string>
+    <string name="breeze_start_tap_text">Android did not let Breeze start by itself.</string>
 </resources>

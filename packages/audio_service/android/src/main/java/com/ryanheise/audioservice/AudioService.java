@@ -354,6 +354,8 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     @Override
     public int onStartCommand(final Intent intent, int flags, int startId) {
+        // Breeze 3.1: the foreground before the first song (BreezeEarlyStart).
+        if (breezeEarlyCommand(intent)) return START_NOT_STICKY;
         MediaButtonReceiver.handleIntent(mediaSession, intent);
         return START_NOT_STICKY;
     }
@@ -710,6 +712,95 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     private void enterPlayingState() {
+        // Breeze 3.1: Android 12+ may refuse the foreground to an app in
+        // the background. No crash: the player pauses and the user is told
+        // (BreezeEarlyStart).
+        breezeEarlyDone();
+        try {
+            breezeEnterPlayingState();
+        } catch (IllegalStateException | SecurityException e) {
+            breezeStartRefused();
+        }
+    }
+
+    // Breeze 3.1: the service in the foreground before the first song, for
+    // a play asked from outside the app (BreezeEarlyStart). True while the
+    // foreground was taken early and no song has played yet.
+    private boolean breezeEarly;
+    // The foreground notification was already this service's before that.
+    private boolean breezeEarlyHadNotification;
+    private final Runnable breezeEarlyTimeout = new Runnable() {
+        @Override
+        public void run() {
+            breezeEarlyRelease();
+        }
+    };
+
+    /** True when [intent] was one of BreezeEarlyStart's and is dealt with. */
+    private boolean breezeEarlyCommand(Intent intent) {
+        if (BreezeEarlyStart.isRelease(intent)) {
+            breezeEarlyRelease();
+            return true;
+        }
+        if (!BreezeEarlyStart.isForeground(intent)) return false;
+        try {
+            if (playing || notificationCreated) {
+                // A song plays, or is paused with its notification: the
+                // caller's startForegroundService still expects this call.
+                internalStartForeground();
+            } else {
+                startForeground(NOTIFICATION_ID, BreezeEarlyStart.notification(this, getNotificationBuilder()));
+            }
+            if (!playing) {
+                if (!breezeEarly) breezeEarlyHadNotification = notificationCreated;
+                breezeEarly = true;
+                handler.removeCallbacks(breezeEarlyTimeout);
+                handler.postDelayed(breezeEarlyTimeout, BreezeEarlyStart.KEEP_MS);
+            }
+        } catch (IllegalStateException | SecurityException e) {
+            // Refused after all: the caller falls back (PlaybackStart.kt).
+            breezeEarlyDone();
+            stopSelf();
+        }
+        return true;
+    }
+
+    /** A song plays (or the early foreground is over): nothing to undo. */
+    private void breezeEarlyDone() {
+        breezeEarly = false;
+        handler.removeCallbacks(breezeEarlyTimeout);
+    }
+
+    /** Nothing played: the service goes back to how it was. */
+    private void breezeEarlyRelease() {
+        boolean early = breezeEarly;
+        breezeEarlyDone();
+        if (!early || playing || mediaSession == null) return;
+        if (breezeEarlyHadNotification) return;
+        try {
+            ServiceCompat.stopForeground(this, STOP_FOREGROUND_REMOVE);
+            stopSelf();
+        } catch (RuntimeException e) {
+            // Nothing to give back.
+        }
+    }
+
+    private void breezeStartRefused() {
+        releaseWakeLock();
+        try {
+            if (listener != null) listener.onPause();
+        } catch (RuntimeException e) {
+            // The player is not there: nothing plays.
+        }
+        try {
+            sendBroadcast(new Intent(BreezeEarlyStart.ACTION_REFUSED).setPackage(getPackageName()));
+        } catch (RuntimeException e) {
+            // No receiver: silence, but no crash.
+        }
+    }
+
+    // Breeze 3.1: upstream's enterPlayingState, untouched.
+    private void breezeEnterPlayingState() {
         ContextCompat.startForegroundService(this, new Intent(AudioService.this, AudioService.class));
         if (!mediaSession.isActive())
             mediaSession.setActive(true);

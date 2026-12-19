@@ -51,6 +51,9 @@ class CasqueStrings {
   String get backgroundTitle => _t('backgroundTitle');
   String get backgroundDescription => _t('backgroundDescription');
   String get connectNote => _t('connectNote');
+  String get batteryTitle => _t('batteryTitle');
+  String get batteryBody => _t('batteryBody');
+  String get batteryNote => _t('batteryNote');
   String get permissionTitle => _t('permissionTitle');
   String get permissionBody => _t('permissionBody');
   String get permissionDenied => _t('permissionDenied');
@@ -145,6 +148,11 @@ class CasqueStrings {
       'connectNote':
           'Chosen per device. Without this option, playback starts while '
           'Breeze is open or shown in the notifications.',
+      'batteryTitle': 'Unrestricted battery',
+      'batteryBody': 'Otherwise Android may block the start.',
+      'batteryNote':
+          'In Breeze’s Android settings: Battery > Unrestricted. When '
+          'Android blocks the start, a notification offers to start playback.',
       'permissionTitle': 'Nearby devices',
       'permissionBody':
           'To start when a Bluetooth device connects, Android asks for the '
@@ -230,6 +238,12 @@ class CasqueStrings {
       'connectNote':
           'Se choisit pour chaque appareil. Sans cette option, la lecture '
           'démarre quand Breeze est ouvert ou présent dans les notifications.',
+      'batteryTitle': 'Batterie non restreinte',
+      'batteryBody': 'Sinon, Android peut bloquer le démarrage.',
+      'batteryNote':
+          'Dans les réglages Android de Breeze : Batterie > Non restreinte. '
+          'Si Android bloque le démarrage, une notification vous propose '
+          'de lancer la lecture.',
       'permissionTitle': 'Appareils à proximité',
       'permissionBody':
           'Pour démarrer quand un appareil Bluetooth se connecte, Android '

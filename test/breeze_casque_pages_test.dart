@@ -32,6 +32,8 @@ import 'package:musify/ongaku/casque/casque_routes.dart';
 import 'package:musify/ongaku/casque/casque_store.dart';
 import 'package:musify/ongaku/casque/casque_widgets.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show ongakuPushPage;
+import 'package:musify/ongaku/reveil/reveil_channel.dart';
+import 'package:musify/ongaku/reveil/reveil_service.dart';
 import 'package:musify/ongaku/sound/equalizer_page.dart';
 import 'package:musify/ongaku/sound/ondea_sound_page.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
@@ -89,6 +91,19 @@ class _FakeChannel implements CasqueChannel {
     allowed = grant;
     return grant;
   }
+
+  @override
+  Future<bool> prepareToPlay() async => true;
+
+  @override
+  Future<void> releasePlayStart() async {}
+
+  /// Breeze 3.1: the phone may refuse a start with the app closed.
+  bool phoneRestricts = false;
+
+  @override
+  Future<bool> batteryHint({required bool enabled}) async =>
+      enabled && phoneRestricts;
 }
 
 CasqueDevice _device(
@@ -306,6 +321,69 @@ void main() {
     expect(casqueBackgroundConnect.value, isFalse);
     expect(find.text('Autorisation non accordée.'), findsOneWidget);
     await finish(tester);
+  });
+
+  // Breeze 3.1.
+  testWidgets('« Batterie non restreinte » shows only while the option is on '
+      'and the phone may refuse; cover screen, large text', (tester) async {
+    final opened = <String>[];
+    BreezeReveil.channel = _Settings(opened);
+    addTearDown(() => BreezeReveil.channel = defaultReveilChannel());
+    addTearDown(() {
+      casqueBackgroundConnect.value = false;
+      BreezeCasque.batteryHint.value = false;
+    });
+    channel
+      ..allowed = true
+      ..phoneRestricts = true;
+    for (final scale in [1.0, 1.3, 2.0]) {
+      casqueBackgroundConnect.value = false;
+      await BreezeCasque.syncBatteryHint();
+      tester.view.physicalSize = const Size(300, 760) * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(app('/settings/audio/devices'));
+      await tester.pumpAndSettle();
+      final hint = find.byKey(const ValueKey('casque-battery-hint'));
+      expect(hint, findsNothing);
+
+      casqueBackgroundConnect.value = true;
+      await BreezeCasque.syncBatteryHint();
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        hint,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(hint);
+      await tester.pumpAndSettle();
+      expect(find.text('Batterie non restreinte'), findsOneWidget);
+      // With very large text the words keep the row's width.
+      expect(find.text('Autoriser'), scale > 1.3 ? findsNothing : findsOne);
+      // Under the group: where the setting is.
+      final note = find.textContaining('Batterie > Non restreinte');
+      await tester.scrollUntilVisible(
+        note,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(note, findsOne);
+      await tester.ensureVisible(hint);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'text scale $scale');
+
+      // « Autoriser » opens Breeze's page in Android's settings; done
+      // there, the hint goes.
+      opened.clear();
+      channel.phoneRestricts = false;
+      await tester.tap(hint);
+      await tester.pumpAndSettle();
+      expect(opened, ['app']);
+      expect(hint, findsNothing);
+      channel.phoneRestricts = true;
+    }
   });
 
   testWidgets('no device yet: one sentence says how they come', (tester) async {
@@ -653,6 +731,47 @@ void main() {
       }
     }
   }, skip: !_shots);
+
+  // Breeze 3.1: « Batterie non restreinte », cover screen and phone.
+  testWidgets('Breeze 3.1, battery hint captures', (tester) async {
+    casqueDevices.value = {
+      _sony.id: _device(
+        _sony,
+        rule: const ConnectRule(action: ConnectAction.favorites),
+      ),
+    };
+    channel
+      ..allowed = true
+      ..phoneRestricts = true;
+    casqueBackgroundConnect.value = true;
+    addTearDown(() {
+      casqueBackgroundConnect.value = false;
+      BreezeCasque.batteryHint.value = false;
+    });
+    await BreezeCasque.syncBatteryHint();
+    for (final (device, size, scale) in const [
+      ('cover', Size(344, 760), 1.0),
+      ('cover-x2', Size(344, 760), 2.0),
+      ('phone', Size(390, 844), 1.0),
+    ]) {
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        tester.view.physicalSize = size * 3;
+        tester.view.devicePixelRatio = 3;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(app('/settings/audio/devices', mode: mode));
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(Scrollable).first,
+          const Offset(0, -2000),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await _capture(tester, 'battery-hint-$device-${mode.name}');
+      }
+    }
+  }, skip: !_shots);
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {
@@ -677,5 +796,18 @@ Future<void> _loadFonts() async {
       loader.addFont(rootBundle.load(asset['asset'] as String));
     }
     await loader.load();
+  }
+}
+
+/// Android's settings, as the alarm's channel opens them.
+class _Settings extends Fake implements ReveilChannel {
+  _Settings(this.opened);
+
+  final List<String> opened;
+
+  @override
+  Future<bool> openSettings(String which) async {
+    opened.add(which);
+    return true;
   }
 }
