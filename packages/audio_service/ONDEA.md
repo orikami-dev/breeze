@@ -9,6 +9,9 @@ Copy of [audio_service](https://pub.dev/packages/audio_service) 0.18.19
   root, and cannot use Musify's queue editing actions (`clearQueue`,
   `addToQueue`, `removeFromQueue`, `reorderQueue`). Play, pause and skip
   stay open to every controller, as in any music app.
+  Breeze 3.1: also the known media clients signed with their maker's
+  release key (`PINNED`, the same table as ongaku_android's
+  `CarArtTrust.kt`; `test/breeze_caller_trust_test.dart` compares them).
 - `AndroidManifest.xml`: makes Google Play services visible for that check.
 
 The example and the tests of the original package are left out. To update:
