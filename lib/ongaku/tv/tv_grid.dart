@@ -342,7 +342,7 @@ class BreezeTvBrowsePage extends StatelessWidget {
 
       return BreezeTvGridView(
         title: page.title,
-        eyebrow: tv.playlists,
+        eyebrow: strings.explore,
         artwork: art,
         sections: [
           for (final section in sections)
