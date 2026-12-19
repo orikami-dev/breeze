@@ -339,7 +339,6 @@ void main() {
         '/library/albums',
         '/library/artists',
         '/home/playlist/customId-1',
-        '/settings/import-deezer-playlist',
         '/settings/import-apple-music-playlist',
       ],
     );

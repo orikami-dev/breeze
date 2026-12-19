@@ -24,7 +24,11 @@ import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart';
 import 'package:musify/ongaku/screens/ongaku_you_page.dart';
 import 'package:musify/ongaku/serveurs/servers_library_pages.dart';
+import 'package:musify/ongaku/sound/ondea_sound_page.dart'
+    show ondeaEqualizerPath;
 import 'package:musify/ongaku/stats/stats_routes.dart';
+import 'package:musify/ongaku/transfert/transfer_progress.dart'
+    show ondeaTransferPath;
 import 'package:musify/screens/library_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 
@@ -134,21 +138,32 @@ GoRoute ongakuLikedRoute(PushPageBuilder pushPage) => GoRoute(
   ),
 );
 
-/// Settings > Import from Deezer / Apple Music.
+/// The import page that reads files (Music and iTunes text exports, CSV)
+/// and Apple Music links, opened by « Transférer votre musique ».
 List<GoRoute> ongakuImportRoutes(PushPageBuilder pushPage) => [
-  for (final (path, source) in [
-    ('import-spotify', ImportSource.spotify),
-    ('import-deezer-playlist', ImportSource.deezer),
-    ('import-apple-music-playlist', ImportSource.appleMusic),
-    ('import-soundcloud-playlist', ImportSource.soundCloud),
-  ])
-    GoRoute(
-      path: path,
-      pageBuilder: (context, state) => pushPage(
-        child: OngakuImportPlaylistPage(source: source),
-        state: state,
-      ),
-    ),
+  GoRoute(
+    path: 'import-apple-music-playlist',
+    pageBuilder: (context, state) =>
+        pushPage(child: const OngakuImportPlaylistPage(), state: state),
+  ),
+];
+
+/// Breeze 3.1: settings pages opened by nothing any more (Musify's
+/// equalizer and Spotify import, the Spotify, Deezer and SoundCloud
+/// import pages of 2.0, all covered by « Transférer votre musique »). An
+/// old link lands on the page that does it today.
+const breezeOldSettingsPaths = {
+  'equalizer': ondeaEqualizerPath,
+  'import-spotify-playlist': ondeaTransferPath,
+  'import-spotify': ondeaTransferPath,
+  'import-deezer-playlist': ondeaTransferPath,
+  'import-soundcloud-playlist': ondeaTransferPath,
+};
+
+List<GoRoute> breezeOldSettingsRedirects() => [
+  for (final MapEntry(key: path, value: target)
+      in breezeOldSettingsPaths.entries)
+    GoRoute(path: path, redirect: (context, state) => target),
 ];
 
 /// Settings > Son calibré, with its acoustic and hearing tests, and

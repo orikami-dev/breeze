@@ -46,8 +46,6 @@ import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/tv/tv_pages.dart'; // Breeze 3.0: TV pages
 import 'package:musify/screens/artist_page.dart';
-import 'package:musify/screens/equalizer_page.dart';
-import 'package:musify/screens/import_spotify_playlist_page.dart';
 import 'package:musify/screens/library_page.dart';
 import 'package:musify/screens/local_sync_page.dart';
 import 'package:musify/screens/playlist_folder_page.dart';
@@ -329,18 +327,9 @@ class NavigationManager {
                 path: 'about',
                 redirect: (context, state) => ondeaSettingsSectionPath('about'),
               ),
-              GoRoute(
-                path: 'equalizer',
-                pageBuilder: (context, state) =>
-                    _pushPage(child: const EqualizerPage(), state: state),
-              ),
-              GoRoute(
-                path: 'import-spotify-playlist',
-                pageBuilder: (context, state) => _pushPage(
-                  child: const ImportSpotifyPlaylistPage(),
-                  state: state,
-                ),
-              ),
+              // Breeze 3.1: Musify's equalizer and Spotify import pages are
+              // opened by nothing; old links land on Breeze's.
+              ...breezeOldSettingsRedirects(),
               ...ongakuImportRoutes(_pushPage),
               // Ongaku: calibrated sound and its tests.
               ...ongakuSoundRoutes(_pushPage),

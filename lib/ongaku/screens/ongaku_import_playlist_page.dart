@@ -24,16 +24,13 @@ import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/mini_player.dart';
 
-/// Services a playlist can be imported from.
-enum ImportSource { spotify, deezer, appleMusic, soundCloud }
-
-/// Imports a Spotify, Deezer or Apple Music playlist with its name and
-/// cover: reads its songs from a link (or an exported file), then finds each
-/// one on YouTube.
+/// Imports an Apple Music playlist with its name and cover, or the text
+/// export of Music or iTunes, or a CSV: reads its songs from the link or the
+/// file, then finds each one on YouTube. « Transférer votre musique » opens
+/// it for files (Breeze 3.1: the Spotify, Deezer and SoundCloud variants,
+/// opened by nothing since the transfer page reads their links, are gone).
 class OngakuImportPlaylistPage extends StatefulWidget {
-  const OngakuImportPlaylistPage({super.key, required this.source});
-
-  final ImportSource source;
+  const OngakuImportPlaylistPage({super.key});
 
   @override
   State<OngakuImportPlaylistPage> createState() =>
@@ -106,14 +103,7 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
       return;
     }
     FocusScope.of(context).unfocus();
-    await _read(
-      () => switch (widget.source) {
-        ImportSource.spotify => fetchSpotifyPlaylist(link),
-        ImportSource.deezer => fetchDeezerPlaylist(link),
-        ImportSource.appleMusic => fetchAppleMusicPlaylist(link),
-        ImportSource.soundCloud => fetchSoundCloudPlaylist(link),
-      },
-    );
+    await _read(() => fetchAppleMusicPlaylist(link));
   }
 
   Future<void> _chooseFile() async {
@@ -216,29 +206,9 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
     final l10n = context.l10n!;
     final strings = OngakuStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final source = widget.source;
-    final (title, help, hint) = switch (source) {
-      ImportSource.spotify => (
-        'Spotify',
-        strings.importSpotifyHelp,
-        'https://open.spotify.com/playlist/…',
-      ),
-      ImportSource.deezer => (
-        'Deezer',
-        strings.importDeezerHelp,
-        'https://www.deezer.com/playlist/…',
-      ),
-      ImportSource.appleMusic => (
-        'Apple Music',
-        strings.importAppleHelp,
-        'https://music.apple.com/…/playlist/…',
-      ),
-      ImportSource.soundCloud => (
-        'SoundCloud',
-        strings.importSoundCloudHelp,
-        'https://soundcloud.com/…/sets/…',
-      ),
-    };
+    const title = 'Apple Music';
+    final help = strings.importAppleHelp;
+    const hint = 'https://music.apple.com/…/playlist/…';
     final playlist = _playlist;
 
     InputDecoration field(String label, {String? hint}) => InputDecoration(
@@ -255,7 +225,7 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
     return Scaffold(
       appBar: AppBar(
         // The service name: the full "Import playlist from..." is cut off.
-        title: Text(title),
+        title: const Text(title),
       ),
       body: SingleChildScrollView(
         // Room at the end for the glass bars over the page.
@@ -294,15 +264,12 @@ class _OngakuImportPlaylistPageState extends State<OngakuImportPlaylistPage> {
                       : const Icon(FluentIcons.link_24_regular),
                   label: Text(strings.importRead),
                 ),
-                if (source != ImportSource.deezer &&
-                    source != ImportSource.soundCloud) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _chooseFile,
-                    icon: const Icon(FluentIcons.document_add_24_regular),
-                    label: Text(strings.importFile),
-                  ),
-                ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _chooseFile,
+                  icon: const Icon(FluentIcons.document_add_24_regular),
+                  label: Text(strings.importFile),
+                ),
                 if (playlist != null) ...[
                   const SizedBox(height: 24),
                   Row(

@@ -62,8 +62,6 @@ class OngakuStrings {
   String get lyricsAlreadyYours => _t('lyricsAlreadyYours');
   String get sleepTimer => _t('sleepTimer');
   String get endOfSong => _t('endOfSong');
-  String get importDeezerHelp => _t('importDeezerHelp');
-  String get importSpotifyHelp => _t('importSpotifyHelp');
   String get importAppleHelp => _t('importAppleHelp');
   String get importLink => _t('importLink');
   String get importRead => _t('importRead');
@@ -115,7 +113,6 @@ class OngakuStrings {
   String get libRadio => _t('libRadio');
   String get allSongs => _t('allSongs');
   String get allSongsEmpty => _t('allSongsEmpty');
-  String get importSoundCloudHelp => _t('importSoundCloudHelp');
   String get importTitle => _t('importTitle');
   String get checkUpdate => _t('checkUpdate');
   String upToDate(String version) =>
@@ -266,9 +263,7 @@ class OngakuStrings {
       'moreOptions': 'More',
       'nowPlaying': 'Now Playing',
       'stats': 'Listening Stats',
-      'importDeezerHelp': 'Paste a public Deezer playlist or album link. Songs are found on YouTube.',
       'importAppleHelp': 'Paste a public Apple Music playlist or album link, or pick a Text export from Music or iTunes. Songs are found on YouTube.',
-      'importSpotifyHelp': 'Paste a public Spotify playlist or album link. Songs missing? Add a CSV export (e.g. exportify.app). Songs are found on YouTube.',
       'importLink': 'Playlist link',
       'importRead': 'Read playlist',
       'importFile': 'Choose a file',
@@ -373,7 +368,6 @@ class OngakuStrings {
       'paletteVariants': 'Variants',
       'checkUpdate': 'Check for updates',
       'upToDate': 'Up to date ({version})',
-      'importSoundCloudHelp': 'Paste a public SoundCloud playlist or album link. Songs are found on YouTube.',
       'importTitle': 'Import playlist',
       'allSongs': 'All Songs',
       'allSongsEmpty':
@@ -471,9 +465,7 @@ class OngakuStrings {
       'moreOptions': 'Plus',
       'nowPlaying': 'À l\'écoute',
       'stats': 'Statistiques d\'écoute',
-      'importDeezerHelp': 'Collez le lien d\'une playlist ou d\'un album Deezer public. Les titres sont cherchés sur YouTube.',
       'importAppleHelp': 'Collez le lien d\'une playlist ou d\'un album Apple Music public, ou choisissez un export Texte de Musique ou iTunes. Les titres sont cherchés sur YouTube.',
-      'importSpotifyHelp': 'Collez le lien d\'une playlist ou d\'un album Spotify public. Titres manquants ? Ajoutez un export CSV (ex. exportify.app). Les titres sont cherchés sur YouTube.',
       'importLink': 'Lien de la playlist',
       'importRead': 'Lire la playlist',
       'importFile': 'Choisir un fichier',
@@ -577,7 +569,6 @@ class OngakuStrings {
       'paletteVariants': 'Variantes',
       'checkUpdate': 'Vérifier les mises à jour',
       'upToDate': 'À jour ({version})',
-      'importSoundCloudHelp': 'Collez le lien d\'une playlist ou d\'un album SoundCloud public. Les titres sont cherchés sur YouTube.',
       'importTitle': 'Importer une playlist',
       'allSongs': 'Tous les titres',
       'allSongsEmpty': 'Vos titres favoris, téléchargés, en playlist ou locaux apparaissent ici.',

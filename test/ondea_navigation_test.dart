@@ -16,6 +16,7 @@ import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_page.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/ongaku_routes.dart' show breezeOldSettingsPaths;
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/widgets/ongaku_credits.dart';
@@ -143,6 +144,19 @@ void main() {
         'about',
       );
       expect(find.byType(OngakuAboutHeader), findsOneWidget);
+
+      // Breeze 3.1: the routes nothing opens any more send an old link to
+      // Breeze's equalizer or to « Transférer votre musique ».
+      for (final MapEntry(key: old, value: target)
+          in breezeOldSettingsPaths.entries) {
+        NavigationManager.router.go('/settings/$old');
+        await _pump(tester);
+        expect(
+          NavigationManager.router.routerDelegate.currentConfiguration.uri.path,
+          target,
+          reason: old,
+        );
+      }
 
       // Breeze 2.3: a category opens inside Settings, the system back
       // returns to the categories; its link works too.
