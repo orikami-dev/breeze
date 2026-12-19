@@ -46,7 +46,11 @@ void main() {
   });
 
   tearDownAll(() async {
-    await Hive.close();
+    // A test that failed with a question still shown must not hold this up.
+    await Future.any<void>([
+      Hive.close(),
+      Future<void>.delayed(const Duration(seconds: 2)),
+    ]);
     await dir.delete(recursive: true);
   });
 
@@ -57,7 +61,7 @@ void main() {
     CollabStore.ids.value = {};
   });
 
-  Future<List<String>> app(
+  Future<void> app(
     WidgetTester tester, {
     double text = 1,
     Size size = const Size(344, 740),
@@ -66,11 +70,6 @@ void main() {
     tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final problems = <String>[];
-    final previous = FlutterError.onError;
-    FlutterError.onError = (details) =>
-        problems.add(details.exceptionAsString().split('\n').first);
-    addTearDown(() => FlutterError.onError = previous);
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
@@ -90,7 +89,6 @@ void main() {
       ),
     );
     await tester.pump();
-    return problems;
   }
 
   final question = find.byKey(const ValueKey('breeze-link-ask'));
@@ -198,7 +196,7 @@ void main() {
     ) async {
       for (final language in ['fr', 'en']) {
         for (final text in [1.3, 2.0]) {
-          final problems = await app(tester, text: text, language: language);
+          await app(tester, text: text, language: language);
           breezeEnsembleLink(
             Uri.parse(
               'musify://ensemble/join?h=192.168.100.200&p=40000&n='
@@ -207,8 +205,8 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(question, findsOneWidget);
-          expect(problems, isEmpty, reason: '$language $text: $problems');
-          expect(tester.takeException(), isNull);
+          // Nothing overflows.
+          expect(tester.takeException(), isNull, reason: '$language $text');
           await tester.ensureVisible(no);
           await tester.tap(no);
           await tester.pumpAndSettle();
@@ -264,14 +262,14 @@ void main() {
         },
       ];
       CollabStore.ids.value = {'customId-1'};
-      final problems = await app(tester, text: 2);
+      await app(tester, text: 2);
       breezeEnsembleLink(link);
       await tester.pumpAndSettle();
       expect(
         find.textContaining('Fusion avec votre playlist partagée.'),
         findsOneWidget,
       );
-      expect(problems, isEmpty, reason: '$problems');
+      expect(tester.takeException(), isNull);
       await tester.ensureVisible(no);
       await tester.tap(no);
       await tester.pumpAndSettle();
