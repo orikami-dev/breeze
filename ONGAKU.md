@@ -205,6 +205,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_*.webp` (3.1 legacy tiles) | Breeze 3.1: the Android 7 launcher tiles (square and round, every theme) are lossy WebP at quality 90 with lossless alpha (`LEGACY_WEBP_QUALITY` in `scripts/make_ondea_icon.py`), 216 KB -> 94 KB; adaptive icons and `mipmap-xxxhdpi/ic_launcher.png` (the Windows icon's source) untouched |
 | `lib/services/router_service.dart` (3.1 old settings routes) | Breeze 3.1: Musify's `/settings/equalizer` (`EqualizerPage`) and `/settings/import-spotify-playlist` (`ImportSpotifyPlaylistPage`) are no longer routed (nothing opened them; the files stay, we follow upstream): `breezeOldSettingsRedirects()` (`lib/ongaku/ongaku_routes.dart`) sends them, and Breeze's old `import-spotify`, `import-deezer-playlist`, `import-soundcloud-playlist`, to `/settings/audio/equalizer` or `/settings/transfer` |
 | `lib/main.dart` (3.1 links ask first) | Breeze 3.1: in `handleIncomingLink`, before `decodeAndExpandPlaylist`: `if (!await breezeConfirmPlaylistLink(encodedPlaylist)) return;` (`lib/ongaku/ensemble/link_confirm.dart`): a `musify://playlist/custom/…` link shows « Ajouter la playlist « nom » ? (n titres) », read from the link alone; nothing is looked up or added before « Ajouter »; one import line. The join link and the `?collab=1` link ask the same way inside `breezeEnsembleLink` (`ensemble_routes.dart`, Breeze code) |
+| `lib/services/router_service.dart` (3.1.1 TV transition) | Breeze 3.1.1: at the start of `getPage`, `if (BreezeTvMotion.lite)` returns `BreezeTvMotion.page<void>(key: state.pageKey, child: child)` (`lib/ongaku/tv/tv_motion.dart`, imported with a `// Breeze 3.1.1:` comment): on a TV every tab root and Settings page comes in with the TV's cheap transition (no cross-fade); phones unchanged |
 | `android/app/src/main/res` (icons) | Ondéa "La vague": every launcher, round, adaptive, monochrome, notification and theme icon made by `scripts/make_ondea_icon.py`; adaptive backgrounds `drawable/ondea_icon_bg_<variant>.xml`, Ondéa Glass's `mipmap/ic_launcher_adaptive_back`; opening screen colours of Ondéa Glass |
 | `lib/services/router_service.dart` (shell) | Ondéa: `StatefulShellRoute` with `OndeaBranchContainer` instead of `.indexedStack` (tab changes slide with the dock's lens since 2.1, Settings slides in) |
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
@@ -1397,7 +1398,7 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   the words in Search; without a recognition service, Search alone. « Ok Google, mets X sur Breeze »
   goes through `BreezeLinkActivity`'s `MEDIA_PLAY_FROM_SEARCH` (2.5) and the media session.
 * Manifest: `LEANBACK_LAUNCHER` on `AudioServiceActivity`, banner `drawable-xhdpi/breeze_tv_banner.webp`
-  (320 x 180, lossless, 6 KB; « Breeze » is the same word in every language), leanback, touchscreen,
+  (3.1.1: 640 x 360 px = 320 x 180 dp, a card, `scripts/make_tv_banner.py`; « Breeze » is the same word in every language), leanback, touchscreen,
   Wi-Fi, Bluetooth and microphone not required (RECORD_AUDIO comes from `ongaku_sound`).
 * Tests: `test/breeze_tv_test.dart` (960 x 540 and 1920 x 1080: TV pages, rows with memory, rail
   open/close, OK held and menu key, player focus/seek/panels, media keys on every page, Settings with
@@ -1422,6 +1423,29 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   to the line below/above first. Lire/Aléatoire go through `BreezeTvTransport.playAll`. Still phone
   pages on a TV: radios, podcasts and a show, servers, travel, Ensemble, a playlist folder, Sorties,
   stats. Tests `test/breeze_tv_pages_test.dart` (captures `captures-3.1/tv/`).
+* Breeze 3.1.1 (lot fluidité, from Orikami's TV: Mali-G52 at 1080p, ~550 MB free, Impeller redraws
+  the whole screen each frame of an animation): one switch, `BreezeTvMotion.lite`
+  (`lib/ongaku/tv/tv_motion.dart`, = `BreezeTv.active`). Every page on a TV comes in the same way
+  (`BreezeTvMotion.transition`): the page under it is not drawn from the first frame (`Offstage`,
+  also through `delegatedTransition` for a MaterialPageRoute under an iOS route), the new page is
+  whole under a veil of the background colour that clears in 120 ms (a `CustomPainter`, no Opacity
+  layer); Back is a cut. Used by the router (`getPage`, `ongakuPushPage`), the theme
+  (`BreezePageTransitionsBuilder`), `BreezePageRoute` (instead of `CupertinoPageRoute` in every
+  Breeze page), the TV player and the tabs (`OndeaBranchContainer` jumps). Off on a TV: glass blur
+  and shadows (`GlassSurface`, glass dialogs, popovers, toasts: opaque), the cover colour animation
+  (`ArtworkTheme` at once), the focus ring's blur, card and button shadows, the hero's glow;
+  `MediaQuery.disableAnimations` (the app's reduced-motion paths). Covers decoded at their shown size
+  (`OngakuCoverImage` + `breezeTvDecodeSize`), image cache 48 MB / 160 pictures. Safe area: 5 % on
+  each side (`BreezeTvLayer.safeInsets`, given to the app as `MediaQuery.padding`); the shell keeps
+  the rail and every page inside it and cuts them there; text × 1 (was 1.12), smaller cards (124 /
+  196 dp) and rail (72 / 224 dp). A TV page with nothing selected takes the remote (first row, first
+  control, else the rail). Never on a TV: the launcher-icon alias switch
+  (`ondeaSwitchesLauncherIcon`, and the native side refuses on a leanback device): it closed the app
+  on its first launch. Banner: one full-bleed card 640 x 360 px (`scripts/make_tv_banner.py`), on
+  the application and the launcher activity; the theme aliases (LAUNCHER only) fall back to the
+  application's banner if a TV launcher lists them. Tests `test/breeze_tv_motion_test.dart`, the
+  safe-area test in `test/breeze_tv_pages_test.dart`, « the remote is never lost » in
+  `test/breeze_tv_test.dart`; captures `captures-3.1.1/fluidite/`.
 
 Montre (`lib/ongaku/montre/montre_actions.dart`): Wear OS shows Breeze in its system « Media
 controls » from the phone's media session, nothing to install on the watch: title, artist, cover,

@@ -236,6 +236,7 @@ check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/Au
 check android/app/src/main/res/raw/keep.xml "@string/breeze_start_preparing"
 # Breeze 3.1, ensemble (links ask first)
 check lib/main.dart "breezeConfirmPlaylistLink(encodedPlaylist)"
+check lib/services/router_service.dart "BreezeTvMotion.page<void>"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"
