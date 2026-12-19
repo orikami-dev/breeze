@@ -615,6 +615,53 @@ void main() {
       }
     });
 
+    // Breeze 3.1: the library is merged once per change of it.
+    test('Titres follow a change of the library, never a stale copy', () async {
+      userLikedSongsList.value = [_song('b', 'Bao')];
+      final first = await browser.children('ongaku_all');
+      expect(
+        first.where(
+          (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+        ),
+        hasLength(1),
+      );
+      // Asked again with nothing changed: the same songs.
+      final again = await browser.children('ongaku_all');
+      expect(again.map((r) => r.id), first.map((r) => r.id));
+      // A new favourite (a new list, as the app does): seen at once.
+      userLikedSongsList.value = [_song('a', 'Aoi'), _song('b', 'Bao')];
+      final after = await browser.children('ongaku_all');
+      expect(
+        after
+            .where(
+              (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+            )
+            .map((r) => r.title),
+        ['Aoi', 'Bao'],
+      );
+      // A download too.
+      userOfflineSongs.value = [_song('c', 'Ciel')];
+      expect(
+        (await browser.children('ongaku_all')).where(
+          (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+        ),
+        hasLength(3),
+      );
+      // Playing the list (which may shuffle what it is given) leaves the
+      // kept library as it is.
+      final shuffle = (await browser.children('ongaku_all')).first;
+      await browser.playFromMediaId(shuffle.id);
+      host.played?.clear();
+      expect(
+        (await browser.children('ongaku_all'))
+            .where(
+              (r) => r.playable == true && !r.id.startsWith('ongaku_shuffle:'),
+            )
+            .map((r) => r.title),
+        ['Aoi', 'Bao', 'Ciel'],
+      );
+    });
+
     test('a scroll through pages writes one line, not one per page', () async {
       userLikedSongsList.value = [
         for (var i = 0; i < 250; i++) _song('s$i', 'Titre $i'),

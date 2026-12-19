@@ -866,12 +866,44 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   // ---------------------------------------------------------------------
   // Library
 
-  List<Map> _computeAllSongs() => librarySongs(
-    liked: userLikedSongsList.value,
-    offline: userOfflineSongs.value,
-    playlists: userCustomPlaylists.value,
-    local: localSongs.value,
-  );
+  /// Breeze 3.1: the library merged and sorted once per change of it, not
+  /// at every list, search and voice request of the car. A change of the
+  /// library replaces one of these four lists (never edits it in place), so
+  /// the same four lists give the same songs; a copy is handed out, so
+  /// nobody changes the kept one.
+  List<Map> _computeAllSongs() {
+    final inputs = [
+      userLikedSongsList.value,
+      userOfflineSongs.value,
+      userCustomPlaylists.value,
+      localSongs.value,
+    ];
+    var songs = _librarySongsMemo;
+    final same =
+        songs != null &&
+        _allSongsFrom.length == inputs.length &&
+        Iterable.generate(inputs.length)
+            .every((i) => identical(inputs[i], _allSongsFrom[i]));
+    if (songs == null || !same) {
+      songs = librarySongs(
+        liked: userLikedSongsList.value,
+        offline: userOfflineSongs.value,
+        playlists: userCustomPlaylists.value,
+        local: localSongs.value,
+      );
+      _librarySongsMemo = songs;
+      _allSongsFrom = inputs;
+    }
+    return List<Map>.of(songs);
+  }
+
+  List<Map>? _librarySongsMemo;
+  List<Object> _allSongsFrom = const [];
+
+  void _forgetAllSongs() {
+    _librarySongsMemo = null;
+    _allSongsFrom = const [];
+  }
 
   /// Whether [_computeAllSongs] would find a song. Breeze 3.0.3: asked
   /// for Accueil and for the suggestions at each change of the queue; the
@@ -1408,6 +1440,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   /// Forgets what belongs to the user (another profile is in use).
   void _forgetUser() {
     _profileGeneration++;
+    _forgetAllSongs();
     _forYouLoading = null;
     _forYouCache = const [];
     _forYouAt = null;
@@ -1439,6 +1472,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         OndeaHomeLayout.layout,
         offlineMode,
       ]),
+      _forgetAllSongs,
     );
     for (final extra in autoExtraListenables()) {
       watch(extra);
