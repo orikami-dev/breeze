@@ -38,10 +38,18 @@ class OndeaPlaybackRecovery {
     // Breeze 3.1.1: equalizer available? TV or low RAM? (asked once)
     unawaited(BreezePlaybackDevice.start());
     final player = _HandlerPlayer(handler);
+    final resolver = BreezeStreamResolver.instance;
     final recovery = PlaybackRecovery(
       player,
       notify: _notify,
-      log: (message, [error]) => logger.log(message, error: error),
+      // Breeze 3.1.1: with the network type and the stream's format (no id,
+      // no title, no URL), for the owner's exported logs or adb logcat.
+      log: (message, [error]) => logger.log(
+        '$message net=${resolver.networkName} '
+        'stream=${resolver.streamOf(player.currentYtid) ?? 'none'} '
+        'slow=${BreezePlaybackDevice.slow}',
+        error: error,
+      ),
     );
     _recovery = recovery;
 
@@ -109,6 +117,8 @@ class _HandlerPlayer implements RecoveryPlayer {
   final MusifyAudioHandler handler;
 
   Map? get _song => handler.currentSong;
+
+  String? get currentYtid => _song?['ytid']?.toString();
 
   @override
   String? get currentKey {
