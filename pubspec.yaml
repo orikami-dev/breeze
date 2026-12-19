@@ -111,13 +111,6 @@ flutter:
     # --- Ongaku: Inter (SIL OFL, see assets/fonts/inter/OFL.txt) ---
     - family: Inter
       fonts:
-        - asset: assets/fonts/inter/Inter-400.ttf
-          weight: 400
-        - asset: assets/fonts/inter/Inter-500.ttf
-          weight: 500
-        - asset: assets/fonts/inter/Inter-600.ttf
-          weight: 600
-        - asset: assets/fonts/inter/Inter-700.ttf
-          weight: 700
-        - asset: assets/fonts/inter/Inter-800.ttf
-          weight: 800
+        # Breeze 3.1: one variable font, weights 400 to 800 on its axis
+        # (scripts/subset_inter.sh).
+        - asset: assets/fonts/inter/Inter-Variable.ttf
