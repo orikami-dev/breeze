@@ -95,7 +95,7 @@ ThemeData getAppTheme(ColorScheme colorScheme) {
       centerTitle: true,
       titleTextStyle: TextStyle(
         fontSize: 30,
-        fontFamily: 'paytoneOne',
+        // Breeze 3.1: no 'paytoneOne' family (the font is not shipped since 3.0.3).
         fontWeight: FontWeight.w500,
         color: effectiveColorScheme.primary,
         letterSpacing: -0.5,
