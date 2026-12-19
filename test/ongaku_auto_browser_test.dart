@@ -53,6 +53,8 @@ void main() {
   final profile = ValueNotifier<Object?>('a');
   final extra = ValueNotifier<int>(0);
 
+  late List<String> timings;
+
   OngakuAutoBrowser make({Duration timeout = const Duration(seconds: 8)}) =>
       OngakuAutoBrowser(
         host,
@@ -65,6 +67,7 @@ void main() {
         onPlaybackError: errors.add,
         clock: () => now,
         networkTimeout: timeout,
+        timingLog: timings.add,
       );
 
   setUpAll(() async {
@@ -85,6 +88,7 @@ void main() {
     playedRadios = [];
     shuffles = [];
     errors = [];
+    timings = [];
     src = _Sources();
     now = DateTime(2026, 12, 16, 8);
     browser = make();
@@ -587,6 +591,42 @@ void main() {
       expect(art.scheme, 'content');
       expect(art.host, '$androidApplicationId.ongaku.art');
       expect(_decoded(art), 'https://example.com/a.jpg');
+    });
+
+    // Breeze 3.1: timing lines with the kind of list only (addition 7).
+    test('the car requests are timed in the journal, no titles', () async {
+      userLikedSongsList.value = [_song('a', 'Aoi Sora'), _song('b', 'Bao')];
+      final rows = await browser.children('liked_songs');
+      await browser.search('Aoi Sora');
+      await browser.playFromMediaId(rows.last.id);
+      await browser.children('ongaku_artist:X'); // an artist's name stays out
+      expect(timings, hasLength(4));
+      expect(
+        timings[0],
+        matches(r'^Car timing: children liked rows=3 ms=\d+( slow)?$'),
+      );
+      expect(timings[1], startsWith('Car timing: search search rows='));
+      expect(timings[2], startsWith('Car timing: play song:liked rows=1 '));
+      expect(timings[3], startsWith('Car timing: children artist rows='));
+      for (final line in timings) {
+        expect(line, isNot(contains('Aoi')));
+        expect(line, isNot(contains('Bao')));
+        expect(line, isNot(contains(':X')));
+      }
+    });
+
+    test('a scroll through pages writes one line, not one per page', () async {
+      userLikedSongsList.value = [
+        for (var i = 0; i < 250; i++) _song('s$i', 'Titre $i'),
+      ];
+      final pages = await browser.children('liked_songs');
+      for (final page in pages.where((p) => p.id.startsWith('ongaku_page:'))) {
+        await browser.children(page.id);
+      }
+      expect(
+        timings.where((l) => l.contains('children page:liked')),
+        hasLength(1),
+      );
     });
 
     // Breeze 3.1: rows carry a small cover (about 300 px), the picture and
