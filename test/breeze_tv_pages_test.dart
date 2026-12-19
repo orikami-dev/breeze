@@ -429,13 +429,14 @@ void main() {
       inView(tester, 'the last song is in view');
       expect(find.byKey(const ValueKey('breeze-tv-song-0')), findsNothing);
       // Up all the way: back on the header, on « Télécharger » (the button
-      // it had); Up again stays there (one line of buttons).
+      // it had); Up again goes to the start of that line, « Lire ».
       for (var i = 0; i < 40; i++) {
         await key(tester, LogicalKeyboardKey.arrowUp);
       }
+      // ignore: avoid_print
       expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowUp);
-      expect(inside(const ValueKey('breeze-tv-list-download')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-list-play')), isTrue);
       // Back: the library again, the remote on the playlist's card.
       await back(tester);
       expect(find.byType(BreezeTvPlaylistPage), findsNothing);
