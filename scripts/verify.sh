@@ -225,6 +225,8 @@ check lib/utilities/mediaitem.dart "breezeCarArtExtra(shownArt)"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioServicePlugin.java "BreezeCarArt.artUri"
 check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/AudioService.java "Collections.synchronizedMap"
 check android/app/src/main/AndroidManifest.xml "BreezeCarTheme"
+# Breeze 3.1, ensemble (links ask first)
+check lib/main.dart "breezeConfirmPlaylistLink(encodedPlaylist)"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

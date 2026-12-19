@@ -275,7 +275,7 @@ void main() {
       await tester.ensureVisible(no);
       await tester.tap(no);
       await tester.pumpAndSettle();
-      expect((userCustomPlaylists.value.single['list'] as List), isEmpty);
+      expect(userCustomPlaylists.value.single['list'] as List, isEmpty);
       expect(received, isEmpty);
     });
   });

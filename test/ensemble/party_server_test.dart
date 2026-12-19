@@ -138,7 +138,7 @@ void main() {
             'http://127.0.0.1:${server.port}${base()}$fragment',
           ]).timeout(const Duration(seconds: 40));
           final href = RegExp(
-            r'id="app"[^>]*href="([^"]*)"|href="([^"]*)"[^>]*id="app"',
+            'id="app"[^>]*href="([^"]*)"|href="([^"]*)"[^>]*id="app"',
           ).firstMatch(run.stdout as String);
           expect(href, isNotNull, reason: 'the link is on the page');
           final link = (href!.group(1) ?? href.group(2))!.replaceAll(
