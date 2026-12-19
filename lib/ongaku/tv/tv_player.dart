@@ -20,20 +20,18 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart'
     show MusifyQueueSource, OndeaQueueSource;
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/tv/tv_actions.dart';
-import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_motion.dart';
+import 'package:musify/ongaku/tv/tv_player_layout.dart';
+import 'package:musify/ongaku/tv/tv_player_panels.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
-import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
-import 'package:musify/ongaku/widgets/synced_lyrics_view.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/utilities/mediaitem.dart';
 
 /// How far the progress bar and the remote's ⏪ ⏩ keys move.
 const breezeTvSeekStep = Duration(seconds: 10);
 
-/// Opens the TV player over everything.
+/// Opens the TV player over everything: a short fade in, a plain cut out
+/// (Breeze 3.1.1: two pages blended for long is costly on a TV's GPU).
 Future<void> openBreezeTvPlayer(BuildContext context) {
   return Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
@@ -47,14 +45,26 @@ Future<void> openBreezeTvPlayer(BuildContext context) {
   );
 }
 
-/// What the remote's keys and the player's buttons drive: the audio
-/// handler (tests give a recorder).
+/// What the remote's keys and the player's buttons drive, and what the
+/// player shows: the audio handler (tests give a recorder).
 class BreezeTvTransport {
   const BreezeTvTransport();
 
   static BreezeTvTransport instance = const BreezeTvTransport();
 
   bool get playing => audioHandler.playbackState.valueOrNull?.playing ?? false;
+
+  /// Breeze 3.1.1: the song playing, and its changes.
+  MediaItem? get item => audioHandler.mediaItem.valueOrNull;
+  Stream<MediaItem?> get items => audioHandler.mediaItem;
+
+  /// Breeze 3.1.1: playing or paused, as it changes.
+  Stream<bool> get playingChanges =>
+      audioHandler.playbackState.map((s) => s.playing).distinct();
+
+  /// Breeze 3.1.1: the position (a few times a second while playing).
+  Stream<PositionData> get positions => audioHandler.positionDataStream;
+  PositionData get position => audioHandler.currentPositionData;
 
   Future<void> play() => audioHandler.play();
   Future<void> pause() => audioHandler.pause();
@@ -100,17 +110,30 @@ class BreezeTvTransport {
 Future<void> breezeTvSeekBy(Duration by) =>
     BreezeTvTransport.instance.seekBy(by);
 
-enum _Panel { none, lyrics, queue }
+enum _Zone { buttons, progress, lyrics, queue }
 
-enum _Zone { panel, progress, buttons }
-
-/// Breeze 3.0 (tv10): the player on a TV. Full screen on the song's
-/// blurred artwork: the artwork, the title and the artist, the progress
-/// bar (Left and Right move 10 s while it has the remote), and one row of
-/// large round buttons: Précédent, Lecture/Pause (the remote starts there),
-/// Suivant, J'aime, Paroles, File d'attente. The lyrics and the queue open
-/// as a large panel beside the artwork; Back closes the panel, then the
-/// player.
+/// Breeze 3.1.1 (lot lecteur): the player on a TV, a 10-foot layout inside
+/// the safe area (5 % of each side).
+///
+/// * No panel: the artwork and, beside it, the song, the progress bar and
+///   the buttons, centred.
+/// * With panels: the player column on the left (artwork, song, progress,
+///   buttons) and the lyrics and the queue on the right, both at once by
+///   default, one above the other on a 960 x 540 dp TV, side by side on a
+///   wider one. « Paroles » and « File d'attente » show or hide each; the
+///   choice is kept ([BreezeTvPanels]).
+///
+/// The remote: the buttons (Précédent, Lecture/Pause where it starts,
+/// Suivant, Favori, Paroles, File d'attente), Up for the progress bar
+/// (Left/Right: 10 s), Right from the last button into the panels; in the
+/// lyrics Up/Down scroll (Down at their end, or Right: the queue), in the
+/// queue Up/Down move, OK plays, OK held (or the menu key) opens the row's
+/// actions; Left goes back to the buttons.
+/// Back: from a panel to the buttons, then closes the player. The media
+/// keys work everywhere (`BreezeTvLayer`).
+///
+/// Cheap to draw: no blur (the backdrop is the cover decoded at 24 px and
+/// stretched), images decoded at their size, no animation but the focus.
 class BreezeTvPlayerPage extends StatefulWidget {
   const BreezeTvPlayerPage({super.key, this.queue = const MusifyQueueSource()});
 
@@ -123,6 +146,8 @@ class BreezeTvPlayerPage extends StatefulWidget {
 class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
   static const _buttonCount = 6;
   static const _playIndex = 1;
+  static const _lyricsIndex = 4;
+  static const _queueIndex = 5;
 
   final _buttons = [
     for (var i = 0; i < _buttonCount; i++)
@@ -132,11 +157,16 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
   final _lyrics = FocusNode(debugLabel: 'Breeze TV lyrics');
   final _queueRows = <int, FocusNode>{};
   final _queueScroll = ScrollController();
-  final _lyricsKey = GlobalKey();
+  final _lyricsKey = GlobalKey<BreezeTvLyricsPanelState>();
 
-  _Panel _panel = _Panel.none;
+  late BreezeTvPanels _panels = BreezeTvPanels.load();
+  BreezeTvPanelArrangement _arrangement = BreezeTvPanelArrangement.stacked;
   int _button = _playIndex;
-  int _queueIndex = 0;
+  int _queueRow = 0;
+  int _rows = 0;
+  double _queueExtent = 60;
+
+  BreezeTvTransport get _transport => BreezeTvTransport.instance;
 
   @override
   void initState() {
@@ -159,10 +189,10 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     super.dispose();
   }
 
-  FocusNode _queueNode(int index) =>
-      _queueRows[index] ??= FocusNode(debugLabel: 'Breeze TV queue $index')
+  FocusNode _queueNode(int row) =>
+      _queueRows[row] ??= FocusNode(debugLabel: 'Breeze TV queue $row')
         ..addListener(() {
-          if (_queueRows[index]?.hasFocus ?? false) _queueIndex = index;
+          if (_queueRows[row]?.hasFocus ?? false) _queueRow = row;
         });
 
   _Zone? get _zone {
@@ -170,81 +200,66 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     if (focused == null) return null;
     if (_buttons.contains(focused)) return _Zone.buttons;
     if (focused == _progress) return _Zone.progress;
-    if (focused == _lyrics || _queueRows.containsValue(focused)) {
-      return _Zone.panel;
-    }
+    if (focused == _lyrics) return _Zone.lyrics;
+    if (_queueRows.containsValue(focused)) return _Zone.queue;
     return null;
   }
 
   void _focusButtons() => _buttons[_button].requestFocus();
 
-  void _focusPanel() {
-    switch (_panel) {
-      case _Panel.none:
-        return;
-      case _Panel.lyrics:
-        _lyrics.requestFocus();
-      case _Panel.queue:
-        if (_queueCount > 0) {
-          _focusQueue(_queueIndex.clamp(0, _queueCount - 1));
-        }
-    }
-  }
-
-  void _focusQueue(int index) {
-    final node = _queueNode(index);
-    _queueIndex = index;
+  void _focusQueue(int row) {
+    if (_rows <= 0) return;
+    row = row.clamp(0, _rows - 1);
+    final node = _queueNode(row);
+    _queueRow = row;
     if (node.context != null) {
       node.requestFocus();
-    } else if (_queueScroll.hasClients) {
-      _queueScroll.jumpTo(
-        (index * _QueueRow.extent).clamp(
-          0.0,
-          _queueScroll.position.maxScrollExtent,
-        ),
-      );
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (mounted && node.context != null) node.requestFocus();
-      });
+      _reveal(row);
+      return;
+    }
+    // Not built yet (a long queue is built lazily): scroll there first.
+    _reveal(row);
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && node.context != null) node.requestFocus();
+    });
+  }
+
+  /// Keeps queue row [row] in view, by whole rows, with a row of context
+  /// above and below it when the panel shows three rows or more.
+  void _reveal(int row) {
+    if (!_queueScroll.hasClients) return;
+    final position = _queueScroll.position;
+    final extent = _queueExtent;
+    final count = (position.viewportDimension / extent).round().clamp(1, 999);
+    final context = count >= 3 ? 1 : 0;
+    var first = (position.pixels / extent).round();
+    if (row - context < first) first = row - context;
+    if (row + context > first + count - 1) first = row + context - count + 1;
+    final target = (first * extent).clamp(0.0, position.maxScrollExtent);
+    if ((target - position.pixels).abs() >= 1) _queueScroll.jumpTo(target);
+  }
+
+  /// Right from the last button: the first panel shown.
+  void _enterPanels() {
+    if (_panels.lyrics) {
+      _lyrics.requestFocus();
+    } else if (_panels.queue) {
+      _focusQueue(_queueRow);
     }
   }
 
-  void _togglePanel(_Panel panel) {
-    setState(() => _panel = _panel == panel ? _Panel.none : panel);
-    if (_panel == _Panel.queue) {
-      _queueIndex = (widget.queue.currentIndex + 1).clamp(0, 1 << 20);
-    }
-  }
-
-  /// Scrolls the lyrics by a quarter of their height (plain lyrics do not
-  /// move by themselves). False at the end.
-  bool _scrollLyrics(bool down) {
-    ScrollableState? scrollable;
-    void visit(Element element) {
-      if (scrollable != null) return;
-      if (element is StatefulElement && element.state is ScrollableState) {
-        scrollable = element.state as ScrollableState;
-        return;
-      }
-      element.visitChildElements(visit);
-    }
-
-    final root = _lyricsKey.currentContext;
-    if (root is Element) root.visitChildElements(visit);
-    final position = scrollable?.position;
-    if (position == null) return false;
-    final step = position.viewportDimension / 4;
-    final target = (position.pixels + (down ? step : -step)).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
+  void _toggle({bool? lyrics, bool? queue}) {
+    final panels = _panels.copyWith(
+      lyrics: lyrics == null ? null : !_panels.lyrics,
+      queue: queue == null ? null : !_panels.queue,
     );
-    if ((target - position.pixels).abs() < 1) return false;
-    position.animateTo(
-      target,
-      duration: OngakuMotion.medium,
-      curve: OngakuMotion.curve,
-    );
-    return true;
+    setState(() => _panels = panels);
+    unawaited(panels.save());
+    // The layout changed around the button: give it the remote again.
+    final button = _buttons[lyrics != null ? _lyricsIndex : _queueIndex];
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) button.requestFocus();
+    });
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -255,67 +270,79 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     final up = key == LogicalKeyboardKey.arrowUp;
     final down = key == LogicalKeyboardKey.arrowDown;
     if (!left && !right && !up && !down) return KeyEventResult.ignored;
+    final stacked =
+        _panels.both && _arrangement == BreezeTvPanelArrangement.stacked;
+    final columns =
+        _panels.both && _arrangement == BreezeTvPanelArrangement.columns;
     switch (_zone) {
       case _Zone.buttons:
         if (left && _button > 0) _buttons[_button - 1].requestFocus();
-        if (right && _button < _buttonCount - 1) {
-          _buttons[_button + 1].requestFocus();
+        if (right) {
+          if (_button < _buttonCount - 1) {
+            _buttons[_button + 1].requestFocus();
+          } else {
+            _enterPanels();
+          }
         }
         if (up) _progress.requestFocus();
       case _Zone.progress:
         if (left) unawaited(breezeTvSeekBy(-breezeTvSeekStep));
         if (right) unawaited(breezeTvSeekBy(breezeTvSeekStep));
-        if (up) _focusPanel();
         if (down) _focusButtons();
-      case _Zone.panel:
-        if (_panel == _Panel.lyrics) {
-          if (up) _scrollLyrics(false);
-          if (down && !_scrollLyrics(true)) _progress.requestFocus();
-        } else {
-          final count = _queueCount;
-          if (up && _queueIndex > 0) _focusQueue(_queueIndex - 1);
-          if (down) {
-            if (_queueIndex < count - 1) {
-              _focusQueue(_queueIndex + 1);
-            } else {
-              _progress.requestFocus();
-            }
+      case _Zone.lyrics:
+        final lyrics = _lyricsKey.currentState;
+        if (up) lyrics?.scroll(false);
+        if (down && !(lyrics?.scroll(true) ?? false) && stacked) {
+          _focusQueue(0);
+        }
+        if (left) _focusButtons();
+        // The queue, beside or below: the lyrics can be long to scroll.
+        if (right && _panels.queue) _focusQueue(_queueRow);
+      case _Zone.queue:
+        if (up) {
+          if (_queueRow > 0) {
+            _focusQueue(_queueRow - 1);
+          } else if (stacked) {
+            _lyrics.requestFocus();
           }
         }
+        if (down && _queueRow < _rows - 1) _focusQueue(_queueRow + 1);
+        if (left) columns ? _lyrics.requestFocus() : _focusButtons();
       case null:
         _focusButtons();
     }
     return KeyEventResult.handled;
   }
 
-  int _queueCount = 0;
-
+  /// Back: from a panel to the buttons, else the player closes.
   void _back() {
-    if (_panel != _Panel.none) {
-      final button = _panel == _Panel.lyrics ? 4 : 5;
-      setState(() => _panel = _Panel.none);
-      _buttons[button].requestFocus();
+    switch (_zone) {
+      case _Zone.lyrics || _Zone.queue:
+        _focusButtons();
+      case _Zone.buttons || _Zone.progress || null:
+        Navigator.of(context).pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final route = ModalRoute.of(context);
+    final transport = _transport;
     return StreamBuilder<MediaItem?>(
-      stream: audioHandler.mediaItem,
-      initialData: audioHandler.mediaItem.valueOrNull,
+      stream: transport.items,
+      initialData: transport.item,
       builder: (context, snapshot) {
         final item = snapshot.data;
         if (item == null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && (route?.isCurrent ?? false)) {
-              Navigator.of(context).maybePop();
+              Navigator.of(context).pop();
             }
           });
           return const ColoredBox(color: Colors.black);
         }
         return PopScope(
-          canPop: _panel == _Panel.none,
+          canPop: false,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _back();
           },
@@ -334,8 +361,26 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _Backdrop(item: item),
-                    _content(context, item),
+                    BreezeTvPlayerBackdrop(
+                      url:
+                          item.extras?['lowResImage']?.toString() ??
+                          item.artUri?.toString(),
+                    ),
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final geometry = BreezeTvPlayerGeometry.of(
+                          box.biggest,
+                          padding: MediaQuery.paddingOf(context),
+                        );
+                        _arrangement = geometry.arrangement;
+                        return Padding(
+                          padding: geometry.safe,
+                          child: _panels.any
+                              ? _withPanels(context, item, geometry)
+                              : _alone(context, item, geometry),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -346,122 +391,203 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     );
   }
 
-  Widget _content(BuildContext context, MediaItem item) {
-    final media = MediaQuery.of(context);
-    final tv = TvStrings.of(context);
-    final side = _panel != _Panel.none;
-    final art = side ? 150.0 : 260.0;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        BreezeTv.safeHorizontal + 8 + media.padding.left,
-        BreezeTv.safeVertical + 6,
-        BreezeTv.safeHorizontal + 8 + media.padding.right,
-        BreezeTv.safeVertical,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// No panel: the artwork, and the song and its controls beside it.
+  Widget _alone(
+    BuildContext context,
+    MediaItem item,
+    BreezeTvPlayerGeometry geometry,
+  ) {
+    final content = geometry.content;
+    final art = [
+      content.height * 0.74,
+      content.width * 0.4,
+      360.0,
+    ].reduce((a, b) => a < b ? a : b);
+    final info = (content.width - art - 44).clamp(0.0, 460.0);
+    return Center(
+      child: Row(
+        key: const ValueKey('breeze-tv-player-alone'),
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Row(
+          SizedBox.square(
+            dimension: art,
+            child: BreezeTvArt(item.artUri?.toString(), radius: 22),
+          ),
+          const SizedBox(width: 44),
+          SizedBox(
+            width: info,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AnimatedContainer(
-                  duration: OngakuMotion.medium,
-                  curve: OngakuMotion.curve,
-                  width: side ? 200 : art,
-                  child: side
-                      ? _SideInfo(item: item, size: art)
-                      : _Artwork(item: item, size: art),
+                _Titles(item: item, large: true),
+                const SizedBox(height: 22),
+                _ProgressBar(
+                  focusNode: _progress,
+                  hint: TvStrings.of(context).seekHint,
                 ),
-                const SizedBox(width: 48),
-                Expanded(
-                  child: switch (_panel) {
-                    _Panel.none => _Titles(item: item),
-                    _Panel.lyrics => _LyricsPanel(
-                      key: _lyricsKey,
-                      focusNode: _lyrics,
-                      empty: tv.noLyrics,
-                    ),
-                    _Panel.queue => _QueuePanel(
-                      source: widget.queue,
-                      nodeOf: _queueNode,
-                      controller: _queueScroll,
-                      title: tv.upNext,
-                      onCount: (count) => _queueCount = count,
-                    ),
-                  },
-                ),
+                const SizedBox(height: 14),
+                _buttonsRow(context, item),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          _ProgressBar(focusNode: _progress, hint: tv.seekHint),
-          const SizedBox(height: 18),
-          _buttonsRow(context, item, tv),
         ],
       ),
     );
   }
 
-  Widget _buttonsRow(BuildContext context, MediaItem item, TvStrings tv) {
+  /// With panels: the player column on the left, the panels on the right.
+  Widget _withPanels(
+    BuildContext context,
+    MediaItem item,
+    BreezeTvPlayerGeometry geometry,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: geometry.side,
+          child: Column(
+            key: const ValueKey('breeze-tv-player-column'),
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // The artwork gives way to large text.
+              Flexible(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: BreezeTvArt(item.artUri?.toString(), radius: 18),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              _Titles(item: item, large: false),
+              const SizedBox(height: 14),
+              _ProgressBar(
+                focusNode: _progress,
+                hint: TvStrings.of(context).seekHint,
+              ),
+              const SizedBox(height: 12),
+              _buttonsRow(context, item),
+            ],
+          ),
+        ),
+        const SizedBox(width: breezeTvPanelGap),
+        Expanded(child: _panelsArea(context, item, geometry.arrangement)),
+      ],
+    );
+  }
+
+  Widget _panelsArea(
+    BuildContext context,
+    MediaItem item,
+    BreezeTvPanelArrangement arrangement,
+  ) {
+    final transport = _transport;
+    final stacked = arrangement == BreezeTvPanelArrangement.stacked;
+    final lyrics = _panels.lyrics
+        ? BreezeTvLyricsPanel(
+            key: _lyricsKey,
+            item: item,
+            focusNode: _lyrics,
+            positions: transport.positions,
+            position: () => transport.position.position,
+            fontSize: _panels.both && !stacked ? 22 : 24,
+          )
+        : null;
+    final queue = _panels.queue
+        ? BreezeTvQueuePanel(
+            source: widget.queue,
+            nodeOf: _queueNode,
+            controller: _queueScroll,
+            onLayout: (rows, extent) {
+              _rows = rows;
+              _queueExtent = extent;
+            },
+          )
+        : null;
+    if (lyrics == null) return queue!;
+    if (queue == null) return lyrics;
+    const gap = SizedBox.square(dimension: breezeTvPanelGap * 0.6);
+    return Flex(
+      key: ValueKey('breeze-tv-player-panels-${arrangement.name}'),
+      direction: stacked ? Axis.vertical : Axis.horizontal,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: stacked ? 11 : 3, child: lyrics),
+        gap,
+        Expanded(flex: stacked ? 9 : 2, child: queue),
+      ],
+    );
+  }
+
+  Widget _buttonsRow(BuildContext context, MediaItem item) {
+    final tv = TvStrings.of(context);
+    final transport = _transport;
     final id = item.extras?['ytid']?.toString();
     final isRadio = item.extras?['isLive'] == true;
-    return SizedBox(
-      height: 92 + 14 + BreezeTvRoundButton.labelHeight,
+    const gap = SizedBox(width: 8);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BreezeTvRoundButton(
+          _TvButton(
             key: const ValueKey('breeze-tv-player-previous'),
             focusNode: _buttons[0],
+            labelAlignment: Alignment.centerLeft,
             icon: Icons.skip_previous_rounded,
             label: tv.previous,
-            onTap: BreezeTvTransport.instance.previous,
+            onTap: transport.previous,
           ),
-          const SizedBox(width: 30),
+          gap,
           StreamBuilder<bool>(
-            stream: audioHandler.playbackState.map((s) => s.playing).distinct(),
-            initialData: audioHandler.playbackState.valueOrNull?.playing,
+            stream: transport.playingChanges,
+            initialData: transport.playing,
             builder: (context, snapshot) {
               final playing = snapshot.data ?? false;
-              return BreezeTvRoundButton(
+              return _TvButton(
                 key: const ValueKey('breeze-tv-player-play'),
-                focusNode: _buttons[1],
+                focusNode: _buttons[_playIndex],
                 autofocus: true,
-                size: 92,
+                size: 54,
                 icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 label: playing ? tv.pause : tv.play,
-                onTap: playing
-                    ? BreezeTvTransport.instance.pause
-                    : BreezeTvTransport.instance.play,
+                onTap: playing ? transport.pause : transport.play,
               );
             },
           ),
-          const SizedBox(width: 30),
-          BreezeTvRoundButton(
+          gap,
+          _TvButton(
             key: const ValueKey('breeze-tv-player-next'),
             focusNode: _buttons[2],
             icon: Icons.skip_next_rounded,
             label: tv.next,
-            onTap: BreezeTvTransport.instance.next,
+            onTap: transport.next,
           ),
-          const SizedBox(width: 30),
+          const SizedBox(width: 16),
           ListenableBuilder(
             listenable: isRadio ? userLikedRadioStations : userLikedSongsList,
             builder: (context, _) {
               final liked =
                   id != null &&
                   (isRadio ? isRadioStationLiked(id) : isSongAlreadyLiked(id));
-              return BreezeTvRoundButton(
+              return _TvButton(
                 key: const ValueKey('breeze-tv-player-like'),
                 focusNode: _buttons[3],
+                size: 40,
                 icon: liked ? Icons.star_rounded : Icons.star_outline_rounded,
                 label: tv.like,
                 active: liked,
                 onTap: id == null
                     ? null
                     : () async {
-                        unawaited(HapticFeedback.selectionClick());
                         if (isRadio) {
                           await (liked
                               ? removeRadioStationFromLiked(id)
@@ -477,23 +603,26 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
               );
             },
           ),
-          const SizedBox(width: 30),
-          BreezeTvRoundButton(
+          gap,
+          _TvButton(
             key: const ValueKey('breeze-tv-player-lyrics'),
-            focusNode: _buttons[4],
+            focusNode: _buttons[_lyricsIndex],
+            size: 40,
             icon: Icons.lyrics_rounded,
             label: tv.lyrics,
-            active: _panel == _Panel.lyrics,
-            onTap: () => _togglePanel(_Panel.lyrics),
+            active: _panels.lyrics,
+            onTap: () => _toggle(lyrics: true),
           ),
-          const SizedBox(width: 30),
-          BreezeTvRoundButton(
+          gap,
+          _TvButton(
             key: const ValueKey('breeze-tv-player-queue'),
-            focusNode: _buttons[5],
+            focusNode: _buttons[_queueIndex],
+            labelAlignment: Alignment.centerRight,
+            size: 40,
             icon: Icons.queue_music_rounded,
             label: tv.queue,
-            active: _panel == _Panel.queue,
-            onTap: () => _togglePanel(_Panel.queue),
+            active: _panels.queue,
+            onTap: () => _toggle(queue: true),
           ),
         ],
       ),
@@ -501,83 +630,120 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
   }
 }
 
-/// The song's artwork, blurred and darkened, under the whole player.
-class _Backdrop extends StatelessWidget {
-  const _Backdrop({required this.item});
+/// A round button of the player: white in focus (a little larger), lit
+/// in the theme's colour while on (lyrics shown, song in the favourites),
+/// its label under it while it has the remote. No shadow, no animation.
+class _TvButton extends StatelessWidget {
+  const _TvButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.focusNode,
+    this.size = 44,
+    this.active = false,
+    this.autofocus = false,
+    this.labelAlignment = Alignment.center,
+  });
 
-  final MediaItem item;
+  /// The tallest button: every button is centred in this height, so the
+  /// labels line up.
+  static const double cell = 54;
 
-  @override
-  Widget build(BuildContext context) {
-    final art =
-        item.extras?['lowResImage']?.toString() ?? item.artUri?.toString();
-    return RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (art != null && art.isNotEmpty)
-            ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(
-                sigmaX: 60,
-                sigmaY: 60,
-                tileMode: TileMode.clamp,
-              ),
-              child: Transform.scale(scale: 1.2, child: OngakuCoverImage(art)),
-            ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x80000000),
-                  Color(0xB0000000),
-                  Color(0xE0000000),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Artwork extends StatelessWidget {
-  const _Artwork({required this.item, required this.size});
-
-  final MediaItem item;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final FocusNode focusNode;
   final double size;
+  final bool active;
+  final bool autofocus;
+
+  /// Where the label sits under the button (the row's ends keep it inside).
+  final Alignment labelAlignment;
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x80000000),
-              blurRadius: 40,
-              offset: Offset(0, 18),
+    final primary = Theme.of(context).colorScheme.primary;
+    final labelHeight = MediaQuery.textScalerOf(context).scale(15) * 1.35;
+    return BreezeTvPressable(
+      focusNode: focusNode,
+      autofocus: autofocus,
+      onTap: onTap,
+      semanticLabel: label,
+      builder: (context, focused) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: size,
+            height: cell,
+            child: Center(
+              child: Transform.scale(
+                scale: focused ? 1.12 : 1,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: focused
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: active ? 0.24 : 0.12),
+                    border: Border.all(
+                      color: active && !focused
+                          ? primary.withValues(alpha: 0.9)
+                          : Colors.white.withValues(alpha: focused ? 0 : 0.16),
+                      width: active && !focused ? 2 : 1,
+                    ),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: size * 0.5,
+                    color: focused
+                        ? (active ? primary : Colors.black)
+                        : active
+                        ? Color.lerp(primary, Colors.white, 0.25)
+                        : Colors.white,
+                  ),
+                ),
+              ),
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(26),
-          child: OngakuCoverImage(item.artUri?.toString()),
-        ),
+          ),
+          const SizedBox(height: 8),
+          // The label does not widen the button: it may pass its sides.
+          SizedBox(
+            width: size,
+            height: labelHeight,
+            child: OverflowBox(
+              maxWidth: 220,
+              alignment: labelAlignment,
+              child: focused
+                  ? Text(
+                      label,
+                      key: const ValueKey('breeze-tv-player-label'),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Title, artist and album, large.
+/// The song: title, artist (and album, with the room).
 class _Titles extends StatelessWidget {
-  const _Titles({required this.item});
+  const _Titles({required this.item, required this.large});
 
   final MediaItem item;
+
+  /// Beside the large artwork, without panels.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -585,350 +751,63 @@ class _Titles extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     final album = item.album;
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          tv.nowPlaying.toUpperCase(),
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
-            color: Color.lerp(primary, Colors.white, 0.35),
+        if (large) ...[
+          Text(
+            tv.nowPlaying.toUpperCase(),
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+              color: Color.lerp(primary, Colors.white, 0.35),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
+          const SizedBox(height: 8),
+        ],
         Text(
           item.title,
+          key: const ValueKey('breeze-tv-player-title'),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 44,
-            height: 1.08,
+            fontSize: large ? 32 : 22,
+            height: 1.12,
             fontWeight: FontWeight.w800,
-            letterSpacing: -1.2,
+            letterSpacing: large ? -0.8 : -0.4,
             color: Colors.white,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 4),
         Text(
           item.artist ?? '',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 26,
+            fontSize: large ? 22 : 17,
             fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.82),
+            color: Colors.white.withValues(alpha: 0.78),
           ),
         ),
-        if (album != null && album.isNotEmpty) ...[
-          const SizedBox(height: 6),
+        if (large && album != null && album.isNotEmpty) ...[
+          const SizedBox(height: 4),
           Text(
             album,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 20,
+              fontSize: 17,
               color: Colors.white.withValues(alpha: 0.55),
             ),
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Beside a panel: the artwork, smaller, with the title under it.
-class _SideInfo extends StatelessWidget {
-  const _SideInfo({required this.item, required this.size});
-
-  final MediaItem item;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Breeze 3.0.3: the artwork gives way when the title takes two
-        // lines of large text (it overflowed the column on a 540 dp TV).
-        Flexible(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: size, maxHeight: size),
-            child: _Artwork(item: item, size: size),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          item.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-        Text(
-          item.artist ?? '',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 17,
-            color: Colors.white.withValues(alpha: 0.7),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A large pane of dark glass, outlined while it has the remote.
-class _Pane extends StatelessWidget {
-  const _Pane({super.key, required this.focused, required this.child});
-
-  final bool focused;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: OngakuMotion.quick,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: focused
-              ? Colors.white.withValues(alpha: 0.85)
-              : Colors.white.withValues(alpha: 0.12),
-          width: focused ? 3 : 1,
-        ),
-      ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(25), child: child),
-    );
-  }
-}
-
-class _LyricsPanel extends StatefulWidget {
-  const _LyricsPanel({super.key, required this.focusNode, required this.empty});
-
-  final FocusNode focusNode;
-  final String empty;
-
-  @override
-  State<_LyricsPanel> createState() => _LyricsPanelState();
-}
-
-class _LyricsPanelState extends State<_LyricsPanel> {
-  bool _focused = false;
-
-  @override
-  void initState() {
-    super.initState();
-    breezeTvMarkSelfDrawn(widget.focusNode);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Focus(
-      focusNode: widget.focusNode,
-      onFocusChange: (focused) => setState(() => _focused = focused),
-      child: _Pane(
-        key: const ValueKey('breeze-tv-player-lyrics-panel'),
-        focused: _focused,
-        child: const SyncedLyricsView(
-          fontSize: 32,
-          padding: EdgeInsets.fromLTRB(36, 30, 36, 30),
-        ),
-      ),
-    );
-  }
-}
-
-class _QueuePanel extends StatelessWidget {
-  const _QueuePanel({
-    required this.source,
-    required this.nodeOf,
-    required this.controller,
-    required this.title,
-    required this.onCount,
-  });
-
-  final OndeaQueueSource source;
-  final FocusNode Function(int index) nodeOf;
-  final ScrollController controller;
-  final String title;
-  final ValueChanged<int> onCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Pane(
-      key: const ValueKey('breeze-tv-player-queue-panel'),
-      focused: false,
-      child: StreamBuilder<List<Map>>(
-        stream: source.queue,
-        builder: (context, snapshot) {
-          final queue = snapshot.data ?? const <Map>[];
-          final current = source.currentIndex;
-          final upcoming = [for (var i = current + 1; i < queue.length; i++) i];
-          onCount(queue.length);
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(28, 22, 28, 8),
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  controller: controller,
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                  itemExtent: _QueueRow.extent,
-                  itemCount: queue.length,
-                  itemBuilder: (context, index) => _QueueRow(
-                    song: queue[index],
-                    focusNode: nodeOf(index),
-                    played: index < current,
-                    playing: index == current,
-                    onTap: () => source.play(index),
-                    onMenu: () => showBreezeTvActions(
-                      context,
-                      title: queue[index]['title']?.toString() ?? '',
-                      subtitle: queue[index]['artist']?.toString(),
-                      artwork: breezeTvSongArt(queue[index]),
-                      actions: breezeTvSongActions(
-                        context,
-                        queue[index],
-                        list: queue,
-                        index: index,
-                      ),
-                    ),
-                    upcoming: upcoming.contains(index),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _QueueRow extends StatelessWidget {
-  const _QueueRow({
-    required this.song,
-    required this.focusNode,
-    required this.played,
-    required this.playing,
-    required this.upcoming,
-    required this.onTap,
-    required this.onMenu,
-  });
-
-  static const extent = 78.0;
-
-  final Map song;
-  final FocusNode focusNode;
-  final bool played;
-  final bool playing;
-  final bool upcoming;
-  final VoidCallback onTap;
-  final VoidCallback onMenu;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return BreezeTvPressable(
-      focusNode: focusNode,
-      onTap: onTap,
-      onMenu: onMenu,
-      onFocusChange: (focused) {
-        if (focused) {
-          Scrollable.ensureVisible(
-            context,
-            alignment: 0.4,
-            duration: OngakuMotion.quick,
-          );
-        }
-      },
-      builder: (context, focused) => AnimatedContainer(
-        duration: OngakuMotion.quick,
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: focused
-              ? Colors.white
-              : Colors.white.withValues(alpha: playing ? 0.12 : 0),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Opacity(
-          opacity: played && !focused ? 0.5 : 1,
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox.square(
-                  dimension: 54,
-                  child: breezeTvSongArt(song),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      song['title']?.toString() ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: focused ? Colors.black : Colors.white,
-                      ),
-                    ),
-                    Text(
-                      song['artist']?.toString() ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 16,
-                        color: (focused ? Colors.black : Colors.white)
-                            .withValues(alpha: 0.65),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (playing)
-                Icon(
-                  Icons.graphic_eq_rounded,
-                  color: focused ? primary : Colors.white,
-                  size: 26,
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -950,83 +829,89 @@ class _ProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     breezeTvMarkSelfDrawn(focusNode);
     final primary = Theme.of(context).colorScheme.primary;
+    final transport = BreezeTvTransport.instance;
     return Focus(
       key: const ValueKey('breeze-tv-player-progress'),
       focusNode: focusNode,
       child: Builder(
         builder: (context) {
           final focused = Focus.of(context).hasPrimaryFocus;
-          return StreamBuilder<PositionData>(
-            stream: audioHandler.positionDataStream,
-            builder: (context, snapshot) {
-              final data = snapshot.data;
-              final position = data?.position ?? Duration.zero;
-              final duration = data?.duration ?? Duration.zero;
-              final value = duration.inMilliseconds <= 0
-                  ? 0.0
-                  : (position.inMilliseconds / duration.inMilliseconds).clamp(
-                      0.0,
-                      1.0,
-                    );
-              final style = TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
-                color: Colors.white.withValues(alpha: 0.75),
-              );
-              return Column(
-                children: [
-                  AnimatedContainer(
-                    duration: OngakuMotion.quick,
-                    height: focused ? 14 : 8,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(8),
-                      border: focused
-                          ? Border.all(color: Colors.white, width: 2)
-                          : null,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      // The bar's full height: Align alone would give the
-                      // fill no height at all.
-                      child: FractionallySizedBox(
-                        widthFactor: value,
-                        heightFactor: 1,
-                        child: DecoratedBox(
+          return RepaintBoundary(
+            child: StreamBuilder<PositionData>(
+              stream: transport.positions,
+              initialData: transport.position,
+              builder: (context, snapshot) {
+                final data = snapshot.data;
+                final position = data?.position ?? Duration.zero;
+                final duration = data?.duration ?? Duration.zero;
+                final value = duration.inMilliseconds <= 0
+                    ? 0.0
+                    : (position.inMilliseconds / duration.inMilliseconds).clamp(
+                        0.0,
+                        1.0,
+                      );
+                final style = TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  color: Colors.white.withValues(alpha: 0.75),
+                );
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 12,
+                      child: Center(
+                        child: Container(
+                          height: focused ? 12 : 6,
                           decoration: BoxDecoration(
-                            color: focused ? primary : Colors.white,
-                            borderRadius: BorderRadius.circular(8),
+                            color: Colors.white.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(6),
+                            border: focused
+                                ? Border.all(color: Colors.white, width: 2)
+                                : null,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            // The bar's full height: Align alone would give
+                            // the fill no height at all.
+                            child: FractionallySizedBox(
+                              widthFactor: value,
+                              heightFactor: 1,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: focused ? primary : Colors.white,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Text(_time(position), style: style),
-                      Expanded(
-                        child: AnimatedOpacity(
-                          opacity: focused ? 1 : 0,
-                          duration: OngakuMotion.quick,
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(_time(position), style: style),
+                        Expanded(
                           child: Text(
-                            hint,
+                            focused ? hint : '',
+                            maxLines: 1,
                             textAlign: TextAlign.center,
                             style: style,
                           ),
                         ),
-                      ),
-                      Text(
-                        duration == Duration.zero ? '--:--' : _time(duration),
-                        style: style,
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            },
+                        Text(
+                          duration == Duration.zero ? '--:--' : _time(duration),
+                          style: style,
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
           );
         },
       ),

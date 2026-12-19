@@ -1383,11 +1383,22 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   (`tv_search.dart`): « Parler » first (the search key too), then the field (OK to type with the
   system keyboard, Up/Down to leave it and search), results as rows Titres, Artistes, Albums,
   Playlists; before a search, recent searches and genres.
-* Lecteur (`tv_player.dart`, from `openOngakuNowPlaying` on a TV): full screen over the blurred cover,
-  cover + title + artist, the progress bar (Left/Right: ±10 s), one row of round buttons (précédent,
-  lecture/pause with the remote at start, suivant, J'aime, Paroles, File d'attente); Paroles and File
-  d'attente open as large panels beside the cover (Back closes the panel, then the player).
-  `BreezeTvTransport` is the one door to the player (tests replace it).
+* Lecteur (`tv_player.dart`, from `openOngakuNowPlaying` on a TV). Breeze 3.1.1 (lot lecteur): a
+  10-foot layout inside the TV safe area (5 % of each side, `tv_player_layout.dart`): the player column
+  on the left (cover, title, artist, progress bar with Left/Right ±10 s, one row of round buttons:
+  précédent, lecture/pause with the remote at start, suivant, Favori, Paroles, File d'attente, the
+  label under the button in focus) and the lyrics and the queue on the right, both at once by default,
+  one above the other at 960 dp, side by side from about 1280 dp; Paroles and File d'attente show or
+  hide each (kept in 'settings': `breezeTvPlayerLyrics`, `breezeTvPlayerQueue`); neither: cover and
+  song centred. Remote: Right from the last button into the panels; lyrics Up/Down scroll by lines
+  (Down at the end or Right: the queue), they follow the song otherwise; queue (the song playing and
+  those after it, lazy, whole rows) Up/Down, OK plays, OK held or menu: Lire, Monter, Descendre,
+  Retirer de la file, favoris, artiste; Left back to the buttons; Back: panel → buttons → closes. Cheap
+  on a TV GPU (`tv_player_panels.dart`): no blur (the backdrop is the cover decoded at 24 px and
+  stretched), covers decoded at their size (`BreezeTvArt`), lyrics lit by colour and weight only (no
+  shader mask, no per-word fill, no ticker), no shadows; 140 ms fade in, plain cut out.
+  `BreezeTvTransport` is the one door to the player, its song, state and position (tests replace it);
+  `breezeTvLyricsLoader` finds the lyrics (tests replace it). Tests `test/breeze_tv_player_test.dart`.
 * Paramètres (`tv_settings.dart`, from `OndeaSettingsBrowser` on a TV): two columns, categories on the
   left, their rows on the right (Left/Back go back to the categories); a switch row is toggled by OK on
   the row (`OngakuSettingsRow`, the switch itself out of focus), every row is a bigger target on a TV.
