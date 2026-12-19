@@ -3,7 +3,8 @@
 // is no longer drawn from the first frame, the new one clears from a veil
 // of the background colour in 120 ms) and Back is a cut; the glass has no
 // blur and no shadow; pictures are decoded at the size they are shown; the
-// safe area of a TV is 5 % on each side. A phone keeps the iOS slide.
+// safe area of a TV is 5 % on each side. A phone keeps the iOS slide. The
+// launcher icon never changes on a TV.
 
 import 'dart:async';
 import 'dart:io';
@@ -13,6 +14,7 @@ import 'package:flutter/rendering.dart' show RenderOffstage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
@@ -63,6 +65,22 @@ void main() {
     expect(
       BreezeTvLayer.safeInsets(const Size(1920, 1080)),
       const EdgeInsets.fromLTRB(96, 54, 96, 54),
+    );
+  });
+
+  test('the launcher icon follows the theme on an Android phone, never on '
+      'a TV (the switch closed the app on its first launch there)', () {
+    expect(
+      ondeaSwitchesLauncherIcon(platform: TargetPlatform.android, tv: false),
+      isTrue,
+    );
+    expect(
+      ondeaSwitchesLauncherIcon(platform: TargetPlatform.android, tv: true),
+      isFalse,
+    );
+    expect(
+      ondeaSwitchesLauncherIcon(platform: TargetPlatform.linux, tv: false),
+      isFalse,
     );
   });
 
