@@ -11,6 +11,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/harmonie/glass_sheet.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
 
 /// Breeze 2.3 « harmonie »: dialogs are panes of the app's glass, like the
@@ -180,60 +181,74 @@ class _RenderDialogGlass extends RenderProxyBox {
     final bounds = outline.getBounds();
     final placed = outline.shift(offset);
 
-    // The shadow, outside the card only (the glass is see-through).
-    context.canvas
-      ..save()
-      ..clipPath(
-        Path.combine(
-          PathOperation.difference,
-          Path()..addRect(bounds.shift(offset).inflate(80)),
-          placed,
-        ),
-      )
-      ..drawPath(
-        placed.shift(const Offset(0, 10)),
+    // The glass: its tint with the sheen on the upper part, then the veil
+    // that keeps a whole dialog readable.
+    void glass(Canvas canvas, Rect rect) => canvas
+      ..drawRect(
+        rect,
         Paint()
-          ..color = Colors.black.withValues(alpha: _dark ? 0.42 : 0.16)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(
+                Colors.white.withValues(alpha: _dark ? 0.07 : 0.2),
+                _tint,
+              ),
+              _tint,
+              _tint,
+            ],
+            stops: const [0, 0.45, 1],
+          ).createShader(rect),
       )
-      ..restore();
+      ..drawRect(rect, Paint()..color = _veil);
 
-    _clip.layer = context.pushClipPath(
-      needsCompositing,
-      offset,
-      bounds,
-      outline,
-      (context, offset) {
-        final layer = (_backdrop.layer ??= BackdropFilterLayer())
-          ..filter = GlassSurface.backdropFilter
-          ..backdropKey = _backdropKey;
-        context.pushLayer(layer, (context, offset) {
-          final rect = bounds.shift(offset);
-          // The glass: its tint with the sheen on the upper part, then
-          // the veil that keeps a whole dialog readable.
-          context.canvas
-            ..drawRect(
-              rect,
-              Paint()
-                ..shader = LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color.alphaBlend(
-                      Colors.white.withValues(alpha: _dark ? 0.07 : 0.2),
-                      _tint,
-                    ),
-                    _tint,
-                    _tint,
-                  ],
-                  stops: const [0, 0.45, 1],
-                ).createShader(rect),
-            )
-            ..drawRect(rect, Paint()..color = _veil);
-        }, offset);
-      },
-      oldLayer: _clip.layer,
-    );
+    if (!BreezeTvMotion.blur) {
+      // Breeze 3.1.1: on a TV, an opaque pane: no blur, no shadow.
+      _clip.layer = null;
+      _backdrop.layer = null;
+      context.canvas
+        ..save()
+        ..clipPath(placed);
+      glass(context.canvas, bounds.shift(offset));
+      context.canvas.restore();
+    } else {
+      // The shadow, outside the card only (the glass is see-through).
+      context.canvas
+        ..save()
+        ..clipPath(
+          Path.combine(
+            PathOperation.difference,
+            Path()..addRect(bounds.shift(offset).inflate(80)),
+            placed,
+          ),
+        )
+        ..drawPath(
+          placed.shift(const Offset(0, 10)),
+          Paint()
+            ..color = Colors.black.withValues(alpha: _dark ? 0.42 : 0.16)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
+        )
+        ..restore();
+
+      _clip.layer = context.pushClipPath(
+        needsCompositing,
+        offset,
+        bounds,
+        outline,
+        (context, offset) {
+          final layer = (_backdrop.layer ??= BackdropFilterLayer())
+            ..filter = GlassSurface.backdropFilter
+            ..backdropKey = _backdropKey;
+          context.pushLayer(
+            layer,
+            (context, offset) => glass(context.canvas, bounds.shift(offset)),
+            offset,
+          );
+        },
+        oldLayer: _clip.layer,
+      );
+    }
 
     // The rim: a dark hairline outside, a bright one inside, as on the
     // bars' glass.

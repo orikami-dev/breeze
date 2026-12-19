@@ -140,8 +140,12 @@ class BreezeTvLibraryPage extends StatelessWidget {
       key: const ValueKey('breeze-tv-library-collections'),
       title: TvStrings.of(context).collections,
       itemCount: categories.length,
-      itemWidth: 220,
-      height: BreezeTvCard.shelfHeight(context, width: 220, aspectRatio: 1.5),
+      itemWidth: TvMetrics.wideCard,
+      height: BreezeTvCard.shelfHeight(
+        context,
+        width: TvMetrics.wideCard,
+        aspectRatio: 1.6,
+      ),
       itemBuilder: (context, index) {
         final category = categories[index];
         final label = breezeTvCategoryLabel(context, category.id);
@@ -149,8 +153,8 @@ class BreezeTvLibraryPage extends StatelessWidget {
         final hue = (hsl.hue + index * 26) % 360;
         return BreezeTvCard(
           key: ValueKey('breeze-tv-collection-${category.id}'),
-          width: 220,
-          aspectRatio: 1.5,
+          width: TvMetrics.wideCard,
+          aspectRatio: 1.6,
           artwork: BreezeTvTileArt(
             colors: [
               hsl.withHue(hue).withLightness(0.55).toColor(),

@@ -19,6 +19,7 @@ import 'package:musify/ongaku/maj/update_widgets.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 // Breeze 3.0: no touch chevron on a TV (Back and the rail close Settings).
 import 'package:musify/ongaku/tv/tv_mode.dart' show BreezeTv;
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
@@ -295,6 +296,18 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
     if (from == to) return;
     _opened.add(to);
     final target = _position(to).toDouble();
+    if (BreezeTvMotion.lite) {
+      // Breeze 3.1.1: on a TV, a cut: the new tab or Settings at once,
+      // never two pages on screen (no slide, no cross-fade).
+      _page.stop();
+      _push.stop();
+      _previous = null;
+      _fading = false;
+      _jumpBranch = null;
+      _push.value = 1;
+      if (target >= 0) _jumpTo(target);
+      return;
+    }
     final settings = to == OndeaBranch.settings || from == OndeaBranch.settings;
     final reduced = OngakuMotion.reduced(context);
     if (settings || reduced || _position(from) < 0) {

@@ -8,10 +8,10 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart'
+    show BreezePageTransitionsBuilder;
 import 'package:musify/ongaku/visuel/artwork_accent.dart';
 import 'package:musify/ongaku/visuel/artwork_colors.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -137,11 +137,12 @@ ThemeData getOngakuTheme(ColorScheme colorScheme) {
     hoverColor: cs.onSurface.withValues(alpha: 0.04),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        // Breeze 3.1.1: the iOS slide, and on a TV its cheap transition.
+        TargetPlatform.android: BreezePageTransitionsBuilder(),
+        TargetPlatform.iOS: BreezePageTransitionsBuilder(),
+        TargetPlatform.linux: BreezePageTransitionsBuilder(),
+        TargetPlatform.macOS: BreezePageTransitionsBuilder(),
+        TargetPlatform.windows: BreezePageTransitionsBuilder(),
       },
     ),
     appBarTheme: base.appBarTheme.copyWith(

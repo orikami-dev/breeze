@@ -19,7 +19,7 @@ import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart'
     show openOngakuNowPlaying;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
-import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_settings.dart' show BreezeTvBack;
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
@@ -61,11 +61,16 @@ class BreezeTvShell extends StatefulWidget {
   final bool hasMiniPlayer;
 
   /// Width of the rail, closed and open.
-  static const double railWidth = 84;
-  static const double railOpenWidth = 272;
+  static const double railWidth = 72;
+  static const double railOpenWidth = 224;
 
-  /// Left edge of the rail (its icons stay in the TV's safe area).
-  static const double railStart = 22;
+  /// Breeze 3.1.1: room inside the rail around its entries. The rail's
+  /// glass starts this much before the safe area, so its entries (what the
+  /// remote selects) start right on it.
+  static const double railInset = 12;
+
+  /// Space between the rail and the pages.
+  static const double railGap = 8;
 
   @override
   State<BreezeTvShell> createState() => _BreezeTvShellState();
@@ -223,11 +228,13 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
     final media = MediaQuery.of(context);
     final strings = NavigationStrings.of(context);
     final settings = _inSettings;
-    const pagePadding = EdgeInsets.only(
-      top: BreezeTv.safeVertical,
-      bottom: BreezeTv.safeVertical,
-    );
-    const contentStart = BreezeTvShell.railStart + BreezeTvShell.railWidth + 4;
+    // Breeze 3.1.1: the TV's safe area (BreezeTvLayer puts it in the
+    // screen's insets): the rail's entries and the pages stay inside it,
+    // only the background goes to the edges.
+    final safe = media.padding;
+    final railLeft = safe.left - BreezeTvShell.railInset;
+    final contentStart =
+        railLeft + BreezeTvShell.railWidth + BreezeTvShell.railGap;
 
     final rail = Focus(
       focusNode: _rail,
@@ -285,27 +292,35 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
           onRail: _openRail,
           child: Stack(
             children: [
+              // Every page of every tab (the TV pages, Settings, a phone
+              // page opened from them) lies in the safe area and is cut at
+              // its edges: nothing of it is drawn where a TV may crop.
               Positioned.fill(
-                left: contentStart + media.padding.left,
+                left: contentStart,
+                top: safe.top,
+                right: safe.right,
+                bottom: safe.bottom,
                 child: FocusScope(
                   node: _content,
-                  child: MediaQuery(
-                    data: media.copyWith(
-                      padding: pagePadding,
-                      viewPadding: pagePadding,
+                  child: ClipRect(
+                    child: MediaQuery(
+                      data: media.copyWith(
+                        padding: EdgeInsets.zero,
+                        viewPadding: EdgeInsets.zero,
+                      ),
+                      child: widget.shell,
                     ),
-                    child: widget.shell,
                   ),
                 ),
               ),
-              // The open rail darkens the page beside it a little.
+              // The open rail darkens the page beside it a little (at once:
+              // no fade of a layer as large as the screen on a TV).
               Positioned.fill(
                 child: IgnorePointer(
                   child: ValueListenableBuilder<bool>(
                     valueListenable: _open,
-                    builder: (context, open, _) => AnimatedOpacity(
+                    builder: (context, open, _) => Opacity(
                       opacity: open ? 1 : 0,
-                      duration: OngakuMotion.medium,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -324,9 +339,9 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
                 ),
               ),
               Positioned(
-                left: BreezeTvShell.railStart + media.padding.left,
-                top: BreezeTv.safeVertical,
-                bottom: BreezeTv.safeVertical,
+                left: railLeft,
+                top: safe.top,
+                bottom: safe.bottom,
                 child: rail,
               ),
             ],
@@ -376,24 +391,29 @@ class _TvRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: OngakuMotion.medium,
+      // Breeze 3.1.1: a short widening (it lies over the page, which is
+      // not laid out again).
+      duration: BreezeTvMotion.pageIn,
       curve: OngakuMotion.curve,
       width: open ? BreezeTvShell.railOpenWidth : BreezeTvShell.railWidth,
       // An opaque backing: the open rail lies over the page, whose titles
       // must not show through its labels.
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: GlassSurface(
         blur: false,
-        borderRadius: 30,
-        showShadow: open,
+        borderRadius: 26,
+        showShadow: false,
         // Scrolls only when a very large system text makes it taller than
         // the screen.
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: BreezeTvShell.railInset,
+              vertical: 14,
+            ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: (constraints.maxHeight - 32).clamp(
@@ -440,7 +460,7 @@ class _TvRailItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: BreezeTvPressable(
         focusNode: focusNode,
         onTap: onTap,
@@ -451,41 +471,33 @@ class _TvRailItem extends StatelessWidget {
               : selected
               ? colorScheme.primary
               : colorScheme.onSurface.withValues(alpha: 0.72);
-          return AnimatedContainer(
-            duration: OngakuMotion.quick,
-            curve: OngakuMotion.curve,
-            height: 56,
+          // Breeze 3.1.1: the colour changes at once, no shadow.
+          return Container(
+            height: 48,
             decoration: BoxDecoration(
               color: focused
                   ? colorScheme.primary
                   : selected
                   ? colorScheme.primary.withValues(alpha: 0.14)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                if (focused)
-                  BoxShadow(
-                    color: colorScheme.primary.withValues(alpha: 0.45),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-              ],
+              borderRadius: BorderRadius.circular(24),
             ),
             child: ClipRect(
               child: OverflowBox(
                 alignment: Alignment.centerLeft,
                 minWidth: 0,
-                maxWidth: BreezeTvShell.railOpenWidth - 24,
+                maxWidth:
+                    BreezeTvShell.railOpenWidth - 2 * BreezeTvShell.railInset,
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 60,
-                      child: Icon(icon, size: 28, color: color),
+                      width:
+                          BreezeTvShell.railWidth - 2 * BreezeTvShell.railInset,
+                      child: Icon(icon, size: 24, color: color),
                     ),
                     Expanded(
-                      child: AnimatedOpacity(
+                      child: Opacity(
                         opacity: open ? 1 : 0,
-                        duration: OngakuMotion.quick,
                         child: Text(
                           label,
                           maxLines: 1,
@@ -493,7 +505,7 @@ class _TvRailItem extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: 'Inter',
                             color: color,
-                            fontSize: 19,
+                            fontSize: 16,
                             fontWeight: selected || focused
                                 ? FontWeight.w700
                                 : FontWeight.w600,

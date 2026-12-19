@@ -13,6 +13,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 
 OverlayEntry? _current;
 
@@ -131,9 +132,13 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(18),
                       child: BackdropFilter(
+                        // Breeze 3.1.1: no blur on a TV, an opaque toast.
+                        enabled: BreezeTvMotion.blur,
                         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                         child: Material(
-                          color: const Color(0xD9202024),
+                          color: BreezeTvMotion.lite
+                              ? const Color(0xFF202024)
+                              : const Color(0xD9202024),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,

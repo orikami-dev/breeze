@@ -8,7 +8,6 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/sources_strings.dart';
@@ -17,6 +16,7 @@ import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/radio/radio_station.dart';
 import 'package:musify/ongaku/radio/radio_widgets.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/video/radio_live_button.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart'
@@ -312,7 +312,7 @@ class _Tags extends StatelessWidget {
                   : SourcesStrings.of(context).genre(tag),
               selected: false,
               onTap: () => Navigator.of(context).push(
-                CupertinoPageRoute<void>(
+                BreezePageRoute<void>(
                   builder: (_) => OndeaRadioListPage(
                     title: prettyTag(tag),
                     load: () =>

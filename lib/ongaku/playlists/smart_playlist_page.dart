@@ -10,7 +10,6 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
@@ -23,6 +22,7 @@ import 'package:musify/ongaku/playlists/library_pool.dart' show SongOrigin;
 import 'package:musify/ongaku/playlists/playlists_store.dart';
 import 'package:musify/ongaku/playlists/smart_editor_page.dart';
 import 'package:musify/ongaku/playlists/smart_rules.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/screens/playlist_page.dart';
@@ -51,7 +51,7 @@ List<Color> smartPlaylistColors(String id) {
 void openSmartPlaylist(BuildContext context, String id) {
   unawaited(
     Navigator.of(context).push(
-      CupertinoPageRoute<void>(builder: (_) => OndeaSmartPlaylistPage(id: id)),
+      BreezePageRoute<void>(builder: (_) => OndeaSmartPlaylistPage(id: id)),
     ),
   );
 }
@@ -359,7 +359,7 @@ class SmallPill extends StatelessWidget {
 /// Opens the editor on [playlist].
 Future<void> editSmartPlaylist(BuildContext context, SmartPlaylist playlist) =>
     Navigator.of(context).push(
-      CupertinoPageRoute<void>(
+      BreezePageRoute<void>(
         fullscreenDialog: true,
         builder: (_) => OndeaSmartEditorPage(initial: playlist),
       ),
@@ -368,7 +368,7 @@ Future<void> editSmartPlaylist(BuildContext context, SmartPlaylist playlist) =>
 /// « Playlist intelligente »: the editor, then the new playlist.
 Future<void> createSmartPlaylist(BuildContext context) async {
   final saved = await Navigator.of(context).push(
-    CupertinoPageRoute<SmartPlaylist>(
+    BreezePageRoute<SmartPlaylist>(
       fullscreenDialog: true,
       builder: (_) => const OndeaSmartEditorPage(),
     ),
@@ -401,7 +401,7 @@ Future<void> freezeSmartPlaylist(
   showToastWithButton(context, strings.frozen, strings.view, () {
     if (!context.mounted) return;
     Navigator.of(context).push(
-      CupertinoPageRoute<void>(
+      BreezePageRoute<void>(
         builder: (_) => PlaylistPage(playlistId: playlistId),
       ),
     );

@@ -58,9 +58,9 @@ Future<void> showBreezeTvActions(
   if (actions.isEmpty) return;
   final chosen = await showOndeaGlassSheet<BreezeTvAction>(
     context,
-    width: 460,
+    width: 400,
     handle: false,
-    padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
     builder: (sheet) => _ActionList(
       title: title,
       subtitle: subtitle,
@@ -104,7 +104,7 @@ class _ActionList extends StatelessWidget {
               if (artwork != null) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: SizedBox.square(dimension: 64, child: artwork),
+                  child: SizedBox.square(dimension: 56, child: artwork),
                 ),
                 const SizedBox(width: 16),
               ],
@@ -118,7 +118,7 @@ class _ActionList extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 21,
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: colorScheme.onSurface,
                       ),
@@ -130,7 +130,7 @@ class _ActionList extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 16,
+                          fontSize: 14,
                           color: colorScheme.onSurface.withValues(alpha: 0.6),
                         ),
                       ),
@@ -139,9 +139,9 @@ class _ActionList extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           for (final (index, action) in actions.indexed) ...[
-            if (index > 0) const SizedBox(height: 10),
+            if (index > 0) const SizedBox(height: 8),
             BreezeTvButton(
               key: ValueKey('breeze-tv-action-${action.id ?? index}'),
               icon: action.icon,

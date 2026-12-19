@@ -10,7 +10,6 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/harmonie/glass_menu.dart';
@@ -21,6 +20,7 @@ import 'package:musify/ongaku/podcasts/podcast_library.dart';
 import 'package:musify/ongaku/podcasts/podcast_models.dart';
 import 'package:musify/ongaku/podcasts/podcast_page.dart';
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/artwork_provider.dart';
@@ -43,9 +43,9 @@ class PodcastActions {
 
 /// Opens a show's page above the current tab.
 Future<void> openPodcastShow(BuildContext context, PodcastShow show) =>
-    Navigator.of(context).push(
-      CupertinoPageRoute<void>(builder: (_) => PodcastShowPage(show: show)),
-    );
+    Navigator.of(
+      context,
+    ).push(BreezePageRoute<void>(builder: (_) => PodcastShowPage(show: show)));
 
 /// Opens a show of Apple's chart (its feed is looked up first).
 Future<void> openPodcastEntry(
@@ -55,14 +55,14 @@ Future<void> openPodcastEntry(
   final show = entry.toShow();
   if (show != null) return openPodcastShow(context, show);
   return Navigator.of(context).push(
-    CupertinoPageRoute<void>(builder: (_) => PodcastEntryLoader(entry: entry)),
+    BreezePageRoute<void>(builder: (_) => PodcastEntryLoader(entry: entry)),
   );
 }
 
 /// Opens Library > Podcasts above the current tab.
 Future<void> openPodcastsPage(BuildContext context) =>
     Navigator.of(context)
-        .push(CupertinoPageRoute<void>(builder: (_) => const PodcastsPage()));
+        .push(BreezePageRoute<void>(builder: (_) => const PodcastsPage()));
 
 /// A toast saying why a podcast could not be read.
 void showPodcastError(BuildContext context, Object error) {

@@ -15,7 +15,6 @@ library;
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/ensemble/ensemble_controller.dart';
 import 'package:musify/ongaku/ensemble/ensemble_page.dart';
@@ -25,6 +24,7 @@ import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/ensemble_strings.dart';
 import 'package:musify/ongaku/lecteur/player_controls.dart'
     show OndeaSquareButton;
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:qr/qr.dart';
@@ -106,7 +106,7 @@ class _QrPainter extends CustomPainter {
 Future<void> openBreezeEnsemble(BuildContext context) => Navigator.of(
   context,
   rootNavigator: true,
-).push(CupertinoPageRoute<void>(builder: (_) => const BreezeEnsemblePage()));
+).push(BreezePageRoute<void>(builder: (_) => const BreezeEnsemblePage()));
 
 /// The player's button, beside the audio output: lit during a session.
 class BreezeEnsembleButton extends StatelessWidget {

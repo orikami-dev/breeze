@@ -26,7 +26,6 @@ import 'package:musify/ongaku/decouverte/daily_mix_page.dart'
     show breezeDownloadSongs;
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
-import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_actions.dart';
 import 'package:musify/ongaku/tv/tv_player.dart' show BreezeTvTransport;
 import 'package:musify/ongaku/tv/tv_widgets.dart';
@@ -158,7 +157,7 @@ class BreezeTvSongsView extends StatelessWidget {
         children: [
           BreezeTvHero(
             key: const ValueKey('breeze-tv-list-header'),
-            size: 200,
+            size: 150,
             round: round,
             artwork: artwork,
             eyebrow: eyebrow,
@@ -225,7 +224,12 @@ class BreezeTvMessage extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final action = this.action;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 18, 48, 18),
+      padding: const EdgeInsets.fromLTRB(
+        TvMetrics.pageStart,
+        16,
+        TvMetrics.pageEnd,
+        16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -246,7 +250,7 @@ class BreezeTvMessage extends StatelessWidget {
                   text,
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 21,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
@@ -310,7 +314,12 @@ class BreezeTvSongRow extends StatelessWidget {
     return BreezeTvRow.custom(
       itemCount: 1,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(TvMetrics.pageStart, 3, 48, 3),
+        padding: const EdgeInsets.fromLTRB(
+          TvMetrics.pageStart,
+          2,
+          TvMetrics.pageEnd,
+          2,
+        ),
         child: BreezeTvRowItem(
           index: 0,
           child: BreezeTvPressable(
@@ -337,113 +346,98 @@ class BreezeTvSongRow extends StatelessWidget {
               final ink = focused
                   ? colorScheme.onPrimary
                   : colorScheme.onSurface;
-              return AnimatedScale(
-                scale: focused ? 1.015 : 1,
-                duration: OngakuMotion.quick,
-                curve: OngakuMotion.curve,
-                child: AnimatedContainer(
-                  duration: OngakuMotion.quick,
-                  curve: OngakuMotion.curve,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
+              // Breeze 3.1.1: the colour changes at once, no shadow, no
+              // scale (a whole row of text grown is redrawn on every frame).
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: focused
+                      ? colorScheme.primary
+                      : colorScheme.onSurface.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
                     color: focused
-                        ? colorScheme.primary
-                        : colorScheme.onSurface.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: focused
-                          ? Colors.white.withValues(alpha: 0.7)
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      if (focused)
-                        BoxShadow(
-                          color: colorScheme.primary.withValues(alpha: 0.4),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                    ],
+                        ? Colors.white.withValues(alpha: 0.7)
+                        : Colors.transparent,
+                    width: 2,
                   ),
-                  child: Row(
-                    children: [
-                      if (number != null || !cover)
-                        SizedBox(
-                          width: 40,
-                          child: Text(
-                            '${number ?? index + 1}',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                              color: ink.withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ),
-                      if (cover) ...[
-                        const SizedBox(width: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: SizedBox.square(
-                            dimension: 48,
-                            child: breezeTvSongArt(song),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
-                                color: ink,
-                              ),
-                            ),
-                            if (artist.isNotEmpty)
-                              Text(
-                                artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                  color: ink.withValues(alpha: 0.65),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (seconds > 0) ...[
-                        const SizedBox(width: 18),
-                        Text(
-                          breezeTvLength(seconds),
+                ),
+                child: Row(
+                  children: [
+                    if (number != null || !cover)
+                      SizedBox(
+                        width: 36,
+                        child: Text(
+                          '${number ?? index + 1}',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
                             fontFeatures: const [FontFeature.tabularFigures()],
                             color: ink.withValues(alpha: 0.6),
                           ),
                         ),
-                      ],
+                      ),
+                    if (cover) ...[
+                      const SizedBox(width: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox.square(
+                          dimension: 40,
+                          child: breezeTvSongArt(song),
+                        ),
+                      ),
                     ],
-                  ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: ink,
+                            ),
+                          ),
+                          if (artist.isNotEmpty)
+                            Text(
+                              artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: ink.withValues(alpha: 0.65),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (seconds > 0) ...[
+                      const SizedBox(width: 14),
+                      Text(
+                        breezeTvLength(seconds),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: ink.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               );
             },

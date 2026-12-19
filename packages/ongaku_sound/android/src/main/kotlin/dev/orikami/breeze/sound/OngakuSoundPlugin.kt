@@ -901,6 +901,9 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     /** Enables the launcher alias of [palette] and disables the others. */
     private fun setLauncherIcon(palette: String): Boolean {
         val pm = context.packageManager
+        // Breeze 3.1.1: never on a TV (its launcher shows the banner; the
+        // switch closed the app on its first launch there).
+        if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) return false
         val wanted = "$PALETTE_ALIAS$palette"
         @Suppress("DEPRECATION")
         val activities = pm.getPackageInfo(

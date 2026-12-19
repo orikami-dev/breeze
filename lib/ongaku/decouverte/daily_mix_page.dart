@@ -10,7 +10,6 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +21,7 @@ import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/mix/song_mix_actions.dart'
     show saveSongMixPlaylist;
 import 'package:musify/ongaku/mix/song_mix_page.dart' show SongMixCover;
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/services/common_services.dart'
@@ -105,7 +105,7 @@ class _BreezeDailyMixPageState extends State<BreezeDailyMixPage> {
     showToastWithButton(context, strings.saved, strings.view, () {
       if (!mounted) return;
       Navigator.of(context).push(
-        CupertinoPageRoute<void>(
+        BreezePageRoute<void>(
           builder: (_) => PlaylistPage(playlistId: playlistId),
         ),
       );

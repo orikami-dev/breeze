@@ -22,6 +22,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/tv/tv_motion.dart';
 
 abstract final class BreezeTv {
   static const _channel = MethodChannel('ongaku_android/tv');
@@ -30,9 +31,10 @@ abstract final class BreezeTv {
   /// start), and always false on phones, tablets and desktops.
   static final ValueNotifier<bool> active = ValueNotifier<bool>(false);
 
-  /// Text a little larger than on a phone: the screen is seen from the
-  /// sofa (10-foot layout).
-  static const double textScale = 1.12;
+  /// Text size on a TV. Breeze 3.1.1: 1 (1.12 before): the TV pages set
+  /// their own 10-foot sizes, and the larger text filled the screen too
+  /// much (Orikami, on a real TV).
+  static const double textScale = 1;
 
   /// TV safe area (overscan): Android TV's 5 % of the screen, on a
   /// 960 x 540 dp screen.
@@ -50,6 +52,8 @@ abstract final class BreezeTv {
       final isTv = await _channel.invokeMethod<bool>('isTv') ?? false;
       if (isTv) {
         logger.log('Breeze TV: 10-foot layout');
+        // Breeze 3.1.1: a TV has little memory for pictures.
+        BreezeTvMotion.applyImageBudget();
         active.value = true;
       }
     } on MissingPluginException {

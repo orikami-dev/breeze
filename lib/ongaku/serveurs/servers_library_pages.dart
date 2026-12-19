@@ -14,7 +14,6 @@ library;
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler;
@@ -26,6 +25,7 @@ import 'package:musify/ongaku/serveurs/server_catalog.dart';
 import 'package:musify/ongaku/serveurs/server_models.dart';
 import 'package:musify/ongaku/serveurs/server_store.dart';
 import 'package:musify/ongaku/serveurs/servers_settings_page.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 import 'package:musify/utilities/app_utils.dart' show getItemBorderRadius;
@@ -50,7 +50,7 @@ Future<void> playServerSongs(
 }
 
 Future<void> _push(BuildContext context, Widget page) =>
-    Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(BreezePageRoute<void>(builder: (_) => page));
 
 /// Library > Serveurs.
 class ServersLibraryPage extends StatefulWidget {

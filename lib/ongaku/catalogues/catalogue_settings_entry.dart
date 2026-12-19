@@ -8,7 +8,6 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/catalogues/catalogue_keys.dart';
@@ -18,6 +17,7 @@ import 'package:musify/ongaku/catalogues/catalogue_widgets.dart';
 import 'package:musify/ongaku/catalogues/free_music.dart';
 import 'package:musify/ongaku/catalogues/jamendo_client.dart';
 import 'package:musify/ongaku/l10n/catalogue_strings.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart' show BreezePageRoute;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_key_editor.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
@@ -58,7 +58,7 @@ class FreeMusicSettingsRow extends StatelessWidget {
               ? strings.off
               : on.map((c) => c.label).join(', '),
           onTap: () => Navigator.of(context).push(
-            CupertinoPageRoute<void>(
+            BreezePageRoute<void>(
               builder: (_) => const FreeMusicSettingsPage(),
             ),
           ),

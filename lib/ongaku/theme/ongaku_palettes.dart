@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart' show BreezeTv;
 import 'package:musify/theme/app_themes.dart' show themeMode;
 
 /// Page, card and text colours of a palette, for day or night.
@@ -322,17 +323,31 @@ AppLifecycleListener? _iconListener;
 String ondeaLauncherAlias(OngakuPalette palette, ThemeMode mode) =>
     mode == ThemeMode.system ? '${palette.iconName}_auto' : palette.iconName;
 
+/// Breeze 3.1.1: whether the launcher icon follows the theme. Never on a
+/// TV: its launcher shows the banner, not these icons, and switching the
+/// launcher aliases there closed the app on its first launch (Orikami's
+/// TV, 2026-12-19: started from an alias, the task went with it).
+bool ondeaSwitchesLauncherIcon({
+  required TargetPlatform platform,
+  required bool tv,
+}) => platform == TargetPlatform.android && !tv;
+
 /// Keeps the launcher icon on the theme's, and the opening screen on the
 /// app's day or night mode (Android).
 void ongakuWatchPaletteIcon() {
   if (defaultTargetPlatform != TargetPlatform.android) return;
   _iconListener ??= AppLifecycleListener(
     onHide: () {
-      _channel
-          .invokeMethod('setLauncherIcon', {
-            'palette': ondeaLauncherAlias(ongakuPalette.value, themeMode),
-          })
-          .catchError((Object _) => null);
+      if (ondeaSwitchesLauncherIcon(
+        platform: defaultTargetPlatform,
+        tv: BreezeTv.active.value,
+      )) {
+        _channel
+            .invokeMethod('setLauncherIcon', {
+              'palette': ondeaLauncherAlias(ongakuPalette.value, themeMode),
+            })
+            .catchError((Object _) => null);
+      }
       // The next opening screen takes the app's day or night mode.
       _channel
           .invokeMethod('setOpeningMode', {'mode': themeMode.name})

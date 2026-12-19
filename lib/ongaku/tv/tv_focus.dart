@@ -86,6 +86,13 @@ class BreezeTvLayer extends StatelessWidget {
 
   final Widget child;
 
+  /// Breeze 3.1.1: the TV's safe area on a screen of [size]: 5 % of each
+  /// side (Android TV's overscan margins; 48 x 27 dp at 960 x 540).
+  static EdgeInsets safeInsets(Size size) => EdgeInsets.symmetric(
+    horizontal: (size.width * 0.05).roundToDouble(),
+    vertical: (size.height * 0.05).roundToDouble(),
+  );
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
@@ -94,9 +101,25 @@ class BreezeTvLayer extends StatelessWidget {
       builder: (context, tv, child) {
         if (!tv) return child!;
         final media = MediaQuery.of(context);
+        // Breeze 3.1.1: the TV's safe area (overscan) for every page,
+        // sheet and dialog: what reads the screen's insets keeps 5 % of the
+        // screen free on each side, as if the TV's edges were bars.
+        final safe = BreezeTvLayer.safeInsets(media.size);
+        EdgeInsets atLeast(EdgeInsets insets) => EdgeInsets.fromLTRB(
+          insets.left < safe.left ? safe.left : insets.left,
+          insets.top < safe.top ? safe.top : insets.top,
+          insets.right < safe.right ? safe.right : insets.right,
+          insets.bottom < safe.bottom ? safe.bottom : insets.bottom,
+        );
         return MediaQuery(
           data: media.copyWith(
+            padding: atLeast(media.padding),
+            viewPadding: atLeast(media.viewPadding),
             navigationMode: NavigationMode.directional,
+            // Breeze 3.1.1: the system's « remove animations », which the
+            // app's helpers follow (sheets and dialogs as a short fade, still
+            // artwork, the cover's colour at once): see BreezeTvMotion.
+            disableAnimations: true,
             textScaler: TextScaler.linear(
               media.textScaler.scale(16) / 16 * BreezeTv.textScale,
             ),
@@ -329,21 +352,22 @@ class BreezeTvRingPainter extends CustomPainter {
     final round = (outer.width - outer.height).abs() < 6 && short <= 96;
     final radius = round ? short / 2 : (short / 2).clamp(0.0, 16.0);
     final rrect = RRect.fromRectAndRadius(outer, Radius.circular(radius));
+    // Breeze 3.1.1: a wide soft line instead of a blurred glow (a blur is
+    // costly for a TV's graphics chip).
     canvas
-      ..drawRRect(
-        rrect,
-        Paint()
-          ..color = color.withValues(alpha: 0.45)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 6
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-      )
       ..drawRRect(
         rrect,
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3,
+      )
+      ..drawRRect(
+        rrect.inflate(3),
+        Paint()
+          ..color = color.withValues(alpha: 0.3)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4,
       )
       ..drawRRect(
         rrect.deflate(2),

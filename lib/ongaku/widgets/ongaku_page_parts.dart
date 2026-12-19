@@ -13,6 +13,7 @@ import 'package:musify/ongaku/profils/profils_sheet.dart';
 import 'package:musify/ongaku/theme/artwork_palette.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/utilities/artwork_provider.dart';
 
 /// Side margin of Apple Music pages, wider on open screens.
@@ -589,15 +590,34 @@ class OngakuCoverImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = this.url;
     if (url == null || url.isEmpty) return const _CoverPlaceholder();
-    return Image(
-      image: ArtworkProvider.get(url),
-      fit: fit,
-      width: double.infinity,
-      height: double.infinity,
-      gaplessPlayback: true,
-      errorBuilder: (_, __, ___) => const _CoverPlaceholder(),
+    final provider = ArtworkProvider.get(url);
+    if (!BreezeTvMotion.lite) return _image(provider);
+    // Breeze 3.1.1: on a TV, decoded at the size shown, never whole (a
+    // 1280 px cover in a 130 dp card is 3.5 MB of graphics memory).
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = breezeTvDecodeSize(
+          box.maxWidth,
+          box.maxHeight,
+          MediaQuery.devicePixelRatioOf(context),
+        );
+        return _image(
+          size == null
+              ? provider
+              : ResizeImage(provider, width: size.width, height: size.height),
+        );
+      },
     );
   }
+
+  Widget _image(ImageProvider provider) => Image(
+    image: provider,
+    fit: fit,
+    width: double.infinity,
+    height: double.infinity,
+    gaplessPlayback: true,
+    errorBuilder: (_, __, ___) => const _CoverPlaceholder(),
+  );
 }
 
 class _CoverPlaceholder extends StatelessWidget {
