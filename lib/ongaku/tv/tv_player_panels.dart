@@ -17,6 +17,7 @@ library;
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
@@ -336,43 +337,72 @@ class BreezeTvLyricsPanelState extends State<BreezeTvLyricsPanel> {
     SchedulerBinding.instance.addPostFrameCallback((_) => _follow());
   }
 
-  /// Brings the line sung into the upper third, unless the remote reads.
-  void _follow({bool jump = false}) {
-    if (!mounted || _focused || !_scroll.hasClients) return;
-    if (_current < 0) {
-      _scroll.jumpTo(0);
-      return;
+  /// The scroll offset that puts each line's top at the top of the panel.
+  List<double> _lineTops() {
+    final tops = <double>[];
+    for (final key in _keys) {
+      final box = key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) continue;
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) continue;
+      tops.add(viewport.getOffsetToReveal(box, 0).offset);
     }
-    final context = _keys.elementAtOrNull(_current)?.currentContext;
-    if (context == null) return;
-    unawaited(
-      Scrollable.ensureVisible(
-        context,
-        alignment: 0.3,
-        duration: jump ? Duration.zero : const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      ),
-    );
+    return tops;
   }
 
-  /// Moves the lyrics by a third of the panel. False when they cannot
-  /// move that way (the end, or no lyrics).
+  void _scrollTo(double target, {bool jump = false}) {
+    final position = _scroll.position;
+    target = target.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((target - position.pixels).abs() < 1) return;
+    if (jump) {
+      _scroll.jumpTo(target);
+    } else {
+      unawaited(
+        _scroll.animateTo(
+          target,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+  }
+
+  /// Brings the line sung near the top, the line before it above (a whole
+  /// line at the top edge: none is cut there), unless the remote reads.
+  void _follow({bool jump = false}) {
+    if (!mounted || _focused || !_scroll.hasClients) return;
+    final tops = _lineTops();
+    if (_current <= 0 || tops.length != _keys.length) {
+      _scrollTo(0, jump: jump);
+      return;
+    }
+    _scrollTo(tops[_current - 1], jump: jump);
+  }
+
+  /// Moves the lyrics by about half the panel, a line's top at the top
+  /// edge. False when they cannot move that way (the end, or no lyrics).
   bool scroll(bool down) {
     if (!_scroll.hasClients) return false;
     final position = _scroll.position;
-    final step = position.viewportDimension / 3;
-    final target = (position.pixels + (down ? step : -step)).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    if ((target - position.pixels).abs() < 1) return false;
-    unawaited(
-      _scroll.animateTo(
-        target,
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOut,
-      ),
-    );
+    final pixels = position.pixels;
+    final reach = position.viewportDimension * 0.6;
+    final tops = _lineTops();
+    double? target;
+    if (down) {
+      for (final top in tops) {
+        if (top > pixels + 1 && top <= pixels + reach) target = top;
+      }
+      target ??= tops.where((t) => t > pixels + 1).firstOrNull;
+    } else {
+      for (final top in tops.reversed) {
+        if (top < pixels - 1 && top >= pixels - reach) target = top;
+      }
+      target ??= tops.lastWhere((t) => t < pixels - 1, orElse: () => 0);
+    }
+    if (target == null) return false;
+    target = target.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((target - pixels).abs() < 1) return false;
+    _scrollTo(target);
     return true;
   }
 
@@ -476,7 +506,7 @@ class BreezeTvQueuePanel extends StatefulWidget {
     required this.source,
     required this.nodeOf,
     required this.controller,
-    required this.onRows,
+    required this.onLayout,
   });
 
   final OndeaQueueSource source;
@@ -485,8 +515,9 @@ class BreezeTvQueuePanel extends StatefulWidget {
   final FocusNode Function(int row) nodeOf;
   final ScrollController controller;
 
-  /// How many rows there are (the song playing and those after it).
-  final ValueChanged<int> onRows;
+  /// How many rows there are (the song playing and those after it), and
+  /// the height of one: the rows fill the panel exactly, none cut.
+  final void Function(int rows, double extent) onLayout;
 
   @override
   State<BreezeTvQueuePanel> createState() => _BreezeTvQueuePanelState();
@@ -582,24 +613,37 @@ class _BreezeTvQueuePanelState extends State<BreezeTvQueuePanel> {
             final queue = snapshot.data ?? const <Map>[];
             final current = widget.source.currentIndex.clamp(0, queue.length);
             final rows = queue.length - current;
-            widget.onRows(rows);
-            if (rows <= 0) return _empty(context);
-            return ListView.builder(
-              key: const ValueKey('breeze-tv-player-queue-list'),
-              controller: widget.controller,
-              padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
-              itemExtent: extent,
-              itemCount: rows + (rows == 1 ? 1 : 0),
-              itemBuilder: (context, row) {
-                if (row >= rows) return _empty(context);
-                final index = current + row;
-                return BreezeTvQueueRow(
-                  key: ValueKey('breeze-tv-player-queue-row-$row'),
-                  song: queue[index],
-                  focusNode: widget.nodeOf(row),
-                  playing: row == 0,
-                  onTap: () => widget.source.play(index),
-                  onMenu: () => unawaited(_menu(context, queue, index)),
+            if (rows <= 0) {
+              widget.onLayout(0, extent);
+              return _empty(context);
+            }
+            return LayoutBuilder(
+              builder: (context, box) {
+                // Whole rows only: the height shared between as many rows
+                // as fit, so no row is cut at the bottom.
+                final fit = (box.maxHeight / extent).floor().clamp(1, 1000);
+                final row = box.maxHeight.isFinite
+                    ? box.maxHeight / fit
+                    : extent;
+                widget.onLayout(rows, row);
+                return ListView.builder(
+                  key: const ValueKey('breeze-tv-player-queue-list'),
+                  controller: widget.controller,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  itemExtent: row,
+                  itemCount: rows + (rows == 1 ? 1 : 0),
+                  itemBuilder: (context, row) {
+                    if (row >= rows) return _empty(context);
+                    final index = current + row;
+                    return BreezeTvQueueRow(
+                      key: ValueKey('breeze-tv-player-queue-row-$row'),
+                      song: queue[index],
+                      focusNode: widget.nodeOf(row),
+                      playing: row == 0,
+                      onTap: () => widget.source.play(index),
+                      onMenu: () => unawaited(_menu(context, queue, index)),
+                    );
+                  },
                 );
               },
             );

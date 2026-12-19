@@ -124,8 +124,9 @@ enum _Zone { buttons, progress, lyrics, queue }
 /// The remote: the buttons (Précédent, Lecture/Pause where it starts,
 /// Suivant, Favori, Paroles, File d'attente), Up for the progress bar
 /// (Left/Right: 10 s), Right from the last button into the panels; in the
-/// lyrics Up/Down scroll, in the queue Up/Down move, OK plays, OK held (or
-/// the menu key) opens the row's actions; Left goes back to the buttons.
+/// lyrics Up/Down scroll (Down at their end, or Right: the queue), in the
+/// queue Up/Down move, OK plays, OK held (or the menu key) opens the row's
+/// actions; Left goes back to the buttons.
 /// Back: from a panel to the buttons, then closes the player. The media
 /// keys work everywhere (`BreezeTvLayer`).
 ///
@@ -156,14 +157,12 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
   final _queueScroll = ScrollController();
   final _lyricsKey = GlobalKey<BreezeTvLyricsPanelState>();
 
-  /// The button with the remote (its label shows under the row).
-  final _focusedButton = ValueNotifier<int?>(_playIndex);
-
   late BreezeTvPanels _panels = BreezeTvPanels.load();
   BreezeTvPanelArrangement _arrangement = BreezeTvPanelArrangement.stacked;
   int _button = _playIndex;
   int _queueRow = 0;
   int _rows = 0;
+  double _queueExtent = 60;
 
   BreezeTvTransport get _transport => BreezeTvTransport.instance;
 
@@ -172,12 +171,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     super.initState();
     for (final (i, node) in _buttons.indexed) {
       node.addListener(() {
-        if (node.hasFocus) {
-          _button = i;
-          _focusedButton.value = i;
-        } else if (_focusedButton.value == i) {
-          _focusedButton.value = null;
-        }
+        if (node.hasFocus) _button = i;
       });
     }
   }
@@ -190,7 +184,6 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     _progress.dispose();
     _lyrics.dispose();
     _queueScroll.dispose();
-    _focusedButton.dispose();
     super.dispose();
   }
 
@@ -229,18 +222,18 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     });
   }
 
-  /// Keeps queue row [row] in view, a row of context above it.
+  /// Keeps queue row [row] in view, by whole rows, with a row of context
+  /// above and below it when the panel shows three rows or more.
   void _reveal(int row) {
     if (!_queueScroll.hasClients) return;
     final position = _queueScroll.position;
-    final extent = breezeTvQueueRowExtent(context);
-    final top = row * extent;
-    final viewport = position.viewportDimension;
-    var target = position.pixels;
-    if (top - extent < target) target = top - extent;
-    if (top + 2 * extent > target + viewport)
-      target = top + 2 * extent - viewport;
-    target = target.clamp(0.0, position.maxScrollExtent);
+    final extent = _queueExtent;
+    final count = (position.viewportDimension / extent).round().clamp(1, 999);
+    final context = count >= 3 ? 1 : 0;
+    var first = (position.pixels / extent).round();
+    if (row - context < first) first = row - context;
+    if (row + context > first + count - 1) first = row + context - count + 1;
+    final target = (first * extent).clamp(0.0, position.maxScrollExtent);
     if ((target - position.pixels).abs() >= 1) _queueScroll.jumpTo(target);
   }
 
@@ -301,7 +294,8 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
           _focusQueue(0);
         }
         if (left) _focusButtons();
-        if (right && columns) _focusQueue(_queueRow);
+        // The queue, beside or below: the lyrics can be long to scroll.
+        if (right && _panels.queue) _focusQueue(_queueRow);
       case _Zone.queue:
         if (up) {
           if (_queueRow > 0) {
@@ -432,8 +426,6 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
                 ),
                 const SizedBox(height: 14),
                 _buttonsRow(context, item),
-                const SizedBox(height: 6),
-                _label(context, TextAlign.start),
               ],
             ),
           ),
@@ -480,8 +472,6 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
               ),
               const SizedBox(height: 12),
               _buttonsRow(context, item),
-              const SizedBox(height: 6),
-              _label(context, TextAlign.center),
             ],
           ),
         ),
@@ -513,7 +503,10 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
             source: widget.queue,
             nodeOf: _queueNode,
             controller: _queueScroll,
-            onRows: (rows) => _rows = rows,
+            onLayout: (rows, extent) {
+              _rows = rows;
+              _queueExtent = extent;
+            },
           )
         : null;
     if (lyrics == null) return queue!;
@@ -531,47 +524,6 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     );
   }
 
-  /// The label of the button with the remote, under the row.
-  Widget _label(BuildContext context, TextAlign align) {
-    final tv = TvStrings.of(context);
-    final style = TextStyle(
-      fontFamily: 'Inter',
-      fontSize: 15,
-      fontWeight: FontWeight.w700,
-      color: Colors.white.withValues(alpha: 0.9),
-    );
-    return ValueListenableBuilder<int?>(
-      valueListenable: _focusedButton,
-      builder: (context, index, _) {
-        Widget text(String label) => Text(
-          label,
-          key: const ValueKey('breeze-tv-player-label'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: align,
-          style: style,
-        );
-        if (index == _playIndex) {
-          return StreamBuilder<bool>(
-            stream: _transport.playingChanges,
-            initialData: _transport.playing,
-            builder: (context, snapshot) =>
-                text((snapshot.data ?? false) ? tv.pause : tv.play),
-          );
-        }
-        return text(switch (index) {
-          0 => tv.previous,
-          2 => tv.next,
-          3 => tv.like,
-          _lyricsIndex => tv.lyrics,
-          _queueIndex => tv.queue,
-          // Keeps the line's height.
-          _ => ' ',
-        });
-      },
-    );
-  }
-
   Widget _buttonsRow(BuildContext context, MediaItem item) {
     final tv = TvStrings.of(context);
     final transport = _transport;
@@ -582,10 +534,12 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
       fit: BoxFit.scaleDown,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _TvButton(
             key: const ValueKey('breeze-tv-player-previous'),
             focusNode: _buttons[0],
+            labelAlignment: Alignment.centerLeft,
             icon: Icons.skip_previous_rounded,
             label: tv.previous,
             onTap: transport.previous,
@@ -661,6 +615,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
           _TvButton(
             key: const ValueKey('breeze-tv-player-queue'),
             focusNode: _buttons[_queueIndex],
+            labelAlignment: Alignment.centerRight,
             size: 40,
             icon: Icons.queue_music_rounded,
             label: tv.queue,
@@ -674,8 +629,8 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
 }
 
 /// A round button of the player: white in focus (a little larger), lit
-/// in the theme's colour while on (lyrics shown, song in the favourites).
-/// Its label shows once, under the row. No shadow, no animation.
+/// in the theme's colour while on (lyrics shown, song in the favourites),
+/// its label under it while it has the remote. No shadow, no animation.
 class _TvButton extends StatelessWidget {
   const _TvButton({
     super.key,
@@ -686,7 +641,12 @@ class _TvButton extends StatelessWidget {
     this.size = 44,
     this.active = false,
     this.autofocus = false,
+    this.labelAlignment = Alignment.center,
   });
+
+  /// The tallest button: every button is centred in this height, so the
+  /// labels line up.
+  static const double cell = 54;
 
   final IconData icon;
   final String label;
@@ -696,41 +656,79 @@ class _TvButton extends StatelessWidget {
   final bool active;
   final bool autofocus;
 
+  /// Where the label sits under the button (the row's ends keep it inside).
+  final Alignment labelAlignment;
+
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final labelHeight = MediaQuery.textScalerOf(context).scale(15) * 1.35;
     return BreezeTvPressable(
       focusNode: focusNode,
       autofocus: autofocus,
       onTap: onTap,
       semanticLabel: label,
-      builder: (context, focused) => Transform.scale(
-        scale: focused ? 1.12 : 1,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: focused
-                ? Colors.white
-                : Colors.white.withValues(alpha: active ? 0.24 : 0.12),
-            border: Border.all(
-              color: active && !focused
-                  ? primary.withValues(alpha: 0.9)
-                  : Colors.white.withValues(alpha: focused ? 0 : 0.16),
-              width: active && !focused ? 2 : 1,
+      builder: (context, focused) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: size,
+            height: cell,
+            child: Center(
+              child: Transform.scale(
+                scale: focused ? 1.12 : 1,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: focused
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: active ? 0.24 : 0.12),
+                    border: Border.all(
+                      color: active && !focused
+                          ? primary.withValues(alpha: 0.9)
+                          : Colors.white.withValues(alpha: focused ? 0 : 0.16),
+                      width: active && !focused ? 2 : 1,
+                    ),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: size * 0.5,
+                    color: focused
+                        ? (active ? primary : Colors.black)
+                        : active
+                        ? Color.lerp(primary, Colors.white, 0.25)
+                        : Colors.white,
+                  ),
+                ),
+              ),
             ),
           ),
-          child: Icon(
-            icon,
-            size: size * 0.5,
-            color: focused
-                ? (active ? primary : Colors.black)
-                : active
-                ? Color.lerp(primary, Colors.white, 0.25)
-                : Colors.white,
+          const SizedBox(height: 8),
+          // The label does not widen the button: it may pass its sides.
+          SizedBox(
+            width: size,
+            height: labelHeight,
+            child: OverflowBox(
+              maxWidth: 220,
+              alignment: labelAlignment,
+              child: focused
+                  ? Text(
+                      label,
+                      key: const ValueKey('breeze-tv-player-label'),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    )
+                  : null,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
