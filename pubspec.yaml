@@ -86,6 +86,10 @@ dependency_overrides:
   # (packages/dynamic_color/BREEZE.md).
   dynamic_color:
     path: ./packages/dynamic_color
+  # Breeze 3.1.1 (lecture): just_audio whose effects cope with a device
+  # without equalizer (packages/just_audio/BREEZE.md).
+  just_audio:
+    path: ./packages/just_audio
 
 flutter:
   generate: true

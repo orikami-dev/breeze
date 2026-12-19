@@ -31,6 +31,7 @@ import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/filtres/filtres_hooks.dart'; // Breeze 2.3
 import 'package:musify/ongaku/invite/guest_mode.dart'; // Breeze 2.5
+import 'package:musify/ongaku/lecteur/stream_resolve.dart'; // Breeze 3.1.1
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/profils/profils_service.dart'; // Breeze 3.0
 import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
@@ -115,12 +116,17 @@ const Duration _cacheValidationDuration = Duration(hours: 1);
 /// Fetches a stream manifest for a song, honoring proxy settings.
 // Breeze 3.1: « Utiliser un proxy » off = no proxy at all (Musify fell back
 // on public proxy lists after any failed lookup).
+// Breeze 3.1.1: one lookup per song at a time, songs ahead in turn, time
+// limits that follow the device (lib/ongaku/lecteur/stream_resolve.dart).
 Future<StreamManifest?> _fetchStreamManifest(String songId) =>
-    breezeFetchStreamManifest(
+    breezeSharedManifest(
       songId,
-      proxyOn: useProxy.value,
-      direct: (id) =>
-          getManifestWithFallback(ytClient, id, timeout: _manifestTimeout),
+      () => breezeFetchStreamManifest(
+        songId,
+        proxyOn: useProxy.value,
+        direct: (id) =>
+            breezeResolveManifest(ytClient, id, phoneCeiling: _manifestTimeout),
+      ),
     );
 
 /// Returns a cached song URL if present and still valid.
@@ -795,6 +801,7 @@ Future<AudioOnlyStreamInfo?> fetchBestAudioStream(String? songId) async {
     }
 
     _cacheSelectedAudioStream(songId, selectedStream);
+    breezeNoteStream(songId, selectedStream); // Breeze 3.1.1: for the logs
     return selectedStream;
   } on TimeoutException catch (_) {
     logger.log('fetchBestAudioStream request timed out for $songId');

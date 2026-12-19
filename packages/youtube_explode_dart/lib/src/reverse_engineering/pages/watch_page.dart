@@ -168,7 +168,11 @@ class WatchPage extends YoutubePage<WatchPageInitialData> {
       }
 
       if (!result.isVideoAvailable) {
-        throw VideoUnavailableException.unavailable(VideoId(videoId));
+        // Breeze 3.1.1: says which page came back (consent, bot check...).
+        throw WatchPageUnavailableException(
+          VideoId(videoId),
+          hint: WatchPageUnavailableException.hintOf(req.body),
+        );
       }
       return result;
     });

@@ -92,6 +92,16 @@ class OngakuSound {
   static Future<bool> isSupported() async =>
       await _methods.invokeMethod<bool>('isSupported') ?? false;
 
+  /// Breeze 3.1.1: whether the player's equalizer (Android's Equalizer
+  /// effect, used by just_audio) exists on this device. False on some
+  /// Android TVs.
+  static Future<bool> equalizerAvailable() async =>
+      await _methods.invokeMethod<bool>('equalizerAvailable') ?? false;
+
+  /// Breeze 3.1.1: Android's « low RAM » flag (ActivityManager).
+  static Future<bool> isLowRamDevice() async =>
+      await _methods.invokeMethod<bool>('isLowRamDevice') ?? false;
+
   /// Applies the effects to the player's audio session.
   static Future<bool> attach(int sessionId) async =>
       await _methods.invokeMethod<bool>('attach', {'sessionId': sessionId}) ??
