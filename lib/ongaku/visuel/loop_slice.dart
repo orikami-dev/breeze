@@ -176,7 +176,16 @@ List<LoopSlicePiece>? _readIndex(ByteData data, int from, int end, int anchor) {
 /// back so the first one starts at zero (they would otherwise play at
 /// their time in the whole clip, after a long still picture). Null when
 /// [pieces] is not a run of whole `moof` + `mdat` boxes.
-Uint8List? buildLoopSlice(Uint8List init, Uint8List pieces) {
+///
+/// [length], when given, is how long the pieces play: the head's
+/// durations (`mvhd`, `mehd`, `tkhd`, `mdhd`) are set to it. The head
+/// otherwise still tells the whole clip's length, and the phone's player
+/// then holds the last picture until that time is over before it loops.
+Uint8List? buildLoopSlice(
+  Uint8List init,
+  Uint8List pieces, {
+  Duration? length,
+}) {
   final out = Uint8List(init.length + pieces.length)
     ..setRange(0, init.length, init)
     ..setRange(init.length, init.length + pieces.length, pieces);
@@ -195,7 +204,95 @@ Uint8List? buildLoopSlice(Uint8List init, Uint8List pieces) {
     }
     at += box.size;
   }
-  return fragments == 0 ? null : out;
+  if (fragments == 0) return null;
+  if (length != null && length > Duration.zero) {
+    _setLength(out, data, init.length, length);
+  }
+  return out;
+}
+
+/// Sets the durations of the head (`moov`, within the first [end] bytes)
+/// to [length]. A head it cannot read is left as it is.
+void _setLength(Uint8List bytes, ByteData data, int end, Duration length) {
+  int scaled(int timescale) => length.inMicroseconds * timescale ~/ 1000000;
+
+  /// The boxes right inside [from]..[to].
+  Iterable<({String type, int content, int end})> inside(
+    int from,
+    int to,
+  ) sync* {
+    var at = from;
+    while (at < to) {
+      final box = _box(bytes, data, at);
+      if (box == null || at + box.size > to) return;
+      yield (
+        type: _type(bytes, at),
+        content: at + box.header,
+        end: at + box.size,
+      );
+      at += box.size;
+    }
+  }
+
+  /// Writes [value] in the duration field found [v0] (32 bits) or [v1]
+  /// (64 bits) bytes into a full box, by its version.
+  void put(
+    ({String type, int content, int end}) box,
+    int v0,
+    int v1,
+    int value,
+  ) {
+    final version = data.getUint8(box.content);
+    if (version == 0) {
+      if (box.content + v0 + 4 > box.end) return;
+      data.setUint32(box.content + v0, value.clamp(0, 0xFFFFFFFF));
+    } else if (version == 1) {
+      if (box.content + v1 + 8 > box.end) return;
+      data.setUint64(box.content + v1, value);
+    }
+  }
+
+  /// The timescale found [v0] or [v1] bytes into a full box.
+  int? timescale(({String type, int content, int end}) box, int v0, int v1) {
+    final at = box.content + (data.getUint8(box.content) == 0 ? v0 : v1);
+    if (at + 4 > box.end) return null;
+    final value = _u32(data, at);
+    return value == 0 ? null : value;
+  }
+
+  for (final moov in inside(0, end)) {
+    if (moov.type != 'moov') continue;
+    final children = inside(moov.content, moov.end).toList();
+    int? movie;
+    for (final child in children) {
+      if (child.type == 'mvhd' && child.content + 4 <= child.end) {
+        movie = timescale(child, 12, 20);
+        if (movie != null) put(child, 16, 24, scaled(movie));
+      }
+    }
+    if (movie == null) return;
+    for (final child in children) {
+      if (child.type == 'mvex') {
+        for (final mehd in inside(child.content, child.end)) {
+          if (mehd.type == 'mehd' && mehd.content + 4 <= mehd.end) {
+            put(mehd, 4, 4, scaled(movie));
+          }
+        }
+      }
+      if (child.type != 'trak') continue;
+      for (final part in inside(child.content, child.end)) {
+        if (part.type == 'tkhd' && part.content + 4 <= part.end) {
+          put(part, 20, 28, scaled(movie));
+        }
+        if (part.type != 'mdia') continue;
+        for (final mdhd in inside(part.content, part.end)) {
+          if (mdhd.type != 'mdhd' || mdhd.content + 4 > mdhd.end) continue;
+          final media = timescale(mdhd, 12, 20);
+          if (media != null) put(mdhd, 16, 24, scaled(media));
+        }
+      }
+    }
+  }
 }
 
 /// Sets back the decode times (`tfdt`) of the fragment whose `moof`

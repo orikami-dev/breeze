@@ -11,6 +11,7 @@ Studio: ORIKAMI.
 - Big playlists on slow devices: a slow song is tried again instead of stopping playback
 - Fixed an equalizer crash on devices that have none
 - SoundCloud import fixed: public playlists import again
+- Animated artwork: the loop no longer stops after a while
 
 ## 3.1.0
 

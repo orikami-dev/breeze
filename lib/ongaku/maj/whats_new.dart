@@ -31,6 +31,7 @@ const breezeBundledNotes = <String, List<String>>{
     "Grosses playlists sur les appareils lents : un titre trop lent est réessayé au lieu d'arrêter la lecture",
     "Correction d'un plantage de l'égaliseur sur les appareils qui n'en ont pas",
     "Import depuis SoundCloud réparé : les playlists publiques s'importent de nouveau",
+    "Pochette animée : la boucle tourne de nouveau sans s'arrêter",
   ],
   'en': [
     'Android TV: smoother pages with no ghost images, and the app fits the screen with margins',
@@ -40,6 +41,7 @@ const breezeBundledNotes = <String, List<String>>{
     'Big playlists on slow devices: a slow song is tried again instead of stopping playback',
     'Fixed an equalizer crash on devices that have none',
     'SoundCloud import fixed: public playlists import again',
+    'Animated artwork: the loop no longer stops after a while',
   ],
 };
 

@@ -437,6 +437,100 @@ void main() {
       }
     });
 
+    test('the head tells the loop\'s length, not the whole clip\'s', () {
+      // A head like YouTube's: the movie in ms, the picture in 1/90000 s,
+      // a 64-bit media header; everything says 4 minutes.
+      List<int> u64(int value) => [
+        ..._u32(value ~/ 0x100000000),
+        ..._u32(value),
+      ];
+      final moov = _box('moov', [
+        ..._box('mvhd', [
+          0, 0, 0, 0, ..._u32(1), ..._u32(2), //
+          ..._u32(1000), ..._u32(240000), ...List.filled(80, 0),
+        ]),
+        ..._box('mvex', [
+          ..._box('mehd', [0, 0, 0, 0, ..._u32(240000)]),
+          ..._box('trex', List.filled(24, 0)),
+        ]),
+        ..._box('trak', [
+          ..._box('tkhd', [
+            0, 0, 0, 3, ..._u32(1), ..._u32(2), ..._u32(1), ..._u32(0), //
+            ..._u32(240000), ...List.filled(60, 0),
+          ]),
+          ..._box('mdia', [
+            ..._box('mdhd', [
+              1, 0, 0, 0, ...u64(1), ...u64(2), //
+              ..._u32(90000), ...u64(240 * 90000), 0, 0, 0, 0,
+            ]),
+            ..._box('hdlr', List.filled(25, 0)),
+          ]),
+        ]),
+      ]);
+      final init = Uint8List.fromList([
+        ..._box('ftyp', 'isomiso5'.codeUnits),
+        ...moov,
+      ]);
+      final body = Uint8List.fromList([
+        ..._fragment(80000, 40),
+        ..._fragment(85000, 40),
+      ]);
+      int at(Uint8List bytes, String type) {
+        for (var i = 0; i + 8 <= bytes.length; i++) {
+          if (String.fromCharCodes(bytes, i + 4, i + 8) == type) return i + 8;
+        }
+        throw StateError(type);
+      }
+
+      final slice = buildLoopSlice(
+        init,
+        body,
+        length: const Duration(seconds: 10),
+      )!;
+      final data = ByteData.sublistView(slice);
+      expect(data.getUint32(at(slice, 'mvhd') + 16), 10000);
+      expect(data.getUint32(at(slice, 'mehd') + 4), 10000);
+      expect(data.getUint32(at(slice, 'tkhd') + 20), 10000);
+      expect(data.getUint64(at(slice, 'mdhd') + 24), 10 * 90000);
+      expect(_times(slice), [0, 5000]);
+      // The head given is not touched.
+      final kept = ByteData.sublistView(init);
+      expect(kept.getUint32(at(init, 'mvhd') + 16), 240000);
+      // Without a length, the head stays as it is.
+      final same = buildLoopSlice(init, body)!;
+      expect(Uint8List.sublistView(same, 0, init.length), init);
+    });
+
+    test('a loop that stopped is started again', () {
+      const length = Duration(seconds: 10);
+      bool stalled(Duration at, {int still = 0, bool playing = true}) =>
+          artworkLoopStalled(
+            position: at,
+            length: length,
+            stillFor: still,
+            playing: playing,
+          );
+      // Moving: left alone, also around its end.
+      expect(stalled(const Duration(seconds: 3)), isFalse);
+      expect(stalled(const Duration(milliseconds: 10400)), isFalse);
+      // The same picture for one second only (a slow phone): left alone.
+      expect(stalled(const Duration(seconds: 3), still: 1), isFalse);
+      // Frozen, past its end, or no longer playing: started again.
+      expect(stalled(const Duration(seconds: 3), still: 2), isTrue);
+      expect(stalled(const Duration(seconds: 12)), isTrue);
+      expect(stalled(const Duration(seconds: 3), playing: false), isTrue);
+      // A length not known: only a frozen picture counts.
+      expect(
+        artworkLoopStalled(
+          position: const Duration(minutes: 3),
+          length: Duration.zero,
+          stillFor: 0,
+          playing: true,
+        ),
+        isFalse,
+      );
+    });
+
     test('pieces that are not whole are refused', () {
       final file = _file();
       final head = readLoopSliceHead(file.bytes)!;

@@ -119,7 +119,9 @@ Future<Directory> _loopFolder() async {
 /// The loop's file: the one kept, or cut from the clip now.
 Future<File?> _loopFile(String videoId, List<ClipGap> gaps) async {
   final folder = await _loopFolder();
-  final file = File('${folder.path}/$videoId.mp4');
+  // « -2 »: loops cut before 3.1.1 still tell the whole clip's length
+  // and freeze after one pass; they are cut again.
+  final file = File('${folder.path}/$videoId-2.mp4');
   if (file.existsSync() && file.lengthSync() > 1024) {
     // Seen again: kept longer.
     try {
@@ -211,7 +213,11 @@ Future<Uint8List?> cutArtworkLoop(
   final last = pieces[picked.first + picked.count - 1];
   final body = await fetch(first.offset, last.offset + last.bytes);
   if (body == null) return null;
-  return buildLoopSlice(head.init!, body);
+  return buildLoopSlice(
+    head.init!,
+    body,
+    length: last.start + last.length - first.start,
+  );
 }
 
 Future<Uint8List?> _fetchRange(
@@ -268,6 +274,22 @@ Future<void> _trimLoops(Directory folder) async {
   }
 }
 
+/// Whether a loop that should play has stopped and must start again: its
+/// picture has not moved for two checks in a row ([stillFor], one a
+/// second), the player says it is not playing, or it went past its end
+/// ([length]) without looping.
+bool artworkLoopStalled({
+  required Duration position,
+  required Duration length,
+  required int stillFor,
+  required bool playing,
+}) {
+  if (!playing) return true;
+  if (stillFor >= 2) return true;
+  return length > Duration.zero &&
+      position > length + const Duration(seconds: 1);
+}
+
 /// A loop played by the phone's video player.
 class _VideoLoop implements ArtworkLoopPlayer {
   _VideoLoop(this._controller);
@@ -275,8 +297,12 @@ class _VideoLoop implements ArtworkLoopPlayer {
   final VideoPlayerController _controller;
   final _moving = ValueNotifier<bool>(false);
   Timer? _watch;
+  Timer? _keep;
   bool _disposed = false;
+  bool _wanted = false;
   int _checks = 0;
+  Duration? _last;
+  int _still = 0;
 
   @override
   ValueListenable<bool> get moving => _moving;
@@ -290,7 +316,10 @@ class _VideoLoop implements ArtworkLoopPlayer {
   @override
   Future<void> play() async {
     if (_disposed) return;
+    _wanted = true;
     await _controller.play();
+    // Watched once seen to move: a loop that never started is not forced.
+    if (_moving.value) _keepGoing();
     if (_moving.value || _watch != null) return;
     // The cover hides once the picture is seen to move (not on a first
     // still picture, nor on a video that never starts).
@@ -303,6 +332,7 @@ class _VideoLoop implements ArtworkLoopPlayer {
         _moving.value = true;
         _watch?.cancel();
         _watch = null;
+        if (_wanted) _keepGoing();
       } else if (++_checks > 60) {
         // Nine seconds without a picture: the phone does not play it.
         _watch?.cancel();
@@ -315,17 +345,57 @@ class _VideoLoop implements ArtworkLoopPlayer {
   @override
   Future<void> pause() async {
     if (_disposed) return;
+    _wanted = false;
     _watch?.cancel();
     _watch = null;
+    _keep?.cancel();
+    _keep = null;
     await _controller.pause();
+  }
+
+  /// Watches the loop while it should play: one that stopped (its end
+  /// not followed by its start, a decoder that gave up, a player paused
+  /// by the system) starts again from its first picture.
+  void _keepGoing() {
+    if (_keep != null) return;
+    _last = null;
+    _still = 0;
+    _keep = Timer.periodic(const Duration(seconds: 1), (_) async {
+      if (_disposed || !_wanted) return;
+      final value = _controller.value;
+      if (value.hasError) return;
+      final at = await _controller.position;
+      if (_disposed || !_wanted || at == null) return;
+      _still = at == _last ? _still + 1 : 0;
+      _last = at;
+      if (!artworkLoopStalled(
+        position: at,
+        length: value.duration,
+        stillFor: _still,
+        playing: value.isPlaying,
+      )) {
+        return;
+      }
+      _still = 0;
+      _last = null;
+      try {
+        await _controller.seekTo(Duration.zero);
+        if (!_disposed && _wanted) await _controller.play();
+      } catch (e) {
+        logger.log('Breeze animated artwork: loop not restarted', error: e);
+      }
+    });
   }
 
   @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _wanted = false;
     _watch?.cancel();
     _watch = null;
+    _keep?.cancel();
+    _keep = null;
     await _controller.dispose();
     _moving.dispose();
   }
