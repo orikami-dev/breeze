@@ -23,7 +23,7 @@ Video _video(String title, String author, {int seconds = 200}) => Video(
   null,
   '',
   Duration(seconds: seconds),
-  ThumbnailSet('vid00000000'),
+  const ThumbnailSet('vid00000000'),
   null,
   const Engagement(0, null, null),
   false,
