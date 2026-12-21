@@ -17,6 +17,8 @@ import 'package:musify/main.dart' show audioHandler, logger;
 import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_widgets.dart'
     show CatalogueBadge, openCatalogueLink;
+import 'package:musify/ongaku/catalogues/soundcloud_source.dart'
+    show soundCloudSourceId;
 import 'package:musify/ongaku/credits/credits_sheet.dart';
 import 'package:musify/ongaku/filtres/explicit_badge.dart';
 import 'package:musify/ongaku/filtres/filtres_actions.dart';
@@ -179,6 +181,11 @@ String _mainArtist(Map song) {
   }
 }
 
+/// Breeze 3.2: a song played from SoundCloud, with its page there.
+bool _onSoundCloud(Map song) =>
+    song['source'] == soundCloudSourceId &&
+    (song['sourceUrl']?.toString() ?? '').startsWith('https://soundcloud.com/');
+
 /// Breeze's rows that Musify's popup does not have: the album of a
 /// catalogue song (online), the page and licence of a free catalogue's.
 List<String> ondeaSongMenuExtras(Map song, {required bool offline}) {
@@ -197,7 +204,7 @@ List<String> ondeaSongMenuExtras(Map song, {required bool offline}) {
     if (song['isLive'] != true && (song['title']?.toString() ?? '').isNotEmpty)
       OndeaSongAction.credits,
     if (tagEditorAccepts(song)) OndeaSongAction.editTags,
-    if (catalogue != null) OndeaSongAction.catalogueSite,
+    if (catalogue != null || _onSoundCloud(song)) OndeaSongAction.catalogueSite,
     if (catalogue != null && license.isNotEmpty)
       OndeaSongAction.catalogueLicense,
   ];
@@ -314,7 +321,9 @@ OndeaSongMenuItem ondeaSongMenuItem(
       final catalogue = FreeCatalogue.byId(song['source']);
       return item(
         Icons.open_in_new_rounded,
-        CatalogueStrings.of(context).seeOn(catalogue?.label ?? ''),
+        CatalogueStrings.of(
+          context,
+        ).seeOn(catalogue?.label ?? (_onSoundCloud(song) ? 'SoundCloud' : '')),
       );
     case OndeaSongAction.catalogueLicense:
       return item(

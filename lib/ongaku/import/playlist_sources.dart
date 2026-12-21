@@ -16,13 +16,20 @@ import 'package:html/dom.dart' show Document;
 import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/catalogues/soundcloud_source.dart'
+    show soundCloudSong;
 
 /// A song read from another service, before it is looked up on YouTube.
 class ImportedTrack {
-  const ImportedTrack(this.title, this.artist);
+  const ImportedTrack(this.title, this.artist, {this.fallback});
 
   final String title;
   final String artist;
+
+  /// Breeze 3.2: the song as the service itself can play it (Musify's
+  /// song map, a `src:` id), used when YouTube does not have it. Only a
+  /// service that plays in full to anyone gives one (SoundCloud).
+  final Map<String, dynamic>? fallback;
 
   @override
   String toString() => '$title - $artist';
@@ -1209,7 +1216,7 @@ ImportedTrack? soundCloudTrack(Map item) {
       (meta is Map ? meta['artist'] as String? : null)?.trim() ??
       ((item['user'] as Map?)?['username'] as String?)?.trim() ??
       '';
-  return ImportedTrack(title, artist);
+  return ImportedTrack(title, artist, fallback: soundCloudSong(item));
 }
 
 Future<String?> _soundCloudClientId(http.Client c, String page) async {

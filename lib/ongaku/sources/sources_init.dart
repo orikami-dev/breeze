@@ -9,6 +9,7 @@
  */
 
 import 'package:musify/ongaku/catalogues/catalogue_sources.dart';
+import 'package:musify/ongaku/catalogues/soundcloud_source.dart';
 import 'package:musify/ongaku/podcasts/podcast_playback.dart';
 import 'package:musify/ongaku/serveurs/server_source.dart';
 import 'package:musify/ongaku/sources/ondea_source.dart';
@@ -19,5 +20,6 @@ void ondeaRegisterSources() {
   registerOndeaSource(const AudiusSource()); // Musique libre: Audius
   registerOndeaSource(JamendoSource()); // Musique libre: Jamendo
   registerOndeaSource(ondeaPodcastSource());
+  registerOndeaSource(SoundCloudSource()); // Breeze 3.2: imported sets
   registerServerSources(); // Jellyfin and Subsonic servers (both ids).
 }

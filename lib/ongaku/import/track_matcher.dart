@@ -92,7 +92,16 @@ Future<MatchResult> matchTracks(
     pending = missing;
   }
 
-  final notFound = {...unknown, ...pending};
+  // Breeze 3.2: a song YouTube does not have (or was not asked for, when
+  // it stopped answering) is played from its own service when that
+  // service plays it to anyone.
+  for (var i = 0; i < tracks.length; i++) {
+    final fallback = tracks[i].fallback;
+    if (!found.containsKey(i) && fallback != null) {
+      found[i] = Map<String, dynamic>.from(fallback);
+    }
+  }
+  final notFound = {...unknown, ...pending}..removeWhere(found.containsKey);
   return MatchResult(
     [
       for (var i = 0; i < tracks.length; i++)
