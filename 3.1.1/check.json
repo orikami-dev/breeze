@@ -1,18 +1,18 @@
 {
   "version": "3.1.1",
   "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.1/Breeze.apk",
-  "sha256": "cf33765e2c173397322e313717e2fe992a0632408aa6d0fd30c2a0ec975c390f",
-  "size": 15294767,
+  "sha256": "7f08ef6e861fe989dde75fcfe90357ffec295a815b60ec0ccdfad141e47cdcad",
+  "size": 15297435,
   "apks": {
     "arm64-v8a": {
       "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.1/Breeze.apk",
-      "sha256": "cf33765e2c173397322e313717e2fe992a0632408aa6d0fd30c2a0ec975c390f",
-      "size": 15294767
+      "sha256": "7f08ef6e861fe989dde75fcfe90357ffec295a815b60ec0ccdfad141e47cdcad",
+      "size": 15297435
     },
     "armeabi-v7a": {
       "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.1/Breeze-armeabi-v7a.apk",
-      "sha256": "59bc84567be83ea8de881583767662ff3c674f5cf09a7d967b15b973e81c13a5",
-      "size": 15491877
+      "sha256": "b78f212870ac179562a5c7da3c0897793f8b1143eea20705c4f3a0b876c1bfc2",
+      "size": 15493709
     }
   },
   "date": "2026-12-21",
