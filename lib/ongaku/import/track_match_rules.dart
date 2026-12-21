@@ -78,6 +78,32 @@ List<String> importArtistNames(String artist) => [
     if (matchWords(name).isNotEmpty) name.trim(),
 ];
 
+/// What to ask YouTube for a song that YouTube Music does not list, in
+/// turn: its bare title with its first artist, then with another name of
+/// the artist (« Ye » is also « Kanye West »; results differ a lot), or
+/// the title alone when it is long enough to tell.
+List<String> importVideoQueries(
+  String title,
+  String artist, {
+  Iterable<String> alsoKnown = const [],
+}) {
+  final core = importTitleCore(title);
+  final names = importArtistNames(artist);
+  String key(String name) => matchWords(name).join(' ');
+  final first = names.isEmpty ? '' : names.first;
+  final other = [
+    ...names.skip(1),
+    ...alsoKnown,
+  ].where((name) => key(name) != key(first)).firstOrNull;
+  return {
+    [core, first].where((part) => part.isNotEmpty).join(' '),
+    if (other != null)
+      '$core $other'
+    else if (matchWords(core).length >= 5)
+      core,
+  }.toList();
+}
+
 /// The first name credited in [artist], for a search.
 String importPrimaryArtist(String artist) {
   final names = importArtistNames(artist);
@@ -235,11 +261,47 @@ const _notTheSong = {
   '8d',
 };
 
+/// Words uploaders add around a song's name in a video's title.
+const _aroundTheName = {
+  'official',
+  'audio',
+  'video',
+  'music',
+  'lyrics',
+  'lyric',
+  'visualizer',
+  'visualiser',
+  'hd',
+  'hq',
+  '4k',
+  'new',
+  'leak',
+  'leaked',
+  'unreleased',
+  'full',
+  'song',
+  'explicit',
+  'clean',
+  'original',
+  'remastered',
+  'remaster',
+  'feat',
+  'ft',
+  'prod',
+};
+
+final _titleParts = RegExp(r'\s+[-–—|:•~]+\s*|\s*[-–—|:•~]+\s+|\s*//\s*');
+
 /// The video among [videos] (a plain YouTube search, in its order) that
 /// is the song wanted, for a song YouTube Music does not list, or null.
-/// Its title must hold every word of the song's name and name one of the
-/// artists (in the title or as its channel); talk about the song,
-/// covers, remixes and whole albums are left out.
+///
+/// A part of its title (« Artist - NAME | album », brackets left out)
+/// must be the song's name and nothing more, so that « Jesus Lord » is
+/// not « JESUS » and « Praise Ye the Lord Hallelujah » is not
+/// « HALLELUJAH » by Ye. One of the artists must be named, in the title
+/// or as the channel; a name of five words or more is telling enough
+/// without. Talk about the song, covers, remixes and whole albums are
+/// left out.
 int? pickImportVideo(
   String title,
   String artist,
@@ -247,31 +309,59 @@ int? pickImportVideo(
   Iterable<String> alsoKnown = const [],
 }) {
   final wantedAll = matchWords(title);
+  final artists = [
+    for (final name in [...importArtistNames(artist), ...alsoKnown])
+      matchWords(name),
+  ].where((words) => words.isNotEmpty).toList();
+  final around = {..._aroundTheName, for (final words in artists) ...words};
+
+  /// The words of a name, without those of the artists and of uploaders
+  /// (unless nothing else is left: a song may be named like its artist).
+  Set<String> bare(Set<String> words) {
+    final rest = words.difference(around);
+    return rest.isEmpty ? words : rest;
+  }
+
   final names = [
     matchWords(importTitleCore(title)),
     for (final part in title.split(RegExp(r'\s*[/|]\s*')))
       matchWords(importTitleCore(part)),
   ].where((words) => words.isNotEmpty).toList();
   if (names.isEmpty) return null;
-  final artists = [
-    for (final name in [...importArtistNames(artist), ...alsoKnown])
-      matchWords(name),
-  ].where((words) => words.isNotEmpty).toList();
+  final wanted = [for (final name in names) bare(name)];
+  final telling = names.first.length >= 5;
 
+  bool same(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
+
+  int? unnamed;
   for (var i = 0; i < videos.length; i++) {
     final video = videos[i];
     final seconds = video.seconds;
     if (seconds != null && (seconds < 45 || seconds > 12 * 60)) continue;
     final words = matchWords(video.title);
-    if (!names.any(words.containsAll)) continue;
     if (words.any((w) => _notTheSong.contains(w) && !wantedAll.contains(w))) {
       continue;
     }
-    if (artists.isNotEmpty) {
-      final credited = {...words, ...matchWords(video.artist)};
-      if (!artists.any(credited.containsAll)) continue;
-    }
-    return i;
+    final plain = video.title.replaceAll(_brackets, ' ');
+    final parts = [
+      plain,
+      for (final part in plain.split(_titleParts)) ...[
+        part,
+        ...part.split('/'),
+      ],
+    ];
+    final named = parts.any((part) {
+      final found = matchWords(part);
+      if (found.isEmpty) return false;
+      final rest = bare(found);
+      return wanted.any((name) => same(name, rest)) ||
+          names.any((name) => same(name, found));
+    });
+    if (!named) continue;
+    final credited = {...words, ...matchWords(video.artist)};
+    if (artists.isEmpty || artists.any(credited.containsAll)) return i;
+    if (telling) unnamed ??= i;
   }
-  return null;
+  return unnamed;
 }

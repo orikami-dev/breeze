@@ -144,7 +144,7 @@ Future<({List<Video>? results, bool limited})> _ask(
 
 /// The song of [track]: among YouTube Music's songs for its title and
 /// artists as given, then for its bare title and first artist, then
-/// among YouTube's videos. `answered`: every search asked gave an answer.
+/// among YouTube's videos (see [importVideoQueries]). `answered`: every search asked gave an answer.
 Future<({Map<String, dynamic>? song, bool limited, bool answered})> _find(
   ImportedTrack track,
   Map<String, Set<String>> known,
@@ -181,14 +181,24 @@ Future<({Map<String, dynamic>? song, bool limited, bool answered})> _find(
     }
   }
 
-  final asked = await _ask(videos, bare);
-  if (asked.limited) return (song: null, limited: true, answered: false);
-  final results = asked.results;
-  if (results == null) return (song: null, limited: false, answered: false);
-  final index = pickImportVideo(title, artist, [
-    for (final video in results) _candidate(video),
-  ], alsoKnown: alsoKnown);
-  if (index == null) return (song: null, limited: false, answered: answered);
+  List<Video>? results;
+  int? index;
+  for (final query in importVideoQueries(title, artist, alsoKnown: alsoKnown)) {
+    final asked = await _ask(videos, query);
+    if (asked.limited) return (song: null, limited: true, answered: false);
+    results = asked.results;
+    if (results == null) {
+      answered = false;
+      continue;
+    }
+    index = pickImportVideo(title, artist, [
+      for (final video in results) _candidate(video),
+    ], alsoKnown: alsoKnown);
+    if (index != null) break;
+  }
+  if (results == null || index == null) {
+    return (song: null, limited: false, answered: answered);
+  }
   // A plain video: its own title is the uploader's; the playlist's is the
   // song's.
   final song = Map<String, dynamic>.from(returnSongLayout(0, results[index]));

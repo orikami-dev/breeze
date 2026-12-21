@@ -147,6 +147,122 @@ void main() {
       );
     });
 
+    test('what is asked for a song YouTube Music does not list', () {
+      expect(importVideoQueries('KAMIKAZE', 'Ye, Kanye West'), [
+        'KAMIKAZE Ye',
+        'KAMIKAZE Kanye West',
+      ]);
+      expect(importVideoQueries('WISH', 'ye', alsoKnown: ['Kanye West']), [
+        'WISH ye',
+        'WISH Kanye West',
+      ]);
+      // An uploader's name helps nobody: a long title is asked alone.
+      expect(
+        importVideoQueries(
+          'Playboi Carti x YE x NBA YoungBoy  ALIVE [OG BEAT].mp3',
+          'datbb',
+        ),
+        [
+          'Playboi Carti x YE x NBA YoungBoy ALIVE datbb',
+          'Playboi Carti x YE x NBA YoungBoy ALIVE',
+        ],
+      );
+      expect(importVideoQueries('Papaoutai', 'Stromae'), ['Papaoutai Stromae']);
+      expect(importVideoQueries('Papaoutai', ''), ['Papaoutai']);
+    });
+
+    test('a video seen on YouTube for a playlist of unreleased songs', () {
+      const also = ['Kanye West'];
+      // « Ye » is also a word: a hymn is not his song.
+      expect(
+        pickImportVideo('HALLELUJAH', 'Ye, Kanye West', [
+          _c(
+            'Praise Ye the Lord Hallelujah (NEW VERSION)',
+            'Listener Kids',
+            128,
+          ),
+          _c('Ye, Kanye West - HALLELUJAH (2026 Remaster)', 'A Rolodolo', 137),
+        ]),
+        1,
+      );
+      // Another song whose name starts the same.
+      expect(
+        pickImportVideo('JESUS (feat. Tony Williams)', 'Ye, Kanye West', [
+          _c('Kanye West - Jesus Lord (Audio)', 'Kanye West', 539),
+          _c('Kanye West - Jesus Walks (Version 2)', 'Kanye West', 247),
+        ]),
+        isNull,
+      );
+      expect(
+        pickImportVideo('JESUS (feat. Tony Williams)', 'Ye, Kanye West', [
+          _c(
+            'Ye - JESUS (ref. The WRLDFMS Tony Williams) | NEW LEAK | IN A PERFECT WORLD',
+            'YE LEAKS HUB',
+            150,
+          ),
+        ]),
+        0,
+      );
+      expect(
+        pickImportVideo('BIANCA / WEDDING CAKE', 'Ye, Kanye West', [
+          _c('Ye - BIANCA/WEEDING CAKE | New (CUCK)', 'Kane 095', 332),
+        ]),
+        0,
+      );
+      expect(
+        pickImportVideo('WISH', 'ye', [
+          _c('Ye - WISH | IN A PERFECT WORLD', 'YE LEAKS HUB', 144),
+        ], alsoKnown: also),
+        0,
+      );
+      expect(
+        pickImportVideo('SHE LOVES YE N JESUS (feat. Tony Williams)', 'Ye', [
+          _c(
+            'Chase Matthew - She Loves Jesus (Official Music Video)',
+            'Chase Matthew',
+            241,
+          ),
+          _c('Ye - SHE LOVES YE N JESUS | NEW LEAK', 'YE LEAKS HUB', 104),
+        ]),
+        1,
+      );
+      // A long name tells enough when no result names the artist; a
+      // result that does comes first.
+      const alive = 'Playboi Carti x YE x NBA YoungBoy  ALIVE [OG BEAT].mp3';
+      expect(
+        pickImportVideo(alive, 'datbb', [
+          _c(
+            'Playboi Carti x YE x NBA YoungBoy – ALIVE [FULL VERSION]',
+            'KOUNVIBZ',
+            191,
+          ),
+        ]),
+        0,
+      );
+      expect(
+        pickImportVideo('HOLY ART THOU/MISSION CONTROL', 'Ye, Kanye West', [
+          _c('MISSION CONTROL/Holy Art Thou (YEDIT)', 'Yeezus.loverrr', 152),
+          _c(
+            'Kanye West - MISSION CONTROL (Sub. al Español)',
+            'Dustin Creepy',
+            113,
+          ),
+        ]),
+        1,
+      );
+      expect(
+        pickImportVideo('KING OF SOUL', 'Ye, Kanye West', [
+          _c('YE - KING (Official music video)', 'YE', 134),
+          _c(
+            '(FREE) Kanye West x Travis Scott Type Beat - The King of Soul',
+            'Twen9',
+            97,
+          ),
+        ]),
+        isNull,
+      );
+    });
+
     test('a video: the song itself, by one of its artists', () {
       final videos = [
         _c('Kanye West KAMIKAZE REACTION', 'Some Fan', 600),
@@ -233,8 +349,11 @@ void main() {
       expect(songQueries.where((q) => q.startsWith('KAMIKAZE')), hasLength(2));
       // Searched and not there: not asked again. A search that failed is
       // (twice per search, on each of the two passes).
-      expect(videoQueries.where((q) => q.startsWith('NITROUS')), hasLength(1));
-      expect(videoQueries.where((q) => q.startsWith('VIRGIL')), hasLength(4));
+      expect(videoQueries.where((q) => q.startsWith('NITROUS')), [
+        'NITROUS Ye',
+        'NITROUS Kanye West',
+      ]);
+      expect(videoQueries.where((q) => q.startsWith('VIRGIL')), hasLength(8));
       expect(progress, (7, 7));
     });
 
