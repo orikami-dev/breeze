@@ -1,18 +1,18 @@
 {
   "version": "3.1.1",
   "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.1/Breeze.apk",
-  "sha256": "5dd540c85ba2c4e95b4dbc46409da2a401d1863a591d7e917035d434bc2fca2f",
-  "size": 15285807,
+  "sha256": "cf33765e2c173397322e313717e2fe992a0632408aa6d0fd30c2a0ec975c390f",
+  "size": 15294767,
   "apks": {
     "arm64-v8a": {
       "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.1/Breeze.apk",
-      "sha256": "5dd540c85ba2c4e95b4dbc46409da2a401d1863a591d7e917035d434bc2fca2f",
-      "size": 15285807
+      "sha256": "cf33765e2c173397322e313717e2fe992a0632408aa6d0fd30c2a0ec975c390f",
+      "size": 15294767
     },
     "armeabi-v7a": {
       "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.1/Breeze-armeabi-v7a.apk",
-      "sha256": "0d22a2584a53eb57a29712b0b3c7762563f31a6a875321fde6c9e06f8a72c1f8",
-      "size": 15482709
+      "sha256": "59bc84567be83ea8de881583767662ff3c674f5cf09a7d967b15b973e81c13a5",
+      "size": 15491877
     }
   },
   "date": "2026-12-21",
@@ -26,6 +26,7 @@
       "Grosses playlists sur les appareils lents : un titre trop lent est réessayé au lieu d'arrêter la lecture",
       "Correction d'un plantage de l'égaliseur sur les appareils qui n'en ont pas",
       "Import depuis SoundCloud réparé : les playlists publiques s'importent de nouveau",
+      "Imports de playlists : bien plus de titres retrouvés",
       "Pochette animée : la boucle tourne de nouveau sans s'arrêter"
     ],
     "en": [
@@ -36,6 +37,7 @@
       "Big playlists on slow devices: a slow song is tried again instead of stopping playback",
       "Fixed an equalizer crash on devices that have none",
       "SoundCloud import fixed: public playlists import again",
+      "Playlist imports: many more songs found",
       "Animated artwork: the loop no longer stops after a while"
     ]
   },

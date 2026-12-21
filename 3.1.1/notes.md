@@ -9,6 +9,7 @@
 - Grosses playlists sur les appareils lents : un titre trop lent est réessayé au lieu d'arrêter la lecture
 - Correction d'un plantage de l'égaliseur sur les appareils qui n'en ont pas
 - Import depuis SoundCloud réparé : les playlists publiques s'importent de nouveau
+- Imports de playlists : bien plus de titres retrouvés
 - Pochette animée : la boucle tourne de nouveau sans s'arrêter
 
 ## English
@@ -20,4 +21,5 @@
 - Big playlists on slow devices: a slow song is tried again instead of stopping playback
 - Fixed an equalizer crash on devices that have none
 - SoundCloud import fixed: public playlists import again
+- Playlist imports: many more songs found
 - Animated artwork: the loop no longer stops after a while
