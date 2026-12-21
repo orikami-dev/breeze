@@ -10,6 +10,7 @@ Studio: ORIKAMI.
 - Android TV: a new card-style banner, and the app no longer closes on its first launch
 - Big playlists on slow devices: a slow song is tried again instead of stopping playback
 - Fixed an equalizer crash on devices that have none
+- SoundCloud import fixed: public playlists import again
 
 ## 3.1.0
 

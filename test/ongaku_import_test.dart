@@ -608,7 +608,13 @@ void main() {
           '</html>';
       final client = MockClient((request) async {
         final url = request.url.toString();
-        if (url.contains('/sets/')) return http.Response(page, 200);
+        if (url.contains('/sets/')) {
+          // Breeze 3.1.1: a phone browser name sends soundcloud.com to
+          // m.soundcloud.com, a page without the set's data.
+          expect(request.url.host, 'soundcloud.com');
+          expect(request.headers['User-Agent'], isNot(contains('Mobile')));
+          return http.Response(page, 200);
+        }
         if (url.endsWith('0-a.js')) {
           return http.Response(
             'x={client_id:"AbCdEfGhIjKlMnOpQrStUvWx12"}',

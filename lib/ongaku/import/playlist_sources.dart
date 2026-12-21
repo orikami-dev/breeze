@@ -1106,7 +1106,7 @@ Future<ImportedPlaylist> fetchSoundCloudPlaylist(
     try {
       response = await c.get(
         Uri.parse(target),
-        headers: {'User-Agent': _userAgent, 'Accept-Language': 'en'},
+        headers: {'User-Agent': _desktopUserAgent, 'Accept-Language': 'en'},
       );
     } catch (e) {
       throw PlaylistImportException(ImportError.network, e);
@@ -1221,7 +1221,7 @@ Future<String?> _soundCloudClientId(http.Client c, String page) async {
     try {
       final response = await c.get(
         Uri.parse(src),
-        headers: {'User-Agent': _userAgent},
+        headers: {'User-Agent': _desktopUserAgent},
       );
       if (response.statusCode != 200) continue;
       final id = RegExp(r'client_id\s*[:=]\s*"?([A-Za-z0-9]{20,40})')
@@ -1247,7 +1247,7 @@ Future<Map<int, ImportedTrack>> _soundCloudTracks(
           'https://api-v2.soundcloud.com/tracks?ids=${batch.join(',')}'
           '&client_id=$clientId',
         ),
-        headers: {'User-Agent': _userAgent},
+        headers: {'User-Agent': _desktopUserAgent},
       );
       if (response.statusCode != 200) continue;
       final list = jsonDecode(utf8.decode(response.bodyBytes));
