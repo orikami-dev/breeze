@@ -133,6 +133,8 @@ class BreezeTvLibraryPage extends StatelessWidget {
         .where((c) => !c.online || !offline)
         .where((c) => c.id != 'servers' || ServerStore.instance.hasServers)
         .where((c) => !hidden.contains(c.id))
+        // Breeze 3.2: the galaxy is made for fingers.
+        .where((c) => c.id != 'galaxy')
         .toList();
     final primary = Theme.of(context).colorScheme.primary;
     final hsl = HSLColor.fromColor(primary);

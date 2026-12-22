@@ -22,9 +22,11 @@ import 'package:musify/ongaku/decouverte/travel_page.dart'
 import 'package:musify/ongaku/ensemble/ensemble_routes.dart'
     show breezeEnsemblePath; // Breeze 3.0
 import 'package:musify/ongaku/filtres/offline_radio_card.dart';
+import 'package:musify/ongaku/galaxie/galaxy_page.dart' show galaxyPath;
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/l10n/ensemble_strings.dart'; // Breeze 3.0
+import 'package:musify/ongaku/l10n/galaxie_strings.dart';
 import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
@@ -102,6 +104,8 @@ const ongakuLibraryCategories = [
     '/library/playlists',
   ),
   OngakuLibraryCategory('artists', Icons.mic_none_rounded, '/library/artists'),
+  // Breeze 3.2: the library in 3D, a star per artist (not on a TV).
+  OngakuLibraryCategory('galaxy', Icons.auto_awesome_rounded, galaxyPath),
   OngakuLibraryCategory(
     'albums',
     Icons.album_outlined,
@@ -663,6 +667,7 @@ class _OngakuLibraryPageState extends State<OngakuLibraryPage> {
       'recents' => strings.recentlyPlayed,
       'podcasts' => PodcastStrings.of(context).podcasts,
       'servers' => ServeursStrings.of(context).servers,
+      'galaxy' => GalaxieStrings.of(context).title,
       'travel' => DecouverteStrings.of(context).travel,
       'ensemble' => EnsembleStrings.of(context).title,
       _ => strings.libRadio,

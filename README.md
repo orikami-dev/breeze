@@ -18,6 +18,7 @@
   <img src="docs/screenshots/player.webp" width="200" alt="Player">
   <img src="docs/screenshots/lyrics.webp" width="200" alt="Synced lyrics">
   <img src="docs/screenshots/library.webp" width="200" alt="Library">
+  <img src="docs/screenshots/galaxy.webp" width="200" alt="Galaxy">
 </p>
 
 <p align="center">
@@ -44,7 +45,7 @@ Breeze is a light, ad-free music player for Android with a glass design. It is a
 | 👥 **Together** | Listen together on several phones on the same Wi-Fi, party mode where friends add songs from their browser, shared playlists, casting to Chromecast and DLNA TVs or speakers, a DJ mix that blends songs on the beat, profiles for everyone at home, sync between your devices through a cloud folder. |
 | 📁 **Library** | Smart playlists that update themselves, playlists from a phrase, folders, multi-select, M3U and CSV export, full backup and restore. |
 | 🔁 **Transfer** | Share a playlist from another music app (Spotify, Deezer, Apple Music, YouTube Music, SoundCloud, TIDAL, Amazon Music, Qobuz) or import a text/CSV file: Breeze finds the songs. The songs of a SoundCloud playlist that YouTube does not have play from SoundCloud. |
-| 🧭 **Discovery** | A taste profile learned on your phone, a Daily Mix, new releases from the artists you follow, a monthly recap and a yearly one. Hide songs or artists you don't want to hear. |
+| 🧭 **Discovery** | Galaxy: your library in 3D, a star per artist, constellations from your playlists. A taste profile learned on your phone, a Daily Mix, new releases from the artists you follow, a monthly recap and a yearly one. Hide songs or artists you don't want to hear. |
 | 💾 **Storage** | Space used by category, a storage optimiser (duplicates, never played, lighter downloads), travel mode to download music for a trip, an offline radio made from your downloads. |
 | 📈 **Scrobbling** | Optional: send your listens to ListenBrainz or Last.fm (with your own Last.fm API key), or import your Last.fm history into your statistics. |
 | 🚗 **Everywhere** | Android Auto, Android TV and Google TV (built for the remote), Wear OS media controls, home screen widgets, a Quick Settings tile, phones, foldables (open, closed, half folded) and tablets. |

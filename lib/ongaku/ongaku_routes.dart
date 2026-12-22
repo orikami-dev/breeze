@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/decouverte/travel_page.dart'
     show BreezeTravelPage;
+import 'package:musify/ongaku/galaxie/galaxy_page.dart' show GalaxyPage;
 import 'package:musify/ongaku/podcasts/podcast_page.dart';
 import 'package:musify/ongaku/screens/local_files_page.dart';
 import 'package:musify/ongaku/screens/ongaku_acoustic_test_page.dart';
@@ -107,6 +108,12 @@ List<GoRoute> ongakuLibraryRoutes(PushPageBuilder pushPage) => [
     path: 'podcasts',
     pageBuilder: (context, state) =>
         pushPage(child: const PodcastsPage(), state: state),
+  ),
+  // Breeze 3.2: Library > Galaxie.
+  GoRoute(
+    path: 'galaxy',
+    pageBuilder: (context, state) =>
+        pushPage(child: const GalaxyPage(), state: state),
   ),
   // Breeze 2.3: Library > Mode voyage.
   GoRoute(

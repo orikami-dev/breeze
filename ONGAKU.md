@@ -1862,3 +1862,17 @@ with saved answers (`test/breeze_release_checks_test.dart`, `test/release_checks
 * **Old settings routes** (`breezeOldSettingsPaths` in `lib/ongaku/ongaku_routes.dart`):
   `/settings/equalizer` goes to Breeze's equalizer, the Spotify, Deezer and SoundCloud import
   links go to the transfer page. Their pages, unreachable, are removed.
+
+## Breeze 3.2
+
+* **Songs from SoundCloud** (`lib/ongaku/catalogues/soundcloud_source.dart`): an imported SoundCloud
+  playlist keeps each track's SoundCloud song (`ImportedTrack.fallback`); `matchTracks` uses it when
+  YouTube has no match. Only what SoundCloud plays in full to anyone (no extract, no encrypted
+  stream). Addresses are kept 20 minutes; hook: `invalidateSongStreamCache` calls
+  `ondeaSourceForget` for `src:` ids. `lib/widgets/song_bar.dart`: `soundCloudArtistLine`.
+* **Galaxie** (`lib/ongaku/galaxie/`, `/library/galaxy`, Library > Galaxie, hidden on a TV):
+  `galaxy_model.dart` (pure: a star per main artist, groups by Louvain's method from playlists and
+  duets, a loop-free figure per group, 3D layout), `galaxy_camera.dart` (pure: turn, zoom, fly,
+  project, hit test), `galaxy_scene.dart` (what moves, and the painter: one glow picture drawn with
+  `drawAtlas`), `galaxy_page.dart`. It turns by itself for 40 s after the last touch, then draws
+  nothing more; « remove animations » keeps it still. Test and captures: `test/breeze_galaxie_test.dart`.
