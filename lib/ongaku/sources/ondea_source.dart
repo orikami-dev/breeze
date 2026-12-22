@@ -23,6 +23,10 @@ abstract class OndeaSource {
   /// A playable URL for [itemId] (the part after `src:<source>:`), fresh
   /// enough to start now, or null when it cannot be played.
   Future<String?> streamUrl(String itemId);
+
+  /// Drops the address kept for [itemId], if the source keeps any: the
+  /// player could not read it (Breeze 3.2).
+  void forget(String itemId) {}
 }
 
 final Map<String, OndeaSource> _sources = {};
@@ -46,6 +50,13 @@ Future<String?> ondeaSourceStreamUrl(String songId) async {
   } catch (_) {
     return null;
   }
+}
+
+/// Called by Musify's `invalidateSongStreamCache`: the next
+/// [ondeaSourceStreamUrl] of [songId] asks the source again.
+void ondeaSourceForget(String songId) {
+  final item = ondeaSourceItemOf(songId);
+  if (item != null) _sources[ondeaSourceOf(songId)]?.forget(item);
 }
 
 /// Request headers for a source stream: a plain-HTTP one (a server on the

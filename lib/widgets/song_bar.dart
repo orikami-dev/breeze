@@ -29,6 +29,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/ongaku/catalogues/soundcloud_source.dart'
+    show soundCloudArtistLine;
 import 'package:musify/ongaku/filtres/explicit_badge.dart'; // Breeze 2.3
 import 'package:musify/ongaku/filtres/filtres_actions.dart'; // Breeze 2.3
 import 'package:musify/ongaku/harmonie/song_menu.dart'; // Breeze 2.3: glass menu
@@ -739,7 +741,11 @@ class _SongInfo extends StatelessWidget {
             ...ondeaExplicitMark(song), // Breeze 2.3: « E »
             Flexible(
               child: Text(
-                ondeaDisplayArtist(artist, title), // Ondéa
+                // Breeze 3.2: says when the song plays from SoundCloud.
+                soundCloudArtistLine(
+                  song,
+                  ondeaDisplayArtist(artist, title), // Ondéa
+                ),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: FontWeight.w400,

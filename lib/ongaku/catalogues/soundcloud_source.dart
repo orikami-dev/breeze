@@ -87,6 +87,12 @@ List<Uri> soundCloudStreams(Map track) {
   return [for (final entry in found) entry.uri];
 }
 
+/// The artist line of a song's row: says when it plays from SoundCloud.
+String soundCloudArtistLine(Object? song, String artist) {
+  if (song is! Map || song['source'] != soundCloudSourceId) return artist;
+  return artist.isEmpty ? 'SoundCloud' : '$artist • SoundCloud';
+}
+
 /// Musify's song map for a SoundCloud [track], or null when it has no id
 /// or title or is not played in full (see [soundCloudPlaysInFull]).
 Map<String, dynamic>? soundCloudSong(Map track) {
@@ -147,6 +153,10 @@ class SoundCloudClient {
   String? _key;
   DateTime? _keyAt;
   Future<String?>? _reading;
+
+  /// The kinds of stream (the end of their address: `abr_sq`...) that
+  /// SoundCloud lists but does not give: asked last from then on.
+  final _notGiven = <String>{};
 
   Future<http.Response?> _get(Uri uri) async {
     if (!uri.isScheme('https')) return null;
@@ -231,7 +241,14 @@ class SoundCloudClient {
     final track = await this.track(id);
     if (track == null || !soundCloudPlaysInFull(track)) return null;
     final authorization = track['track_authorization']?.toString();
-    for (final stream in soundCloudStreams(track)) {
+    final streams = soundCloudStreams(track);
+    // Kept only once another kind works: a lost connection says nothing.
+    final failed = <String>{};
+    bool refused(Uri uri) => _notGiven.contains(uri.pathSegments.last);
+    for (final stream in [
+      ...streams.where((uri) => !refused(uri)),
+      ...streams.where(refused),
+    ]) {
       final answer = await _api(
         (key) => stream.replace(
           queryParameters: {
@@ -244,22 +261,37 @@ class SoundCloudClient {
       final url = answer is Map ? answer['url']?.toString() : null;
       final uri = url == null ? null : Uri.tryParse(url);
       if (uri != null && uri.isScheme('https') && uri.host.isNotEmpty) {
+        _notGiven
+          ..addAll(failed)
+          ..remove(stream.pathSegments.last);
         return url;
       }
+      failed.add(stream.pathSegments.last);
     }
     return null;
   }
 }
 
-/// SoundCloud songs: the stream's address is asked each time the song
-/// starts (it lasts a few minutes).
+/// SoundCloud songs. A stream's address expires (after about two hours):
+/// it is kept [addressLife], enough for the next songs of the queue to be
+/// looked up ahead, then asked again. The player asks for a new one itself
+/// when it cannot read the one it has (after a long pause), see [forget].
 class SoundCloudSource extends OndeaSource {
-  SoundCloudSource({SoundCloudClient? client, bool Function()? offline})
-    : _given = client,
-      _offline = offline ?? (() => offlineMode.value);
+  SoundCloudSource({
+    SoundCloudClient? client,
+    bool Function()? offline,
+    DateTime Function()? clock,
+    this.addressLife = const Duration(minutes: 20),
+  }) : _given = client,
+       _offline = offline ?? (() => offlineMode.value),
+       _clock = clock ?? DateTime.now;
 
   final SoundCloudClient? _given;
   final bool Function() _offline;
+  final DateTime Function() _clock;
+  final Duration addressLife;
+
+  final _addresses = <String, ({String url, DateTime at})>{};
 
   SoundCloudClient get client => _given ?? SoundCloudClient.shared;
 
@@ -269,6 +301,15 @@ class SoundCloudSource extends OndeaSource {
   @override
   Future<String?> streamUrl(String itemId) async {
     if (_offline()) return null;
-    return client.streamUrl(itemId);
+    final now = _clock();
+    _addresses.removeWhere((_, a) => now.difference(a.at) >= addressLife);
+    final kept = _addresses[itemId];
+    if (kept != null) return kept.url;
+    final url = await client.streamUrl(itemId);
+    if (url != null) _addresses[itemId] = (url: url, at: now);
+    return url;
   }
+
+  @override
+  void forget(String itemId) => _addresses.remove(itemId);
 }

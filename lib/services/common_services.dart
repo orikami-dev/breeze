@@ -764,6 +764,8 @@ void _cacheSelectedAudioStream(String songId, AudioOnlyStreamInfo stream) {
 /// Drops both cached forms of a song's stream, so the next request resolves
 /// it again. Used when a cached URL turns out to be dead.
 Future<void> invalidateSongStreamCache(String songId) async {
+  // Breeze 3.2: songs of another source keep their own addresses.
+  if (isOndeaSourceId(songId)) return ondeaSourceForget(songId);
   _selectedAudioStreams.remove(_selectedAudioStreamKey(songId));
   final quality = ondeaAudioQuality(audioQualitySetting.value); // Ondéa
   final cacheKey = 'song_${songId}_${quality}_url';

@@ -2,6 +2,11 @@
 
 Studio: ORIKAMI.
 
+## 3.2.0
+
+- SoundCloud import: songs missing from YouTube now play straight from SoundCloud
+- Songs played from SoundCloud say so in the list, with a link to their page
+
 ## 3.1.1
 
 - Android TV: smoother pages with no ghost images, and the app fits the screen with margins

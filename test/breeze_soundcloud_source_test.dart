@@ -180,7 +180,8 @@ void main() {
           asked
               .where((u) => u.path.contains('/stream/'))
               .map((u) => u.pathSegments.last),
-          ['abr_sq', 'aac_96k', 'abr_sq', 'aac_96k'],
+          // ... and the one it does not give is not asked first again.
+          ['abr_sq', 'aac_96k', 'aac_96k'],
         );
       },
     );
@@ -212,6 +213,35 @@ void main() {
       offline = true;
       expect(await source.streamUrl('7'), isNull);
     });
+
+    test('an address is kept a while, asked again when it fails', () async {
+      var now = DateTime(2026, 12, 22, 3);
+      final source = SoundCloudSource(
+        client: client(),
+        offline: () => false,
+        clock: () => now,
+      );
+      int lookups() => asked.where((u) => u.path == '/tracks/7').length;
+      await source.streamUrl('7');
+      await source.streamUrl('7');
+      expect(lookups(), 1);
+      // The player could not read it.
+      registerOndeaSource(source);
+      ondeaSourceForget('src:soundcloud:7');
+      await source.streamUrl('7');
+      expect(lookups(), 2);
+      now = now.add(source.addressLife);
+      await source.streamUrl('7');
+      expect(lookups(), 3);
+    });
+  });
+
+  test('a row says when its song plays from SoundCloud', () {
+    final song = soundCloudSong(_track())!;
+    expect(soundCloudArtistLine(song, 'Ye'), 'Ye • SoundCloud');
+    expect(soundCloudArtistLine(song, ''), 'SoundCloud');
+    expect(soundCloudArtistLine({'ytid': 'abcdefghijk'}, 'Ye'), 'Ye');
+    expect(soundCloudArtistLine(null, 'Ye'), 'Ye');
   });
 
   test('the song\'s menu leads to its page on SoundCloud', () {
