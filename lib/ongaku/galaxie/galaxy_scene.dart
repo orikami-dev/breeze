@@ -16,27 +16,69 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/galaxie/galaxy_camera.dart';
 import 'package:musify/ongaku/galaxie/galaxy_model.dart';
 
-/// The colours of the constellations, in turn; a lone star is white.
-const galaxyColors = [
-  Color(0xFF8FB8FF),
-  Color(0xFFFFB07A),
-  Color(0xFFC79BFF),
-  Color(0xFF74E6CF),
-  Color(0xFFFF8FB4),
-  Color(0xFFFFDF8A),
-  Color(0xFF9BE58A),
-  Color(0xFF7FD0FF),
-];
-const _loneColor = Color(0xFFDCE6FF);
+/// The colours of the galaxy: the page's own. The stars take the accent of
+/// the theme, each constellation a tone close to it; a lone star is grey.
+@immutable
+class GalaxyLook {
+  GalaxyLook(ColorScheme colors)
+    : dark = colors.brightness == Brightness.dark,
+      page = colors.surface,
+      label = colors.onSurface,
+      lone = colors.onSurfaceVariant,
+      accent = colors.primary;
 
-Color galaxyColorOf(GalaxyStar star) => star.constellation < 0
-    ? _loneColor
-    : galaxyColors[star.constellation % galaxyColors.length];
+  final bool dark;
+  final Color page;
+  final Color label;
+  final Color lone;
+  final Color accent;
+
+  /// How far from the accent each constellation goes: hue, lightness.
+  static const _steps = [
+    (0.0, 0.0),
+    (-12.0, 0.08),
+    (8.0, 0.05),
+    (-20.0, -0.02),
+    (3.0, 0.15),
+    (-6.0, -0.08),
+  ];
+
+  late final List<Color> _tones = [
+    for (final (hue, light) in _steps) _tone(hue, light),
+  ];
+
+  Color _tone(double hue, double light) {
+    if (hue == 0) return accent;
+    final hsl = HSLColor.fromColor(accent);
+    return hsl
+        .withHue((hsl.hue + hue) % 360)
+        .withLightness(
+          (hsl.lightness + (dark ? light : -light)).clamp(0.3, 0.82),
+        )
+        .toColor();
+  }
+
+  Color of(GalaxyStar star) => star.constellation < 0
+      ? lone
+      : _tones[star.constellation % _tones.length];
+
+  @override
+  bool operator ==(Object other) =>
+      other is GalaxyLook &&
+      other.dark == dark &&
+      other.page == page &&
+      other.label == label &&
+      other.lone == lone &&
+      other.accent == accent;
+
+  @override
+  int get hashCode => Object.hash(dark, page, label, lone, accent);
+}
 
 /// Everything that moves in the galaxy: the camera, the stars' places on
 /// the screen, the names shown. [tick] moves it on, the painter draws it.
 class GalaxyScene {
-  GalaxyScene(this.galaxy, {this.textScale = 1})
+  GalaxyScene(this.galaxy, this._look, {this.textScale = 1})
     : points = List.filled(galaxy.stars.length, null),
       _labels = List.filled(galaxy.stars.length, null),
       labelShown = List.filled(galaxy.stars.length, 0) {
@@ -52,28 +94,24 @@ class GalaxyScene {
         ..add(h * r)
         ..add(ring * math.sin(a) * r);
     }
-    for (final group in galaxy.constellations.take(6)) {
-      var x = 0.0, y = 0.0, z = 0.0;
-      for (final i in group) {
-        x += galaxy.stars[i].x / group.length;
-        y += galaxy.stars[i].y / group.length;
-        z += galaxy.stars[i].z / group.length;
-      }
-      _clouds.add((
-        x: x,
-        y: y,
-        z: z,
-        size: 0.5 + 0.06 * math.min(12, group.length),
-        color: galaxyColorOf(galaxy.stars[group.first]),
-      ));
-    }
   }
 
-  static const _dustCount = 420;
+  static const _dustCount = 180;
 
   final Galaxy galaxy;
   final double textScale;
   final camera = GalaxyCamera();
+
+  /// The theme can change while the page is open (the accent follows the
+  /// cover of the song playing).
+  GalaxyLook get look => _look;
+  GalaxyLook _look;
+  set look(GalaxyLook value) {
+    if (value == _look) return;
+    final names = value.label != _look.label || value.page != _look.page;
+    _look = value;
+    if (names) _forgetLabels();
+  }
 
   final List<GalaxyPoint?> points;
 
@@ -81,8 +119,6 @@ class GalaxyScene {
   final List<double> labelShown;
   final List<TextPainter?> _labels;
   final _dust = <double>[];
-  final _clouds =
-      <({double x, double y, double z, double size, Color color})>[];
 
   /// The star chosen and the one playing, or -1.
   int selected = -1;
@@ -103,6 +139,9 @@ class GalaxyScene {
   Rect view = Rect.zero;
   Rect? _shownView;
 
+  /// The size the galaxy is seen at (see [tick]).
+  Size _size = Size.zero;
+
   Offset get center => (_shownView ?? view).center;
 
   void select(int star, {bool jump = false}) {
@@ -112,10 +151,11 @@ class GalaxyScene {
     spin = spinFor;
   }
 
-  /// Moves on by [dt] seconds on a screen of [size]; [still]: the system's
+  /// Moves on by [dt] seconds in a room of [size]; [still]: the system's
   /// « remove animations » (or a TV). False when nothing moves any more.
   bool tick(double dt, Size size, {bool still = false}) {
     var moving = camera.tick(dt);
+    _size = size;
     if (still) {
       birth = 1;
       spin = 0;
@@ -178,8 +218,11 @@ class GalaxyScene {
         fontFamily: 'Inter',
         fontSize: 11.5 + 2.5 * galaxy.stars[i].size,
         fontWeight: FontWeight.w600,
-        color: Colors.white,
-        shadows: const [Shadow(blurRadius: 6), Shadow(blurRadius: 2)],
+        color: look.label,
+        shadows: [
+          Shadow(color: look.page, blurRadius: 6),
+          Shadow(color: look.page, blurRadius: 2),
+        ],
       ),
     ),
     textDirection: TextDirection.ltr,
@@ -243,15 +286,19 @@ class GalaxyScene {
     return moving;
   }
 
-  void dispose() {
+  void _forgetLabels() {
     for (final label in _labels) {
       label?.dispose();
     }
+    _labels.fillRange(0, _labels.length, null);
   }
+
+  void dispose() => _forgetLabels();
 }
 
-/// A soft round light, drawn once and used for every star.
-ui.Image _drawGlow() {
+/// A round picture drawn once and used for every star: a soft light, or a
+/// plain disc.
+ui.Image _drawRound({required bool soft}) {
   const size = 96.0;
   final recorder = ui.PictureRecorder();
   Canvas(recorder).drawCircle(
@@ -261,13 +308,10 @@ ui.Image _drawGlow() {
       ..shader = ui.Gradient.radial(
         const Offset(size / 2, size / 2),
         size / 2,
-        const [
-          Color(0xFFFFFFFF),
-          Color(0x73FFFFFF),
-          Color(0x1FFFFFFF),
-          Color(0x00FFFFFF),
-        ],
-        const [0, 0.18, 0.5, 1],
+        soft
+            ? const [Color(0x8CFFFFFF), Color(0x26FFFFFF), Color(0x00FFFFFF)]
+            : const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+        soft ? const [0, 0.45, 1] : const [0, 0.86, 1],
       ),
   );
   final picture = recorder.endRecording();
@@ -282,32 +326,21 @@ class GalaxyPainter extends CustomPainter {
 
   final GalaxyScene scene;
 
-  static ui.Image? _glowImage;
-  static ui.Image get _glow => _glowImage ??= _drawGlow();
+  static ui.Image? _glowImage, _discImage;
+  static ui.Image get _glow => _glowImage ??= _drawRound(soft: true);
+  static ui.Image get _disc => _discImage ??= _drawRound(soft: false);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    canvas
-      ..clipRect(bounds)
-      ..drawRect(
-        bounds,
-        Paint()
-          ..shader = ui.Gradient.radial(
-            scene.center,
-            size.longestSide * 0.75,
-            const [Color(0xFF171A3A), Color(0xFF0B0D21), Color(0xFF05060F)],
-            const [0, 0.5, 1],
-          ),
-      );
-    _paintClouds(canvas, size);
-    _paintDust(canvas, size);
+    // No background: the galaxy floats on the page.
+    canvas.clipRect(Offset.zero & size);
+    _paintDust(canvas);
     _paintLinks(canvas);
     _paintStars(canvas);
     _paintNames(canvas);
   }
 
-  void _paintDust(Canvas canvas, Size size) {
+  void _paintDust(Canvas canvas) {
     final dust = scene._dust;
     final near = <double>[], far = <double>[];
     for (var i = 0; i < dust.length; i += 3) {
@@ -315,7 +348,7 @@ class GalaxyPainter extends CustomPainter {
         dust[i],
         dust[i + 1],
         dust[i + 2],
-        size,
+        scene._size,
         scene.center,
       );
       if (p == null) continue;
@@ -323,45 +356,23 @@ class GalaxyPainter extends CustomPainter {
         ..add(p.at.dx)
         ..add(p.at.dy);
     }
+    final look = scene.look;
     final paint = Paint()..strokeCap = StrokeCap.round;
     canvas
       ..drawRawPoints(
         ui.PointMode.points,
         Float32List.fromList(far),
         paint
-          ..color = Colors.white.withValues(alpha: 0.28)
-          ..strokeWidth = 1.1,
+          ..color = look.label.withValues(alpha: look.dark ? 0.14 : 0.1)
+          ..strokeWidth = 1.2,
       )
       ..drawRawPoints(
         ui.PointMode.points,
         Float32List.fromList(near),
         paint
-          ..color = Colors.white.withValues(alpha: 0.42)
-          ..strokeWidth = 1.6,
+          ..color = look.label.withValues(alpha: look.dark ? 0.22 : 0.16)
+          ..strokeWidth = 1.7,
       );
-  }
-
-  void _paintClouds(Canvas canvas, Size size) {
-    final transforms = <RSTransform>[];
-    final colors = <Color>[];
-    for (final cloud in scene._clouds) {
-      final p = scene.camera.project(
-        cloud.x,
-        cloud.y,
-        cloud.z,
-        size,
-        scene.center,
-      );
-      if (p == null) continue;
-      final radius =
-          size.shortestSide *
-          cloud.size *
-          p.scale *
-          math.min(1.8, scene.camera.zoom);
-      transforms.add(_place(p.at, radius));
-      colors.add(cloud.color.withValues(alpha: 0.13 * scene._born));
-    }
-    _drawLights(canvas, transforms, colors);
   }
 
   RSTransform _place(Offset at, double radius) => RSTransform.fromComponents(
@@ -373,8 +384,9 @@ class GalaxyPainter extends CustomPainter {
     translateY: at.dy,
   );
 
-  void _drawLights(
+  void _drawRounds(
     Canvas canvas,
+    ui.Image image,
     List<RSTransform> transforms,
     List<Color> colors,
   ) {
@@ -382,19 +394,17 @@ class GalaxyPainter extends CustomPainter {
     final whole = Rect.fromLTWH(
       0,
       0,
-      _glow.width.toDouble(),
-      _glow.height.toDouble(),
+      image.width.toDouble(),
+      image.height.toDouble(),
     );
     canvas.drawAtlas(
-      _glow,
+      image,
       transforms,
       List.filled(transforms.length, whole),
       colors,
       BlendMode.modulate,
       null,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..filterQuality = FilterQuality.medium,
+      Paint()..filterQuality = FilterQuality.medium,
     );
   }
 
@@ -418,7 +428,8 @@ class GalaxyPainter extends CustomPainter {
           : (0.1 + 0.26 * (a.near + b.near) / 2) *
                 (scene.selected < 0 ? 1 : 0.45);
       paint
-        ..color = galaxyColorOf(scene.galaxy.stars[link.a])
+        ..color = scene.look
+            .of(scene.galaxy.stars[link.a])
             .withValues(alpha: alpha * scene._born)
         ..strokeWidth = own ? 1.6 : 0.9;
       canvas.drawLine(a.at, b.at, paint);
@@ -427,30 +438,30 @@ class GalaxyPainter extends CustomPainter {
 
   void _paintStars(Canvas canvas) {
     final halos = <RSTransform>[], haloColors = <Color>[];
-    final cores = <RSTransform>[], coreColors = <Color>[];
+    final discs = <RSTransform>[], discColors = <Color>[];
+    final look = scene.look;
     for (var i = 0; i < scene.points.length; i++) {
       final p = scene.points[i];
       if (p == null) continue;
-      final star = scene.galaxy.stars[i];
+      final color = look.of(scene.galaxy.stars[i]);
       final twinkle =
-          1 + 0.12 * math.sin(scene.time * (1.1 + i % 5 * 0.35) + i * 1.7);
+          1 + 0.07 * math.sin(scene.time * (1.1 + i % 5 * 0.35) + i * 1.7);
       final light =
-          (0.35 + 0.65 * p.near) * _focus(i) * scene._born.clamp(0.0, 1.0);
-      final radius = scene.radiusOf(i) * twinkle;
-      halos.add(_place(p.at, radius * 5));
-      haloColors.add(galaxyColorOf(star).withValues(alpha: light));
-      cores.add(_place(p.at, radius * 1.7));
-      coreColors.add(Colors.white.withValues(alpha: light));
+          (0.4 + 0.6 * p.near) * _focus(i) * scene._born.clamp(0.0, 1.0);
+      final radius = scene.radiusOf(i);
+      halos.add(_place(p.at, radius * 3.6 * twinkle));
+      haloColors.add(color.withValues(alpha: light * (look.dark ? 0.7 : 0.5)));
+      discs.add(_place(p.at, radius));
+      discColors.add(color.withValues(alpha: light));
     }
-    _drawLights(canvas, halos, haloColors);
-    _drawLights(canvas, cores, coreColors);
+    _drawRounds(canvas, _glow, halos, haloColors);
+    _drawRounds(canvas, _disc, discs, discColors);
 
     final ring = Paint()..style = PaintingStyle.stroke;
     if (scene.playing >= 0) {
       final p = scene.points[scene.playing];
       if (p != null) {
         // Waves leave the star that plays.
-        final color = galaxyColorOf(scene.galaxy.stars[scene.playing]);
         for (final shift in const [0.0, 0.5]) {
           final wave = (scene.time * 0.45 + shift) % 1;
           canvas.drawCircle(
@@ -458,7 +469,7 @@ class GalaxyPainter extends CustomPainter {
             scene.radiusOf(scene.playing) + 5 + 20 * wave,
             ring
               ..strokeWidth = 1.4
-              ..color = color.withValues(alpha: 0.8 * (1 - wave)),
+              ..color = look.accent.withValues(alpha: 0.8 * (1 - wave)),
           );
         }
       }
@@ -471,7 +482,7 @@ class GalaxyPainter extends CustomPainter {
           scene.radiusOf(scene.selected) + 9,
           ring
             ..strokeWidth = 1.6
-            ..color = Colors.white.withValues(alpha: 0.9),
+            ..color = look.label.withValues(alpha: 0.9),
         );
       }
     }

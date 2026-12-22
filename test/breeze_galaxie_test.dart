@@ -321,6 +321,15 @@ void main() {
         .single
         .scene;
 
+    /// Where a star is on the screen (the galaxy starts under the title).
+    Offset at(WidgetTester tester, int star) =>
+        tester.getTopLeft(
+          find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is GalaxyPainter,
+          ),
+        ) +
+        scene(tester).points[star]!.at;
+
     testWidgets('a touch chooses a star; its songs or constellation play', (
       tester,
     ) async {
@@ -334,7 +343,7 @@ void main() {
         if (s.galaxy.stars[i].constellation < 0) continue;
         if (s.points[i]!.near > s.points[star]!.near) star = i;
       }
-      await tester.tapAt(s.points[star]!.at);
+      await tester.tapAt(at(tester, star));
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -405,6 +414,59 @@ void main() {
       unawaited(playing.close());
     });
 
+    testWidgets('wears the colours of the app, and follows them', (
+      tester,
+    ) async {
+      await open(tester, still: true);
+      final s = scene(tester);
+      final colors = Theme.of(tester.element(find.byType(GalaxyPage)))
+          .colorScheme;
+      expect(s.look, GalaxyLook(colors));
+      expect(s.look.accent, colors.primary);
+      // Close tones of the accent; a lone star is grey.
+      final accent = HSLColor.fromColor(colors.primary).hue;
+      for (final star in s.galaxy.stars) {
+        if (star.constellation < 0) {
+          expect(s.look.of(star), colors.onSurfaceVariant);
+          continue;
+        }
+        final hue = HSLColor.fromColor(s.look.of(star)).hue;
+        final apart = (hue - accent).abs();
+        expect(math.min(apart, 360 - apart), lessThan(24));
+      }
+    });
+
+    testWidgets('follows the theme when it changes while open', (tester) async {
+      final library = _library(60);
+      final page = GalaxyPage(
+        library: () => library,
+        nowPlaying: const Stream.empty(),
+        play: (_, _) {},
+      );
+      Widget app(ColorScheme colors) => MaterialApp(
+        theme: getOngakuTheme(colors),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: page,
+        ),
+      );
+      final night = ColorScheme.fromSeed(
+        seedColor: Colors.pink,
+        brightness: Brightness.dark,
+      );
+      final day = ColorScheme.fromSeed(seedColor: Colors.green);
+      await tester.pumpWidget(app(night));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      final before = scene(tester);
+      expect(before.look, GalaxyLook(night));
+      await tester.pumpWidget(app(day));
+      await tester.pumpAndSettle();
+      expect(scene(tester), same(before));
+      expect(before.look, GalaxyLook(day));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('an empty library says what to do', (tester) async {
       await open(tester, library: (songs: [], playlists: [], scores: const {}));
       expect(find.text("Pas encore d'étoiles"), findsOneWidget);
@@ -436,7 +498,7 @@ void main() {
       final s = scene(tester);
       playing.add(s.galaxy.stars[1].songs.first);
       await tester.pump();
-      await tester.tapAt(s.points[1]!.at);
+      await tester.tapAt(at(tester, 1));
       for (var i = 0; i < 50; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -452,6 +514,13 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await open(tester, library: _library(9));
       await _capture(tester, 'petite');
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, library: library, size: const Size(860, 400));
+      await tester.tap(find.byTooltip('Surprise'));
+      for (var i = 0; i < 50; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _capture(tester, 'paysage');
       await tester.pumpWidget(const SizedBox());
       unawaited(playing.close());
     }, skip: !_shots);

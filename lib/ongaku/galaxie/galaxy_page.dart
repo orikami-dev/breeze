@@ -29,8 +29,15 @@ import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/reco/taste_signals.dart' show mainArtistKey;
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_motion.dart' show BreezeTvMotion;
+import 'package:musify/ongaku/widgets/glass.dart' show GlassSurface;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart'
-    show OngakuCoverImage;
+    show
+        OngakuBackButton,
+        OngakuCircleButton,
+        OngakuCoverImage,
+        OngakuLargeTitle,
+        OngakuPressable,
+        ongakuPageMargin;
 import 'package:musify/services/common_services.dart'
     show userLikedSongsList, userOfflineSongs;
 import 'package:musify/services/playlists_manager.dart'
@@ -107,6 +114,7 @@ class _GalaxyPageState extends State<GalaxyPage>
   Map? _song;
   Size _size = Size.zero;
   Duration _last = Duration.zero;
+  late GalaxyLook _look;
   double _zoomFrom = 1;
   bool _still = false;
 
@@ -137,6 +145,9 @@ class _GalaxyPageState extends State<GalaxyPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _still = OngakuMotion.reduced(context) || BreezeTvMotion.lite;
+    _look = GalaxyLook(Theme.of(context).colorScheme);
+    _scene?.look = _look;
+    _wake(spin: false);
   }
 
   @override
@@ -173,6 +184,7 @@ class _GalaxyPageState extends State<GalaxyPage>
     setState(
       () => _scene = GalaxyScene(
         galaxy,
+        _look,
         textScale: MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4),
       ),
     );
@@ -236,103 +248,60 @@ class _GalaxyPageState extends State<GalaxyPage>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // The sky is dark by day too.
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: theme.colorScheme.primary,
-          brightness: Brightness.dark,
-        ),
-      ),
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: Material(
-          color: const Color(0xFF05060F),
-          child: LayoutBuilder(builder: _build),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Scaffold(body: LayoutBuilder(builder: _build));
 
   Widget _build(BuildContext context, BoxConstraints box) {
     final strings = GalaxieStrings.of(context);
+    final colors = Theme.of(context).colorScheme;
     final padding = MediaQuery.paddingOf(context);
     final scene = _scene;
     final star = scene == null || scene.selected < 0
         ? null
         : scene.galaxy.stars[scene.selected];
     final wide = box.maxWidth >= 640;
-    _size = box.biggest;
-    if (scene != null) {
-      // Below the title, above the card (beside it on a wide screen).
-      scene.view = Rect.fromLTRB(
-        padding.left,
-        padding.top + 64,
-        box.maxWidth - padding.right - (star != null && wide ? 380 : 0),
-        box.maxHeight - padding.bottom - (star != null && !wide ? 190 : 0),
-      );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _wake(spin: false);
-      });
-    }
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (scene != null && !scene.galaxy.isEmpty)
-          Semantics(
-            label: '${strings.title}, ${_summary(strings, scene.galaxy)}',
-            image: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onScaleStart: (_) {
-                scene.camera.hold();
-                _zoomFrom = scene.camera.zoom;
-              },
-              onScaleUpdate: (details) {
-                if (details.pointerCount > 1) {
-                  scene.camera.zoomTo(_zoomFrom * details.scale);
-                  if (!_zoomed) setState(() => _zoomed = true);
-                }
-                scene.camera.drag(details.focalPointDelta, _size);
-                if (!_touched) setState(() => _touched = true);
-                _wake();
-              },
-              onScaleEnd: (details) {
-                if (!_still) {
-                  scene.camera.fling(details.velocity.pixelsPerSecond, _size);
-                }
-                _wake();
-              },
-              onTapUp: (details) => _select(
-                galaxyStarAt(
-                  details.localPosition,
-                  scene.points,
-                  scene.radiusOf,
-                ),
-              ),
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: GalaxyPainter(scene, repaint: _frame),
-                  size: Size.infinite,
-                ),
-              ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _title(context, strings, short: box.maxHeight < 480),
+            Expanded(
+              child: scene == null
+                  ? const SizedBox.shrink()
+                  : scene.galaxy.isEmpty
+                  ? Center(
+                      child: OndeaEmptyMessage(
+                        icon: Icons.auto_awesome_rounded,
+                        title: strings.emptyTitle,
+                        body: strings.emptyBody,
+                      ),
+                    )
+                  : LayoutBuilder(
+                      builder: (context, sky) => _sky(
+                        strings,
+                        scene,
+                        sky.biggest,
+                        // The part the bars and the card leave free.
+                        Rect.fromLTRB(
+                          padding.left,
+                          36,
+                          sky.maxWidth -
+                              padding.right -
+                              (star != null && wide ? 380 : 0),
+                          sky.maxHeight -
+                              padding.bottom -
+                              (star == null
+                                  ? 30
+                                  : wide
+                                  ? 0
+                                  : 190),
+                        ),
+                      ),
+                    ),
             ),
-          ),
-        if (scene != null && scene.galaxy.isEmpty)
-          Center(
-            child: OndeaEmptyMessage(
-              icon: Icons.auto_awesome_rounded,
-              title: strings.emptyTitle,
-              body: strings.emptyBody,
-            ),
-          ),
-        Positioned(
-          left: padding.left + 6,
-          right: padding.right + 6,
-          top: padding.top + 6,
-          child: _header(context, strings, scene),
+          ],
         ),
         if (scene != null && !scene.galaxy.isEmpty)
           Positioned(
@@ -346,7 +315,10 @@ class _GalaxyPageState extends State<GalaxyPage>
                 child: Text(
                   strings.hint,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ),
@@ -386,6 +358,83 @@ class _GalaxyPageState extends State<GalaxyPage>
     );
   }
 
+  /// The galaxy itself, on the page's own colour, with what it holds under
+  /// the title.
+  Widget _sky(GalaxieStrings strings, GalaxyScene scene, Size size, Rect view) {
+    // As big with a card as without.
+    _size = Size(
+      size.width,
+      math.max(0, size.height - MediaQuery.paddingOf(context).bottom),
+    );
+    scene.view = view;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _wake(spin: false);
+    });
+    final summary = _summary(strings, scene.galaxy);
+    final margin = ongakuPageMargin(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Semantics(
+          label: '${strings.title}, $summary',
+          image: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onScaleStart: (_) {
+              scene.camera.hold();
+              _zoomFrom = scene.camera.zoom;
+            },
+            onScaleUpdate: (details) {
+              if (details.pointerCount > 1) {
+                scene.camera.zoomTo(_zoomFrom * details.scale);
+                if (!_zoomed) setState(() => _zoomed = true);
+              }
+              scene.camera.drag(details.focalPointDelta, _size);
+              if (!_touched) setState(() => _touched = true);
+              _wake();
+            },
+            onScaleEnd: (details) {
+              if (!_still) {
+                scene.camera.fling(details.velocity.pixelsPerSecond, _size);
+              }
+              _wake();
+            },
+            onTapUp: (details) => _select(
+              galaxyStarAt(details.localPosition, scene.points, scene.radiusOf),
+            ),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: GalaxyPainter(scene, repaint: _frame),
+                size: Size.infinite,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: margin,
+          right: margin,
+          top: 10,
+          child: IgnorePointer(
+            // Close to a star, the galaxy fills the page.
+            child: AnimatedOpacity(
+              opacity: scene.selected < 0 ? 1 : 0,
+              duration: OngakuMotion.of(context, OngakuMotion.medium),
+              child: Text(
+                summary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   void _openArtist(String name) => unawaited(
     context.push(
       NavigationManager.artistPath(context, name),
@@ -405,71 +454,76 @@ class _GalaxyPageState extends State<GalaxyPage>
       strings.constellations(galaxy.constellations.length),
   ].join(' · ');
 
-  Widget _header(
+  /// The large title of the app's pages; [short]: one row, on a phone held
+  /// sideways.
+  Widget _title(
     BuildContext context,
-    GalaxieStrings strings,
-    GalaxyScene? scene,
-  ) {
+    GalaxieStrings strings, {
+    required bool short,
+  }) {
+    final scene = _scene;
     final alive = scene != null && !scene.galaxy.isEmpty;
-    final moved = alive && (scene.selected >= 0 || _zoomed);
-    return Row(
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
       children: [
-        IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
-          color: Colors.white,
-          onPressed: () => unawaited(Navigator.of(context).maybePop()),
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                strings.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.6,
-                  height: 1.15,
-                ),
-              ),
-              if (alive)
-                Text(
-                  _summary(strings, scene.galaxy),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-            ],
-          ),
-        ),
-        if (moved)
-          IconButton(
+        // With a star chosen, closing its card leads back too.
+        if (alive && _zoomed && scene.selected < 0)
+          OngakuCircleButton(
             tooltip: strings.whole,
-            icon: const Icon(Icons.zoom_out_map_rounded),
-            color: Colors.white,
-            onPressed: () => _select(-1),
+            icon: Icons.zoom_out_map_rounded,
+            onTap: () => _select(-1),
           ),
         if (alive && scene.playing >= 0 && scene.playing != scene.selected)
-          IconButton(
+          OngakuCircleButton(
             tooltip: strings.playing,
-            icon: const Icon(Icons.my_location_rounded),
-            color: Colors.white,
-            onPressed: () => _select(scene.playing),
+            icon: Icons.my_location_rounded,
+            onTap: () => _select(scene.playing),
           ),
         if (alive)
-          IconButton(
+          OngakuCircleButton(
             tooltip: strings.surprise,
-            icon: const Icon(Icons.auto_awesome_rounded),
-            color: Colors.white,
-            onPressed: _surprise,
+            icon: Icons.auto_awesome_rounded,
+            onTap: _surprise,
           ),
       ],
+    );
+    if (!short) {
+      return OngakuLargeTitle(
+        title: strings.title,
+        showBack: true,
+        trailing: buttons,
+      );
+    }
+    final padding = MediaQuery.paddingOf(context);
+    final margin = ongakuPageMargin(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        padding.left + margin,
+        padding.top + 8,
+        padding.right + margin,
+        0,
+      ),
+      child: Row(
+        children: [
+          const OngakuBackButton(),
+          Expanded(
+            child: Text(
+              strings.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.6,
+              ),
+            ),
+          ),
+          buttons,
+        ],
+      ),
     );
   }
 }
@@ -495,7 +549,7 @@ class _GalaxyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = GalaxieStrings.of(context);
     final it = galaxy.stars[star];
-    final color = galaxyColorOf(it);
+    final colors = Theme.of(context).colorScheme;
     final near = galaxy.neighbours(star).take(3).toList();
     final group = it.constellation < 0
         ? null
@@ -503,142 +557,151 @@ class _GalaxyCard extends StatelessWidget {
     final cover = it.songs
         .map((s) => (s['lowResImage'] ?? s['image'])?.toString() ?? '')
         .firstWhere((url) => url.isNotEmpty, orElse: () => '');
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        // No blur behind it: the sky is drawn again at every frame.
-        color: const Color(0xF0151833),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
+    // The edge and shadow of the bars, but nothing shows through: a blur
+    // over the moving galaxy would be computed again at every frame.
+    return GlassSurface(
+      borderRadius: 22,
+      blur: false,
       child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        color: colors.surfaceContainerLow,
+        // Opaque: no halo behind the texts and icons.
+        child: IconTheme.merge(
+          data: const IconThemeData(shadows: []),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(shadows: []),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipOval(
-                    child: SizedBox.square(
-                      dimension: 52,
-                      child: OngakuCoverImage(cover),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          it.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  Row(
+                    children: [
+                      ClipOval(
+                        child: SizedBox.square(
+                          dimension: 52,
+                          child: OngakuCoverImage(cover),
                         ),
-                        Text(
-                          [
-                            strings.songs(it.songs.length),
-                            if (group != null && group.first != star)
-                              strings.constellationOf(
-                                galaxy.stars[group.first].name,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              it.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                color: colors.onSurface,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.4,
                               ),
-                          ].join(' · '),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
+                            ),
+                            Text(
+                              [
+                                strings.songs(it.songs.length),
+                                if (group != null && group.first != star)
+                                  strings.constellationOf(
+                                    galaxy.stars[group.first].name,
+                                  ),
+                              ].join(' · '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (onArtist != null)
+                        IconButton(
+                          tooltip: strings.openArtist,
+                          icon: const Icon(Icons.chevron_right_rounded),
+                          color: colors.onSurfaceVariant,
+                          onPressed: () => onArtist!(it.name),
+                        ),
+                      IconButton(
+                        tooltip: strings.close,
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        color: colors.onSurfaceVariant,
+                        onPressed: () => onStar(-1),
+                      ),
+                    ],
+                  ),
+                  if (near.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final i in near)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: _NearStar(
+                                  star: galaxy.stars[i],
+                                  onTap: () => onStar(i),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            key: const ValueKey('galaxy-play'),
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
+                            ),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(
+                              strings.listen,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onPressed: () => onPlay(it.songs),
                           ),
                         ),
+                        if (group != null) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton.icon(
+                              key: const ValueKey('galaxy-play-constellation'),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                              ),
+                              icon: const Icon(Icons.hub_rounded, size: 18),
+                              label: Text(
+                                strings.listenConstellation,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: () =>
+                                  onPlay(galaxy.constellationSongs(star)),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                  ),
-                  if (onArtist != null)
-                    IconButton(
-                      tooltip: strings.openArtist,
-                      icon: const Icon(Icons.chevron_right_rounded),
-                      color: Colors.white70,
-                      onPressed: () => onArtist!(it.name),
-                    ),
-                  IconButton(
-                    tooltip: strings.close,
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    color: Colors.white70,
-                    onPressed: () => onStar(-1),
                   ),
                 ],
               ),
-              if (near.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final i in near)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: _NearStar(
-                              star: galaxy.stars[i],
-                              onTap: () => onStar(i),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8, right: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const ValueKey('galaxy-play'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          backgroundColor: color,
-                          foregroundColor: const Color(0xFF0B0D21),
-                        ),
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(
-                          strings.listen,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onPressed: () => onPlay(it.songs),
-                      ),
-                    ),
-                    if (group != null) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.icon(
-                          key: const ValueKey('galaxy-play-constellation'),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            backgroundColor: Colors.white12,
-                            foregroundColor: Colors.white,
-                          ),
-                          icon: const Icon(Icons.hub_rounded, size: 18),
-                          label: Text(
-                            strings.listenConstellation,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onPressed: () =>
-                              onPlay(galaxy.constellationSongs(star)),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -654,33 +717,41 @@ class _NearStar extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white10,
-    shape: const StadiumBorder(),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 40, maxWidth: 180),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      child: OngakuPressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36, maxWidth: 190),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: colors.onSurface.withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(18),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.star_rounded, size: 16, color: galaxyColorOf(star)),
+              // The library's sign for artists (a star means a favourite).
+              Icon(Icons.mic_none_rounded, size: 17, color: colors.primary),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   star.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

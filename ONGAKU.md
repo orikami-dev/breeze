@@ -1874,5 +1874,7 @@ with saved answers (`test/breeze_release_checks_test.dart`, `test/release_checks
   `galaxy_model.dart` (pure: a star per main artist, groups by Louvain's method from playlists and
   duets, a loop-free figure per group, 3D layout), `galaxy_camera.dart` (pure: turn, zoom, fly,
   project, hit test), `galaxy_scene.dart` (what moves, and the painter: one glow picture drawn with
-  `drawAtlas`), `galaxy_page.dart`. It turns by itself for 40 s after the last touch, then draws
-  nothing more; « remove animations » keeps it still. Test and captures: `test/breeze_galaxie_test.dart`.
+  `drawAtlas`), `galaxy_page.dart`. It wears the app's colours (`GalaxyLook`): the page's
+  background, tones close to the accent for the constellations, the large title, the round buttons.
+  It turns by itself for 40 s after the last touch, then draws nothing more; « remove animations »
+  keeps it still. Test and captures: `test/breeze_galaxie_test.dart`.
