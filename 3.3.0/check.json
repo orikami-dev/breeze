@@ -1,0 +1,47 @@
+{
+  "version": "3.3.0",
+  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.3.0/Breeze.apk",
+  "sha256": "607d1b10f88e0e4a8d59d2d30c3da7f1cfc08738bb2c75d4cadab657a18bc0e5",
+  "size": 15600208,
+  "apks": {
+    "arm64-v8a": {
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.3.0/Breeze.apk",
+      "sha256": "607d1b10f88e0e4a8d59d2d30c3da7f1cfc08738bb2c75d4cadab657a18bc0e5",
+      "size": 15600208
+    },
+    "armeabi-v7a": {
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.3.0/Breeze-armeabi-v7a.apk",
+      "sha256": "0c88aa7bfed3aae51e2b43fcd9e3e7ca6a9caa6a4e98a11b6e527b6218ae9d19",
+      "size": 15799674
+    }
+  },
+  "date": "2026-12-26",
+  "major": false,
+  "notes": {
+    "fr": [
+      "Android TV et Android Auto : le même accueil, avec les mêmes rubriques, dans votre ordre",
+      "Android TV : « Radios » dans la barre, avec vos stations favorites, les genres et les pays",
+      "Android TV : « Personnaliser l'accueil » se règle à la télécommande",
+      "Android Auto : vos mixes, les découvertes de la semaine et « Parce que vous avez écouté » sur l'accueil",
+      "Android TV : humeurs et genres avec leurs icônes dans Explorer, et des radios dans la recherche",
+      "Android TV : ouverture nettement plus rapide, directement au bon format",
+      "Android TV : le lecteur s'ouvre dès que vous choisissez un titre",
+      "Android TV : la carte de Breeze et son logo au démarrage prennent les couleurs du thème choisi",
+      "Lecture : bien moins de demandes à YouTube, et un message clair quand il les limite",
+      "Android TV : « Couche sonore » est maintenant un réglage à part, dans Son"
+    ],
+    "en": [
+      "Android TV and Android Auto: the same Home, with the same sections, in your order",
+      "Android TV: Radios in the side bar, with your favourite stations, genres and countries",
+      "Android TV: Customize Home now works with the remote",
+      "Android Auto: your mixes, Discover Weekly and \"Because you listened to\" on Home",
+      "Android TV: moods and genres with their icons in Explore, and radio stations in Search",
+      "Android TV: opens much faster, straight in the right format",
+      "Android TV: the player opens as soon as you choose a song",
+      "Android TV: Breeze's card and its opening logo take the colours of the chosen theme",
+      "Playback: far fewer requests to YouTube, and a clear message when it limits them",
+      "Android TV: Sound layer is now its own setting, in Sound"
+    ]
+  },
+  "announcementurl": null
+}
