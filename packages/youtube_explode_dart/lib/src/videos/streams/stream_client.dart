@@ -309,6 +309,10 @@ class StreamClient {
       _pagesRefusedUntil = null;
       _session = WatchSession.of(page, DateTime.now());
       return page;
+    } on WatchPageUnavailableException catch (e) {
+      if (e.hint != 'bot-check') rethrow;
+      _pagesRefusedUntil = DateTime.now().add(pageRest);
+      throw WatchPageRefusedException();
     } on RequestLimitExceededException {
       _pagesRefusedUntil = DateTime.now().add(pageRest);
       throw WatchPageRefusedException();

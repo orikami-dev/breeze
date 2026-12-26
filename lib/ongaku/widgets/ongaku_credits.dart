@@ -15,6 +15,7 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/maj/whats_new.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/shapes/four_sided_cookie_shape.dart';
@@ -36,8 +37,16 @@ class OngakuAboutHeader extends StatelessWidget {
         Semantics(
           label: appName,
           image: true,
-          child: const ExcludeSemantics(
-            child: _Banner('assets/icons/ondea_banner.webp'),
+          child: ExcludeSemantics(
+            // Breeze 3.3 (Orikami): a TV shows the app's card, the one of
+            // its home screen (scripts/make_tv_banner.py).
+            child: BreezeTv.active.value
+                ? const _Banner(
+                    'assets/icons/breeze_tv_banner.webp',
+                    ratio: 16 / 9,
+                    maxWidth: 320,
+                  )
+                : const _Banner('assets/icons/ondea_banner.webp'),
           ),
         ),
         const SizedBox(height: 14),
@@ -232,19 +241,21 @@ class OngakuUpstreamAuthorCard extends StatelessWidget {
 /// A 3:1 banner with rounded corners; at most 560 dp wide, centred (the
 /// right pane of an open foldable).
 class _Banner extends StatelessWidget {
-  const _Banner(this.asset);
+  const _Banner(this.asset, {this.ratio = 3, this.maxWidth = 560});
 
   final String asset;
+  final double ratio;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: AspectRatio(
-            aspectRatio: 3,
+            aspectRatio: ratio,
             child: Image.asset(asset, fit: BoxFit.cover),
           ),
         ),

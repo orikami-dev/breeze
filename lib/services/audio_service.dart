@@ -46,6 +46,7 @@ import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/sound/playback_effects.dart';
 import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
+import 'package:musify/ongaku/tv/tv_player.dart' show breezePlaybackChosen;
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -1272,6 +1273,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
       _hydrateQueueEntryIds();
       _updateQueueMediaItems();
+      // Breeze 3.3: a TV opens the player on what was chosen.
+      if (replace && _queueList.isNotEmpty) breezePlaybackChosen();
 
       if (targetQueueIndex != null) {
         await _playFromQueue(targetQueueIndex);
@@ -2451,6 +2454,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       final mediaItem = mapToMediaItem(radioSong);
       this.mediaItem.add(mediaItem);
       queue.add([mediaItem]);
+      breezePlaybackChosen(); // Breeze 3.3
 
       // Build audio source from stream URL
       final audioSource = await buildAudioSource(

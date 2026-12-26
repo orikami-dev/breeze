@@ -35,6 +35,7 @@ const breezeTvHiddenSettings = <String>{
   'lockScreenLyrics', // No lock screen.
   'reveil', // An alarm clock on a TV.
   // Son.
+  'calibratedSound', // Orikami, 2026-12-26: « Couche sonore » alone.
   'audioDevices', // Headphones and Bluetooth automations.
   'qualityMobile', // Mobile data.
   'dataSaver', // Mobile data.

@@ -116,6 +116,53 @@ void main() {
       ]);
     });
 
+    test(
+      '« prove you are not a robot »: asked once, then pages rest',
+      () async {
+        final youtube = _YouTube()
+          ..answer = (r) => r.url.path == '/watch'
+              ? http.Response.bytes(
+                  utf8.encode(
+                    '<html><body><div id="player"></div><script>var x = '
+                    '{"playabilityStatus":{"status":"LOGIN_REQUIRED",'
+                    '"reason":"Sign in to confirm you’re not a bot"}}'
+                    '</script></body></html>',
+                  ),
+                  200,
+                  request: r,
+                  headers: {
+                    'set-cookie': 'YSC=abc; Path=/',
+                    'content-type': 'text/html; charset=utf-8',
+                  },
+                )
+              : null;
+        for (final id in _songs) {
+          await expectLater(
+            youtube.song(id),
+            throwsA(isA<WatchPageRefusedException>()),
+          );
+        }
+        expect(youtube.asked, ['GET /watch']);
+      },
+    );
+
+    test('a page without its video is not asked five times over', () async {
+      final youtube = _YouTube()
+        ..answer = (r) => r.url.path == '/watch'
+            ? http.Response(
+                '<html><body><div id="player"></div></body></html>',
+                200,
+                request: r,
+                headers: {'set-cookie': 'YSC=abc; Path=/'},
+              )
+            : null;
+      await expectLater(
+        youtube.song(_songs.first),
+        throwsA(isA<WatchPageUnavailableException>()),
+      );
+      expect(youtube.pages, 1);
+    });
+
     test('a kept session YouTube no longer takes: a new page', () async {
       final youtube = _YouTube();
       await youtube.song(_songs[0]);
@@ -150,16 +197,19 @@ void main() {
       );
     });
 
-    test('a stream address refused (403): the next try has a new page', () async {
-      final youtube = _YouTube();
-      await youtube.song(_songs[0]);
-      var refusals = 1;
-      youtube.answer = (r) => r.method == 'HEAD' && refusals-- > 0
-          ? http.Response('', 403, request: r)
-          : null;
-      expect((await youtube.song(_songs[1])).audioOnly, isNotEmpty);
-      expect(youtube.pages, 2);
-    });
+    test(
+      'a stream address refused (403): the next try has a new page',
+      () async {
+        final youtube = _YouTube();
+        await youtube.song(_songs[0]);
+        var refusals = 1;
+        youtube.answer = (r) => r.method == 'HEAD' && refusals-- > 0
+            ? http.Response('', 403, request: r)
+            : null;
+        expect((await youtube.song(_songs[1])).audioOnly, isNotEmpty);
+        expect(youtube.pages, 2);
+      },
+    );
   });
 
   group('the pages are limited', () {
@@ -168,8 +218,12 @@ void main() {
     Future<ResolvedManifest<String>> resolve(
       List<(YoutubeApiClient, bool)> calls, {
       Object? withoutPage,
-    }) => BreezeStreamResolver(slow: () => true, network: () => 'wifi', log: (_) {})
-        .resolve<String>(
+    }) =>
+        BreezeStreamResolver(
+          slow: () => true,
+          network: () => 'wifi',
+          log: (_) {},
+        ).resolve<String>(
           _songs.first,
           clients: clients,
           usable: (value) => value.isNotEmpty,

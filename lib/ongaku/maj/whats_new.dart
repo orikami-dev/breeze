@@ -30,8 +30,9 @@ const breezeBundledNotes = <String, List<String>>{
     "Android Auto : vos mixes, les découvertes de la semaine et « Parce que vous avez écouté » sur l'accueil",
     'Android TV : humeurs et genres avec leurs icônes dans Explorer, et des radios dans la recherche',
     'Android TV : ouverture nettement plus rapide, directement au bon format',
+    "Android TV : le lecteur s'ouvre dès que vous choisissez un titre",
     'Lecture : bien moins de demandes à YouTube, et un message clair quand il les limite',
-    'Android TV : un test acoustique adapté à la télé et à sa télécommande',
+    'Android TV : « Couche sonore » est maintenant un réglage à part, dans Son',
   ],
   'en': [
     'Android TV and Android Auto: the same Home, with the same sections, in your order',
@@ -40,8 +41,9 @@ const breezeBundledNotes = <String, List<String>>{
     'Android Auto: your mixes, Discover Weekly and "Because you listened to" on Home',
     'Android TV: moods and genres with their icons in Explore, and radio stations in Search',
     'Android TV: opens much faster, straight in the right format',
+    'Android TV: the player opens as soon as you choose a song',
     'Playback: far fewer requests to YouTube, and a clear message when it limits them',
-    'Android TV: an acoustic test made for the TV and its remote',
+    'Android TV: Sound layer is now its own setting, in Sound',
   ],
 };
 

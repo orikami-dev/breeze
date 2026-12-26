@@ -18,8 +18,9 @@ Response: $response
 ''');
 }
 
-/// Breeze 3.3: YouTube limits its watch pages for this address. The player
-/// API has its own limit and may still answer without a page.
+/// Breeze 3.3: YouTube limits its watch pages for this address, or asks it
+/// to prove « not a bot ». The player API has its own limit and may still
+/// answer without a page.
 class WatchPageRefusedException extends RequestLimitExceededException {
   /// Initializes an instance of [WatchPageRefusedException]
   WatchPageRefusedException() : super('YouTube limits its watch pages.');

@@ -32,6 +32,10 @@ class WatchPageUnavailableException extends VideoUnavailableException {
   /// What the page looked like (see the class comment).
   final String hint;
 
+  // Breeze 3.3: YouTube writes it with a typographic apostrophe too.
+  static final _notABot =
+      RegExp(r"confirm you(?:'|\u2019|\\u0027|\\u2019|&#39;)re not a bot");
+
   /// The [hint] of a watch page [body] that has no `og:url`.
   static String hintOf(String body) {
     if (body.contains('consent.youtube.com') ||
@@ -40,9 +44,7 @@ class WatchPageUnavailableException extends VideoUnavailableException {
     }
     if (body.contains('g-recaptcha') ||
         body.contains('unusual traffic') ||
-        body.contains(r"confirm you\u0027re not a bot") ||
-        body.contains("confirm you're not a bot") ||
-        body.contains('confirm you&#39;re not a bot')) {
+        _notABot.hasMatch(body)) {
       return 'bot-check';
     }
     final status =

@@ -138,6 +138,7 @@ class OngakuStrings {
   String get deleteProfile => _t('deleteProfile');
   String get savedProfiles => _t('savedProfiles');
   String get soundLayer => _t('soundLayer');
+  String get soundLayerDesc => _t('soundLayerDesc');
   String get autoNeedsPermission => _t('autoNeedsPermission');
   String get allow => _t('allow');
   String get widening => _t('widening');
@@ -151,7 +152,6 @@ class OngakuStrings {
   String get acTitle => _t('acTitle');
   String get acIntroSpeaker => _t('acIntroSpeaker');
   String get acIntroCar => _t('acIntroCar');
-  String get acIntroTv => _t('acIntroTv');
   String get acVolume => _t('acVolume');
   String get start => _t('start');
   String get acChecking => _t('acChecking');
@@ -290,6 +290,7 @@ class OngakuStrings {
       'deleteProfile': 'Delete profile',
       'savedProfiles': 'Saved profiles',
       'soundLayer': 'Sound layer',
+      'soundLayerDesc': 'A tone for each style, or Auto to follow the music',
       'layer_none': 'None',
       'layer_auto': 'Auto',
       'layer_rock': 'Rock',
@@ -314,7 +315,6 @@ class OngakuStrings {
           'Adapts to each song; albums keep their transitions.',
       'seconds': '{n} s',
       'acTitle': 'Acoustic test',
-      'acIntroTv': 'Somewhere quiet, hold the remote where you usually sit, its microphone towards the TV.',
       'acIntroSpeaker': "Somewhere quiet, hold the phone at chest height, screen facing you. Don't cover the speaker or mic.",
       'acIntroCar': "Park, turn off the engine and fan. Hold the phone at head height in the driver's seat.",
       'acVolume': 'Set the volume fairly loud (about 70%).',
@@ -325,7 +325,7 @@ class OngakuStrings {
       'acAnalysing': 'Analysing…',
       'acTooQuiet': 'The mic heard almost nothing. Turn the volume up.',
       'acTooNoisy': 'Too much noise. Try somewhere quiet.',
-      'acNoMic': 'No sound from the microphone. Try again.',
+      'acNoMic': "The microphone's sound can't be used here. Try again.",
       'acDone': 'Correction for {output}',
       'acLegendMeasured': 'Measured',
       'acLegendCorrection': 'Correction',
@@ -485,6 +485,7 @@ class OngakuStrings {
       'deleteProfile': 'Supprimer le profil',
       'savedProfiles': 'Profils enregistrés',
       'soundLayer': 'Couche sonore',
+      'soundLayerDesc': 'Un timbre par style, ou Auto pour suivre la musique',
       'layer_none': 'Aucune',
       'layer_auto': 'Auto',
       'layer_rock': 'Rock',
@@ -508,7 +509,6 @@ class OngakuStrings {
           "S'adapte à chaque titre ; les albums gardent leurs enchaînements.",
       'seconds': '{n} s',
       'acTitle': 'Test acoustique',
-      'acIntroTv': 'Au calme, tenez la télécommande à votre place habituelle, son micro vers la télé.',
       'acIntroSpeaker': 'Au calme, tenez le téléphone à hauteur de poitrine, écran vers vous, sans couvrir le haut-parleur ni le micro.',
       'acIntroCar': 'Garez-vous, coupez moteur et ventilation. Tenez le téléphone à hauteur de tête, côté conducteur.',
       'acVolume': 'Réglez le volume assez fort (environ 70 %).',
@@ -519,7 +519,7 @@ class OngakuStrings {
       'acAnalysing': 'Analyse…',
       'acTooQuiet': "Le micro n'a presque rien entendu. Montez le volume.",
       'acTooNoisy': 'Trop de bruit. Réessayez au calme.',
-      'acNoMic': 'Le micro ne donne aucun son. Réessayez.',
+      'acNoMic': 'Le son du micro est inutilisable ici. Réessayez.',
       'acDone': 'Correction pour {output}',
       'acLegendMeasured': 'Mesure',
       'acLegendCorrection': 'Correction',

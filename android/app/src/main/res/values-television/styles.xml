@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.3: a TV opened on a plain white screen for a second or two (its
+     system is in day mode). It shows Breeze on a dark background instead.
+     « television » wins over « night » and over the Android version, so a TV
+     uses this file, or values-television-v31 from Android 12. -->
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch</item>
+    </style>
+    <!-- Flutter's embedding takes this one as soon as the process runs, well
+         before its first picture: the same screen, so it does not blink. -->
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch</item>
+    </style>
+</resources>

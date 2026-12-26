@@ -1931,18 +1931,30 @@ Measured on a real TV (Android 11, 32-bit, 960 x 540 dp): the screen froze
   needs from one page (visitor id, cookies, timestamp) for 2 h, so songs do
   not ask for a page each. A kept session that YouTube no longer takes, or a
   403 on the stream, gets a new page.
-* **Limits** (`RequestLimitExceededException`, HTTP 429): never asked again
-  at once (`retry.dart`; it was up to 18 requests for one song). A refused
+* **Limits** (`RequestLimitExceededException`, HTTP 429, or a watch page that
+  asks to prove « not a bot »): never asked again at once (`retry.dart`; it
+  was up to 18 requests for one song). A refused
   watch page (`WatchPageRefusedException`) leaves pages alone for 10 min and
   the player API is asked without one, with each client.
   `BreezeYoutubeCalm` stops Accueil's requests and the songs ahead for 5 min,
   until a song is served. The recovery (`LoadFailureKind.refused`) tries the
   same song once more after 15 s, then stops and says that YouTube limits
   the requests: it said « Connexion lente » and went through the queue.
-* **Acoustic test on a TV**: the microphone is the remote's (voice, 16 kHz).
-  `OngakuSoundPlugin.Microphone` tries several ways to open it, opens it
-  again when Android takes it away, and says `no_microphone` when nothing is
-  heard (it was always « Trop de bruit »). No noise limit on a TV: the
-  remote raises quiet sounds, the sweeps tell. `voiceMic` corrects 125 Hz to
-  4 kHz only, by 4 dB at most. The output is named « Haut-parleurs de la
-  télé ».
+* **Sound on a TV** (Orikami, 2026-12-26): no calibrated sound nor acoustic
+  test (the only microphone is the remote's, and it gave full-scale noise in
+  a silent room): `calibratedSound` is in `breezeTvHiddenSettings`, and
+  `playerGains` leaves the profile out. « Couche sonore » is a setting of
+  its own there (`lib/ongaku/sound/sound_layer_row.dart`, Son > Timbre): it
+  plays alone, whatever « Son calibré » says. Auto asks for the microphone
+  permission (Android's visualizer needs it); refused, the layer stays.
+* **The player opens by itself on a TV** (Orikami, 2026-12-26):
+  `breezePlaybackChosen()` (`tv_player.dart`), called by the audio handler
+  when a new queue or a station starts, so every page gets it. Not for the
+  next song of a queue, an addition to the queue, nor in the background.
+* **Opening screen of a TV**: `values-television/styles.xml` (and `-v31`)
+  show Breeze on a dark background (`drawable/breeze_tv_launch.xml`) in both
+  LaunchTheme and NormalTheme, until Flutter's first picture. It was the
+  phone's plain day colour: a white screen. Phones keep the plain colour.
+* **À propos et aide on a TV**: the launcher's card
+  (`assets/icons/breeze_tv_banner.webp`). It, the banner and the opening logo
+  come from `scripts/make_tv_banner.py`.

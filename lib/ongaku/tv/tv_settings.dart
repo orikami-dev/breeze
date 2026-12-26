@@ -88,16 +88,19 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
 
   bool _centering = false;
 
+  bool get _inside => _rows.hasFocus || _categories.hasFocus;
+
   /// Breeze 3.1.1: the row under the remote comes to the middle of the
   /// pane (Flutter only brings it to the edge, where a TV crops it: a
-  /// slider at the bottom was half cut).
+  /// slider at the bottom was half cut). Breeze 3.3: the category too (the
+  /// last one was cut).
   void _onFocus() {
-    if (_centering || !_rows.hasFocus) return;
+    if (_centering || !_inside) return;
     _centering = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _centering = false;
       final context = FocusManager.instance.primaryFocus?.context;
-      if (!mounted || !_rows.hasFocus || context == null) return;
+      if (!mounted || !_inside || context == null) return;
       unawaited(
         Scrollable.ensureVisible(
           context,

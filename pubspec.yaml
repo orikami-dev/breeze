@@ -5,7 +5,7 @@ repository: https://github.com/gokadzev/Musify
 issue_tracker: https://github.com/gokadzev/Musify/issues
 
 publish_to: 'none'
-version: 3.3.0+3301 # Ongaku: own version (see lib/ongaku/brand.dart), code only goes up
+version: 3.3.0+3302 # Ongaku: own version (see lib/ongaku/brand.dart), code only goes up
 
 environment:
   sdk: '>=3.14.0 <4.0.0'
@@ -100,6 +100,8 @@ flutter:
     - assets/icons/ic_launcher.png
     # Ondéa: About page banner, wave of the recap card.
     - assets/icons/ondea_banner.webp
+    # Breeze 3.3: the TV launcher's card, for the About page on a TV.
+    - assets/icons/breeze_tv_banner.webp
     - assets/icons/ondea_glyph.webp
     - assets/icons/musify_banner.webp
     # Ongaku: theme icons. (Breeze 3.0.3: the demo loops are made on the

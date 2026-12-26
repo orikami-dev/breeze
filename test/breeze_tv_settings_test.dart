@@ -35,6 +35,9 @@ import 'package:musify/ongaku/reglages/settings_browser.dart'
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/sound/equalizer_availability.dart';
 import 'package:musify/ongaku/sound/equalizer_page.dart';
+import 'package:musify/ongaku/sound/sound_engine.dart';
+import 'package:musify/ongaku/sound/sound_layer_row.dart';
+import 'package:musify/ongaku/sound/sound_math.dart' show SoundLayer;
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/tv/tv_capabilities.dart';
@@ -65,6 +68,7 @@ const _alwaysHidden = {
   'floatingLyrics',
   'lockScreenLyrics',
   'reveil',
+  'calibratedSound',
   'audioDevices',
   'qualityMobile',
   'dataSaver',
@@ -117,6 +121,7 @@ void main() {
     // The links would open a browser (none in tests).
     BreezeTvCapabilities.debugSet(browser: false);
     breezeEqualizerAvailable.value = true;
+    OngakuSoundEngine.supported.value = true;
     offlineMode.value = false;
     ondeaHomeFeedSource = _NoConnection();
     ondeaSettingsSelection.value = null;
@@ -346,6 +351,7 @@ void main() {
         containsAll([
           'autoPlayNext',
           'qualityWifi',
+          'soundLayer',
           'equalizer',
           'storagePage',
           'backupPage',
@@ -429,6 +435,7 @@ void main() {
           'autoPlayNext',
           'ensemble',
           'qualityWifi',
+          'soundLayer',
           'equalizer',
           'crossfade',
           'sponsorBlock',
@@ -528,6 +535,91 @@ void main() {
       await _pump(tester);
       expect(themes.themeMode, ThemeMode.dark);
       expect(focused(), row);
+    });
+  });
+
+  testWidgets('Couche sonore: a setting of its own, every layer with the '
+      'remote', (tester) async {
+    await tester.runAsync(() async {
+      addTearDown(() {
+        soundLayer.value = SoundLayer.none;
+        BreezeSoundLayerRow.debugAllow = null;
+      });
+      await start(tester);
+      await openSettings(tester);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(category(), 'sound');
+      expect(find.text('Son calibré'), findsNothing);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      while (rowId() != 'soundLayer') {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      final row = focused();
+      await _capture(tester, 'tv-settings-sound-layer');
+
+      /// OK on the row, down to [layer], OK.
+      Future<void> pick(SoundLayer layer) async {
+        await key(tester, LogicalKeyboardKey.select);
+        await _pump(tester);
+        expect(settingsOnTop(tester), isFalse);
+        for (var i = 0; i < layer.index; i++) {
+          await key(tester, LogicalKeyboardKey.arrowDown);
+        }
+        if (layer == SoundLayer.vocal) {
+          // The last one is on the screen, not under its edge.
+          final rect = focused()!.rect;
+          expect(rect.bottom, lessThan(540));
+          await _capture(tester, 'tv-settings-sound-layers');
+        }
+        await key(tester, LogicalKeyboardKey.select);
+        await _pump(tester);
+        expect(focused(), row, reason: layer.name);
+      }
+
+      await pick(SoundLayer.rock);
+      expect(soundLayer.value, SoundLayer.rock);
+      await pick(SoundLayer.vocal);
+      expect(soundLayer.value, SoundLayer.vocal);
+      expect(find.text('Voix'), findsOneWidget);
+      // Auto hears the music: refused, the layer stays and it says why.
+      BreezeSoundLayerRow.debugAllow = () async => false;
+      await pick(SoundLayer.auto);
+      expect(soundLayer.value, SoundLayer.vocal);
+      expect(find.textContaining('Auto a besoin du micro'), findsOneWidget);
+      BreezeSoundLayerRow.debugAllow = () async => true;
+      await pick(SoundLayer.auto);
+      expect(soundLayer.value, SoundLayer.auto);
+    });
+  });
+
+  testWidgets('À propos et aide: the card of the TV launcher', (tester) async {
+    await tester.runAsync(() async {
+      await start(tester);
+      await openSettings(tester);
+      while (category() != 'about') {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      await _pump(tester);
+      // The last category is whole on the screen.
+      expect(focused()!.rect.bottom, lessThan(540 - 27));
+      Finder card(String name) => find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == 'assets/icons/$name',
+      );
+      expect(card('breeze_tv_banner.webp'), findsOneWidget);
+      expect(card('ondea_banner.webp'), findsNothing);
+      final size = tester.getSize(card('breeze_tv_banner.webp'));
+      expect(size.width / size.height, closeTo(16 / 9, 0.01));
+      if (_shots) {
+        await precacheImage(
+          const AssetImage('assets/icons/breeze_tv_banner.webp'),
+          tester.element(card('breeze_tv_banner.webp')),
+        );
+        await _pump(tester);
+      }
+      await _capture(tester, 'tv-settings-about');
     });
   });
 

@@ -314,6 +314,10 @@ ResolveFailureKind classifyResolveError(Object error) {
   }
   if (error is VideoUnplayableException) {
     final text = error.message.toLowerCase();
+    // Breeze 3.3: about this song only (« Sign in to confirm your age »).
+    if (text.contains('confirm your age')) {
+      return ResolveFailureKind.unplayable;
+    }
     if (text.contains('not a bot') ||
         text.contains('sign in to confirm') ||
         text.contains('unusual traffic')) {

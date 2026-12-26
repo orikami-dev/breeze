@@ -225,6 +225,20 @@ void main() {
         ),
         ResolveFailureKind.unplayable,
       );
+      expect(
+        classifyResolveError(
+          VideoUnplayableException('Reason: Sign in to confirm your age'),
+        ),
+        ResolveFailureKind.unplayable,
+      );
+      expect(
+        classifyResolveError(
+          VideoUnplayableException(
+            'Reason: Sign in to confirm you’re not a bot',
+          ),
+        ),
+        ResolveFailureKind.blocked,
+      );
       expect(ResolveFailureKind.unplayable.transient, isFalse);
       expect(ResolveFailureKind.slow.transient, isTrue);
     });

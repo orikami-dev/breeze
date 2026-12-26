@@ -22,9 +22,12 @@ import 'package:musify/ongaku/marque/settings_search.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart'
     show CrossfadeControls;
 import 'package:musify/ongaku/sound/sound_engine.dart';
+import 'package:musify/ongaku/sound/sound_layer_row.dart';
+import 'package:musify/ongaku/sound/sound_math.dart' show SoundLayer;
 import 'package:musify/ongaku/sound/sound_settings.dart';
 import 'package:musify/ongaku/storage/quality_settings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/video/clip_video.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -84,6 +87,19 @@ List<OndeaSettingsItem> ondeaSoundSettingsItems(BuildContext context) {
             onTap: () => context.push(_calibratedPath),
           ),
         ),
+      ),
+    // Breeze 3.3: a TV has no calibrated sound; its layer stands alone.
+    if (_android && BreezeTv.active.value)
+      OndeaSettingsItem(
+        id: 'soundLayer',
+        group: strings.groupTone,
+        terms: [
+          OngakuStrings.of(context).soundLayer,
+          OngakuStrings.of(context).soundLayerDesc,
+          for (final layer in SoundLayer.values)
+            OngakuStrings.of(context).layerName(layer),
+        ],
+        builder: (context) => const BreezeSoundLayerRow(),
       ),
     OndeaSettingsItem(
       id: 'equalizer',

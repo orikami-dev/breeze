@@ -14,6 +14,11 @@ Size: 320 x 180 dp, so 640 x 360 px in drawable-xhdpi (the 3.0 file was
 
 Writes, from the repository root:
   android/app/src/main/res/drawable-xhdpi/breeze_tv_banner.webp
+  assets/icons/breeze_tv_banner.webp   the same card, for « À propos et
+      aide » on a TV (Breeze 3.3)
+  android/app/src/main/res/drawable-xhdpi/breeze_tv_launch_logo.webp
+      the b in the aurora and the name in white, no background: the TV's
+      opening screen (Breeze 3.3, drawable/breeze_tv_launch.xml)
 
 Usage: python3 scripts/make_tv_banner.py   (Pillow and NumPy; Inter Display
 Bold from the system fonts or --font PATH)
@@ -33,6 +38,8 @@ from make_ondea_icon import B_BOX, B_SCALE, B_W, THEMES, b_mask, find_font, rgb 
 W, H = 640, 360  # 320 x 180 dp at xhdpi
 SS = 2  # supersampling
 OUT = 'android/app/src/main/res/drawable-xhdpi/breeze_tv_banner.webp'
+OUT_ABOUT = 'assets/icons/breeze_tv_banner.webp'
+OUT_LAUNCH = 'android/app/src/main/res/drawable-xhdpi/breeze_tv_launch_logo.webp'
 
 
 def gradient(w, h):
@@ -102,6 +109,26 @@ def banner(font_path):
     return card.convert('RGB').resize((W, H), Image.LANCZOS)
 
 
+def launch_logo(font_path):
+    """The b in the icon's aurora with the name beside it, on nothing
+    (about 290 dp wide, a third of the TV's screen)."""
+    font = ImageFont.truetype(font_path, round(138 * SS))
+    left, _, right, _ = font.getbbox('Breeze')
+    cap_top, base = font.getbbox('B')[1], font.getbbox('B')[3]
+    glyph = b_white(round((base - cap_top) * 1.42))
+    aurora = Image.fromarray(
+        (gradient(glyph.width, glyph.height) / 0.86 * 255).clip(0, 255).astype(np.uint8), 'RGB')
+    aurora.putalpha(glyph.split()[3])
+    gap = round(44 * SS)
+    out = Image.new('RGBA', (glyph.width + gap + right - left, glyph.height), (255, 255, 255, 0))
+    out.paste(aurora, (0, 0))
+    ty = glyph.height // 2 - (cap_top + base) // 2
+    name = Image.new('L', out.size, 0)
+    ImageDraw.Draw(name).text((glyph.width + gap - left, ty), 'Breeze', font=font, fill=255)
+    out.paste((255, 255, 255, 255), (0, 0), name)
+    return out.resize((out.width // SS, out.height // SS), Image.LANCZOS)
+
+
 def preview(img, out_dir):
     """The banner alone, and in a TV launcher row (rounded, at 1080p, next
     to two plain cards, focused: a little larger, with a white edge)."""
@@ -136,10 +163,18 @@ def main():
     args = ap.parse_args()
     img = banner(find_font(args.font))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    img.save(OUT, 'WEBP', lossless=False, quality=90, method=6)
-    print(f'TV banner written: {OUT} ({os.path.getsize(OUT)} bytes, {W} x {H})')
+    for path in (OUT, OUT_ABOUT):
+        img.save(path, 'WEBP', lossless=False, quality=90, method=6)
+        print(f'TV banner written: {path} ({os.path.getsize(path)} bytes, {W} x {H})')
+    # The opening screen: the TV's window before Flutter's first picture.
+    logo = launch_logo(find_font(args.font))
+    logo.save(OUT_LAUNCH, 'WEBP', lossless=False, quality=92, method=6)
+    print(f'TV opening logo written: {OUT_LAUNCH} ({os.path.getsize(OUT_LAUNCH)} bytes, {logo.width} x {logo.height})')
     if args.preview:
         preview(img, args.preview)
+        opening = Image.new('RGB', (1920, 1080), (8, 9, 13))
+        opening.paste(logo, ((1920 - logo.width) // 2, (1080 - logo.height) // 2), logo)
+        opening.save(os.path.join(args.preview, 'tv-opening.png'))
 
 
 if __name__ == '__main__':

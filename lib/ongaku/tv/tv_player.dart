@@ -20,11 +20,13 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart'
     show MusifyQueueSource, OndeaQueueSource;
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_player_layout.dart';
 import 'package:musify/ongaku/tv/tv_player_panels.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/router_service.dart';
 import 'package:musify/utilities/mediaitem.dart';
 
 /// How far the progress bar and the remote's ⏪ ⏩ keys move.
@@ -32,17 +34,36 @@ const breezeTvSeekStep = Duration(seconds: 10);
 
 /// Opens the TV player over everything: a short fade in, a plain cut out
 /// (Breeze 3.1.1: two pages blended for long is costly on a TV's GPU).
+/// Already open, it stays as it is.
 Future<void> openBreezeTvPlayer(BuildContext context) {
-  return Navigator.of(context, rootNavigator: true).push(
-    PageRouteBuilder<void>(
-      // Breeze 3.1.1: the TV's cheap transition, no cross-fade (lot
-      // fluidité, BreezeTvMotion).
-      transitionDuration: BreezeTvMotion.pageIn,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => const BreezeTvPlayerPage(),
-      transitionsBuilder: BreezeTvMotion.transition,
-    ),
+  if (_route?.isActive ?? false) return Future<void>.value();
+  final route = PageRouteBuilder<void>(
+    // Breeze 3.1.1: the TV's cheap transition, no cross-fade (lot
+    // fluidité, BreezeTvMotion).
+    transitionDuration: BreezeTvMotion.pageIn,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (_, _, _) => const BreezeTvPlayerPage(),
+    transitionsBuilder: BreezeTvMotion.transition,
   );
+  _route = route;
+  return Navigator.of(context, rootNavigator: true).push(route);
+}
+
+Route<void>? _route;
+
+/// Breeze 3.3 (Orikami, 2026-12-26: « ouvre automatiquement le lecteur
+/// lorsqu'un titre est sélectionné »): on a TV, a song, an album, a mix or a
+/// station that starts because somebody chose it opens the player; Back goes
+/// back to where the remote was. Called by the audio handler when a new
+/// queue starts (the next song of a queue does not come here). Nothing on a
+/// phone, nor while the app is in the background.
+void breezePlaybackChosen() {
+  if (!BreezeTv.active.value) return;
+  final state = WidgetsBinding.instance.lifecycleState;
+  if (state != null && state != AppLifecycleState.resumed) return;
+  final context = NavigationManager.parentNavigatorKey.currentContext;
+  if (context == null) return;
+  unawaited(openBreezeTvPlayer(context));
 }
 
 /// What the remote's keys and the player's buttons drive, and what the

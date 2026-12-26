@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Breeze 3.3: behind the logo of the TV's opening screen, day and night. -->
+    <color name="breeze_tv_launch">#FF08090D</color>
+</resources>

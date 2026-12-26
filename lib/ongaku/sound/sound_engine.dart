@@ -16,6 +16,7 @@ import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/casque/casque_store.dart';
 import 'package:musify/ongaku/sound/sound_math.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:ongaku_sound/ongaku_sound.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -61,6 +62,13 @@ class OngakuSoundEngine {
   /// they are taken off before Auto judges the music.
   static List<double> _applied = List.filled(10, 0);
 
+  /// Whether [_applied] is on the session.
+  static bool _on = false;
+
+  /// Breeze 3.3: a TV has no calibrated sound, only the layer
+  /// ([playerGains]).
+  static bool get _calibrated => soundEnabled.value && !BreezeTv.active.value;
+
   // Auto: loudness moves and bass jumps, and the style the song's words
   // suggest, all reset with each song.
   static double? _loudMean;
@@ -97,6 +105,7 @@ class OngakuSoundEngine {
         soundProfiles,
         crossfadeMode,
         casqueDevices, // Breeze 2.5: « Égaliseur automatique »
+        BreezeTv.active,
       ]) {
         notifier.addListener(_settingsChanged);
       }
@@ -166,22 +175,19 @@ class OngakuSoundEngine {
     final comparing = preview.value;
     // Breeze 2.5: the model's correction adds to the calibrated sound, and
     // stays when the calibrated sound is off.
-    final model = deviceProfileGains;
-    _applied =
-        comparing ??
-        appliedGains(
-          calibrated: soundEnabled.value,
-          profile: profile,
-          layer: _layerNow,
-          model: model,
-        );
+    final plan = playerGains(
+      tv: BreezeTv.active.value,
+      calibrated: soundEnabled.value,
+      profile: profile,
+      layer: _layerNow,
+      model: deviceProfileGains,
+    );
+    _applied = comparing ?? plan.gains;
+    _on = comparing != null || plan.on;
     try {
-      await OngakuSound.setGains(
-        _applied,
-        enabled: comparing != null || soundEnabled.value || model != null,
-      );
+      await OngakuSound.setGains(_applied, enabled: _on);
       await OngakuSound.setWidening(
-        comparing == null && soundEnabled.value && route.value.isHeadphones
+        comparing == null && _calibrated && route.value.isHeadphones
             ? soundWidening.value
             : 0,
       );
@@ -193,7 +199,8 @@ class OngakuSoundEngine {
   /// Listens to the music while Auto (layer or crossfade) needs it.
   static Future<void> _updateSpectrum() async {
     final wanted =
-        (soundEnabled.value && soundLayer.value == SoundLayer.auto) ||
+        ((_calibrated || BreezeTv.active.value) &&
+            soundLayer.value == SoundLayer.auto) ||
         crossfadeMode.value == CrossfadeMode.auto ||
         // Breeze 3.0: « Mix DJ » falls back to Auto.
         crossfadeMode.value == CrossfadeMode.dj;
@@ -223,13 +230,9 @@ class OngakuSoundEngine {
   }
 
   static void _onSpectrum(List<double> raw) {
-    final enabled =
-        soundEnabled.value ||
-        preview.value != null ||
-        deviceProfileGains != null;
     final levels = [
       for (var i = 0; i < raw.length; i++)
-        raw[i] - (enabled && i < _applied.length ? _applied[i] : 0),
+        raw[i] - (_on && i < _applied.length ? _applied[i] : 0),
     ];
     final total = levels.fold<double>(
       0,

@@ -1254,6 +1254,63 @@ void main() {
       expect((size(26), size(28)), (640, 360));
     });
 
+    test('Breeze 3.3: a TV opens on Breeze, not on a white screen', () {
+      const res = 'android/app/src/main/res';
+      XmlDocument read(String path) =>
+          XmlDocument.parse(File('$res/$path').readAsStringSync());
+      String item(XmlDocument file, String style, String name) => file
+          .findAllElements('style')
+          .singleWhere((e) => e.getAttribute('name') == style)
+          .findElements('item')
+          .singleWhere((e) => e.getAttribute('name') == 'android:$name')
+          .innerText;
+      for (final folder in ['values-television', 'values-television-v31']) {
+        final styles = read('$folder/styles.xml');
+        // Both: the embedding swaps them before the first picture.
+        for (final style in ['LaunchTheme', 'NormalTheme']) {
+          expect(
+            item(styles, style, 'windowBackground'),
+            '@drawable/breeze_tv_launch',
+            reason: '$folder $style',
+          );
+        }
+      }
+      expect(
+        item(
+          read('values-television-v31/styles.xml'),
+          'LaunchTheme',
+          'windowSplashScreenBackground',
+        ),
+        '@color/breeze_tv_launch',
+      );
+      final color = read('values/breeze_tv_launch.xml')
+          .findAllElements('color')
+          .single
+          .innerText;
+      expect(color, '#FF08090D');
+      expect(
+        File('$res/drawable/breeze_tv_launch.xml').readAsStringSync(),
+        allOf(
+          contains('@color/breeze_tv_launch'),
+          contains('@drawable/breeze_tv_launch_logo'),
+        ),
+      );
+      expect(
+        File('$res/drawable-xhdpi/breeze_tv_launch_logo.webp').lengthSync(),
+        lessThan(16 * 1024),
+      );
+      // Phones keep their plain background (no logo flashes).
+      expect(
+        File('$res/drawable/launch_background.xml').readAsStringSync(),
+        isNot(contains('bitmap')),
+      );
+      // The About page's card is the launcher's.
+      expect(
+        File('assets/icons/breeze_tv_banner.webp').readAsBytesSync(),
+        File('$res/drawable-xhdpi/breeze_tv_banner.webp').readAsBytesSync(),
+      );
+    });
+
     test('nothing a TV lacks is required', () {
       final features = {
         for (final f in manifest.findAllElements('uses-feature'))

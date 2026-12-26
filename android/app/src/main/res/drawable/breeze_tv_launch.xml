@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.3: the TV's opening screen, before Flutter's first picture
+     (values-television/styles.xml). The logo is made by
+     scripts/make_tv_banner.py. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/breeze_tv_launch" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/breeze_tv_launch_logo" />
+    </item>
+</layer-list>
