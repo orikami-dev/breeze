@@ -216,6 +216,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/services/router_service.dart` (home) | Ondéa: `OngakuHomePage` also offline (it shows downloads itself); `ondeaHomeRoutes` (mood, mix, offline) |
 | `lib/services/router_service.dart` (settings) | Ondéa: Settings root wrapped in `OndeaSettingsHost` (back chevron); Settings is no longer a tab, `/settings/...` routes unchanged |
 | `lib/services/router_service.dart` (explore) | Ondéa: branch 4 `ondeaExploreBranch` (`/explore`); `basePathFor` keeps pages opened from Explore in Explore |
+| `lib/services/router_service.dart` (3.3 radios) | Breeze 3.3: branch 5 `breezeRadiosBranch(getPage)` (`/radios`, `ondea_routes.dart`), the TV's Radios; elsewhere the link redirects to `/explore/radio` |
 | `lib/services/audio_service.dart` (Ondéa, player) | `...OndeaPlaybackEffects.forMainPlayer()` in the player's pipeline (even volume); `ondeaHandlePlaybackError(_lastError)` first in `_handlePlaybackError` (fresh stream once, then the next song with a banner); `_playFromQueue` keeps the failed song's index while `OndeaPlaybackRecovery.running` (Musify went back to it, so "next" retried it); `ondeaIsLoading` getter |
 | `lib/services/router_service.dart` (settings) | `ondeaLecteurRoutes`: `/settings/audio` (Son) and `/settings/audio/equalizer` |
 | `pubspec.yaml` (Stockage) | `flutter_cache_manager` (empty the artwork cache) and the local `packages/ondea_storage` plugin (network type, free space), both `# Ondéa` |
@@ -292,14 +293,13 @@ The video mode. (Android Auto is on: see "Android integrations (2.0)".)
 * Android Auto (`lib/ongaku/services/ongaku_auto_browser.dart`, redone in
   Breeze 3.0.1 to match the phone): four tabs, the phone's dock: Accueil,
   Explorer, Bibliothèque, Radios (Recherche is the car's own button).
-  * Accueil: Reprendre (À suivre, Titres favoris, Radio hors ligne) and
-    Mixes pour vous (Mix du jour, Lecture aléatoire) first (Reprendre
-    first when something is queued, else the mixes: Breeze 3.0.2), then
-    the phone's sections in the order of « Personnaliser l'accueil »
-    (`OndeaHomeLayout`), no greeting: Pour vous, Sorties, Écoutés
-    récemment, Stations favorites, Nouveaux épisodes, then Vos playlists.
-    Accueil never waits for the network (3.0.2): « Pour vous » loads
-    behind and redraws it.
+  * Accueil: the rows of the TV (Breeze 3.3, `big_screen_home.dart`, see
+    « Breeze 3.3: one Accueil for the TV and the car »). Reprendre first
+    when something is queued, else the mixes (3.0.2); no greeting.
+    Accueil never waits for the network (3.0.2): the feed is the phone
+    Home's, as last saved, asked again behind (20 s after the car opens
+    it, every 30 min at most), and « Pour vous » stands in for the
+    discoveries until there is one.
   * Dashboard (Breeze 3.0.2): Android Auto's media card suggests, when
     the app is not playing, the first playable items it finds from the
     top of the tree (Google: "the default logic is to pull
@@ -1367,7 +1367,7 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   while `BreezeTv.active`.
 * `BreezeTvShell` (`tv_shell.dart`): a slim glass rail of icons (84 dp) that widens with its labels
   (272 dp, opaque backing, the page dimmed beside it) only while it has the remote; Accueil, Explorer,
-  Bibliothèque, Recherche, « À l'écoute » while something plays, Paramètres. A rail rather than tabs at
+  Bibliothèque, Radios (3.3), Recherche, « À l'écoute » while something plays, Paramètres. A rail rather than tabs at
   the top: the hero and the rows keep the whole width and height, the rail never scrolls away, and it
   is what Google TV and YouTube do on a TV. No mini player pill (« À l'écoute » and the media keys).
 * Pages (`tv_widgets.dart`): `BreezeTvPage` (vertical list of rows) and `BreezeTvRow` (shelf of large
@@ -1380,13 +1380,13 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   key opens `showBreezeTvActions` (`tv_actions.dart`, a glass sheet with big buttons: Lire, Lire
   ensuite, Ajouter à la file, Favori, Aller à l'artiste; Back closes it, focus back on the card).
 * Accueil (`tv_home.dart`): a hero (now playing with Lire/Pause and « Ouvrir le lecteur », else the
-  first mix), then Mixes, Ambiances, Reprendre, Nouveautés, « Parce que vous avez écouté », Découvertes,
-  Écouté récemment, Téléchargés. Explorer (`tv_explore.dart`): hero of the first release, Nouveautés,
-  Classements, Genres, theme rows. Bibliothèque (`tv_library.dart`): Collections (the categories of the
+  first mix), then the rows shared with the car (Breeze 3.3, below), Téléchargés offline and
+  « Personnaliser l'accueil ». Explorer (`tv_explore.dart`): hero of the first release, Nouveautés,
+  Classements, Humeurs et moments, Genres (`tv_tiles.dart`), YouTube Music's list, theme rows. Bibliothèque (`tv_library.dart`): Collections (the categories of the
   phone, in their order), Épinglés, Playlists, Ajoutés récemment, Favoris, Téléchargés. Recherche
   (`tv_search.dart`): « Parler » first (the search key too), then the field (OK to type with the
   system keyboard, Up/Down to leave it and search), results as rows Titres, Artistes, Albums,
-  Playlists; before a search, recent searches and genres.
+  Playlists, Radios (3.3); before a search, recent searches and genres.
 * Lecteur (`tv_player.dart`, from `openOngakuNowPlaying` on a TV). Breeze 3.1.1 (lot lecteur): a
   10-foot layout inside the TV safe area (5 % of each side, `tv_player_layout.dart`): the player column
   on the left (cover, title, artist, progress bar with Left/Right ±10 s, one row of round buttons:
@@ -1883,3 +1883,31 @@ with saved answers (`test/breeze_release_checks_test.dart`, `test/release_checks
   background, tones close to the accent for the constellations, the large title, the round buttons.
   It turns by itself for 40 s after the last touch, then draws nothing more; « remove animations »
   keeps it still. Test and captures: `test/breeze_galaxie_test.dart`.
+
+## Breeze 3.3: one Accueil for the TV and the car
+
+Android Auto draws the car's screen itself from a list of rows, the TV shows
+Breeze's own pages: they cannot be one page. What they show is decided once.
+
+* `lib/ongaku/home/big_screen_home.dart`: `bigScreenHome(layout, resumeFirst:,
+  offline:)` gives the rows, top to bottom: Mixes pour vous and Reprendre
+  (the other way round in a car with a queue), then the order of
+  « Personnaliser l'accueil » without its hidden sections; Votre année and
+  Replay are pages of the phone. Offline, the rows that need the network are
+  left out. `bigScreenTitle`, `bigScreenResume`, `bigScreenPlaylists` (« Vos
+  playlists », those Reprendre does not show), `bigScreenReleases` and
+  `bigScreenFeed` give the titles and the content. Used by `tv_home.dart` and
+  `ongaku_auto_browser.dart`: a row added to one goes there, for both.
+* « Personnaliser l'accueil » on a TV (`tv_home_layout.dart`, the same route
+  and the same `OndeaHomeLayout` as the phone): OK on a name shows or hides
+  the row, OK on its arrows moves it one place, the remote stays on the arrow.
+* Radios (`tv_radio.dart`): an entry of the TV's rail (`breezeTvTabs`, branch
+  `OndeaBranch.radios`, hidden offline), and what `OndeaRadioPage` is on a TV
+  wherever it is opened (`breezeTvPageFor`). Favourites, recent stations,
+  genres, the country's, « Choisir un pays », the world's; without the
+  directory, the built-in stations and « Réessayer ».
+* Moods and genres: colours and icons are in `explore_tiles.dart` only
+  (`OndeaGenre.icon` since 3.3); the TV draws them (`tv_tiles.dart`), the
+  car's tiles are made from there (`scripts/make_auto_art.py`).
+* Tests: `test/breeze_big_screen_home_test.dart`, `test/breeze_tv_test.dart`
+  (« Personnaliser l'accueil », Radios), `test/ongaku_auto_browser_test.dart`.

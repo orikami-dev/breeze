@@ -17,30 +17,36 @@ import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_loader.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/explore/explore_page.dart' show exploreChartPath;
-import 'package:musify/ongaku/explore/explore_tiles.dart';
+import 'package:musify/ongaku/explore/explore_tiles.dart' show gradientForColor;
 import 'package:musify/ongaku/explore/explore_widgets.dart'
     show ondeaPlaylistPath, ondeaVisibleExploreItems, openExploreItem;
 import 'package:musify/ongaku/home/home_shelves.dart';
+import 'package:musify/ongaku/l10n/auto_strings.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart'
     show ondeaExplorePath;
 import 'package:musify/ongaku/tv/tv_actions.dart';
+import 'package:musify/ongaku/tv/tv_tiles.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
 /// Breeze 3.0 (tv10): Explorer on a TV. A hero (the newest release, else
-/// the charts), then shelves: Classements, Nouveautés, Genres et
-/// ambiances, then Musify's playlists by theme. The same sources as the
-/// phone's Explore (cache first, then the network).
+/// the charts), then shelves: Nouveautés, Classements, Humeurs et moments
+/// and Genres (the car's tiles), YouTube Music's own list, then Musify's
+/// playlists by theme. The same sources as the phone's Explore (cache
+/// first, then the network).
 class BreezeTvExplorePage extends StatelessWidget {
   const BreezeTvExplorePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final language = exploreLanguageOf(context);
+    final auto = AutoStrings.forLanguage(
+      Localizations.localeOf(context).languageCode,
+    );
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: ValueListenableBuilder<bool>(
@@ -49,7 +55,20 @@ class BreezeTvExplorePage extends StatelessWidget {
           children: [
             _releases(context, language, offline),
             _charts(context),
-            if (!offline) _categories(context, language),
+            if (!offline) ...[
+              breezeTvMoodShelf(
+                context,
+                key: const ValueKey('breeze-tv-explore-moods'),
+                title: auto.moods,
+                root: ondeaExplorePath,
+              ),
+              breezeTvGenreShelf(
+                context,
+                key: const ValueKey('breeze-tv-explore-genres'),
+                title: auto.genres,
+              ),
+              _categories(context, language),
+            ],
             for (final theme in const [
               PlaylistTheme.moods,
               PlaylistTheme.charts,
@@ -161,65 +180,34 @@ class BreezeTvExplorePage extends StatelessWidget {
     );
   }
 
+  /// YouTube Music's own list of genres and moods, once it is there.
   Widget _categories(BuildContext context, String language) {
-    final strings = NavigationStrings.of(context);
-    Widget row(List<(String, List<Color>, VoidCallback)> tiles) {
-      return BreezeTvRow.shelf(
-        key: const ValueKey('breeze-tv-explore-genres'),
-        title: strings.genresAndMoods,
-        itemCount: tiles.length,
-        itemWidth: TvMetrics.wideCard,
-        height: BreezeTvCard.shelfHeight(
-          context,
-          width: TvMetrics.wideCard,
-          aspectRatio: 2,
-        ),
-        itemBuilder: (context, index) {
-          final (title, colors, open) = tiles[index];
-          return BreezeTvCard(
-            width: TvMetrics.wideCard,
-            aspectRatio: 2,
-            artwork: BreezeTvTileArt(
-              colors: colors,
-              icon: Icons.music_note_rounded,
-              label: title,
-            ),
-            title: title,
-            onTap: open,
-          );
-        },
-      );
-    }
-
-    // Breeze's own genres while YouTube Music's list is not there.
-    final genres = [
-      for (final genre in ondeaGenres)
-        (
-          strings.genre(genre.key),
-          genre.colors,
-          () => context.push('$ondeaExplorePath/genre/${genre.key}'),
-        ),
-    ];
     return ExploreLoader<List<ExploreCategory>>(
       cacheKey: ExploreKeys.moods(language),
       read: cachedCategories,
       fetch: () => ondeaExploreSource.moodsAndGenres(language),
       save: saveCategories,
       isEmpty: (categories) => categories.isEmpty,
-      loading: (context) => row(genres),
-      failed: (context, retry) => row(genres),
-      builder: (context, categories, stale) => row([
-        for (final (i, category) in categories.indexed)
-          (
-            category.title,
-            gradientForColor(category.color, seed: i),
-            () => context.push(
-              '$ondeaExplorePath/category/'
-              '${Uri.encodeComponent(category.params)}',
-              extra: category,
+      loading: (context) => const SizedBox.shrink(),
+      failed: (context, retry) => const SizedBox.shrink(),
+      builder: (context, categories, stale) => breezeTvTileShelf(
+        context,
+        key: const ValueKey('breeze-tv-explore-categories'),
+        title: TvStrings.of(context).browse,
+        tiles: [
+          for (final (i, category) in categories.indexed)
+            (
+              title: category.title,
+              icon: Icons.music_note_rounded,
+              colors: gradientForColor(category.color, seed: i),
+              open: () => context.push(
+                '$ondeaExplorePath/category/'
+                '${Uri.encodeComponent(category.params)}',
+                extra: category,
+              ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 

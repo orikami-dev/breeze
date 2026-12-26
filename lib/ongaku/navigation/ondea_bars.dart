@@ -14,6 +14,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/l10n/auto_strings.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/lecteur/player_morph.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
@@ -68,6 +69,25 @@ List<OndeaTab> ondeaTabs(BuildContext context, {required bool offline}) {
         branch: OndeaBranch.search,
       ),
   ];
+}
+
+/// Breeze 3.3: the entries of the TV's rail: the phone's tabs, and Radios
+/// before Recherche (the car's fourth tab), hidden offline like it.
+List<OndeaTab> breezeTvTabs(BuildContext context, {required bool offline}) {
+  final tabs = ondeaTabs(context, offline: offline);
+  if (offline) return tabs;
+  final auto = AutoStrings.forLanguage(
+    Localizations.localeOf(context).languageCode,
+  );
+  return tabs..insert(
+    tabs.length - 1,
+    OndeaTab(
+      icon: Icons.radio_outlined,
+      selectedIcon: Icons.radio_rounded,
+      label: auto.radios,
+      branch: OndeaBranch.radios,
+    ),
+  );
 }
 
 /// Breeze 2.2: stands for the page of a tab not opened yet while the pages

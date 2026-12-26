@@ -2,6 +2,14 @@
 
 Studio: ORIKAMI.
 
+## 3.3.0
+
+- Android TV and Android Auto: the same Home, with the same sections, in your order
+- Android TV: Radios in the side bar, with your favourite stations, genres and countries
+- Android TV: Customize Home now works with the remote
+- Android Auto: your mixes, Discover Weekly and "Because you listened to" on Home
+- Android TV: moods and genres with their icons in Explore, and radio stations in Search
+
 ## 3.2.0
 
 - Galaxy: your library in 3D, a star per artist, to turn with a finger and play with a touch

@@ -359,6 +359,7 @@ class NavigationManager {
         rootPage: getPage,
         shared: [_artistRoute(), _albumRoute()],
       ),
+      breezeRadiosBranch(getPage), // Breeze 3.3: Branch 5, the TV's Radios
     ];
   }
 

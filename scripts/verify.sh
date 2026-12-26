@@ -88,6 +88,7 @@ check lib/services/router_service.dart "OndeaBranchContainer("
 check lib/services/router_service.dart "ondeaHomeRoutes(_pushPage)"
 check lib/services/router_service.dart "OndeaSettingsHost(child: SettingsPage())"
 check lib/services/router_service.dart "ondeaExploreBranch("
+check lib/services/router_service.dart "breezeRadiosBranch("
 # Ondéa 2.0, player zone
 check lib/services/audio_service.dart "OndeaPlaybackEffects.forMainPlayer()"
 check lib/services/audio_service.dart "ondeaHandlePlaybackError(_lastError)"

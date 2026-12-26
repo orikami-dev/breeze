@@ -17,6 +17,8 @@ library;
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/explore/explore_browse_page.dart';
+import 'package:musify/ongaku/home/home_layout_page.dart';
+import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/screens/local_files_page.dart';
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart'
@@ -24,10 +26,13 @@ import 'package:musify/ongaku/screens/ongaku_library_page.dart'
 import 'package:musify/ongaku/tv/tv_artist.dart';
 import 'package:musify/ongaku/tv/tv_collections.dart';
 import 'package:musify/ongaku/tv/tv_grid.dart';
+import 'package:musify/ongaku/tv/tv_home_layout.dart';
+import 'package:musify/ongaku/tv/tv_radio.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/screens/artist_page.dart';
 import 'package:musify/screens/library_page.dart';
 import 'package:musify/screens/playlist_page.dart';
+import 'package:musify/screens/radio_stations_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 
 /// The TV page of [page], or null when it has none.
@@ -55,6 +60,8 @@ Widget? breezeTvPageFor(Widget page) => switch (page) {
   OngakuAllSongsPage() => const BreezeTvAllSongsPage(),
   LocalFilesPage() => const BreezeTvLocalFilesPage(),
   ExploreBrowsePage() => BreezeTvBrowsePage(page: page),
+  OndeaHomeLayoutPage() => const BreezeTvHomeLayoutPage(),
+  OndeaRadioPage() || RadioStationsPage() => const BreezeTvRadioPage(),
   _ => null,
 };
 

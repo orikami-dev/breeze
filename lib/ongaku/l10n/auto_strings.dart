@@ -34,9 +34,7 @@ class AutoStrings {
   String get dailyMix => _t('dailyMix');
   String get offlineRadio => _t('offlineRadio');
   String get upNext => _t('upNext');
-  String get resume => _t('resume');
   String get forYou => _t('forYou');
-  String get sorties => _t('sorties');
   String get recentlyPlayed => _t('recentlyPlayed');
   String get yourPlaylists => _t('yourPlaylists');
   String get newEpisodes => _t('newEpisodes');
@@ -106,9 +104,7 @@ class AutoStrings {
       'dailyMix': 'Daily Mix',
       'offlineRadio': 'Offline radio',
       'upNext': 'Up Next',
-      'resume': 'Jump back in',
       'forYou': 'For you',
-      'sorties': 'New releases',
       'recentlyPlayed': 'Recently played',
       'yourPlaylists': 'Your playlists',
       'newEpisodes': 'New episodes',
@@ -161,9 +157,7 @@ class AutoStrings {
       'dailyMix': 'Mix du jour',
       'offlineRadio': 'Radio hors ligne',
       'upNext': 'À suivre',
-      'resume': 'Reprendre',
       'forYou': 'Pour vous',
-      'sorties': 'Sorties',
       'recentlyPlayed': 'Écoutés récemment',
       'yourPlaylists': 'Vos playlists',
       'newEpisodes': 'Nouveaux épisodes',

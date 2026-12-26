@@ -15,16 +15,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/credits/search_request.dart';
-import 'package:musify/ongaku/explore/explore_tiles.dart' show ondeaGenres;
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
+import 'package:musify/ongaku/l10n/sources_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
-import 'package:musify/ongaku/navigation/ondea_navigation.dart'
-    show ondeaExplorePath;
+import 'package:musify/ongaku/radio/radio_station.dart' show WorldStation;
 import 'package:musify/ongaku/search/search_history.dart';
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/tv/tv_actions.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart' show breezeTvVoiceSearch;
 import 'package:musify/ongaku/tv/tv_home.dart' show breezeTvSongShelf;
+import 'package:musify/ongaku/tv/tv_radio.dart' show breezeTvStationShelf;
+import 'package:musify/ongaku/tv/tv_tiles.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/screens/search_page.dart' show searchHistoryNotifier;
@@ -37,7 +38,7 @@ OndeaSearchSources? breezeTvSearchSources;
 /// button (Android's speech recognition, like the remote's search key)
 /// and the field, which opens the TV's keyboard on OK only. Before a
 /// search: the recent searches and genres to browse; after: shelves of
-/// Titres, Artistes, Albums and Playlists.
+/// Titres, Artistes, Albums, Playlists and Radios.
 class BreezeTvSearchPage extends StatefulWidget {
   const BreezeTvSearchPage({super.key});
 
@@ -62,6 +63,7 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
   List<Map> _artists = const [];
   List<Map> _albums = const [];
   List<Map> _playlists = const [];
+  List<WorldStation> _radios = const [];
 
   /// The field's place in the first row (its node, to come back to it).
   FocusNode? _fieldNode;
@@ -131,35 +133,38 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
       _failed = false;
       _loading = query.isNotEmpty;
       _songs = _artists = _albums = _playlists = const [];
+      _radios = const [];
     });
     if (query.isEmpty) return;
     rememberSearch(query);
     final sources = breezeTvSearchSources ?? OndeaSearchSources.live;
     var failures = 0;
-    Future<List<Map>> safe(Future<List<Map>> Function(String) fetch) async {
+    Future<List<T>> safe<T>(Future<List<T>> Function(String) fetch) async {
       try {
         return await fetch(query).timeout(const Duration(seconds: 15));
       } catch (e) {
         failures++;
         logger.log('Breeze TV: search failed', error: e);
-        return const [];
+        return <T>[];
       }
     }
 
-    final results = await Future.wait([
+    final (songs, artists, albums, playlists, radios) = await (
       safe(sources.songs),
       safe(sources.artists),
       safe(sources.albums),
       safe(sources.playlists),
-    ]);
+      safe(sources.radios),
+    ).wait;
     if (!mounted || generation != _generation) return;
     setState(() {
       _loading = false;
-      _failed = failures == results.length;
-      _songs = results[0];
-      _artists = results[1];
-      _albums = results[2];
-      _playlists = results[3];
+      _failed = failures == 5;
+      _songs = songs;
+      _artists = artists;
+      _albums = albums;
+      _playlists = playlists;
+      _radios = radios;
     });
   }
 
@@ -173,14 +178,15 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
         _songs.isEmpty &&
         _artists.isEmpty &&
         _albums.isEmpty &&
-        _playlists.isEmpty;
+        _playlists.isEmpty &&
+        _radios.isEmpty;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BreezeTvPage(
         children: [
           BreezeTvTitle(nav.search),
           _searchRow(context, tv),
-          if (_query.isEmpty) ..._browse(context, tv, nav),
+          if (_query.isEmpty) ..._browse(context, tv),
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(40),
@@ -209,6 +215,13 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
               const ValueKey('breeze-tv-search-playlists'),
               tv.playlists,
               _playlists,
+            ),
+          if (_radios.isNotEmpty)
+            breezeTvStationShelf(
+              context,
+              key: const ValueKey('breeze-tv-search-radios'),
+              title: SourcesStrings.of(context).filterRadios,
+              stations: _radios,
             ),
         ],
       ),
@@ -313,11 +326,7 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
     );
   }
 
-  List<Widget> _browse(
-    BuildContext context,
-    TvStrings tv,
-    NavigationStrings nav,
-  ) {
+  List<Widget> _browse(BuildContext context, TvStrings tv) {
     final history = searchHistoryNotifier.value
         .map((e) => e.toString())
         .where((e) => e.trim().isNotEmpty)
@@ -341,31 +350,10 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
             },
           ),
         ),
-      BreezeTvRow.shelf(
+      breezeTvGenreShelf(
+        context,
         key: const ValueKey('breeze-tv-search-genres'),
         title: tv.browse,
-        itemCount: ondeaGenres.length,
-        itemWidth: TvMetrics.wideCard,
-        height: BreezeTvCard.shelfHeight(
-          context,
-          width: TvMetrics.wideCard,
-          aspectRatio: 2,
-        ),
-        itemBuilder: (context, index) {
-          final genre = ondeaGenres[index];
-          final label = nav.genre(genre.key);
-          return BreezeTvCard(
-            width: TvMetrics.wideCard,
-            aspectRatio: 2,
-            artwork: BreezeTvTileArt(
-              colors: genre.colors,
-              icon: Icons.music_note_rounded,
-              label: label,
-            ),
-            title: label,
-            onTap: () => context.push('$ondeaExplorePath/genre/${genre.key}'),
-          );
-        },
       ),
     ];
   }

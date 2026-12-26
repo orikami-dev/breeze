@@ -68,7 +68,6 @@ class TvStrings {
 
   // Pages.
   String get collections => _t('collections');
-  String get moods => _t('moods');
   String get likedSongs => _t('likedSongs');
   String get pinned => _t('pinned');
   String get recentlyAdded => _t('recentlyAdded');
@@ -86,6 +85,12 @@ class TvStrings {
   String get loading => _t('loading');
   String get noSongs => _t('noSongs');
   String get popular => _t('popular');
+
+  // Breeze 3.3: « Personnaliser l'accueil » and Radios.
+  String get moveUp => _t('moveUp');
+  String get moveDown => _t('moveDown');
+  String get tvCountry => _t('tvCountry');
+  String get chosen => _t('chosen');
   String minutes(int n) => _t('minutes').replaceAll('{n}', '$n');
   String hours(int h, int m) =>
       _t('hours').replaceAll('{h}', '$h').replaceAll('{m}', '$m');
@@ -124,7 +129,6 @@ class TvStrings {
       'noResults': 'No results',
       'searchFailed': 'Search failed. Try again.',
       'collections': 'Collections',
-      'moods': 'Moods',
       'likedSongs': 'Favourites',
       'pinned': 'Pinned',
       'recentlyAdded': 'Recently Added',
@@ -142,6 +146,10 @@ class TvStrings {
       'popular': 'Popular',
       'minutes': '{n} min',
       'hours': '{h} h {m} min',
+      'moveUp': 'Move up',
+      'moveDown': 'Move down',
+      'tvCountry': "This TV's country",
+      'chosen': 'Chosen',
     },
     'fr': {
       'nowPlaying': "À l'écoute",
@@ -176,7 +184,6 @@ class TvStrings {
       'noResults': 'Aucun résultat',
       'searchFailed': 'La recherche a échoué. Réessayez.',
       'collections': 'Collections',
-      'moods': 'Ambiances',
       'likedSongs': 'Favoris',
       'pinned': 'Épinglés',
       'recentlyAdded': 'Ajoutés récemment',
@@ -194,6 +201,10 @@ class TvStrings {
       'popular': 'Populaires',
       'minutes': '{n} min',
       'hours': '{h} h {m} min',
+      'moveUp': 'Monter',
+      'moveDown': 'Descendre',
+      'tvCountry': 'Pays de la télé',
+      'chosen': 'Choisi',
     },
     'de': {
       'nowPlaying': 'Läuft gerade',
@@ -228,13 +239,16 @@ class TvStrings {
       'noResults': 'Keine Ergebnisse',
       'searchFailed': 'Suche fehlgeschlagen.',
       'collections': 'Sammlungen',
-      'moods': 'Stimmungen',
       'likedSongs': 'Favoriten',
       'pinned': 'Angeheftet',
       'recentlyAdded': 'Kürzlich hinzugefügt',
       'newRelease': 'Neu',
       'mix': 'Mix',
       'remoteHint': 'OK halten für mehr',
+      'moveUp': 'Nach oben',
+      'moveDown': 'Nach unten',
+      'tvCountry': 'Land des Fernsehers',
+      'chosen': 'Gewählt',
     },
     'es': {
       'nowPlaying': 'Sonando',
@@ -269,13 +283,16 @@ class TvStrings {
       'noResults': 'Sin resultados',
       'searchFailed': 'La búsqueda falló.',
       'collections': 'Colecciones',
-      'moods': 'Estados de ánimo',
       'likedSongs': 'Favoritos',
       'pinned': 'Fijados',
       'recentlyAdded': 'Añadidos recientemente',
       'newRelease': 'Novedad',
       'mix': 'Mix',
       'remoteHint': 'Mantén OK para más',
+      'moveUp': 'Subir',
+      'moveDown': 'Bajar',
+      'tvCountry': 'País de la TV',
+      'chosen': 'Elegido',
     },
     'it': {
       'nowPlaying': 'In riproduzione',
@@ -310,13 +327,16 @@ class TvStrings {
       'noResults': 'Nessun risultato',
       'searchFailed': 'Ricerca non riuscita.',
       'collections': 'Raccolte',
-      'moods': 'Atmosfere',
       'likedSongs': 'Preferiti',
       'pinned': 'Fissati',
       'recentlyAdded': 'Aggiunti di recente',
       'newRelease': 'Novità',
       'mix': 'Mix',
       'remoteHint': 'Tieni premuto OK per altro',
+      'moveUp': 'Sposta su',
+      'moveDown': 'Sposta giù',
+      'tvCountry': 'Paese della TV',
+      'chosen': 'Scelto',
     },
     'pt': {
       'nowPlaying': 'A tocar',
@@ -351,13 +371,16 @@ class TvStrings {
       'noResults': 'Sem resultados',
       'searchFailed': 'A pesquisa falhou.',
       'collections': 'Coleções',
-      'moods': 'Ambientes',
       'likedSongs': 'Favoritos',
       'pinned': 'Fixados',
       'recentlyAdded': 'Adicionados recentemente',
       'newRelease': 'Novidade',
       'mix': 'Mix',
       'remoteHint': 'Mantenha OK para mais',
+      'moveUp': 'Mover para cima',
+      'moveDown': 'Mover para baixo',
+      'tvCountry': 'País da TV',
+      'chosen': 'Escolhido',
     },
   };
 }

@@ -20,16 +20,24 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/main.dart';
 import 'package:musify/ongaku/credits/search_request.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
+import 'package:musify/ongaku/home/big_screen_home.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
+import 'package:musify/ongaku/home/home_layout.dart';
 import 'package:musify/ongaku/navigation/ondea_bars.dart'
     show OndeaMiniPlayerPill;
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
+import 'package:musify/ongaku/radio/radio_browser.dart';
+import 'package:musify/ongaku/radio/radio_cache.dart';
+import 'package:musify/ongaku/radio/radio_library.dart';
+import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
@@ -37,11 +45,13 @@ import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/tv/tv_explore.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
 import 'package:musify/ongaku/tv/tv_home.dart';
+import 'package:musify/ongaku/tv/tv_home_layout.dart';
 import 'package:musify/ongaku/tv/tv_library.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_player.dart';
 import 'package:musify/ongaku/tv/tv_player_layout.dart';
 import 'package:musify/ongaku/tv/tv_player_panels.dart';
+import 'package:musify/ongaku/tv/tv_radio.dart';
 import 'package:musify/ongaku/tv/tv_search.dart';
 import 'package:musify/ongaku/tv/tv_settings.dart';
 import 'package:musify/ongaku/tv/tv_shell.dart';
@@ -178,6 +188,7 @@ void main() {
     // No lyrics lookup (network) from the player's lyrics panel.
     breezeTvLyricsLoader = (_) async => null;
     breezeTvSearchSources = _fakeSearch;
+    RadioBrowserClient.shared = _fakeDirectory();
     if (_shots) {
       await _loadFonts();
       for (var i = 0; i < _shotPalette.length; i++) {
@@ -204,6 +215,8 @@ void main() {
     ondeaHomeFeedSource = _NoConnection();
     userRecentlyPlayed.value = _songs('rc', 8);
     userOfflineSongs.value = [];
+    userLikedRadioStations.value = [];
+    OndeaHomeLayout.layout.value = HomeLayout.standard;
     _transport.calls.clear();
     _platformCalls.clear();
   });
@@ -275,6 +288,14 @@ void main() {
     await _pump(tester, frames: 6);
   }
 
+  /// Goes down the page until the remote is in the row [row].
+  Future<void> downTo(WidgetTester tester, String row) async {
+    for (var i = 0; i < 12 && around<BreezeTvRow>() != ValueKey(row); i++) {
+      await key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(around<BreezeTvRow>(), ValueKey(row));
+  }
+
   double railWidth(WidgetTester tester) =>
       tester.getSize(find.byKey(const ValueKey('breeze-tv-tab-0'))).width;
 
@@ -317,6 +338,7 @@ void main() {
           OndeaBranch.home,
           OndeaBranch.explore,
           OndeaBranch.library,
+          OndeaBranch.radios,
           OndeaBranch.search,
         ]) {
           expect(find.byKey(ValueKey('breeze-tv-tab-$branch')), findsOneWidget);
@@ -332,6 +354,7 @@ void main() {
         for (final (path, page) in [
           ('/explore', BreezeTvExplorePage),
           ('/library', BreezeTvLibraryPage),
+          ('/radios', BreezeTvRadioPage),
           ('/search', BreezeTvSearchPage),
           ('/home', BreezeTvHomePage),
         ]) {
@@ -389,11 +412,13 @@ void main() {
       await key(tester, LogicalKeyboardKey.arrowDown);
       expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-home-moods'));
       expect(item(), 3);
-      // Further down: the recent songs, then back up to the hero.
+      // Further down: the recent songs, « Personnaliser l'accueil » at the
+      // end, then back up to the hero.
+      await downTo(tester, 'breeze-tv-home-recent');
       for (var i = 0; i < 4; i++) {
         await key(tester, LogicalKeyboardKey.arrowDown);
       }
-      expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-home-recent'));
+      expect(inside(const ValueKey('breeze-tv-home-customize')), isTrue);
       for (var i = 0; i < 8; i++) {
         await key(tester, LogicalKeyboardKey.arrowUp);
       }
@@ -441,10 +466,7 @@ void main() {
       'with the remote inside; Back closes it', (tester) async {
     await tester.runAsync(() async {
       await start(tester);
-      for (var i = 0; i < 5; i++) {
-        await key(tester, LogicalKeyboardKey.arrowDown);
-      }
-      expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-home-recent'));
+      await downTo(tester, 'breeze-tv-home-recent');
       await key(tester, LogicalKeyboardKey.arrowRight);
       final card = focused();
       await holdOk(tester);
@@ -795,9 +817,7 @@ void main() {
       // A card of « Récemment écoutés », then its action list, closed by
       // its action « Lire » (the test's transport): the remote is back on
       // the card.
-      for (var i = 0; i < 5; i++) {
-        await key(tester, LogicalKeyboardKey.arrowDown);
-      }
+      await downTo(tester, 'breeze-tv-home-recent');
       await key(tester, LogicalKeyboardKey.arrowRight);
       final card = focused();
       await holdOk(tester);
@@ -909,6 +929,7 @@ void main() {
         ('/home', BreezeTvHomePage),
         ('/explore', BreezeTvExplorePage),
         ('/library', BreezeTvLibraryPage),
+        ('/radios', BreezeTvRadioPage),
         ('/search', BreezeTvSearchPage),
       ]) {
         NavigationManager.router.go(path);
@@ -956,7 +977,7 @@ void main() {
       // Words heard (or typed): the results come as shelves.
       ondeaSearchRequestForTest('nuit');
       await _pump(tester, frames: 8);
-      for (final row in ['songs', 'artists', 'albums', 'playlists']) {
+      for (final row in ['songs', 'artists', 'albums', 'playlists', 'radios']) {
         expect(
           find.byKey(ValueKey('breeze-tv-search-$row')),
           findsOneWidget,
@@ -978,6 +999,195 @@ void main() {
     });
   });
 
+  // Breeze 3.3.
+  testWidgets('Home follows « Personnaliser l\'accueil », which the remote '
+      'can use: hide, move, restore', (tester) async {
+    await tester.runAsync(() async {
+      await start(tester);
+      List<String> rows() => [
+        for (final element in find.byType(BreezeTvRow).evaluate())
+          if (element.widget
+              case BreezeTvRow(
+                key: ValueKey<String>(:final value),
+                :final itemCount,
+              )
+              when itemCount > 0 && value.startsWith('breeze-tv-home-'))
+            value.substring('breeze-tv-home-'.length),
+      ];
+      expect(rows(), ['mixes', 'moods', 'recent', 'customize-row']);
+
+      await downTo(tester, 'breeze-tv-home-customize-row');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.byType(BreezeTvHomeLayoutPage), findsOneWidget);
+      // One line per row of the TV, none for the phone's own sections.
+      expect(find.byKey(const ValueKey('breeze-tv-layout-mixes')), findsOne);
+      expect(
+        find.byKey(const ValueKey('breeze-tv-layout-recap')),
+        findsNothing,
+      );
+      expect(inside(const ValueKey('breeze-tv-layout-mixes-shown')), isTrue);
+      // The first two stay at the top: nothing to move them with.
+      expect(
+        find.byKey(const ValueKey('breeze-tv-layout-mixes-up')),
+        findsNothing,
+      );
+
+      // Écouté récemment, up to the first place under Reprendre: the
+      // remote stays on the arrow, press after press.
+      for (
+        var i = 0;
+        i < 12 && !inside(const ValueKey('breeze-tv-layout-recent-shown'));
+        i++
+      ) {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(inside(const ValueKey('breeze-tv-layout-recent-up')), isTrue);
+      for (var i = 0; i < 6; i++) {
+        await key(tester, LogicalKeyboardKey.select);
+        expect(
+          inside(const ValueKey('breeze-tv-layout-recent-up')),
+          isTrue,
+          reason: 'press $i',
+        );
+        final rect = tester.getRect(
+          find.byKey(const ValueKey('breeze-tv-layout-recent')),
+        );
+        await _pump(tester, frames: 4);
+        expect(rect.overlaps(Offset.zero & const Size(960, 540)), isTrue);
+      }
+      expect(bigScreenOrder(OndeaHomeLayout.layout.value).take(4), [
+        HomeSection.mixes,
+        HomeSection.resume,
+        HomeSection.recent,
+        HomeSection.moods,
+      ]);
+      // The moods, hidden.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(inside(const ValueKey('breeze-tv-layout-moods-shown')), isTrue);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(OndeaHomeLayout.layout.value.hidden, contains(HomeSection.moods));
+      expect(find.text('Masquée'), findsWidgets);
+
+      await back(tester);
+      await _pump(tester);
+      expect(rows(), ['mixes', 'recent', 'customize-row']);
+      expect(inside(const ValueKey('breeze-tv-home-customize')), isTrue);
+
+      // The original Accueil again.
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      for (
+        var i = 0;
+        i < 14 && !inside(const ValueKey('breeze-tv-layout-reset'));
+        i++
+      ) {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(OndeaHomeLayout.layout.value.isStandard, isTrue);
+      expect(focused(), isNot(isA<FocusScopeNode>()));
+      expect(
+        find.byKey(const ValueKey('breeze-tv-layout-reset')),
+        findsNothing,
+      );
+      await back(tester);
+      await _pump(tester);
+      expect(rows(), ['mixes', 'moods', 'recent', 'customize-row']);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Radios: from the rail, stations, favourites, country, and '
+      'without the directory', (tester) async {
+    await tester.runAsync(() async {
+      addTearDown(() {
+        RadioBrowserClient.shared = _fakeDirectory();
+        ondeaRadioCountry.value = null;
+      });
+      ondeaRadioCountry.value = 'FR';
+      await start(tester);
+      await back(tester);
+      expect(inRail(), isTrue);
+      for (
+        var i = 0;
+        i < 8 && !inside(const ValueKey('breeze-tv-tab-${OndeaBranch.radios}'));
+        i++
+      ) {
+        await key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      expect(find.text('Radios'), findsWidgets);
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.byType(BreezeTvRadioPage), findsOneWidget);
+      expect(find.byType(OndeaRadioPage), findsNothing);
+      // No favourite yet: the genres first, then the country's stations.
+      expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-radio-genres'));
+      await downTo(tester, 'breeze-tv-radio-country');
+      expect(find.text('Populaires : France'), findsOneWidget);
+
+      // OK held: into the favourites, whose row comes at the top.
+      await holdOk(tester);
+      expect(find.byKey(const ValueKey('breeze-tv-actions')), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(inside(const ValueKey('breeze-tv-action-like')), isTrue);
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(userLikedRadioStations.value, hasLength(1));
+      expect(find.text('Stations favorites'), findsOneWidget);
+
+      // Another country, with the arrows only.
+      await downTo(tester, 'breeze-tv-radio-country-row');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.byType(BreezeTvCountryPage), findsOneWidget);
+      expect(find.text('Pays de la télé'), findsOneWidget);
+      // The countries with the most stations first.
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(ondeaRadioCountry.value, 'US');
+      expect(find.byType(BreezeTvCountryPage), findsNothing);
+      expect(focused(), isNot(isA<FocusScopeNode>()));
+
+      // A genre: its stations in lines.
+      for (var i = 0; i < 6; i++) {
+        await key(tester, LogicalKeyboardKey.arrowUp);
+      }
+      await downTo(tester, 'breeze-tv-radio-genres');
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.byType(BreezeTvStationsPage), findsOneWidget);
+      expect(find.text('KEXP'), findsWidgets);
+      await back(tester);
+      await _pump(tester);
+      expect(tester.takeException(), isNull);
+
+      // The directory does not answer: the built-in stations, a retry.
+      RadioBrowserClient.shared = _fakeDirectory(online: false);
+      ondeaRadioCountry.value = 'BE';
+      await _pump(tester, frames: 16);
+      expect(
+        find.byKey(const ValueKey('breeze-tv-radio-built-in')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('breeze-tv-retry')), findsOneWidget);
+
+      // Offline, Radios leaves the rail and the page goes to Accueil.
+      offlineMode.value = true;
+      await _pump(tester);
+      expect(
+        find.byKey(const ValueKey('breeze-tv-tab-${OndeaBranch.radios}')),
+        findsNothing,
+      );
+      expect(find.byType(BreezeTvHomePage), findsOneWidget);
+      offlineMode.value = false;
+      await _pump(tester);
+    });
+  });
+
   testWidgets('a phone keeps its dock and its pages', (tester) async {
     await tester.runAsync(() async {
       BreezeTv.debugSet(false);
@@ -994,6 +1204,18 @@ void main() {
         find.byKey(const ValueKey('ondea-tab-${OndeaBranch.home}')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey('ondea-tab-${OndeaBranch.radios}')),
+        findsNothing,
+      );
+      // The TV's link to Radios opens Explorer > Radio on a phone.
+      NavigationManager.router.go('/radios');
+      await _pump(tester);
+      expect(
+        NavigationManager.router.routerDelegate.currentConfiguration.uri.path,
+        '/explore/radio',
+      );
+      expect(find.byType(OndeaRadioPage), findsOneWidget);
     });
   });
 
@@ -1132,12 +1354,12 @@ void main() {
           await start(tester, mode: mode);
           // Home: the hero, then the remote on the first card below it.
           await _capture(tester, 'tv-home-hero-$m');
-          for (var i = 1; i <= 4; i++) {
+          for (var i = 1; i <= 7; i++) {
             await key(tester, LogicalKeyboardKey.arrowDown);
             await _pump(tester);
             await _capture(tester, 'tv-home-row-$i-$m');
           }
-          for (var i = 1; i <= 4; i++) {
+          for (var i = 1; i <= 8; i++) {
             await key(tester, LogicalKeyboardKey.arrowUp);
           }
           await _pump(tester);
@@ -1154,13 +1376,52 @@ void main() {
           await _capture(tester, 'tv-home-rail-$m');
           await key(tester, LogicalKeyboardKey.arrowRight);
           // The action list of a recent song.
-          for (var i = 0; i < 3; i++) {
-            await key(tester, LogicalKeyboardKey.arrowDown);
-          }
+          await downTo(tester, 'breeze-tv-home-recent');
           await key(tester, LogicalKeyboardKey.contextMenu);
           await _pump(tester);
           await _capture(tester, 'tv-actions-$m');
           await back(tester);
+          // « Personnaliser l'accueil », on the arrow of a row.
+          NavigationManager.router.go('/home/customize');
+          await _pump(tester);
+          for (var i = 0; i < 4; i++) {
+            await key(tester, LogicalKeyboardKey.arrowDown);
+          }
+          await key(tester, LogicalKeyboardKey.arrowRight);
+          await _pump(tester);
+          await _capture(tester, 'tv-customize-$m');
+          // Radios with favourites.
+          ondeaRadioCountry.value = 'FR';
+          final stations = await RadioBrowserClient.shared.top();
+          for (final station in stations.skip(1).take(4)) {
+            await toggleFavoriteStation(station);
+          }
+          NavigationManager.router.go('/radios');
+          await _pump(tester);
+          await back(tester);
+          if (!inRail()) await back(tester);
+          await _capture(tester, 'tv-radios-rail-$m');
+          await key(tester, LogicalKeyboardKey.arrowRight);
+          await key(tester, LogicalKeyboardKey.arrowDown);
+          await _pump(tester);
+          await _capture(tester, 'tv-radios-$m');
+          await key(tester, LogicalKeyboardKey.arrowDown);
+          await _pump(tester);
+          await _capture(tester, 'tv-radios-country-$m');
+          NavigationManager.router.go('/explore');
+          await _pump(tester);
+          await back(tester);
+          if (!inRail()) await back(tester);
+          await key(tester, LogicalKeyboardKey.arrowRight);
+          await downTo(tester, 'breeze-tv-explore-moods');
+          await _pump(tester);
+          await _capture(tester, 'tv-explore-moods-$m');
+          await key(tester, LogicalKeyboardKey.arrowDown);
+          await _pump(tester);
+          await _capture(tester, 'tv-explore-genres-$m');
+          for (var i = 0; i < 8; i++) {
+            await key(tester, LogicalKeyboardKey.arrowUp);
+          }
           for (final (path, name) in [
             ('/explore', 'explore'),
             ('/library', 'library'),
@@ -1519,6 +1780,56 @@ class _NoEvents extends MockStreamHandler {
   void onCancel(Object? arguments) {}
 }
 
+const _shotStations = [
+  ('France Inter', 'FR', 'France', 'talk'),
+  ('FIP', 'FR', 'France', 'eclectic'),
+  ('Nova', 'FR', 'France', 'electro'),
+  ('TSF Jazz', 'FR', 'France', 'jazz'),
+  ('KEXP', 'US', 'The United States Of America', 'indie'),
+  ('Radio Swiss Jazz', 'CH', 'Switzerland', 'jazz'),
+];
+
+/// The radio directory: a few stations, four countries.
+RadioBrowserClient _fakeDirectory({bool online = true}) => RadioBrowserClient(
+  client: MockClient((request) async {
+    if (!online) throw http.ClientException('offline');
+    final countries = request.url.path.contains('countries');
+    return http.Response(
+      jsonEncode(
+        countries
+            ? [
+                for (final (code, name, count) in const [
+                  ('BE', 'Belgium', 700),
+                  ('FR', 'France', 2300),
+                  ('CH', 'Switzerland', 400),
+                  ('US', 'The United States Of America', 6900),
+                ])
+                  {'name': name, 'iso_3166_1': code, 'stationcount': count},
+              ]
+            : [
+                for (final (i, station) in _shotStations.indexed)
+                  {
+                    'stationuuid': '1111111$i-1111-4111-8111-111111111111',
+                    'name': station.$1,
+                    'url': 'https://radio.example/$i.mp3',
+                    'url_resolved': 'https://radio.example/$i.mp3',
+                    'countrycode': station.$2,
+                    'country': station.$3,
+                    'tags': station.$4,
+                    'codec': 'MP3',
+                    'bitrate': 128,
+                    'lastcheckok': 1,
+                  },
+              ],
+      ),
+      200,
+    );
+  }),
+  discoverHosts: () async => const [],
+  cache: MemoryRadioCache(),
+  requestTimeout: const Duration(milliseconds: 200),
+);
+
 void ondeaSearchRequestForTest(String query) =>
     ondeaSearchRequest.value = query;
 
@@ -1563,7 +1874,7 @@ final _fakeSearch = OndeaSearchSources(
   playlists: (q) async => [
     for (var i = 0; i < 4; i++) {'ytid': 'PLlist$i', 'title': 'Playlist $i'},
   ],
-  radios: (q, {online = true}) async => const [],
+  radios: (q, {online = true}) async => builtInStations().take(3).toList(),
   phone: (q) => const [],
   suggestions: (q) async => const [],
 );

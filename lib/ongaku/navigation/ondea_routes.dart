@@ -25,13 +25,18 @@ import 'package:musify/ongaku/home/home_widgets.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_navigation.dart';
 import 'package:musify/ongaku/ongaku_routes.dart' show PushPageBuilder;
+import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/radio/radio_routes.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart' show BreezeTv;
 import 'package:musify/ongaku/tv/tv_pages.dart';
 import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 
 /// Navigator of the Explore tab (branch 4).
 final ondeaExploreNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Navigator of the TV's Radios (branch 5).
+final breezeRadiosNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Home > mood chip, daily mix, downloads (offline).
 List<GoRoute> ondeaHomeRoutes(PushPageBuilder pushPage) => [
@@ -169,6 +174,24 @@ StatefulShellBranch ondeaExploreBranch({
     ),
   ],
 );
+
+/// Breeze 3.3: Radios, opened from the TV's rail. Elsewhere the link opens
+/// Explorer > Radio.
+StatefulShellBranch breezeRadiosBranch(PushPageBuilder rootPage) =>
+    StatefulShellBranch(
+      navigatorKey: breezeRadiosNavigatorKey,
+      routes: [
+        GoRoute(
+          path: breezeRadiosPath,
+          redirect: (context, state) =>
+              BreezeTv.active.value ? null : '$ondeaExplorePath/radio',
+          pageBuilder: (context, state) => rootPage(
+            child: breezeTvOr(BreezeTvRoot.radios, const OndeaRadioPage()),
+            state: state,
+          ),
+        ),
+      ],
+    );
 
 GoRoute _moodRoute(PushPageBuilder pushPage) => GoRoute(
   path: 'mood/:moodKey',

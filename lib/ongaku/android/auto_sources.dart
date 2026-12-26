@@ -14,10 +14,12 @@ import 'package:musify/ongaku/catalogues/catalogue_models.dart';
 import 'package:musify/ongaku/catalogues/catalogue_settings.dart';
 import 'package:musify/ongaku/catalogues/free_music.dart';
 import 'package:musify/ongaku/decouverte/daily_mix_service.dart';
-import 'package:musify/ongaku/decouverte/sorties_service.dart';
 import 'package:musify/ongaku/explore/explore_client.dart';
 import 'package:musify/ongaku/explore/explore_models.dart';
 import 'package:musify/ongaku/filtres/offline_radio_service.dart';
+import 'package:musify/ongaku/home/big_screen_home.dart';
+import 'package:musify/ongaku/home/home_feed.dart';
+import 'package:musify/ongaku/navigation/ondea_cache.dart';
 import 'package:musify/ongaku/podcasts/podcast_library.dart';
 import 'package:musify/ongaku/podcasts/podcast_models.dart';
 import 'package:musify/ongaku/serveurs/server_catalog.dart';
@@ -38,6 +40,8 @@ import 'package:musify/services/playlists_manager.dart'
 class AutoSources {
   AutoSources({
     Future<List> Function()? recommendations,
+    HomeFeed? Function()? homeFeed,
+    Future<void> Function()? refreshHomeFeed,
     Future<List<Map>> Function(String query)? playlistsFor,
     Future<List<Map>> Function(String id)? playlistSongs,
     List<Map> Function()? keptMix,
@@ -55,6 +59,8 @@ class AutoSources {
     List<AutoCatalogue> Function()? freeCatalogues,
     Future<List<Map>> Function(String catalogueId)? freeTracks,
   }) : recommendations = recommendations ?? _recommendations,
+       homeFeed = homeFeed ?? _homeFeed,
+       refreshHomeFeed = refreshHomeFeed ?? _refreshHomeFeed,
        playlistsFor = playlistsFor ?? _playlistsFor,
        playlistSongs = playlistSongs ?? _playlistSongs,
        keptMix = keptMix ?? _keptMix,
@@ -73,6 +79,14 @@ class AutoSources {
 
   /// Suggestions of « Pour vous ».
   final Future<List> Function() recommendations;
+
+  /// Breeze 3.3: Home's feed as it was saved last (mixes, discoveries,
+  /// releases, « Parce que vous avez écouté »); the same object until a
+  /// newer one is saved.
+  final HomeFeed? Function() homeFeed;
+
+  /// Makes a newer feed when the saved one is old.
+  final Future<void> Function() refreshHomeFeed;
 
   /// Playlists of a mood or genre of Explorer (`id`, `title`, `image`).
   final Future<List<Map>> Function(String query) playlistsFor;
@@ -230,8 +244,34 @@ Future<List<Map>> _todayMix() async => (await BreezeDailyMix.today()).songs;
 
 bool _offlineRadioReady() => OfflineRadio.canStart;
 
+({DateTime? at, HomeFeed? feed})? _keptFeed;
+
+/// Read again only when another feed was saved: Accueil is asked for at
+/// each change of the library.
+HomeFeed? _homeFeed() {
+  final at = OndeaCache.savedAt(HomeFeedCache.key);
+  final kept = _keptFeed;
+  if (kept != null && kept.at == at) return kept.feed;
+  final feed = at == null ? null : HomeFeedCache.read();
+  _keptFeed = (at: at, feed: feed);
+  return feed;
+}
+
+/// Not at once: when the app starts with the car, its own Accueil makes
+/// the feed, and the car's start needs the network for the song.
+Future<void> _refreshHomeFeed() async {
+  await Future<void>.delayed(const Duration(seconds: 20));
+  final controller = bigScreenFeed();
+  try {
+    await controller.refresh();
+  } finally {
+    controller.dispose();
+  }
+}
+
+/// « Nouveautés de vos artistes », as on the phone and the TV.
 List<Map> _releases() => [
-  for (final release in BreezeSorties.state.value.releases)
+  for (final release in bigScreenReleases(_homeFeed()))
     {
       'id': release.id,
       'title': release.title,

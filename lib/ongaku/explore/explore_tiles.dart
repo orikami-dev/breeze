@@ -90,36 +90,82 @@ ExploreCategory? matchMoodCategory(
 /// Genres shown while YouTube Music's own list is not there (first start
 /// without a connection): each opens a playlist search.
 class OndeaGenre {
-  const OndeaGenre(this.key, this.colors, this.query);
+  const OndeaGenre(this.key, this.icon, this.colors, this.query);
 
   final String key;
+
+  /// Breeze 3.3: on the tiles of the TV and the car (scripts/
+  /// make_auto_art.py reads it); the phone's have a picture instead.
+  final IconData icon;
   final List<Color> colors;
   final String query;
 }
 
 const ondeaGenres = [
-  OndeaGenre('pop', [Color(0xFFFF5F6D), Color(0xFFFFC371)], 'pop hits'),
-  OndeaGenre('hiphop', [Color(0xFF232526), Color(0xFF6A3093)], 'hip hop hits'),
-  OndeaGenre('rapfr', [Color(0xFF1D2B64), Color(0xFFF8CDDA)], 'rap français'),
-  OndeaGenre('electro', [Color(0xFF00C6FF), Color(0xFF0072FF)], 'electronic'),
-  OndeaGenre('rock', [Color(0xFF8E0E00), Color(0xFF1F1C18)], 'rock classics'),
-  OndeaGenre('rnb', [Color(0xFF6A3093), Color(0xFFA044FF)], 'r&b soul'),
-  OndeaGenre('chanson', [
+  OndeaGenre('pop', Icons.star_rounded, [
+    Color(0xFFFF5F6D),
+    Color(0xFFFFC371),
+  ], 'pop hits'),
+  OndeaGenre('hiphop', Icons.headphones_rounded, [
+    Color(0xFF232526),
+    Color(0xFF6A3093),
+  ], 'hip hop hits'),
+  OndeaGenre('rapfr', Icons.mic_rounded, [
+    Color(0xFF1D2B64),
+    Color(0xFFF8CDDA),
+  ], 'rap français'),
+  OndeaGenre('electro', Icons.graphic_eq_rounded, [
+    Color(0xFF00C6FF),
+    Color(0xFF0072FF),
+  ], 'electronic'),
+  OndeaGenre('rock', Icons.electric_bolt_rounded, [
+    Color(0xFF8E0E00),
+    Color(0xFF1F1C18),
+  ], 'rock classics'),
+  OndeaGenre('rnb', Icons.favorite_rounded, [
+    Color(0xFF6A3093),
+    Color(0xFFA044FF),
+  ], 'r&b soul'),
+  OndeaGenre('chanson', Icons.music_note_rounded, [
     Color(0xFF2193B0),
     Color(0xFF6DD5ED),
   ], 'variété française'),
-  OndeaGenre('jazz', [Color(0xFFB79891), Color(0xFF3E2723)], 'jazz essentials'),
-  OndeaGenre('classical', [
+  OndeaGenre('jazz', Icons.nightlife_rounded, [
+    Color(0xFFB79891),
+    Color(0xFF3E2723),
+  ], 'jazz essentials'),
+  OndeaGenre('classical', Icons.piano_rounded, [
     Color(0xFF606C88),
     Color(0xFF3F4C6B),
   ], 'classical music'),
-  OndeaGenre('lofi', [Color(0xFF8360C3), Color(0xFF2EBF91)], 'lofi beats'),
-  OndeaGenre('latin', [Color(0xFFF83600), Color(0xFFF9D423)], 'latin hits'),
-  OndeaGenre('kpop', [Color(0xFFFC5C7D), Color(0xFF6A82FB)], 'kpop hits'),
-  OndeaGenre('afro', [Color(0xFFE65C00), Color(0xFFF9D423)], 'afrobeats'),
-  OndeaGenre('reggae', [Color(0xFF136A8A), Color(0xFF267871)], 'reggae'),
-  OndeaGenre('metal', [Color(0xFF000000), Color(0xFF434343)], 'metal'),
-  OndeaGenre('sleep', [Color(0xFF0F2027), Color(0xFF2C5364)], 'sleep music'),
+  OndeaGenre('lofi', Icons.coffee_rounded, [
+    Color(0xFF8360C3),
+    Color(0xFF2EBF91),
+  ], 'lofi beats'),
+  OndeaGenre('latin', Icons.wb_sunny_rounded, [
+    Color(0xFFF83600),
+    Color(0xFFF9D423),
+  ], 'latin hits'),
+  OndeaGenre('kpop', Icons.auto_awesome_rounded, [
+    Color(0xFFFC5C7D),
+    Color(0xFF6A82FB),
+  ], 'kpop hits'),
+  OndeaGenre('afro', Icons.surround_sound_rounded, [
+    Color(0xFFE65C00),
+    Color(0xFFF9D423),
+  ], 'afrobeats'),
+  OndeaGenre('reggae', Icons.waves_rounded, [
+    Color(0xFF136A8A),
+    Color(0xFF267871),
+  ], 'reggae'),
+  OndeaGenre('metal', Icons.whatshot_rounded, [
+    Color(0xFF000000),
+    Color(0xFF434343),
+  ], 'metal'),
+  OndeaGenre('sleep', Icons.bedtime_rounded, [
+    Color(0xFF0F2027),
+    Color(0xFF2C5364),
+  ], 'sleep music'),
 ];
 
 /// A two-colour gradient from YouTube Music's single stripe colour: the

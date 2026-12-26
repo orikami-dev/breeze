@@ -18,6 +18,7 @@ import 'package:musify/ongaku/android/auto_sources.dart';
 import 'package:musify/ongaku/android/car_art.dart';
 import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
+import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_layout.dart';
 import 'package:musify/ongaku/l10n/auto_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
@@ -230,14 +231,15 @@ void main() {
           groups.add(group);
         }
       }
+      // Breeze 3.3: the TV's rows, titles and order (big_screen_home.dart).
       expect(groups, [
         'Reprendre',
         'Mixes pour vous',
+        'Humeurs et moments',
         'Pour vous',
-        'Sorties',
-        'Écoutés récemment',
+        'Nouveautés de vos artistes',
+        'Écouté récemment',
         'Nouveaux épisodes',
-        'Vos playlists',
       ]);
       expect(
         home.map((i) => i.title),
@@ -261,12 +263,124 @@ void main() {
       expect(_groups(home).take(3), [
         'Reprendre',
         'Mixes pour vous',
-        'Écoutés récemment',
+        'Écouté récemment',
       ]);
       expect(
         home.any((i) => i.extras?[_groupTitle] == 'Nouveaux épisodes'),
         isFalse,
       );
+    });
+
+    test('Reprendre has the phone shortcuts, Vos playlists the rest', () async {
+      _sampleLibrary(host, src);
+      userCustomPlaylists.value = [
+        for (var i = 1; i <= 7; i++)
+          {
+            'ytid': 'p$i',
+            'title': 'Playlist $i',
+            'source': 'user-created',
+            'list': [_song('s$i', 'Song $i')],
+          },
+      ];
+      userLikedPlaylists.value = [];
+      final home = await browser.children('ongaku_home');
+      List<String> of(String group) => [
+        for (final item in home)
+          if (item.extras?[_groupTitle] == group) item.title,
+      ];
+      expect(of('Reprendre'), [
+        'À suivre',
+        'Titres favoris',
+        'Playlist 7',
+        'Playlist 6',
+        'Playlist 5',
+        'Playlist 4',
+        'Playlist 3',
+        'Radio hors ligne',
+      ]);
+      expect(of('Vos playlists'), ['Playlist 1', 'Playlist 2']);
+      // A row of the car never comes twice in one list.
+      expect({for (final item in home) item.id}, hasLength(home.length));
+      final playlist = home.firstWhere((i) => i.title == 'Playlist 6');
+      final songs = await browser.children(playlist.id);
+      expect(songs.map((i) => i.title), ['Song 6']);
+    });
+
+    test('a hidden section is hidden, the mixes stay when both first ones '
+        'are', () async {
+      _sampleLibrary(host, src);
+      offlineMode.value = false;
+      OndeaHomeLayout.layout.value = HomeLayout(HomeSection.values, {
+        for (final section in HomeSection.values)
+          if (section != HomeSection.moods) section,
+      });
+      expect(_groups(await browser.children('ongaku_home')), [
+        'Mixes pour vous',
+        'Humeurs et moments',
+        'Vos playlists',
+      ]);
+    });
+
+    test(
+      "Home's feed: numbered mixes, discoveries and « Parce que »",
+      () async {
+        _sampleLibrary(host, src);
+        offlineMode.value = false;
+        src.feed = _feed();
+        final home = await browser.children('ongaku_home');
+        expect(_groups(home), [
+          'Reprendre',
+          'Mixes pour vous',
+          'Humeurs et moments',
+          'Découvertes de la semaine',
+          'Nouveautés de vos artistes',
+          'Parce que vous avez écouté Graine',
+          'Écouté récemment',
+          'Nouveaux épisodes',
+        ]);
+        // Six songs of each; the tap plays the whole list from that one.
+        final found = [
+          for (final item in home)
+            if (item.extras?[_groupTitle] == 'Découvertes de la semaine') item,
+        ];
+        expect(found.map((i) => i.title), [
+          for (var i = 1; i <= 6; i++) 'Découverte $i',
+        ]);
+        await browser.playFromMediaId(found[1].id);
+        expect(host.played, hasLength(8));
+        expect(host.playedIndex, 1);
+        final mix = home.firstWhere((i) => i.id == 'bz_playall:bz_hmix:mix-1');
+        expect(mix.playable, isTrue);
+        await browser.playFromMediaId(mix.id);
+        expect(host.played?.map((s) => s['ytid']), ['h1', 'h2']);
+        // Offline, the lists of the network leave.
+        offlineMode.value = true;
+        expect(_groups(await browser.children('ongaku_home')), [
+          'Reprendre',
+          'Mixes pour vous',
+          'Écouté récemment',
+          'Nouveaux épisodes',
+        ]);
+      },
+    );
+
+    test('a newer feed is asked for behind, once per 30 min', () async {
+      offlineMode.value = false;
+      final made = Completer<void>();
+      src.refreshFeed = () => made.future;
+      final before = await browser.children('ongaku_home');
+      expect(before.any((i) => i.title == 'Découverte 1'), isFalse);
+      await browser.children('ongaku_home');
+      expect(src.feedRefreshes, 1);
+      src.feed = _feed();
+      made.complete();
+      await pumpEventQueue();
+      final after = await browser.children('ongaku_home');
+      expect(after.any((i) => i.title == 'Découverte 1'), isTrue);
+      expect(src.feedRefreshes, 1);
+      now = now.add(const Duration(minutes: 31));
+      await browser.children('ongaku_home');
+      expect(src.feedRefreshes, 2);
     });
 
     test('Mix du jour plays the kept mix', () async {
@@ -1370,6 +1484,29 @@ Future<List<MediaItem>> _dashboard(
   return found;
 }
 
+/// What the phone's Accueil saved last.
+HomeFeed _feed() => HomeFeed(
+  mixes: [
+    HomeMix(
+      id: 'mix-1',
+      number: 1,
+      artists: const ['Kaze'],
+      songs: [_feedSong('h1', 'Mixé 1'), _feedSong('h2', 'Mixé 2')],
+    ),
+  ],
+  discoveries: HomeDiscoveries(
+    week: '2026-12-14',
+    songs: [for (var i = 1; i <= 8; i++) _feedSong('d$i', 'Découverte $i')],
+  ),
+  because: HomeBecause(
+    seed: _feedSong('g', 'Graine'),
+    songs: [for (var i = 1; i <= 3; i++) _feedSong('c$i', 'Proche $i')],
+  ),
+);
+
+Map<String, dynamic> _feedSong(String id, String title) =>
+    Map<String, dynamic>.from(_song(id, title));
+
 void _sampleLibrary(_Host host, _Sources src) {
   userLikedSongsList.value = [
     _song('a', 'Aoi Sora', artist: 'Kaze'),
@@ -1449,6 +1586,9 @@ void _sampleLibrary(_Host host, _Sources src) {
 
 class _Sources {
   Future<List> Function() recommendations = () async => const [];
+  HomeFeed? feed;
+  Future<void> Function() refreshFeed = () async {};
+  int feedRefreshes = 0;
   Future<List<Map>> Function(String query) playlistsFor = (_) async => const [];
   Map<String, List<Map>> playlistSongs = {};
   List<Map> keptMix = const [];
@@ -1469,6 +1609,11 @@ class _Sources {
 
   AutoSources build() => AutoSources(
     recommendations: () => recommendations(),
+    homeFeed: () => feed,
+    refreshHomeFeed: () {
+      feedRefreshes++;
+      return refreshFeed();
+    },
     playlistsFor: (query) => playlistsFor(query),
     playlistSongs: (id) async => playlistSongs[id] ?? const [],
     keptMix: () => keptMix,

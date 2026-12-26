@@ -20,20 +20,22 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '3.2.0';
+const breezeBundledNotesVersion = '3.3.0';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    "Galaxie : votre bibliothèque en 3D, une étoile par artiste, à tourner du doigt et à écouter d'une touche",
-    'Import de playlists plus simple : dans le « + » de la bibliothèque, depuis un lien copié ou collé dans la recherche',
-    'Import SoundCloud : les titres absents de YouTube se lisent directement depuis SoundCloud',
-    'Chaque titre lu depuis SoundCloud est signalé dans la liste, avec un lien vers sa page',
+    'Android TV et Android Auto : le même accueil, avec les mêmes rubriques, dans votre ordre',
+    'Android TV : « Radios » dans la barre, avec vos stations favorites, les genres et les pays',
+    "Android TV : « Personnaliser l'accueil » se règle à la télécommande",
+    "Android Auto : vos mixes, les découvertes de la semaine et « Parce que vous avez écouté » sur l'accueil",
+    'Android TV : humeurs et genres avec leurs icônes dans Explorer, et des radios dans la recherche',
   ],
   'en': [
-    'Galaxy: your library in 3D, a star per artist, to turn with a finger and play with a touch',
-    "Simpler playlist import: in the library's + menu, from a copied link or one pasted in Search",
-    'SoundCloud import: songs missing from YouTube now play straight from SoundCloud',
-    'Songs played from SoundCloud say so in the list, with a link to their page',
+    'Android TV and Android Auto: the same Home, with the same sections, in your order',
+    'Android TV: Radios in the side bar, with your favourite stations, genres and countries',
+    'Android TV: Customize Home now works with the remote',
+    'Android Auto: your mixes, Discover Weekly and "Because you listened to" on Home',
+    'Android TV: moods and genres with their icons in Explore, and radio stations in Search',
   ],
 };
 

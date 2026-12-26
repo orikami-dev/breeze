@@ -62,10 +62,18 @@ void openRadioPage(BuildContext context, {String? path}) {
 /// The station's logo on a white square (logos are drawn for white), or
 /// its genre's colours with a radio icon when it has none.
 class StationLogo extends StatelessWidget {
-  const StationLogo({super.key, required this.station, this.radius = 10});
+  const StationLogo({
+    super.key,
+    required this.station,
+    this.radius = 10,
+    this.fallback,
+  });
 
   final WorldStation station;
   final double radius;
+
+  /// Breeze 3.3: instead of the plain tile when the station has no logo.
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +83,8 @@ class StationLogo extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest.shortestSide;
-          final fallback = _LogoFallback(station: station, size: size);
+          final fallback =
+              this.fallback ?? _LogoFallback(station: station, size: size);
           if (favicon == null) return fallback;
           return ColoredBox(
             color: Colors.white,
@@ -97,6 +106,17 @@ class StationLogo extends StatelessWidget {
   }
 }
 
+/// The gradient of a station without a logo: its genre's.
+List<Color> stationColors(WorldStation station) {
+  final genre = station.tags
+      .map(radioGenreByTag)
+      .whereType<RadioGenre>()
+      .firstOrNull;
+  return genre == null
+      ? const [Color(0xFF5E5CE6), Color(0xFFBF5AF2)]
+      : [genre.from, genre.to];
+}
+
 class _LogoFallback extends StatelessWidget {
   const _LogoFallback({required this.station, required this.size});
 
@@ -105,19 +125,12 @@ class _LogoFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final genre = station.tags
-        .map(radioGenreByTag)
-        .whereType<RadioGenre>()
-        .firstOrNull;
-    final colors = genre == null
-        ? const [Color(0xFF5E5CE6), Color(0xFFBF5AF2)]
-        : [genre.from, genre.to];
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: colors,
+          colors: stationColors(station),
         ),
       ),
       child: Center(

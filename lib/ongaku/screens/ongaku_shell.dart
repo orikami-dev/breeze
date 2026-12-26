@@ -42,7 +42,7 @@ import 'package:musify/utilities/flutter_bottom_sheet.dart'
 ///   top of that page.
 ///
 /// Branch indexes: upstream's 0 home, 1 search, 2 library, 3 settings, then
-/// Ondéa's 4 explore (`OndeaBranch`).
+/// Ondéa's 4 explore and Breeze's 5 radios, on a TV (`OndeaBranch`).
 class OngakuShell extends StatefulWidget {
   const OngakuShell({required this.child, super.key});
 
@@ -121,7 +121,7 @@ class _OngakuShellState extends State<OngakuShell> {
           initialData: audioHandler.mediaItem.valueOrNull != null,
           builder: (context, snapshot) => BreezeTvShell(
             shell: widget.child,
-            tabs: ondeaTabs(context, offline: isOfflineMode),
+            tabs: breezeTvTabs(context, offline: isOfflineMode),
             selected: _selectedTab,
             onSelected: _goToBranch,
             hasMiniPlayer: snapshot.data ?? false,
@@ -332,7 +332,9 @@ class _OngakuShellState extends State<OngakuShell> {
   void _handleOfflineModeChange(bool isOfflineMode) {
     if (!mounted) return;
     final currentRoute = GoRouterState.of(context).matchedLocation;
-    if (isOfflineMode && currentRoute.startsWith('/search')) {
+    if (isOfflineMode &&
+        (currentRoute.startsWith('/search') ||
+            currentRoute.startsWith(breezeRadiosPath))) {
       widget.child.goBranch(OndeaBranch.home);
     }
   }

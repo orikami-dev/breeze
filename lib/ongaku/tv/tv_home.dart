@@ -8,6 +8,8 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,17 +18,24 @@ import 'package:musify/ongaku/decouverte/daily_mix_page.dart'
     show DailyMixCover, breezeDailyMixPath;
 import 'package:musify/ongaku/decouverte/daily_mix_service.dart';
 import 'package:musify/ongaku/decouverte/sorties_service.dart';
-import 'package:musify/ongaku/explore/explore_tiles.dart' show ondeaMoods;
-import 'package:musify/ongaku/home/artist_news.dart';
+import 'package:musify/ongaku/home/artist_news.dart' show openArtistNews;
+import 'package:musify/ongaku/home/big_screen_home.dart';
 import 'package:musify/ongaku/home/home_feed.dart';
+import 'package:musify/ongaku/home/home_layout.dart';
+import 'package:musify/ongaku/home/home_layout_page.dart'
+    show ondeaHomeLayoutPath;
 import 'package:musify/ongaku/home/home_resume.dart';
 import 'package:musify/ongaku/home/home_widgets.dart'
     show MixCover, ShuffleMixCover;
+import 'package:musify/ongaku/l10n/auto_strings.dart';
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
-import 'package:musify/ongaku/l10n/reco_strings.dart';
+import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/navigation/ondea_play.dart';
+import 'package:musify/ongaku/podcasts/podcast_library.dart';
+import 'package:musify/ongaku/podcasts/podcast_widgets.dart';
+import 'package:musify/ongaku/radio/radio_library.dart' show favoriteStations;
 import 'package:musify/ongaku/reco/reco_home.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/screens/ongaku_now_playing_page.dart'
@@ -35,19 +44,21 @@ import 'package:musify/ongaku/storage/storage_hooks.dart'
     show ondeaOfflineSongsView;
 import 'package:musify/ongaku/tv/tv_actions.dart';
 import 'package:musify/ongaku/tv/tv_player.dart' show BreezeTvTransport;
+import 'package:musify/ongaku/tv/tv_radio.dart' show breezeTvStationShelf;
+import 'package:musify/ongaku/tv/tv_tiles.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
-import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
-import 'package:musify/utilities/listening_stats_utils.dart';
 
 /// Breeze 3.0 (tv10): Accueil on a TV. A hero (what plays, else the first
-/// mix) with two large buttons, then shelves of large cards: Mixes pour
-/// vous, Ambiances, Reprendre, the new releases, « Parce que vous avez
-/// écouté », the discoveries, Écouté récemment (and the downloads
-/// offline). The same feed as the phone's Home (HomeFeedController).
+/// mix) with two large buttons, then shelves of large cards. The same feed
+/// as the phone's Home (HomeFeedController).
+///
+/// Breeze 3.3: the shelves, their order and their titles are the car's
+/// (big_screen_home.dart), in the order of « Personnaliser l'accueil »,
+/// which the button at the bottom opens; offline, the downloads too.
 class BreezeTvHomePage extends StatefulWidget {
   const BreezeTvHomePage({super.key, this.source});
 
@@ -58,13 +69,8 @@ class BreezeTvHomePage extends StatefulWidget {
 }
 
 class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
-  late final HomeFeedController _feed = HomeFeedController(
-    topSongs: _topSongs,
-    recent: () => userRecentlyPlayed.value,
-    isOffline: () => offlineMode.value,
-    source: widget.source,
-    reco: ondeaHomeReco,
-  );
+  late final HomeFeedController _feed = bigScreenFeed(source: widget.source);
+  final _podcasts = PodcastLibrary.instance;
 
   @override
   void initState() {
@@ -73,7 +79,9 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     offlineMode.addListener(_changed);
     OndeaReco.changes.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _feed.refresh();
+      if (!mounted) return;
+      _feed.refresh();
+      unawaited(_loadPodcasts());
     });
   }
 
@@ -91,11 +99,11 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     if (mounted) setState(() {});
   }
 
-  static List _topSongs() {
-    final monthKey = listeningStatsMonthKey(DateTime.now());
-    final month = listeningStatsService.monthTopSongs(monthKey, limit: 30);
-    if (month.length >= 8) return month;
-    return [...month, ...listeningStatsService.yearTopSongs()];
+  /// As the phone's shelf does (PodcastHomeShelf).
+  Future<void> _loadPodcasts() async {
+    await _podcasts.open();
+    if (!mounted || offlineMode.value || !_podcasts.hasSubscriptions) return;
+    await _podcasts.refreshSubscriptions();
   }
 
   @override
@@ -109,33 +117,96 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
       backgroundColor: Colors.transparent,
       body: ListenableBuilder(
         listenable: Listenable.merge([
+          OndeaHomeLayout.layout,
           userRecentlyPlayed,
           userLikedSongsList,
           userCustomPlaylists,
           userLikedPlaylists,
+          userLikedRadioStations,
           ondeaOfflineSongsView,
           BreezeDailyMix.changes,
           BreezeSorties.state,
+          _podcasts,
+          _podcasts.progressChanges,
         ]),
-        builder: (context, _) => BreezeTvPage(
-          children: [
-            _BreezeTvHomeHero(mixes: mixes),
-            _mixesRow(context, mixes),
-            if (!offline) _moodsRow(context),
-            _resumeRow(context),
-            if (!offline) _releasesRow(context, feed),
-            if (!offline) ..._becauseRow(context, feed),
-            if (!offline) ..._discoveriesRow(context, feed),
-            _recentRow(context, offline),
-            if (offline) _downloadedRow(context),
-            BreezeTvHint(TvStrings.of(context).remoteHint),
-          ],
-        ),
+        builder: (context, _) {
+          final resume = bigScreenResume();
+          final sections = bigScreenHome(
+            OndeaHomeLayout.layout.value,
+            offline: offline,
+          );
+          return BreezeTvPage(
+            children: [
+              _BreezeTvHomeHero(mixes: mixes),
+              // A key each: a row moved in « Personnaliser l'accueil » stays
+              // itself.
+              for (final section in sections)
+                KeyedSubtree(
+                  key: ValueKey(section),
+                  child: _section(context, section, feed, mixes, resume),
+                ),
+              _playlistsRow(context, bigScreenPlaylists(resume)),
+              if (offline) _downloadedRow(context),
+              _customizeButton(context),
+              BreezeTvHint(TvStrings.of(context).remoteHint),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _mixesRow(BuildContext context, List<HomeMix> mixes) {
+  String _title(BuildContext context, HomeSection section) =>
+      bigScreenTitle(section, Localizations.localeOf(context).languageCode);
+
+  Widget _section(
+    BuildContext context,
+    HomeSection section,
+    HomeFeed? feed,
+    List<HomeMix> mixes,
+    List<ResumeShortcut> resume,
+  ) {
+    final title = _title(context, section);
+    return switch (section) {
+      HomeSection.mixes => _mixesRow(context, title, mixes),
+      HomeSection.resume => _resumeRow(context, title, resume),
+      HomeSection.moods => breezeTvMoodShelf(
+        context,
+        key: const ValueKey('breeze-tv-home-moods'),
+        title: title,
+        root: '/home',
+      ),
+      HomeSection.discoveries => breezeTvSongShelf(
+        context,
+        key: const ValueKey('breeze-tv-home-discoveries'),
+        title: title,
+        songs: _visible(feed?.discoveries?.songs),
+      ),
+      HomeSection.releases => _releasesRow(context, title, feed),
+      HomeSection.because => breezeTvSongShelf(
+        context,
+        key: const ValueKey('breeze-tv-home-because'),
+        title: NavigationStrings.of(context)
+            .becauseYouListened(feed?.because?.seed['title']?.toString() ?? ''),
+        songs: _visible(feed?.because?.songs),
+      ),
+      HomeSection.recent => _recentRow(context, title),
+      HomeSection.radios => breezeTvStationShelf(
+        context,
+        key: const ValueKey('breeze-tv-home-radios'),
+        title: title,
+        stations: favoriteStations(),
+      ),
+      HomeSection.podcasts => _podcastsRow(context, title),
+      // Pages of the phone (bigScreenSections leaves them out).
+      HomeSection.recap || HomeSection.replay => const SizedBox.shrink(),
+    };
+  }
+
+  static List<Map> _visible(List? songs) =>
+      OndeaReco.visible([...?songs?.whereType<Map>()]);
+
+  Widget _mixesRow(BuildContext context, String rowTitle, List<HomeMix> mixes) {
     final strings = NavigationStrings.of(context);
     final tv = TvStrings.of(context);
     final daily = DecouverteStrings.of(context);
@@ -143,7 +214,7 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     final now = BreezeDailyMix.clock();
     return BreezeTvRow.shelf(
       key: const ValueKey('breeze-tv-home-mixes'),
-      title: strings.mixesForYou,
+      title: rowTitle,
       itemCount: 2 + mixes.length,
       itemWidth: TvMetrics.card,
       height: BreezeTvCard.shelfHeight(context),
@@ -202,54 +273,15 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     );
   }
 
-  Widget _moodsRow(BuildContext context) {
-    final strings = NavigationStrings.of(context);
-    return BreezeTvRow.shelf(
-      key: const ValueKey('breeze-tv-home-moods'),
-      title: TvStrings.of(context).moods,
-      itemCount: ondeaMoods.length,
-      itemWidth: TvMetrics.wideCard,
-      height: BreezeTvCard.shelfHeight(
-        context,
-        width: TvMetrics.wideCard,
-        aspectRatio: 2,
-      ),
-      itemBuilder: (context, index) {
-        final mood = ondeaMoods[index];
-        final label = strings.mood(mood.key);
-        return BreezeTvCard(
-          width: TvMetrics.wideCard,
-          aspectRatio: 2,
-          artwork: BreezeTvTileArt(
-            colors: mood.colors,
-            icon: mood.icon,
-            label: label,
-          ),
-          title: label,
-          onTap: () => context.push('/home/mood/${mood.key}'),
-        );
-      },
-    );
-  }
-
-  Widget _resumeRow(BuildContext context) {
-    final shortcuts = ondeaRankResume(
-      buildResumeShortcuts(
-        liked: userLikedSongsList.value,
-        recent: userRecentlyPlayed.value,
-        topSongs: listeningStatsService.monthTopSongs(
-          listeningStatsMonthKey(DateTime.now()),
-          limit: 12,
-        ),
-        customPlaylists: userCustomPlaylists.value,
-        likedPlaylists: userLikedPlaylists.value,
-        localCount: 0,
-      ),
-    );
+  Widget _resumeRow(
+    BuildContext context,
+    String rowTitle,
+    List<ResumeShortcut> shortcuts,
+  ) {
     final strings = NavigationStrings.of(context);
     return BreezeTvRow.shelf(
       key: const ValueKey('breeze-tv-home-resume'),
-      title: strings.resume,
+      title: rowTitle,
       itemCount: shortcuts.length,
       itemWidth: TvMetrics.card,
       height: BreezeTvCard.shelfHeight(context),
@@ -271,9 +303,7 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
             case ResumeKind.liked:
               context.push('/home/liked');
             case ResumeKind.playlist:
-              context.push(
-                '/home/playlist/${Uri.encodeComponent(shortcut.id)}',
-              );
+              _openPlaylist(context, shortcut.id);
             case ResumeKind.song:
               final song = shortcut.data;
               if (song != null) breezeTvPlaySong(song);
@@ -313,17 +343,102 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     );
   }
 
-  // Breeze 3.1: the followed artists' releases join those of the artists
-  // heard most, as on the phone's Home.
-  Widget _releasesRow(BuildContext context, HomeFeed? feed) {
-    final releases = mergeArtistNews(
-      BreezeSorties.state.value.releases,
-      feed?.releases ?? const [],
-      now: DateTime.now(),
+  /// « Vos playlists »: those Reprendre does not show.
+  Widget _playlistsRow(BuildContext context, List<Map> playlists) {
+    final auto = AutoStrings.forLanguage(
+      Localizations.localeOf(context).languageCode,
     );
     return BreezeTvRow.shelf(
+      key: const ValueKey('breeze-tv-home-playlists'),
+      title: auto.yourPlaylists,
+      itemCount: playlists.length,
+      itemWidth: TvMetrics.card,
+      height: BreezeTvCard.shelfHeight(context),
+      itemBuilder: (context, index) {
+        final playlist = playlists[index];
+        final title = playlist['title']?.toString() ?? '';
+        final artwork = OngakuCoverImage(playlist['image']?.toString());
+        void open() => _openPlaylist(context, bigScreenPlaylistId(playlist));
+        return BreezeTvCard(
+          artwork: artwork,
+          title: title,
+          onTap: open,
+          onMenu: () => showBreezeTvActions(
+            context,
+            title: title,
+            artwork: artwork,
+            actions: breezeTvCollectionActions(
+              context,
+              open: open,
+              songs: (playlist['list'] as List?)?.whereType<Map>().toList(),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static void _openPlaylist(BuildContext context, String id) =>
+      context.push('/home/playlist/${Uri.encodeComponent(id)}');
+
+  Widget _podcastsRow(BuildContext context, String title) {
+    final strings = PodcastStrings.of(context);
+    final items = _podcasts.newEpisodes(limit: 16);
+    return BreezeTvRow.shelf(
+      key: const ValueKey('breeze-tv-home-podcasts'),
+      title: title,
+      itemCount: items.length,
+      itemWidth: TvMetrics.card,
+      height: BreezeTvCard.shelfHeight(context),
+      itemBuilder: (context, index) {
+        final (:show, :episode) = items[index];
+        final published = episode.published;
+        return BreezeTvCard(
+          artwork: PodcastArtwork(
+            url: episode.image ?? show.artwork,
+            radius: 0,
+          ),
+          title: episode.title,
+          subtitle: [
+            show.title,
+            if (published != null) strings.date(published),
+          ].join(' · '),
+          onTap: () => PodcastActions.current.play(episode, show),
+        );
+      },
+    );
+  }
+
+  Widget _customizeButton(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      TvMetrics.pageStart,
+      12,
+      TvMetrics.pageEnd,
+      4,
+    ),
+    child: BreezeTvRow.custom(
+      key: const ValueKey('breeze-tv-home-customize-row'),
+      itemCount: 1,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: BreezeTvRowItem(
+          index: 0,
+          child: BreezeTvButton(
+            key: const ValueKey('breeze-tv-home-customize'),
+            icon: Icons.tune_rounded,
+            label: HomeLayoutStrings.of(context).customize,
+            onTap: () => context.push(ondeaHomeLayoutPath),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _releasesRow(BuildContext context, String rowTitle, HomeFeed? feed) {
+    final releases = bigScreenReleases(feed);
+    return BreezeTvRow.shelf(
       key: const ValueKey('breeze-tv-home-releases'),
-      title: NavigationStrings.of(context).newFromArtists,
+      title: rowTitle,
       itemCount: releases.length,
       itemWidth: TvMetrics.card,
       height: BreezeTvCard.shelfHeight(context),
@@ -348,35 +463,8 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     );
   }
 
-  List<Widget> _becauseRow(BuildContext context, HomeFeed? feed) {
-    final because = feed?.because;
-    if (because == null) return const [];
-    final title = NavigationStrings.of(context)
-        .becauseYouListened(because.seed['title']?.toString() ?? '');
-    return [
-      breezeTvSongShelf(
-        context,
-        key: const ValueKey('breeze-tv-home-because'),
-        title: title,
-        songs: OndeaReco.visible(because.songs).whereType<Map>().toList(),
-      ),
-    ];
-  }
-
-  List<Widget> _discoveriesRow(BuildContext context, HomeFeed? feed) {
-    final songs = feed?.discoveries?.songs ?? const [];
-    if (songs.isEmpty) return const [];
-    return [
-      breezeTvSongShelf(
-        context,
-        key: const ValueKey('breeze-tv-home-discoveries'),
-        title: RecoStrings.of(context).discoveries,
-        songs: OndeaReco.visible(songs).whereType<Map>().toList(),
-      ),
-    ];
-  }
-
-  Widget _recentRow(BuildContext context, bool offline) {
+  Widget _recentRow(BuildContext context, String title) {
+    final offline = offlineMode.value;
     final songs = [
       for (final song in userRecentlyPlayed.value.whereType<Map>())
         if (!offline ||
@@ -387,7 +475,7 @@ class _BreezeTvHomePageState extends State<BreezeTvHomePage> {
     return breezeTvSongShelf(
       context,
       key: const ValueKey('breeze-tv-home-recent'),
-      title: NavigationStrings.of(context).recentlyPlayed,
+      title: title,
       songs: songs,
     );
   }

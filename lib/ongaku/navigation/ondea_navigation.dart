@@ -34,10 +34,17 @@ abstract final class OndeaBranch {
   static const library = 2;
   static const settings = 3;
   static const explore = 4;
+
+  /// Breeze 3.3: Radios, an entry of the TV's rail only (as the car has a
+  /// tab for them). On a phone they stay under Explorer and Bibliothèque.
+  static const radios = 5;
 }
 
 /// Root of the Explore tab.
 const ondeaExplorePath = '/explore';
+
+/// Root of the TV's Radios.
+const breezeRadiosPath = '/radios';
 
 /// Remembers the tab Settings was opened from, so closing it goes back there
 /// and the bar keeps that tab lit meanwhile.

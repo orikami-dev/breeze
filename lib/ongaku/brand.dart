@@ -51,11 +51,11 @@ const apkDownloadFilename = 'Breeze.apk';
 /// 1.x.0 for a visible feature, x.0 for a redesign (2.0: Ondéa). Keep it in
 /// step with `version:` in pubspec.yaml, whose version code only goes up
 /// (Ongaku 1.3 was 1330, Ondéa 2.0 is 2000).
-const ongakuVersion = '3.2.0';
+const ongakuVersion = '3.3.0';
 
 /// The version code of pubspec.yaml, for the logs report and the in-app
 /// update check (an update must have a higher code).
-const ongakuVersionCode = 3202;
+const ongakuVersionCode = 3300;
 
 /// The app's author, credited first on the About and sponsor sections.
 const ongakuAuthor = 'Orikami';

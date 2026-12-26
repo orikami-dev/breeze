@@ -19,7 +19,7 @@ android/app/src/main/res/drawable/:
 * breeze_auto_cover_*.xml: the placeholder cover of an item without
   artwork (the app's placeholder: a dark square and a faint glyph).
 
-The gradients of moods and genres are read from
+The gradients and icons of moods and genres are read from
 lib/ongaku/explore/explore_tiles.dart, so the car follows the phone.
 Run again after changing an icon or a colour; the results are committed.
 `scripts/auto_contact_sheet.py` draws them all on one sheet.
@@ -94,27 +94,6 @@ SHORTCUTS = {
     'free_music': ('public_rounded', '#11998E', '#38EF7D'),
 }
 
-# Genres have no glyph on the phone (title and disc only); the car puts the
-# title under the tile, so each gets one.
-GENRE_ICONS = {
-    'pop': 'star_rounded',
-    'hiphop': 'headphones_rounded',
-    'rapfr': 'mic_rounded',
-    'electro': 'graphic_eq_rounded',
-    'rock': 'electric_bolt_rounded',
-    'rnb': 'favorite_rounded',
-    'chanson': 'music_note_rounded',
-    'jazz': 'nightlife_rounded',
-    'classical': 'piano_rounded',
-    'lofi': 'coffee_rounded',
-    'latin': 'wb_sunny_rounded',
-    'kpop': 'auto_awesome_rounded',
-    'afro': 'surround_sound_rounded',
-    'reggae': 'waves_rounded',
-    'metal': 'whatshot_rounded',
-    'sleep': 'bedtime_rounded',
-}
-
 # Placeholder covers: suffix -> icon.
 COVERS = {
     'song': 'music_note_rounded',
@@ -133,7 +112,7 @@ def fmt(value):
 
 
 def explore_colours():
-    """Moods and genres of the phone: key -> (icon or None, start, end)."""
+    """Moods and genres of the phone: key -> (icon, start, end)."""
     source = open(os.path.join(
         ROOT, 'lib', 'ongaku', 'explore', 'explore_tiles.dart'),
         encoding='utf-8').read()
@@ -145,11 +124,10 @@ def explore_colours():
         moods[key] = (icon, '#' + start.upper(), '#' + end.upper())
     genres = {}
     for match in re.finditer(
-            r"OndeaGenre\(\s*'(\w+)',\s*\[\s*Color\(0xFF([0-9A-Fa-f]{6})\),"
-            r"\s*Color\(0xFF([0-9A-Fa-f]{6})\),?\s*\]", source):
-        key, start, end = match.groups()
-        genres[key] = (GENRE_ICONS[key], '#' + start.upper(),
-                       '#' + end.upper())
+            r"OndeaGenre\(\s*'(\w+)',\s*Icons\.(\w+),\s*\[\s*Color\(0xFF"
+            r"([0-9A-Fa-f]{6})\),\s*Color\(0xFF([0-9A-Fa-f]{6})\)", source):
+        key, icon, start, end = match.groups()
+        genres[key] = (icon, '#' + start.upper(), '#' + end.upper())
     if len(moods) != 6 or len(genres) != 16:
         sys.exit('explore_tiles.dart: %d moods, %d genres' % (
             len(moods), len(genres)))

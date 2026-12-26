@@ -25,12 +25,17 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/decouverte/daily_mix_service.dart';
 import 'package:musify/ongaku/decouverte/sorties_service.dart';
 import 'package:musify/ongaku/explore/explore_tiles.dart';
+import 'package:musify/ongaku/home/big_screen_home.dart';
+import 'package:musify/ongaku/home/home_feed.dart';
 import 'package:musify/ongaku/home/home_layout.dart';
+import 'package:musify/ongaku/home/home_resume.dart';
 import 'package:musify/ongaku/l10n/auto_strings.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/local/local_library.dart';
 import 'package:musify/ongaku/podcasts/podcast_library.dart';
 import 'package:musify/ongaku/profils/profils_service.dart';
+import 'package:musify/ongaku/reco/reco_home.dart' show ondeaVisibleMixes;
+import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
 import 'package:musify/ongaku/routines/voice_best_result.dart'; // Breeze 2.5
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart'
     show indexLetter, librarySongs, sortKey;
@@ -64,14 +69,14 @@ typedef AutoRadioPlayer = Future<bool> Function(RadioStation station);
 /// Android Auto as the phone (Breeze 3.0.1).
 ///
 /// Four tabs, the phone's dock: Accueil, Explorer, Bibliothèque, then
-/// Radios (Recherche is the car's own search button). Accueil has the
-/// phone's sections in the user's order (« Personnaliser l'accueil »), no
-/// greeting: Reprendre, Mixes pour vous (Mix du jour), Pour vous, Sorties,
-/// Écoutés récemment, Stations favorites, Nouveaux épisodes, then Vos
-/// playlists. Explorer has Musique libre (when switched on) and the mood
-/// and genre tiles of the phone in their colours. Bibliothèque has the phone's rows (Playlists, Artistes, Albums,
-/// Titres, Titres favoris, Téléchargés, Fichiers locaux, Écoutés
-/// récemment, Podcasts, Serveurs) with the app's icons. Every item has a
+/// Radios (Recherche is the car's own search button). Accueil has the rows
+/// of the TV's in the same order (Breeze 3.3, big_screen_home.dart): Mixes
+/// pour vous and Reprendre, then the sections of the phone in the user's
+/// order (« Personnaliser l'accueil »), then Vos playlists. Explorer has Musique libre (when switched on) and the mood
+/// and genre tiles of the phone in their colours. Bibliothèque has the
+/// phone's rows (Playlists, Artistes, Albums, Titres, Titres favoris,
+/// Téléchargés, Fichiers locaux, Écoutés récemment, Podcasts, Serveurs)
+/// with the app's icons. Every item has a
 /// picture: its cover through the artwork provider (the car only loads
 /// `content://` and resource URIs), else a tile or the app's placeholder.
 ///
@@ -136,6 +141,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   static const _maxRecents = 100;
   static const _maxForYou = 12;
   static const _maxHomeRows = 8;
+  static const _maxFeedRows = 6;
   static const _maxSearch = 30;
 
   // Tabs (ids kept from 2.0: the car remembers the last one opened).
@@ -164,6 +170,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
   static const _genrePrefix = 'bz_genre:';
   static const _releases = 'bz_releases';
   static const _mix = 'bz_mix';
+  static const _homeMixPrefix = 'bz_hmix:';
+  static const _discoveries = 'bz_discoveries';
+  static const _because = 'bz_because';
   static const _podcasts = 'bz_podcasts';
   static const _newEpisodes = 'bz_newep';
   static const _showPrefix = 'bz_pod:';
@@ -242,6 +251,8 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     _albums: 'albums',
     _releases: 'releases',
     _mix: 'mix',
+    _discoveries: 'discoveries',
+    _because: 'because',
     _podcasts: 'podcasts',
     _newEpisodes: 'new_episodes',
     _servers: 'servers',
@@ -256,6 +267,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     _albumPrefix: 'album',
     _userPlaylistPrefix: 'playlist',
     _netPlaylistPrefix: 'net_playlist',
+    _homeMixPrefix: 'mix',
     _moodPrefix: 'mood',
     _genrePrefix: 'genre',
     _showPrefix: 'podcast',
@@ -521,70 +533,65 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     return tabs;
   }
 
-  /// Accueil: the phone's sections in the user's order.
+  /// Accueil: the rows of the TV's, in the same order (Breeze 3.3,
+  /// big_screen_home.dart). The network is never waited for: the feed is
+  /// the one saved last, and Accueil is redrawn when a newer one is there.
   Future<List<MediaItem>> _homeItems() async {
-    final s = _s;
-    final nav = _nav;
-    final items = <MediaItem>[];
-    final done = <String>{};
-    var layout = HomeLayout.standard.visible;
+    var layout = HomeLayout.standard;
     try {
-      layout = OndeaHomeLayout.layout.value.visible;
+      layout = OndeaHomeLayout.layout.value;
     } catch (_) {}
+    final sections = bigScreenHome(
+      layout,
+      resumeFirst: _host.browserQueue.isNotEmpty,
+      offline: offlineMode.value,
+    );
+    final feed = _feed;
+    _refreshFeed(feed);
+    final resume = sections.contains(HomeSection.resume)
+        ? _safe(bigScreenResume, const <ResumeShortcut>[])
+        : const <ResumeShortcut>[];
+    // Before the first feed: Musify's suggestions, once, instead.
+    var suggest = feed?.discoveries == null && feed?.because == null;
 
-    // Two sections of the phone can be one of the car (Pour vous): each is
-    // made once.
-    Future<void> add(
-      String section,
-      FutureOr<Iterable<MediaItem>> Function() rows,
-    ) async {
-      if (!done.add(section)) return;
-      items.addAll(await rows());
-    }
-
-    // Breeze 3.0.2: where one starts in the car comes first, whatever the
-    // phone's order: À suivre when something is queued, else the mixes.
-    // Android Auto's dashboard (its media card) suggests the first songs
-    // it finds from the top of the tree; with « Pour vous » waited for, or
-    // stations first, it showed the radios.
-    if (_host.browserQueue.isNotEmpty) {
-      await add('resume', () => _resumeRows(nav.resume));
-      await add('mixes', () => _mixRows(nav.mixesForYou));
-    } else {
-      await add('mixes', () => _mixRows(nav.mixesForYou));
-      await add('resume', () => _resumeRows(nav.resume));
-    }
-    for (final section in layout) {
+    final items = <MediaItem>[];
+    for (final section in sections) {
+      final title = bigScreenTitle(section, languageSetting.languageCode);
       switch (section) {
-        case HomeSection.resume:
-          await add('resume', () => _resumeRows(nav.resume));
         case HomeSection.mixes:
-          await add('mixes', () => _mixRows(nav.mixesForYou));
-        case HomeSection.discoveries || HomeSection.because:
-          await add('forYou', _forYouRows);
+          items.addAll(_mixRows(title, feed));
+        case HomeSection.resume:
+          items.addAll(_resumeRows(title, resume));
+        case HomeSection.moods:
+          items.addAll(_moodTiles(title));
+        case HomeSection.discoveries || HomeSection.because when suggest:
+          suggest = false;
+          items.addAll(await _forYouRows());
+        case HomeSection.discoveries:
+          items.addAll(_feedRows(_discoveries, title));
+        case HomeSection.because:
+          final seed = feed?.because?.seed['title']?.toString() ?? '';
+          items.addAll(_feedRows(_because, _nav.becauseYouListened(seed)));
         case HomeSection.releases:
-          await add(
-            'sorties',
-            () => _releaseRows(s.sorties).take(_maxHomeRows),
-          );
-        case HomeSection.recent || HomeSection.replay:
-          await add('recent', _recentRows);
+          items.addAll(_releaseRows(title).take(_maxHomeRows));
+        case HomeSection.recent:
+          items.addAll(_recentRows(title));
         case HomeSection.radios:
-          await add('radios', _favouriteRadioRows);
+          items.addAll(await _favouriteRadioRows(title));
         case HomeSection.podcasts:
-          await add('podcasts', _newEpisodeRows);
-        case HomeSection.moods || HomeSection.recap:
+          items.addAll(_newEpisodeRows(title));
+        case HomeSection.recap || HomeSection.replay:
           break;
       }
     }
-    final playlists = _browsablePlaylists()
-        .where((p) => _playlistId(p).isNotEmpty)
-        .take(_maxHomeRows);
     items.addAll([
-      for (final playlist in playlists)
-        _playlistFolder(playlist, group: s.yourPlaylists),
+      for (final playlist in _safe(
+        () => bigScreenPlaylists(resume),
+        const <Map>[],
+      ).take(_maxHomeRows))
+        _playlistFolder(playlist, group: _s.yourPlaylists),
     ]);
-    return items.isEmpty ? [_message(_home, s.empty)] : items;
+    return items.isEmpty ? [_message(_home, _s.empty)] : items;
   }
 
   /// Breeze 3.0.2: suggestions (root hint EXTRA_SUGGESTED), best first,
@@ -605,7 +612,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
             _songItem(song, _queue, group: s.upNext),
       ]);
     }
-    items.addAll(_mixRows(nav.mixesForYou));
+    items.addAll(_mixRows(nav.mixesForYou, _feed));
     if (userLikedSongsList.value.isNotEmpty) {
       items.add(
         _tile(
@@ -633,13 +640,18 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     return items.take(_maxSuggested).toList();
   }
 
-  List<MediaItem> _resumeRows(String group) {
+  /// Reprendre: À suivre when something is queued, the shortcuts of the
+  /// phone and the TV, then Radio hors ligne.
+  List<MediaItem> _resumeRows(String group, List<ResumeShortcut> shortcuts) {
     final s = _s;
     return [
       if (_host.browserQueue.isNotEmpty)
         _tile(_queue, s.upNext, 'breeze_auto_tile_queue', group: group),
-      if (userLikedSongsList.value.isNotEmpty)
-        _tile(_liked, s.liked, 'breeze_auto_tile_liked', group: group),
+      for (final shortcut in shortcuts)
+        if (shortcut.kind == ResumeKind.liked)
+          _tile(_liked, s.liked, 'breeze_auto_tile_liked', group: group)
+        else if (shortcut.data case final playlist?)
+          _playlistFolder(playlist, group: group),
       if (_safe(_sources.offlineRadioReady, false))
         _tile(
           _playOfflineRadio,
@@ -651,7 +663,9 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     ];
   }
 
-  List<MediaItem> _mixRows(String group) {
+  /// Mixes pour vous: Mix du jour, Lecture aléatoire, then the numbered
+  /// mixes of Home's [feed]; each plays at once.
+  List<MediaItem> _mixRows(String group, HomeFeed? feed) {
     final s = _s;
     final hasLibrary = _hasLibrarySongs();
     final hasMix =
@@ -675,9 +689,87 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
           subtitle: s.shuffleHint,
           group: group,
         ),
+      for (final mix in _feedMixes(feed))
+        if (mix.songs.isNotEmpty)
+          MediaItem(
+            id: '$_playAllPrefix$_homeMixPrefix${mix.id}',
+            title: _nav.dailyMix(mix.number),
+            displaySubtitle: mix.artists.isEmpty
+                ? null
+                : _nav.mixArtists(mix.artists.join(', ')),
+            artUri: _art(mix.songs.first['image'], 'breeze_auto_tile_mix'),
+            extras: {
+              ..._style(single: _grid),
+              _groupTitle: group,
+            },
+          ),
     ];
   }
 
+  // ---------------------------------------------------------------------
+  // Home's feed (Breeze 3.3): what the phone and the TV show
+
+  HomeFeed? get _feed => _safe(_sources.homeFeed, null);
+
+  /// The numbered mixes, not offline (as on the phone and the TV).
+  List<HomeMix> _feedMixes(HomeFeed? feed) => offlineMode.value
+      ? const []
+      : _safe(
+          () => ondeaVisibleMixes(feed?.mixes ?? const []),
+          feed?.mixes ?? const [],
+        );
+
+  /// The songs of one of the feed's lists; null: no such list.
+  List<Map>? _feedSongs(String container) {
+    final feed = _feed;
+    if (container == _discoveries || container == _because) {
+      final songs = container == _discoveries
+          ? feed?.discoveries?.songs ?? const <Map<String, dynamic>>[]
+          : feed?.because?.songs ?? const <Map<String, dynamic>>[];
+      return _safe(() => OndeaReco.visible(songs), songs);
+    }
+    final mix = autoIdAfter(container, _homeMixPrefix);
+    if (mix == null) return null;
+    return _feedMixes(feed).where((m) => m.id == mix).firstOrNull?.songs ??
+        const [];
+  }
+
+  List<MediaItem> _feedRows(String container, String group) {
+    final songs = _feedSongs(container) ?? const <Map>[];
+    _shown[container] = songs;
+    return [
+      for (final song in songs.take(_maxFeedRows))
+        if ((song['ytid']?.toString() ?? '').isNotEmpty)
+          _songItem(song, container, group: group),
+    ];
+  }
+
+  DateTime? _feedAskedAt;
+
+  /// Asks for a newer feed behind (at most every 30 minutes; the feed
+  /// itself decides whether it is old), then redraws Accueil when it is
+  /// not the one [shown] any more.
+  void _refreshFeed(HomeFeed? shown) {
+    if (offlineMode.value) return;
+    final at = _feedAskedAt;
+    if (at != null && _clock().difference(at) < const Duration(minutes: 30)) {
+      return;
+    }
+    _feedAskedAt = _clock();
+    final generation = _profileGeneration;
+    unawaited(() async {
+      try {
+        await _sources.refreshHomeFeed();
+      } catch (_) {
+        // Offline or slow: Accueil keeps what it had.
+      }
+      if (generation == _profileGeneration && !identical(_feed, shown)) {
+        _notify([_home]);
+      }
+    }());
+  }
+
+  /// « Pour vous »: Musify's suggestions, until Home has a feed.
   Future<List<MediaItem>> _forYouRows() async {
     await _loadForYou();
     _shown[_forYou] = _forYouCache;
@@ -734,32 +826,44 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
         ),
   ];
 
-  List<MediaItem> _recentRows() {
+  List<MediaItem> _recentRows(String group) {
     final recents = userRecentlyPlayed.value.whereType<Map>().toList();
     _shown[_recents] = recents;
     return [
       for (final song in recents.take(_maxHomeRows))
         if ((song['ytid']?.toString() ?? '').isNotEmpty)
-          _songItem(song, _recents, group: _s.recentlyPlayed),
+          _songItem(song, _recents, group: group),
     ];
   }
 
-  Future<List<MediaItem>> _favouriteRadioRows() async {
+  Future<List<MediaItem>> _favouriteRadioRows(String group) async {
     final radios = await _loadRadios();
     return [
       for (final station in radios.favourites.take(_maxHomeRows))
-        _radioItem(station, _s.favouriteStations),
+        _radioItem(station, group),
     ];
   }
 
-  List<MediaItem> _newEpisodeRows() {
+  List<MediaItem> _newEpisodeRows(String group) {
     final episodes = _safe(_sources.newEpisodes, const <Map>[]);
     _shown[_newEpisodes] = episodes;
     return [
       for (final song in episodes.take(6))
-        _songItem(song, _newEpisodes, group: _s.newEpisodes),
+        _songItem(song, _newEpisodes, group: group),
     ];
   }
+
+  /// The six moods, on Accueil and in Explorer.
+  List<MediaItem> _moodTiles(String group) => [
+    for (final mood in ondeaMoods)
+      _tile(
+        '$_moodPrefix${mood.key}',
+        _nav.mood(mood.key),
+        'breeze_auto_mood_${mood.key}',
+        group: group,
+        browsable: _grid,
+      ),
+  ];
 
   /// Explorer: the phone's mood and genre tiles.
   List<MediaItem> _exploreItems() {
@@ -775,14 +879,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
           subtitle: free.map((c) => c.name).join(' · '),
           group: s.freeMusic,
         ),
-      for (final mood in ondeaMoods)
-        _tile(
-          '$_moodPrefix${mood.key}',
-          nav.mood(mood.key),
-          'breeze_auto_mood_${mood.key}',
-          group: s.moods,
-          browsable: _grid,
-        ),
+      ..._moodTiles(s.moods),
       for (final genre in ondeaGenres)
         _tile(
           '$_genrePrefix${genre.key}',
@@ -1113,6 +1210,8 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       case _newEpisodes:
         return _safe(_sources.newEpisodes, const <Map>[]);
     }
+    final fromFeed = _feedSongs(container);
+    if (fromFeed != null) return fromFeed;
     if (container.startsWith(_artistPrefix)) {
       final name = container.substring(_artistPrefix.length).toLowerCase();
       return [
@@ -1238,7 +1337,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
       case _servers:
         return _Rows.of(_serverFolders());
       case _releases:
-        return _Rows.of(_releaseRows(_s.sorties));
+        return _Rows.of(_releaseRows(_nav.newFromArtists));
       case _freeMusic:
         return _Rows.of([
           for (final catalogue in _safe(
@@ -1444,6 +1543,7 @@ class OngakuAutoBrowser extends AndroidAutoBrowser {
     _forYouLoading = null;
     _forYouCache = const [];
     _forYouAt = null;
+    _feedAskedAt = null;
     _searchResults = const [];
     _shown.clear();
     _net.clear();
