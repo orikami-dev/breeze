@@ -1,46 +1,34 @@
 {
-  "version": "3.1.0",
-  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.0/Breeze.apk",
-  "sha256": "39f1d819adbf94bcb9cd1d8d4086d39a7b9c21a297b80c303cfe295eeeeaba3c",
-  "size": 15232727,
+  "version": "3.2.0",
+  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.2.0/Breeze.apk",
+  "sha256": "8a7dfa1e253b32716526caf9ed1c852621bc19e73049c12fb2b9e8844c24cc29",
+  "size": 15347443,
   "apks": {
     "arm64-v8a": {
-      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.0/Breeze.apk",
-      "sha256": "39f1d819adbf94bcb9cd1d8d4086d39a7b9c21a297b80c303cfe295eeeeaba3c",
-      "size": 15232727
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.2.0/Breeze.apk",
+      "sha256": "8a7dfa1e253b32716526caf9ed1c852621bc19e73049c12fb2b9e8844c24cc29",
+      "size": 15347443
     },
     "armeabi-v7a": {
-      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.1.0/Breeze-armeabi-v7a.apk",
-      "sha256": "9ba1d3c28f3d905c8e134278fc958e4e7c9a5d85b7cb067a61b25e57d565aa76",
-      "size": 15429093
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.2.0/Breeze-armeabi-v7a.apk",
+      "sha256": "f77c6a76661329bd92d8ecb0f7ba3a17d6b21ab6aaf0784c7bc209c7d3cf3a71",
+      "size": 15549133
     }
   },
-  "date": "2026-12-19",
+  "date": "2026-12-26",
   "major": false,
   "notes": {
     "fr": [
-      "Android TV : playlists, albums, artistes et listes pensés pour la télécommande",
-      "Écouter ensemble : le code secret ne circule plus sur le Wi-Fi (Breeze 3.1 requis sur les deux téléphones)",
-      "Un lien pour rejoindre une écoute ou ajouter une playlist demande votre accord",
-      "Android Auto : pochettes plus légères, listes plus fluides",
-      "Breeze existe aussi pour les appareils ARM 32 bits",
-      "Android 15 et plus : la lecture depuis un widget, la tuile ou un casque démarre de nouveau app fermée",
-      "« Synchro » réunit le Wi-Fi et le dossier cloud, et l'accueil n'a plus qu'une étagère « Nouveautés de vos artistes »",
-      "« Utiliser un proxy » désactivé : plus aucun proxy public",
-      "Aperçu des journaux avant l'envoi, et langue de Breeze dans les réglages Android",
-      "App encore plus légère"
+      "Galaxie : votre bibliothèque en 3D, une étoile par artiste, à tourner du doigt et à écouter d'une touche",
+      "Import de playlists plus simple : dans le « + » de la bibliothèque, depuis un lien copié ou collé dans la recherche",
+      "Import SoundCloud : les titres absents de YouTube se lisent directement depuis SoundCloud",
+      "Chaque titre lu depuis SoundCloud est signalé dans la liste, avec un lien vers sa page"
     ],
     "en": [
-      "Android TV: playlists, albums, artists and lists built for the remote",
-      "Listen together: the secret code no longer travels over Wi-Fi (both phones need Breeze 3.1)",
-      "A link to join a session or add a playlist now asks first",
-      "Android Auto: lighter covers, smoother lists",
-      "Breeze is now also available for 32-bit ARM devices",
-      "Android 15 and later: playback from a widget, the tile or a headset starts again with the app closed",
-      "Sync brings Wi-Fi and cloud folder together, and Home has a single new releases shelf",
-      "With Use proxy off, no public proxy is ever used",
-      "Preview your logs before sending them, and choose Breeze's language in Android's settings",
-      "An even lighter app"
+      "Galaxy: your library in 3D, a star per artist, to turn with a finger and play with a touch",
+      "Simpler playlist import: in the library's + menu, from a copied link or one pasted in Search",
+      "SoundCloud import: songs missing from YouTube now play straight from SoundCloud",
+      "Songs played from SoundCloud say so in the list, with a link to their page"
     ]
   },
   "announcementurl": null
