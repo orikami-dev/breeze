@@ -53,6 +53,7 @@ import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart'; // Breeze 3.0: TV
+import 'package:musify/ongaku/tv/tv_mode.dart'; // Breeze 3.3
 import 'package:musify/ongaku/visuel/artwork_theme.dart';
 import 'package:musify/ongaku/widgets/ongaku_system_bars.dart';
 import 'package:musify/screens/local_sync_page.dart';
@@ -328,6 +329,10 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initialisation();
+  // Breeze 3.3: whether this is a TV is known before the first picture.
+  // The phone's Home came first otherwise: it turned the TV to portrait and
+  // back, and loaded everything twice (lib/ongaku/tv/tv_mode.dart).
+  await BreezeTv.detect().timeout(const Duration(seconds: 2), onTimeout: () {});
 
   runApp(const Musify());
 }

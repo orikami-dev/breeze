@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:isolate';
+
 import 'package:meta/meta.dart';
 
 import '../../../youtube_explode_dart.dart';
@@ -163,6 +166,52 @@ class RelatedVideosClient {
       return null;
     }
     return RelatedVideosClient(contents);
+  }
+
+  /// Breeze 3.3: the videos YouTube suggests after [videoId], the light
+  /// way: the `next` request (about 50 KB to download) instead of the watch
+  /// page (1 MB of HTML, whose reading held the UI thread for up to half a
+  /// second on a TV), and the answer read in another isolate. The page is
+  /// only asked when `next` brings nothing.
+  static Future<List<Video>> fetch(
+    YoutubeHttpClient httpClient,
+    VideoId videoId,
+  ) async {
+    try {
+      final answer = await httpClient.sendPostRaw(
+        'next',
+        {'videoId': videoId.value},
+        hl: 'en',
+      );
+      final videos = await Isolate.run(() => videosOfNext(answer));
+      if (videos.isNotEmpty) return videos;
+    } on HttpClientClosedException {
+      rethrow;
+    } on Exception {
+      // The page below.
+    }
+    final page = await httpClient.getString(
+      WatchPage.urlOf(videoId.value),
+      headers: WatchPage.requestHeaders,
+    );
+    return Isolate.run(() => videosOfPage(page, videoId));
+  }
+
+  /// The suggestions in an answer of `next`; empty when there are none.
+  static List<Video> videosOfNext(String answer) {
+    final root = json.decode(answer);
+    if (root is! Map<String, dynamic>) return const [];
+    return _videosOf(WatchPageInitialData(root));
+  }
+
+  /// The suggestions in a watch page; empty when there are none.
+  static List<Video> videosOfPage(String page, VideoId videoId) =>
+      _videosOf(WatchPage.parse(page, videoId, const {}).initialData);
+
+  static List<Video> _videosOf(WatchPageInitialData data) {
+    final contents = data.getRelatedVideosContent();
+    if (contents == null) return const [];
+    return RelatedVideosClient(contents).relatedVideos().toList();
   }
 }
 

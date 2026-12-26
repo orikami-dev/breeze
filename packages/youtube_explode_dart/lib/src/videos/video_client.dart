@@ -91,4 +91,9 @@ class VideoClient {
     }
     return null;
   }
+
+  /// Breeze 3.3: the videos YouTube suggests after [videoId] (empty when
+  /// there are none), without its watch page and off the UI thread.
+  Future<List<Video>> getRelated(dynamic videoId) =>
+      RelatedVideosClient.fetch(_httpClient, VideoId.fromString(videoId));
 }

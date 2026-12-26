@@ -127,6 +127,7 @@ class OngakuStrings {
   String get soundUnsupported => _t('soundUnsupported');
   String get currentOutput => _t('currentOutput');
   String get outputSpeaker => _t('outputSpeaker');
+  String get outputTv => _t('outputTv');
   String get outputBluetooth => _t('outputBluetooth');
   String get outputWired => _t('outputWired');
   String get outputCar => _t('outputCar');
@@ -150,6 +151,7 @@ class OngakuStrings {
   String get acTitle => _t('acTitle');
   String get acIntroSpeaker => _t('acIntroSpeaker');
   String get acIntroCar => _t('acIntroCar');
+  String get acIntroTv => _t('acIntroTv');
   String get acVolume => _t('acVolume');
   String get start => _t('start');
   String get acChecking => _t('acChecking');
@@ -158,6 +160,7 @@ class OngakuStrings {
   String get acAnalysing => _t('acAnalysing');
   String get acTooQuiet => _t('acTooQuiet');
   String get acTooNoisy => _t('acTooNoisy');
+  String get acNoMic => _t('acNoMic');
   String get acLegendMeasured => _t('acLegendMeasured');
   String get acLegendCorrection => _t('acLegendCorrection');
   String get save => _t('save');
@@ -274,6 +277,7 @@ class OngakuStrings {
       'soundUnsupported': 'Requires Android 9 or later.',
       'currentOutput': 'Playing on',
       'outputSpeaker': 'Phone speaker',
+      'outputTv': 'TV speakers',
       'outputBluetooth': 'Wireless earbuds',
       'outputWired': 'Wired headphones',
       'outputCar': 'Car (Android Auto)',
@@ -310,6 +314,7 @@ class OngakuStrings {
           'Adapts to each song; albums keep their transitions.',
       'seconds': '{n} s',
       'acTitle': 'Acoustic test',
+      'acIntroTv': 'Somewhere quiet, hold the remote where you usually sit, its microphone towards the TV.',
       'acIntroSpeaker': "Somewhere quiet, hold the phone at chest height, screen facing you. Don't cover the speaker or mic.",
       'acIntroCar': "Park, turn off the engine and fan. Hold the phone at head height in the driver's seat.",
       'acVolume': 'Set the volume fairly loud (about 70%).',
@@ -320,6 +325,7 @@ class OngakuStrings {
       'acAnalysing': 'Analysing…',
       'acTooQuiet': 'The mic heard almost nothing. Turn the volume up.',
       'acTooNoisy': 'Too much noise. Try somewhere quiet.',
+      'acNoMic': 'No sound from the microphone. Try again.',
       'acDone': 'Correction for {output}',
       'acLegendMeasured': 'Measured',
       'acLegendCorrection': 'Correction',
@@ -466,6 +472,7 @@ class OngakuStrings {
       'soundUnsupported': 'Nécessite Android 9 ou plus.',
       'currentOutput': 'Lecture sur',
       'outputSpeaker': 'Haut-parleur du téléphone',
+      'outputTv': 'Haut-parleurs de la télé',
       'outputBluetooth': 'Écouteurs sans fil',
       'outputWired': 'Casque filaire',
       'outputCar': 'Voiture (Android Auto)',
@@ -501,6 +508,7 @@ class OngakuStrings {
           "S'adapte à chaque titre ; les albums gardent leurs enchaînements.",
       'seconds': '{n} s',
       'acTitle': 'Test acoustique',
+      'acIntroTv': 'Au calme, tenez la télécommande à votre place habituelle, son micro vers la télé.',
       'acIntroSpeaker': 'Au calme, tenez le téléphone à hauteur de poitrine, écran vers vous, sans couvrir le haut-parleur ni le micro.',
       'acIntroCar': 'Garez-vous, coupez moteur et ventilation. Tenez le téléphone à hauteur de tête, côté conducteur.',
       'acVolume': 'Réglez le volume assez fort (environ 70 %).',
@@ -511,6 +519,7 @@ class OngakuStrings {
       'acAnalysing': 'Analyse…',
       'acTooQuiet': "Le micro n'a presque rien entendu. Montez le volume.",
       'acTooNoisy': 'Trop de bruit. Réessayez au calme.',
+      'acNoMic': 'Le micro ne donne aucun son. Réessayez.',
       'acDone': 'Correction pour {output}',
       'acLegendMeasured': 'Mesure',
       'acLegendCorrection': 'Correction',

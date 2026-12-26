@@ -107,11 +107,16 @@ MeasureResult analyseSweep({
   final duration = n / sampleRate;
   final k = math.log(f2 / f1);
 
+  // Breeze 3.3: a voice microphone (a TV's remote, 16 kHz) hears nothing
+  // above half its rate: the end of the sweep is left out.
+  final heard = sampleRate * 0.45;
+
   // Inverse filter: the sweep reversed, with a 6 dB/octave tilt.
   final inverse = Float64List(n);
   for (var i = 0; i < n; i++) {
     final t = i / sampleRate;
     final original = (n - 1 - i) / sampleRate;
+    if (f1 * math.exp(original / duration * k) > heard) continue;
     final phase =
         2 *
         math.pi *
@@ -177,6 +182,10 @@ MeasureResult analyseSweep({
   final binHz = sampleRate / fftSize;
   final levels = <double>[];
   for (final centre in bandCentres) {
+    if (centre > heard) {
+      levels.add(double.nan); // not measured
+      continue;
+    }
     final lo = (centre / math.sqrt2 / binHz).floor().clamp(1, fftSize ~/ 2);
     final hi = (centre * math.sqrt2 / binHz).ceil().clamp(lo + 1, fftSize ~/ 2);
     var power = 0.0;
@@ -187,7 +196,10 @@ MeasureResult analyseSweep({
     levels.add(10 * _log10(power / (hi - lo) + 1e-20));
   }
   final reference = _mean(levels.sublist(3, 8));
-  return MeasureResult.ok([for (final l in levels) l - reference]);
+  return MeasureResult.ok([
+    for (final l in levels)
+      if (l.isNaN) 0 else l - reference,
+  ]);
 }
 
 /// Correction for a measured response: flattens it gently, cuts more
@@ -198,26 +210,33 @@ MeasureResult analyseSweep({
 /// centimetres, where the bass and the treble read wrong (close to the
 /// grille, away from the ear). The correction is then half as strong, only
 /// touches 125 Hz - 8 kHz and never boosts the low end.
+///
+/// [voiceMic]: measured by a TV's remote (Breeze 3.3). Its microphone is
+/// made for speech: the treble is left alone too, and the rest moves less.
 List<double> correctionFromResponse(
   List<double> response, {
   bool phoneSpeaker = false,
+  bool voiceMic = false,
 }) {
+  final gentle = phoneSpeaker || voiceMic;
+  final highest = voiceMic ? 7 : 8;
   final raw = <double>[];
   for (var i = 0; i < _bands; i++) {
     final deviation = _at(response, i);
-    if (phoneSpeaker && (i < 2 || i > 8)) {
+    if (gentle && (i < 2 || i > highest)) {
       raw.add(0);
       continue;
     }
-    var gain = -deviation * (phoneSpeaker ? 0.5 : 0.8);
+    var gain = -deviation * (gentle ? 0.5 : 0.8);
     // Far below the rest: the output can't play it, boosting only distorts.
-    if (deviation < -18) gain = phoneSpeaker ? 0 : 2;
-    final maxBoost = phoneSpeaker
-        ? (i <= 3 ? 0.0 : 4.0)
+    if (deviation < -18) gain = gentle ? 0 : 2;
+    final maxBoost = gentle
+        ? (i <= 3 ? 0.0 : (voiceMic ? 3.0 : 4.0))
         : (i <= 1 || i == _bands - 1)
         ? 3.0
         : 6.0;
-    raw.add(gain.clamp(phoneSpeaker ? -6.0 : -10.0, maxBoost));
+    final maxCut = voiceMic ? -4.0 : (phoneSpeaker ? -6.0 : -10.0);
+    raw.add(gain.clamp(maxCut, maxBoost));
   }
   return _smooth(raw);
 }

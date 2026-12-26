@@ -36,7 +36,9 @@ Future<T> retry<T>(
 /// Get "retry" cost of each YoutubeExplode exception.
 int getExceptionCost(Exception e) {
   if (e is RequestLimitExceededException) {
-    return 2;
+    // Breeze 3.3: never asked again at once. Two loops of three tries and
+    // two clients made 18 requests for one song, which kept the limit on.
+    return 5;
   }
   if (e is FatalFailureException) {
     return 3;

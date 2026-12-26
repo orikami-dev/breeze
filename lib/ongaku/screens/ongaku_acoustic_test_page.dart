@@ -17,6 +17,7 @@ import 'package:musify/ongaku/screens/ongaku_sound_page.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_math.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/widgets/correction_compare.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/sound_curve.dart';
@@ -25,7 +26,9 @@ import 'package:ongaku_sound/ongaku_sound.dart';
 enum _Step { intro, checking, measuring, analysing, result, failed }
 
 /// Above this ambient level (dBFS) the room is too noisy to measure.
-const _noiseLimit = -45.0;
+/// Breeze 3.3: not on a TV, whose remote raises quiet sounds by itself (a
+/// silent room read as noisy): there the sweeps alone tell.
+double get _noiseLimit => BreezeTv.active.value ? 0 : -45;
 
 /// Sweeps played per measurement.
 const _sweeps = 3;
@@ -72,6 +75,7 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
     setState(() => _step = _Step.checking);
     try {
       final noise = await OngakuSound.noiseLevel();
+      logger.log('Breeze acoustic test: noise=${noise.round()} dB');
       if (!mounted) return;
       if (noise > _noiseLimit) {
         setState(() {
@@ -91,6 +95,11 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
         results.add(await compute(_analyse, recording));
       }
       final result = combineMeasurements(results);
+      logger.log(
+        'Breeze acoustic test: '
+        '${[for (final r in results) r.error?.name ?? 'ok'].join(' ')}, '
+        '${result.error?.name ?? 'ok'}',
+      );
       if (!mounted) return;
       if (result.error != null) {
         setState(() {
@@ -106,6 +115,7 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
         _correction = correctionFromResponse(
           result.response,
           phoneSpeaker: _route.type == OutputType.speaker,
+          voiceMic: BreezeTv.active.value,
         );
         _step = _Step.result;
       });
@@ -114,7 +124,8 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
       if (!mounted) return;
       setState(() {
         _step = _Step.failed;
-        _error = strings.acTooNoisy;
+        // Breeze 3.3: it said « too noisy » whatever had failed.
+        _error = strings.acNoMic;
       });
     }
   }
@@ -163,6 +174,8 @@ class _OngakuAcousticTestPageState extends State<OngakuAcousticTestPage> {
                   Text(
                     _route.type == OutputType.car
                         ? strings.acIntroCar
+                        : BreezeTv.active.value
+                        ? strings.acIntroTv
                         : strings.acIntroSpeaker,
                     style: const TextStyle(fontSize: 16, height: 1.4),
                   ),

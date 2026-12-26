@@ -274,6 +274,40 @@ void main() {
     expect(recovery.busy, isFalse);
   });
 
+  group('Breeze 3.3: YouTube limits the requests', () {
+    test('one more try after 15 s, then it stops and says why: the queue is '
+        'not burnt through', () async {
+      final songs = ['a', 'b', 'c'];
+      final player = FakePlayer(songs)..failing.addAll(songs);
+      for (final song in songs) {
+        player.kinds[song] = LoadFailureKind.refused;
+      }
+      final recovery = build(player);
+
+      await recovery.onLoadFailed('limited');
+      expect(player.retries, 1);
+      expect(waits, [const Duration(seconds: 15)]);
+      expect(player.skips, 0);
+      expect(player.stopped, isTrue);
+      expect(toasts.map((t) => t.kind), [
+        RecoveryMessageKind.retryingRefused,
+        RecoveryMessageKind.stoppedRefused,
+      ]);
+    });
+
+    test('the second try works: the music goes on', () async {
+      final player = FakePlayer(['a', 'b'])
+        ..failing.add('a')
+        ..playOnRetry.add('a')
+        ..kinds['a'] = LoadFailureKind.refused;
+      final recovery = build(player);
+
+      expect(await recovery.onLoadFailed('limited'), RecoveryOutcome.reloading);
+      expect(player.stopped, isFalse);
+      expect(player.currentKey, 'a');
+    });
+  });
+
   group('Breeze 3.1.1: slow devices', () {
     test('a song too slow to start is loaded again after a pause, with '
         '« Nouvel essai… »', () async {

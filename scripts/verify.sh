@@ -244,6 +244,13 @@ check lib/services/audio_service.dart "BreezePlaybackDevice.equalizerMissing"
 check packages/just_audio/android/src/main/java/com/ryanheise/just_audio/AudioPlayer.java "if (equalizer == null) return; // Breeze 3.1.1"
 check pubspec.yaml "path: ./packages/just_audio"
 check lib/services/router_service.dart "BreezeTvMotion.page<void>"
+# Breeze 3.3, télé rapide (the TV known before the first picture, YouTube
+# asked far less)
+check lib/main.dart "await BreezeTv.detect()"
+check lib/services/common_services.dart "BreezeRelated.of("
+check packages/youtube_explode_dart/lib/src/videos/video_client.dart "getRelated("
+check packages/youtube_explode_dart/lib/src/videos/streams/stream_client.dart "WatchSession? get _keptSession"
+check packages/youtube_explode_dart/lib/src/retry.dart "return 5;"
 python3 scripts/brand_strings.py --check || missing=1
 [ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
 echo "OK"

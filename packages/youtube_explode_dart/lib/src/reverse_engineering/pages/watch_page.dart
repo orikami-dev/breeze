@@ -96,10 +96,16 @@ class WatchPage extends YoutubePage<WatchPageInitialData> {
 
   late final Map<String, dynamic> ytCfg = _getYtCfg();
 
+  static final _ytCfgExp = RegExp(r'ytcfg\.set\s*\(\s*({.+?})\s*\)\s*;');
+
+  // Breeze 3.3: looked for in the scripts. `root.outerHtml` wrote the whole
+  // page (about 1 MB) out again for it.
   Map<String, dynamic> _getYtCfg() {
-    return json.decode(RegExp(r'ytcfg\.set\s*\(\s*({.+?})\s*\)\s*;')
-        .firstMatch(root.outerHtml)!
-        .group(1)!);
+    for (final script in root.querySelectorAll('script')) {
+      final match = _ytCfgExp.firstMatch(script.text);
+      if (match != null) return json.decode(match.group(1)!);
+    }
+    throw TransientFailureException('No configuration in the watch page.');
   }
 
   ///
@@ -130,30 +136,36 @@ class WatchPage extends YoutubePage<WatchPageInitialData> {
   }
 
   ///
-  WatchPage.parse(String raw, this.videoId, this.cookies)
-      : root = parser.parse(raw),
-        super(parser.parse(raw), (root) => WatchPageInitialData(root));
+  WatchPage.parse(String raw, VideoId videoId, Map<String, String> cookies)
+      : this._(parser.parse(raw), videoId, cookies);
+
+  // Breeze 3.3: the page (about 1 MB) is read once, not twice.
+  WatchPage._(this.root, this.videoId, this.cookies)
+      : super(root, (root) => WatchPageInitialData(root));
+
+  ///
+  static Uri urlOf(String videoId) => Uri.parse(
+        'https://www.youtube.com/watch?v=$videoId&bpctr=9999999999&has_verified=1&hl=en',
+      );
+
+  ///
+  static const requestHeaders = {
+    'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.18 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'en-us,en;q=0.5',
+    'Sec-Fetch-Mode': 'navigate',
+    'Cookie': 'PREF=hl=en&tz=UTC; SOCS=CAI; GPS=1',
+  };
 
   ///
   static Future<WatchPage> get(YoutubeHttpClient httpClient, String videoId) {
-    final url = Uri.parse(
-      'https://www.youtube.com/watch?v=$videoId&bpctr=9999999999&has_verified=1&hl=en',
-    );
-    const defaultCookies = 'PREF=hl=en&tz=UTC; SOCS=CAI; GPS=1';
-    const headers = {
-      'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.18 Safari/537.36',
-      'Accept':
-          'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-us,en;q=0.5',
-      'Sec-Fetch-Mode': 'navigate',
-      'Cookie': defaultCookies,
-    };
-
+    final url = urlOf(videoId);
     final cookiesExp = RegExp(r'(?:^|,)(\w.+?)=(.*?);');
 
     return retry(httpClient, () async {
-      final req = await httpClient.get(url, headers: headers, validate: true);
+      final req = await httpClient.get(url,
+          headers: requestHeaders, validate: true);
 
       final cookieHeader = req.headers['set-cookie']!;
       final matches = cookiesExp.allMatches(cookieHeader);

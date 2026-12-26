@@ -100,7 +100,7 @@ void main() {
       );
       expect(
         breezeLoadFailureKind(null, _lookup(ResolveFailureKind.blocked)),
-        LoadFailureKind.network,
+        LoadFailureKind.refused,
       );
       expect(
         breezeLoadFailureKind(null, _lookup(ResolveFailureKind.unplayable)),

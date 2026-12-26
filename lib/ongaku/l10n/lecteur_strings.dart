@@ -100,6 +100,8 @@ class LecteurStrings {
   String get errorStopped => _t('errorStopped');
   String get errorStoppedSlow => _t('errorStoppedSlow');
   String get errorRetrying => _t('errorRetrying');
+  String get errorRetryingRefused => _t('errorRetryingRefused');
+  String get errorStoppedRefused => _t('errorStoppedRefused');
 
   // Sound
   String get soundTitle => _t('soundTitle');
@@ -185,6 +187,8 @@ class LecteurStrings {
       'errorStopped': 'Playback stopped: several songs failed.',
       'errorStoppedSlow': 'Playback stopped: connection too slow.',
       'errorRetrying': 'Slow connection. Trying again…',
+      'errorRetryingRefused': 'YouTube is limiting requests. Trying again…',
+      'errorStoppedRefused': 'Playback stopped: YouTube is limiting requests. Try again in a few minutes.',
       'soundTitle': 'Sound',
       'calibrated': 'Calibrated sound',
       'calibratedDesc': 'A profile for each output: speaker, earbuds, car',
@@ -267,6 +271,8 @@ class LecteurStrings {
       'errorStopped': 'Lecture arrêtée : plusieurs titres illisibles.',
       'errorStoppedSlow': 'Lecture arrêtée : connexion trop lente.',
       'errorRetrying': 'Connexion lente. Nouvel essai…',
+      'errorRetryingRefused': 'YouTube limite les demandes. Nouvel essai…',
+      'errorStoppedRefused': 'Lecture arrêtée : YouTube limite les demandes. Réessayez dans quelques minutes.',
       'soundTitle': 'Son',
       'calibrated': 'Son calibré',
       'calibratedDesc':

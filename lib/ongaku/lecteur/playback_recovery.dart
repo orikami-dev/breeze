@@ -19,8 +19,12 @@ enum LoadFailureKind {
   /// slow. Worth another try.
   slow,
 
-  /// No connection, an HTTP error, a bot check: worth another try later.
-  network;
+  /// No connection, an HTTP error: worth another try later.
+  network,
+
+  /// Breeze 3.3: YouTube limits the requests of this address. The next
+  /// songs would be refused too, and asking on keeps the limit on.
+  refused;
 
   bool get transient => this != unplayable;
 }
@@ -102,6 +106,10 @@ enum RecoveryOutcome {
 /// * Such songs count half toward [maxFailuresInARow], and they never stop
 ///   the queue before [minStreakBeforeStop] has passed since the first
 ///   failure in a row.
+/// * Breeze 3.3: when YouTube limits the requests
+///   ([LoadFailureKind.refused]), the same song is tried once more after
+///   [refusedPause], then playback stops and says why: going through the
+///   queue would have every song refused.
 /// * Between songs given up in a row the next one waits a little
 ///   ([pauseBeforeNext]): a broken network is no longer burnt through in
 ///   seconds.
@@ -117,6 +125,7 @@ class PlaybackRecovery {
     this.healthyAfter = const Duration(seconds: 15),
     this.minStreakBeforeStop = const Duration(seconds: 60),
     this.retryPause = const Duration(seconds: 3),
+    this.refusedPause = const Duration(seconds: 15),
   }) : _clock = clock ?? DateTime.now,
        _wait = wait ?? Future<void>.delayed;
 
@@ -135,6 +144,7 @@ class PlaybackRecovery {
   final Duration healthyAfter;
   final Duration minStreakBeforeStop;
   final Duration retryPause;
+  final Duration refusedPause;
 
   int _failuresInARow = 0;
   int _slowInARow = 0;
@@ -218,19 +228,20 @@ class PlaybackRecovery {
       _cause(error),
     );
     if (kind.transient && player.canRefreshStream && _reloadedKey != key) {
-      return _reload(key);
+      return _reload(key, kind);
     }
     return _giveUp(key, kind);
   }
 
-  Future<RecoveryOutcome> _reload(String key) async {
+  Future<RecoveryOutcome> _reload(String key, LoadFailureKind kind) async {
+    final refused = kind == LoadFailureKind.refused;
     _reloadedKey = key;
     _streakStart ??= _clock();
     if (!_retryNoticeShown) {
       _retryNoticeShown = true;
-      notify(const RecoveryMessage.retrying());
+      notify(RecoveryMessage.retrying(refused: refused));
     }
-    await _wait(retryPause);
+    await _wait(refused ? refusedPause : retryPause);
     // The user moved on meanwhile: nothing to do.
     if (player.currentKey != key) return RecoveryOutcome.ignored;
     log?.call('Breeze recovery: loading the same song again');
@@ -262,6 +273,15 @@ class PlaybackRecovery {
   }
 
   Future<RecoveryOutcome> _giveUp(String key, LoadFailureKind kind) async {
+    if (kind == LoadFailureKind.refused) {
+      log?.call('Breeze recovery: YouTube limits the requests, stopping');
+      _resetStreak();
+      // Play again asks for this song again, with its own second try.
+      _reloadedKey = null;
+      await player.stop();
+      notify(const RecoveryMessage.refused());
+      return RecoveryOutcome.stopped;
+    }
     final title = player.currentTitle;
     final now = _clock();
     final start = _streakStart ??= now;
@@ -356,8 +376,15 @@ class RecoveryMessage {
       title = '';
 
   /// Breeze 3.1.1: « Nouvel essai… » before a song is loaded again.
-  const RecoveryMessage.retrying()
-    : kind = RecoveryMessageKind.retrying,
+  const RecoveryMessage.retrying({bool refused = false})
+    : kind = refused
+          ? RecoveryMessageKind.retryingRefused
+          : RecoveryMessageKind.retrying,
+      title = '';
+
+  /// Breeze 3.3: stopped, YouTube limits the requests.
+  const RecoveryMessage.refused()
+    : kind = RecoveryMessageKind.stoppedRefused,
       title = '';
 
   final RecoveryMessageKind kind;
@@ -374,4 +401,10 @@ enum RecoveryMessageKind {
 
   /// Breeze 3.1.1: the song is loaded again.
   retrying,
+
+  /// Breeze 3.3: the same, YouTube limits the requests.
+  retryingRefused,
+
+  /// Breeze 3.3: stopped, YouTube limits the requests.
+  stoppedRefused,
 }

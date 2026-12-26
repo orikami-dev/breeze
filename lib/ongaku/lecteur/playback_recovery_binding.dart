@@ -94,13 +94,16 @@ class OndeaPlaybackRecovery {
       RecoveryMessageKind.stopped => strings.errorStopped,
       RecoveryMessageKind.stoppedSlow => strings.errorStoppedSlow,
       RecoveryMessageKind.retrying => strings.errorRetrying,
+      RecoveryMessageKind.retryingRefused => strings.errorRetryingRefused,
+      RecoveryMessageKind.stoppedRefused => strings.errorStoppedRefused,
     };
     showOndeaBanner(
       overlay,
       text,
       icon: switch (message.kind) {
         RecoveryMessageKind.skipped => Icons.skip_next_rounded,
-        RecoveryMessageKind.retrying => Icons.refresh_rounded,
+        RecoveryMessageKind.retrying ||
+        RecoveryMessageKind.retryingRefused => Icons.refresh_rounded,
         _ => Icons.error_outline_rounded,
       },
     );
@@ -232,8 +235,8 @@ LoadFailureKind breezeLoadFailureKind(Object? error, ResolveFailure? lookup) {
   if (lookup != null) {
     return switch (lookup.kind) {
       ResolveFailureKind.slow => LoadFailureKind.slow,
-      ResolveFailureKind.network ||
-      ResolveFailureKind.blocked => LoadFailureKind.network,
+      ResolveFailureKind.network => LoadFailureKind.network,
+      ResolveFailureKind.blocked => LoadFailureKind.refused,
       ResolveFailureKind.unplayable => LoadFailureKind.unplayable,
     };
   }

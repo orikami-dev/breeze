@@ -9,6 +9,7 @@ import '../../reverse_engineering/challenges/js_challenge.dart';
 import '../../reverse_engineering/heuristics.dart';
 import '../../reverse_engineering/models/stream_info_provider.dart';
 import '../../reverse_engineering/pages/watch_page.dart';
+import '../../reverse_engineering/watch_session.dart';
 import '../../reverse_engineering/youtube_http_client.dart';
 import '../video_id.dart';
 import '../youtube_api_client.dart';
@@ -139,6 +140,8 @@ class StreamClient {
             headers: clientRequestHeaders(client),
           );
           if (response.statusCode == 403) {
+            // Breeze 3.3: the next try starts from a new watch page.
+            _session = null;
             throw YoutubeExplodeException(
               'Video $videoId returned 403 (stream: ${streams.first.tag})',
             );
@@ -277,6 +280,41 @@ class StreamClient {
     return const {};
   }
 
+  /// Breeze 3.3: the session of the last watch page ([WatchSession]).
+  WatchSession? _session;
+
+  /// Until when no watch page is asked for: YouTube limits them.
+  DateTime? _pagesRefusedUntil;
+
+  /// How long watch pages are left alone once YouTube refuses one.
+  static const pageRest = Duration(minutes: 10);
+
+  /// The session kept, unless it is too old or a page is needed whole (a
+  /// JS solver reads the player's address in it).
+  WatchSession? get _keptSession {
+    final session = _session;
+    if (session == null || _jsChallengeSolver != null) return null;
+    return session.isFresh(DateTime.now()) ? session : null;
+  }
+
+  /// A new watch page, whose session is kept. A refusal is remembered: the
+  /// next songs do not ask again for [pageRest].
+  Future<WatchPage> _watchPage(VideoId videoId) async {
+    final until = _pagesRefusedUntil;
+    if (until != null && DateTime.now().isBefore(until)) {
+      throw WatchPageRefusedException();
+    }
+    try {
+      final page = await WatchPage.get(_httpClient, videoId.value);
+      _pagesRefusedUntil = null;
+      _session = WatchSession.of(page, DateTime.now());
+      return page;
+    } on RequestLimitExceededException {
+      _pagesRefusedUntil = DateTime.now().add(pageRest);
+      throw WatchPageRefusedException();
+    }
+  }
+
   Stream<StreamInfo> _getStreams(VideoId videoId,
       {required YoutubeApiClient ytClient,
       bool requireWatchPage = true}) async* {
@@ -290,11 +328,29 @@ class StreamClient {
   Stream<StreamInfo> _getStream(VideoId videoId, YoutubeApiClient ytClient,
       {bool requireWatchPage = true}) async* {
     WatchPage? watchPage;
+    WatchSession? session;
     if (requireWatchPage) {
-      watchPage = await WatchPage.get(_httpClient, videoId.value);
+      session = _keptSession;
+      if (session == null) {
+        watchPage = await _watchPage(videoId);
+        session = _session;
+      }
     }
-    final playerResponse = await _controller
-        .getPlayerResponse(videoId, ytClient, watchPage: watchPage);
+    final kept = session != null && watchPage == null;
+    var playerResponse = await _controller.getPlayerResponse(videoId, ytClient,
+        watchPage: watchPage, session: session);
+
+    if (kept && !playerResponse.isVideoPlayable) {
+      // Breeze 3.3: the kept session may be what YouTube refuses: once more
+      // with a page of its own. No page to be had: the answer stands.
+      try {
+        watchPage = await _watchPage(videoId);
+        playerResponse = await _controller.getPlayerResponse(videoId, ytClient,
+            watchPage: watchPage, session: _session);
+      } on YoutubeExplodeException catch (e) {
+        _logger.fine('No new session for $videoId: ${e.runtimeType}');
+      }
+    }
 
     if (!playerResponse.previewVideoId.isNullOrWhiteSpace) {
       throw VideoRequiresPurchaseException.preview(

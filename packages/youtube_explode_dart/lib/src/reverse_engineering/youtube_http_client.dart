@@ -307,6 +307,32 @@ class YoutubeHttpClient extends http.BaseClient {
     Map<String, String>? headers,
     bool validate = false,
   }) {
+    return retry<JsonMap>(this, () async {
+      return json.decode(
+        await _postApi(action, data, headers: headers, validate: validate),
+      );
+    });
+  }
+
+  /// Breeze 3.3: [sendPost]'s answer as it came, for a caller that decodes
+  /// it away from the UI thread (an answer of `next` is about 500 KB).
+  Future<String> sendPostRaw(
+    String action,
+    Map<String, dynamic> data, {
+    String? hl,
+  }) =>
+      retry<String>(
+        this,
+        () => _postApi(action, data, hl: hl, validate: true),
+      );
+
+  Future<String> _postApi(
+    String action,
+    Map<String, dynamic> data, {
+    Map<String, String>? headers,
+    String? hl,
+    bool validate = false,
+  }) async {
     assert(action == 'next' || action == 'browse' || action == 'search');
 
     final url = Uri.parse(
@@ -314,32 +340,31 @@ class YoutubeHttpClient extends http.BaseClient {
     );
 
     final body = {
-      'context': const {
+      'context': {
         'client': {
           'browserName': 'Chrome',
           'browserVersion': '149.0.7827.232',
           'clientFormFactor': 'UNKNOWN_FORM_FACTOR',
           'clientName': "WEB",
           'clientVersion': "2.20260708.00.00",
+          if (hl != null) 'hl': hl,
         },
       },
       ...data,
     };
 
-    return retry<JsonMap>(this, () async {
-      final raw = await post(
-        url,
-        body: json.encode(body),
-        headers: headers,
-        validate: validate,
-      );
-      if (_closed) throw HttpClientClosedException();
+    final raw = await post(
+      url,
+      body: json.encode(body),
+      headers: headers,
+      validate: validate,
+    );
+    if (_closed) throw HttpClientClosedException();
 
-      //final now = DateTime.now();
-      //_log(raw.body,
-      //    '${now.minute}.${now.second}.${now.millisecond}-$action-POST');
-      return json.decode(raw.body);
-    });
+    //final now = DateTime.now();
+    //_log(raw.body,
+    //    '${now.minute}.${now.second}.${now.millisecond}-$action-POST');
+    return raw.body;
   }
 
   Stream<List<int>> _getHlsStream(HlsStreamInfo stream) async* {

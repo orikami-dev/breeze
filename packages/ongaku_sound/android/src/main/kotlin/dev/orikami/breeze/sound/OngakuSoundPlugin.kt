@@ -90,6 +90,9 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val CENTRES = floatArrayOf(31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
         const val RATE = 48000
 
+        /** Rate of a voice microphone (a TV's remote). */
+        const val VOICE_RATE = 16000
+
         /** Launcher aliases in the app manifest, one per theme. */
         const val PALETTE_ALIAS = "dev.orikami.breeze.palette."
     }
@@ -360,6 +363,8 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             try {
                 val value = work()
                 main.post { result.success(value) }
+            } catch (e: NoMicrophone) {
+                main.post { result.error("no_microphone", e.message, null) }
             } catch (e: Exception) {
                 main.post { result.error("ongaku_sound", e.message, null) }
             }
@@ -542,37 +547,163 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     // --- Microphone measurement -------------------------------------------
 
-    private fun newRecorder(): AudioRecord {
-        val unprocessed = audioManager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
-        val source = if (unprocessed) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION
-        val minBuffer = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
-        return AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, max(minBuffer, RATE))
+    /** One way to open the microphone. */
+    private data class MicSetup(val source: Int, val rate: Int, val encoding: Int)
+
+    /** No microphone gives any sound (none, muted, or kept by the system). */
+    private class NoMicrophone : Exception("no microphone gives any sound")
+
+    /** The setup that last gave sound, tried first. */
+    private var micSetup: MicSetup? = null
+
+    private fun isTelevision(): Boolean {
+        val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+        return uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
     }
 
-    private fun record(recorder: AudioRecord, samples: Int): FloatArray {
-        val out = FloatArray(samples)
-        var read = 0
-        while (read < samples) {
-            val n = recorder.read(out, read, min(4096, samples - read), AudioRecord.READ_BLOCKING)
-            if (n <= 0) break
-            read += n
+    /**
+     * Breeze 3.3: a TV's microphone is the one of its remote, a voice
+     * microphone that Android opens for speech, in 16 kHz: it is asked that
+     * way first, then as an ordinary microphone.
+     */
+    private fun micSetups(): List<MicSetup> {
+        val voice = MediaRecorder.AudioSource.VOICE_RECOGNITION
+        val mic = MediaRecorder.AudioSource.MIC
+        val pcm16 = AudioFormat.ENCODING_PCM_16BIT
+        if (isTelevision()) {
+            return listOf(
+                MicSetup(voice, VOICE_RATE, pcm16),
+                MicSetup(voice, RATE, pcm16),
+                MicSetup(mic, RATE, pcm16),
+                MicSetup(mic, VOICE_RATE, pcm16),
+            )
         }
-        return out
+        val unprocessed = audioManager.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
+        val source = if (unprocessed) MediaRecorder.AudioSource.UNPROCESSED else voice
+        return listOf(MicSetup(source, RATE, AudioFormat.ENCODING_PCM_FLOAT), MicSetup(mic, RATE, pcm16))
+    }
+
+    /** A recording that never waits for ever, and says when it was cut. */
+    private class Microphone(val setup: MicSetup) {
+        private var recorder: AudioRecord? = null
+
+        /** Times the system took the input away while it was read. */
+        var cuts = 0
+            private set
+
+        fun open(): Boolean {
+            close()
+            val channel = AudioFormat.CHANNEL_IN_MONO
+            val bytes = if (setup.encoding == AudioFormat.ENCODING_PCM_FLOAT) 4 else 2
+            val least = AudioRecord.getMinBufferSize(setup.rate, channel, setup.encoding)
+            if (least <= 0) return false
+            val r = try {
+                AudioRecord(setup.source, setup.rate, channel, setup.encoding, max(least, setup.rate * bytes))
+            } catch (_: IllegalArgumentException) {
+                return false
+            }
+            recorder = r
+            if (r.state != AudioRecord.STATE_INITIALIZED) return false
+            try {
+                r.startRecording()
+            } catch (_: IllegalStateException) {
+                return false
+            }
+            return r.recordingState == AudioRecord.RECORDSTATE_RECORDING
+        }
+
+        fun close() {
+            val r = recorder ?: return
+            recorder = null
+            try {
+                r.stop()
+            } catch (_: IllegalStateException) {
+            }
+            r.release()
+        }
+
+        private val shorts = ShortArray(4096)
+
+        /** Up to [length] samples ready now; negative: the input is gone. */
+        private fun readNow(out: FloatArray, offset: Int, length: Int): Int {
+            val r = recorder ?: return AudioRecord.ERROR_INVALID_OPERATION
+            val count = min(shorts.size, length)
+            if (setup.encoding == AudioFormat.ENCODING_PCM_FLOAT) {
+                return r.read(out, offset, count, AudioRecord.READ_NON_BLOCKING)
+            }
+            val n = r.read(shorts, 0, count, AudioRecord.READ_NON_BLOCKING)
+            for (i in 0 until n) out[offset + i] = shorts[i] / 32768f
+            return n
+        }
+
+        /** [samples] samples, zeros after the end when the input stops. */
+        fun read(samples: Int): FloatArray {
+            val out = FloatArray(samples)
+            var read = 0
+            var reopened = 0
+            val end = System.nanoTime() + (samples * 1000L / setup.rate + 2000) * 1_000_000
+            while (read < samples && System.nanoTime() < end) {
+                val n = readNow(out, read, samples - read)
+                when {
+                    n > 0 -> read += n
+                    n == 0 -> Thread.sleep(5)
+                    else -> {
+                        cuts++
+                        if (reopened++ >= 3) break
+                        Thread.sleep(100)
+                        open()
+                    }
+                }
+            }
+            if (read < samples) cuts++
+            return out
+        }
+
+        /** Forgets what was heard so far. */
+        fun drain() {
+            val chunk = FloatArray(shorts.size)
+            while (readNow(chunk, 0, chunk.size) > 0) Unit
+        }
+
+        /** Waits up to [ms] for something else than digital silence. */
+        fun hears(ms: Int): Boolean {
+            val end = System.nanoTime() + ms * 1_000_000L
+            val chunk = FloatArray(setup.rate / 20)
+            while (System.nanoTime() < end) {
+                val n = readNow(chunk, 0, chunk.size)
+                if (n < 0) return false
+                if ((0 until n).any { chunk[it] != 0f }) return true
+                Thread.sleep(5)
+            }
+            return false
+        }
+    }
+
+    /** The first microphone that gives sound, settled; none of [refused]. */
+    private fun openMicrophone(refused: Set<MicSetup> = emptySet()): Microphone {
+        val setups = (listOfNotNull(micSetup) + micSetups()).distinct() - refused
+        for (setup in setups) {
+            val mic = Microphone(setup)
+            if (mic.open() && mic.hears(if (isTelevision()) 2500 else 1200)) {
+                micSetup = setup
+                mic.read(setup.rate / 5) // let the input settle
+                return mic
+            }
+            mic.close()
+        }
+        throw NoMicrophone()
     }
 
     /** Ambient noise in dBFS, to check the room is quiet enough. */
     private fun noiseLevel(ms: Int): Double {
-        val recorder = newRecorder()
+        val mic = openMicrophone()
         try {
-            recorder.startRecording()
-            record(recorder, RATE / 5) // let the input settle
-            val data = record(recorder, RATE * ms / 1000)
+            val data = mic.read(mic.setup.rate / 1000 * ms)
             var sum = 0.0
             for (v in data) sum += v * v
             return 10 * log10(max(sum / max(1, data.size), 1e-12))
         } finally {
-            recorder.stop()
-            recorder.release()
+            mic.close()
         }
     }
 
@@ -582,6 +713,23 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
      * the sample where the sweep was queued.
      */
     private fun measure(f1: Double, f2: Double, sweepMs: Int, level: Double): Map<String, Any> {
+        // Breeze 3.3: a recording cut on the way is no measurement: once
+        // more the same way, then another way.
+        val refused = mutableSetOf<MicSetup>()
+        repeat(3) { turn ->
+            val mic = openMicrophone(refused)
+            val result = try {
+                sweep(mic, f1, f2, sweepMs, level)
+            } finally {
+                mic.close()
+            }
+            if (mic.cuts == 0) return result
+            if (turn > 0) refused.add(mic.setup)
+        }
+        throw NoMicrophone()
+    }
+
+    private fun sweep(mic: Microphone, f1: Double, f2: Double, sweepMs: Int, level: Double): Map<String, Any> {
         val sweepSamples = RATE * sweepMs / 1000
         val lead = RATE / 2
         val tail = RATE
@@ -618,17 +766,16 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             .build()
         track.write(signal, 0, signal.size, AudioTrack.WRITE_BLOCKING)
 
-        val recorder = newRecorder()
+        val rate = mic.setup.rate
         try {
-            recorder.startRecording()
-            record(recorder, RATE / 5)
+            mic.drain()
             track.play()
-            val data = record(recorder, signal.size + RATE / 2)
+            val data = mic.read(rate * (sweepMs + 2500) / 1000)
             return mapOf(
-                "sampleRate" to RATE,
+                "sampleRate" to rate,
                 "samples" to data,
-                "sweepStart" to lead,
-                "sweepSamples" to sweepSamples,
+                "sweepStart" to rate / 2,
+                "sweepSamples" to rate * sweepMs / 1000,
                 "f1" to f1,
                 "f2" to f2,
             )
@@ -638,8 +785,6 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             } catch (_: Exception) {
             }
             track.release()
-            recorder.stop()
-            recorder.release()
         }
     }
 

@@ -30,6 +30,9 @@
 /// * **Watch page**: youtube_explode reads the video's web page first. When
 ///   that page says « unavailable » (a consent or bot-check page has no
 ///   video in it), the player API is asked once more without the page.
+/// * **Too many requests** (Breeze 3.3): when YouTube limits the watch
+///   pages, every client is asked without one, and the songs ahead wait
+///   ([BreezeYoutubeCalm]).
 /// * **One lookup per song** ([BreezeStreamResolver.shared]): the song
 ///   playing, the songs ahead and the crossfade share the same lookup.
 /// * **Songs ahead wait their turn** ([breezeBackgroundResolve]): on a slow
@@ -51,6 +54,7 @@ import 'package:http/http.dart' as http;
 import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/lecteur/playback_device.dart';
+import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart' show ondeaNetwork;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -213,7 +217,7 @@ Future<ResolvedManifest<T>> resolveWithClients<T>({
   final watch = Stopwatch()..start();
   var next = 0;
   var running = 0;
-  var withoutPageTried = false;
+  var withoutPage = 0;
   Timer? softTimer;
   late final Timer hardTimer;
 
@@ -238,10 +242,12 @@ Future<ResolvedManifest<T>> resolveWithClients<T>({
     }
     if (running > 0) return; // a slower client may still answer
     final pageFailed = errors.any((e) => isWatchPageFailure(e.$2));
-    if (pageFailed && !withoutPageTried) {
-      withoutPageTried = true;
+    // Breeze 3.3: pages limited for this address: every client may still
+    // answer without one. Otherwise the first alone, once.
+    final limited = errors.any((e) => e.$2 is WatchPageRefusedException);
+    if (pageFailed && withoutPage < (limited ? clients.length : 1)) {
       log?.call('watch page refused, player API without it');
-      run(clients.first, watchPage: false);
+      run(clients[withoutPage++], watchPage: false);
       return;
     }
     fail();
@@ -291,6 +297,7 @@ Future<ResolvedManifest<T>> resolveWithClients<T>({
 /// with the page's cookies only).
 bool isWatchPageFailure(Object error) =>
     error is WatchPageUnavailableException ||
+    error is WatchPageRefusedException ||
     (error is TransientFailureException &&
         error.message.contains('watch page'));
 
@@ -337,14 +344,17 @@ class ResolveError implements Exception {
   ResolveError(this.kind, this.errors, this.elapsed);
 
   /// YouTube saying « unplayable » wins (it is the authority on the
-  /// video); then a time limit (slow); then the rest.
+  /// video); then a time limit (slow); then the rest. Breeze 3.3: while it
+  /// limits the watch pages, its « unplayable » says nothing of the video.
   factory ResolveError.from(
     List<(YoutubeApiClient, Object)> errors,
     Duration elapsed,
   ) {
     final kinds = [for (final e in errors) classifyResolveError(e.$2)];
     final ResolveFailureKind kind;
-    if (kinds.contains(ResolveFailureKind.unplayable)) {
+    if (errors.any((e) => e.$2 is WatchPageRefusedException)) {
+      kind = ResolveFailureKind.blocked;
+    } else if (kinds.contains(ResolveFailureKind.unplayable)) {
       kind = ResolveFailureKind.unplayable;
     } else if (kinds.contains(ResolveFailureKind.slow)) {
       kind = ResolveFailureKind.slow;
@@ -476,6 +486,10 @@ class BreezeStreamResolver {
     required bool Function(T value) usable,
     Duration phoneCeiling = const Duration(seconds: 30),
   }) async {
+    if (_inBackground && BreezeYoutubeCalm.on) {
+      // Breeze 3.3: nobody waits for a song ahead; not a failure of it.
+      throw ResolveError(ResolveFailureKind.blocked, const [], Duration.zero);
+    }
     final limits = timeouts(phoneCeiling: phoneCeiling);
     final watch = Stopwatch()..start();
     final notes = <String>[];
@@ -489,6 +503,7 @@ class BreezeStreamResolver {
       );
       pace.record(watch.elapsed);
       _failures.remove(songId);
+      BreezeYoutubeCalm.served();
       if (notes.isNotEmpty || watch.elapsed > limits.soft) {
         _log(
           'Breeze resolve: ok client=${_clientName(result.client)} '
@@ -501,6 +516,7 @@ class BreezeStreamResolver {
       if (error.kind == ResolveFailureKind.slow) {
         pace.recordTimeout(limits.hard);
       }
+      if (error.kind == ResolveFailureKind.blocked) BreezeYoutubeCalm.refused();
       final decisive = error.decisive;
       final failure = ResolveFailure(
         kind: error.kind,

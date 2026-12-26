@@ -35,6 +35,7 @@ import 'package:musify/ongaku/lecteur/stream_resolve.dart'; // Breeze 3.1.1
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/profils/profils_service.dart'; // Breeze 3.0
 import 'package:musify/ongaku/reco/reco_service.dart' show ondeaRankSimilar;
+import 'package:musify/ongaku/reco/related_songs.dart'; // Breeze 3.3
 import 'package:musify/ongaku/reseau/proxy_switch.dart'; // Breeze 3.1
 import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
@@ -236,23 +237,22 @@ Future<List> _getRecommendationsFromSeedSongs(List seedSongs) async {
     final seedIndex = entry.key;
     final songData = entry.value;
     try {
-      await () async {
-        final song = await ytClient.videos.get(songData['ytid']);
-        final related = await ytClient.videos.getRelatedVideos(song) ?? [];
-        var rank = 0;
-        for (final video in related) {
-          if (rank >= 8) break;
-          if (!_looksLikeSingleSong(video)) continue;
-          final s = returnSongLayout(0, video);
-          final id = s['ytid']?.toString();
-          if (id == null || seedIds.contains(id)) continue;
-          final positionWeight = 1.0 - (rank / 8);
-          final recencyWeight = 1.0 - (seedIndex / seeds.length);
-          scores[id] = (scores[id] ?? 0) + positionWeight * recencyWeight;
-          songMap[id] = s;
-          rank++;
-        }
-      }().timeout(const Duration(seconds: 10));
+      // Breeze 3.3: a few at a time and off the UI thread
+      // (lib/ongaku/reco/related_songs.dart).
+      final related = await BreezeRelated.of(songData['ytid'].toString());
+      var rank = 0;
+      for (final video in related) {
+        if (rank >= 8) break;
+        if (!_looksLikeSingleSong(video)) continue;
+        final s = returnSongLayout(0, video);
+        final id = s['ytid']?.toString();
+        if (id == null || seedIds.contains(id)) continue;
+        final positionWeight = 1.0 - (rank / 8);
+        final recencyWeight = 1.0 - (seedIndex / seeds.length);
+        scores[id] = (scores[id] ?? 0) + positionWeight * recencyWeight;
+        songMap[id] = s;
+        rank++;
+      }
     } catch (e, st) {
       logger.log(
         'related videos error for ${songData['ytid']}',
@@ -696,8 +696,8 @@ Future<Map<String, dynamic>?> getSimilarSong(
   // Breeze 2.1: no YouTube "related" for phone files or other sources.
   if (isNotYoutubeSongId(songYtId)) return null;
   try {
-    final song = await ytClient.videos.get(songYtId);
-    final relatedSongs = await ytClient.videos.getRelatedVideos(song) ?? [];
+    // Breeze 3.3: lib/ongaku/reco/related_songs.dart
+    final relatedSongs = await BreezeRelated.of(songYtId, first: true);
 
     // Ondéa: ranked by the taste profile, songs set aside, skipped often or
     // by a blocked artist left out (lib/ongaku/reco/).

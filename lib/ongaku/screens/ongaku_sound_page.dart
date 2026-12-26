@@ -17,6 +17,7 @@ import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/sound/sound_engine.dart';
 import 'package:musify/ongaku/sound/sound_math.dart';
 import 'package:musify/ongaku/sound/sound_settings.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/widgets/correction_compare.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
@@ -28,7 +29,8 @@ import 'package:permission_handler/permission_handler.dart';
 /// Name of an output for the user.
 String outputLabel(OngakuStrings strings, OutputRoute route) =>
     switch (route.type) {
-      OutputType.speaker => strings.outputSpeaker,
+      OutputType.speaker =>
+        BreezeTv.active.value ? strings.outputTv : strings.outputSpeaker,
       OutputType.car => strings.outputCar,
       OutputType.wired => route.name.isEmpty ? strings.outputWired : route.name,
       OutputType.bluetooth =>
@@ -36,7 +38,8 @@ String outputLabel(OngakuStrings strings, OutputRoute route) =>
     };
 
 IconData outputIcon(OutputType type) => switch (type) {
-  OutputType.speaker => Icons.smartphone_rounded,
+  OutputType.speaker =>
+    BreezeTv.active.value ? Icons.tv_rounded : Icons.smartphone_rounded,
   OutputType.car => Icons.directions_car_rounded,
   OutputType.wired => Icons.headphones_rounded,
   OutputType.bluetooth => Icons.headphones_rounded,

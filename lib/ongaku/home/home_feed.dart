@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:musify/ongaku/explore/explore_models.dart'
     show isSafeBrowseId, isSafeImageUrl;
 import 'package:musify/ongaku/home/home_shelves.dart' show topRecentArtists;
+import 'package:musify/ongaku/lecteur/playback_device.dart';
 import 'package:musify/ongaku/navigation/ondea_cache.dart';
 import 'package:musify/ongaku/reco/reco_engine.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
@@ -54,7 +55,10 @@ class MusifyHomeFeedSource implements HomeFeedSource {
 HomeFeedSource ondeaHomeFeedSource = const MusifyHomeFeedSource();
 
 /// Network timeout of one Home request (the requests run side by side).
-const homeRequestTimeout = Duration(seconds: 25);
+/// Breeze 3.3: longer on a TV, where only two songs are asked at a time
+/// (`BreezeRelated`): Accueil shows its last copy meanwhile.
+Duration get homeRequestTimeout =>
+    Duration(seconds: BreezePlaybackDevice.slow ? 90 : 25);
 
 // ------------------------------------------------------------------ model
 

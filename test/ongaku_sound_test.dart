@@ -95,6 +95,62 @@ void main() {
     expect(phone[7].abs(), lessThan(other[7].abs()));
   });
 
+  test("a TV remote's 16 kHz microphone measures up to 4 kHz, whatever the "
+      'treble it cannot hear', () {
+    // What such a microphone keeps of the recording: low-pass, one sample
+    // out of three.
+    const taps = 95;
+    final fir = [
+      for (var i = 0; i < taps; i++)
+        () {
+          final x = i - taps ~/ 2;
+          const cut = 7600 / rate;
+          final sinc = x == 0
+              ? 2 * cut
+              : math.sin(2 * math.pi * cut * x) / (math.pi * x);
+          return sinc *
+              (0.54 - 0.46 * math.cos(2 * math.pi * i / (taps - 1)));
+        }(),
+    ];
+    final full = record(s, delay: 24000);
+    final voice = Float32List((full.length - taps) ~/ 3);
+    for (var i = 0; i < voice.length; i++) {
+      var v = 0.0;
+      for (var t = 0; t < taps; t++) {
+        v += full[i * 3 + t] * fir[t];
+      }
+      voice[i] = v;
+    }
+    final result = analyseSweep(
+      recording: voice,
+      sampleRate: rate ~/ 3,
+      sweepSamples: samples ~/ 3,
+      f1: 20,
+      f2: 20000,
+    );
+    expect(result.error, isNull);
+    for (final level in result.response.sublist(2, 8)) {
+      expect(level.abs(), lessThan(1.5));
+    }
+    expect(result.response.sublist(8), [0, 0]); // not measured
+  });
+
+  test('a TV remote only corrects 125 Hz - 4 kHz, and little', () {
+    const response = <double>[-25, -20, 9, 12, 0, 1, -9, -9, -12, 0];
+    final remote = correctionFromResponse(
+      response,
+      phoneSpeaker: true,
+      voiceMic: true,
+    );
+    for (final g in remote) {
+      expect(g, inInclusiveRange(-4, 3));
+    }
+    expect(remote[0].abs(), lessThan(0.5));
+    expect(remote[9].abs(), lessThan(0.5));
+    expect(remote[3], lessThan(-2));
+    expect(remote[6], greaterThan(1));
+  });
+
   test('three measurements are combined band by band', () {
     const base = <double>[0, 1, 2, 3, 0, 0, 0, -3, -6, -9];
     final disturbed = [...base]..[5] = 15;

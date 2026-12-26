@@ -14,11 +14,11 @@ import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/home/home_feed.dart' show cleanSong;
 import 'package:musify/ongaku/reco/reco_engine.dart';
 import 'package:musify/ongaku/reco/reco_service.dart' show OndeaReco;
+import 'package:musify/ongaku/reco/related_songs.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
 import 'package:musify/ongaku/sources/source_ids.dart';
 import 'package:musify/ongaku/storage/title_cleaner.dart';
 import 'package:musify/services/common_services.dart' show fetchSongsList;
-import 'package:musify/services/proxy_manager.dart' show ytClient;
 import 'package:musify/utilities/formatter.dart' show returnSongLayout;
 
 /// Breeze 2.1 « Créer un mix »: about 40 songs close to one song, that song
@@ -62,9 +62,7 @@ class YoutubeSongMixSource extends SongMixSource {
   @override
   Future<List<Map<String, dynamic>>> related(String videoId) async {
     if (!isYoutubeVideoId(videoId)) return const [];
-    final video = await ytClient.videos.get(videoId);
-    final related = await ytClient.videos.getRelatedVideos(video);
-    if (related == null) return const [];
+    final related = await BreezeRelated.of(videoId, first: true);
     return [
       for (final item in related)
         if (!item.isLive) ?songMixSong(returnSongLayout(0, item)),

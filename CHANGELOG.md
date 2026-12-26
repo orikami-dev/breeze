@@ -9,6 +9,9 @@ Studio: ORIKAMI.
 - Android TV: Customize Home now works with the remote
 - Android Auto: your mixes, Discover Weekly and "Because you listened to" on Home
 - Android TV: moods and genres with their icons in Explore, and radio stations in Search
+- Android TV: opens much faster, straight in the right format
+- Playback: far fewer requests to YouTube, and a clear message when it limits them
+- Android TV: an acoustic test made for the TV and its remote
 
 ## 3.2.0
 

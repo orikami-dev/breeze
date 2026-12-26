@@ -1911,3 +1911,38 @@ Breeze's own pages: they cannot be one page. What they show is decided once.
   car's tiles are made from there (`scripts/make_auto_art.py`).
 * Tests: `test/breeze_big_screen_home_test.dart`, `test/breeze_tv_test.dart`
   (« Personnaliser l'accueil », Radios), `test/ongaku_auto_browser_test.dart`.
+
+## Breeze 3.3: a fast TV, and few requests to YouTube
+
+Measured on a real TV (Android 11, 32-bit, 960 x 540 dp): the screen froze
+28 s at every opening, then no song played.
+
+* **Format**: `main()` waits for `BreezeTv.detect()` (2 s at most) before
+  `runApp`. The first picture was the phone layout, which locks portrait
+  under 600 dp: the screen turned twice before the TV layout came.
+* **Related songs**: `BreezeRelated.of(id)` (`lib/ongaku/reco/related_songs.dart`)
+  is the one door (Accueil's mixes and discoveries, the endless queue,
+  « Créer un mix »). It asks `next` (about 50 KB, `VideoClient.getRelated`)
+  and reads it in another isolate; the watch page (1 MB) is only the
+  fallback. Two at a time on a slow device, five elsewhere, 10 s each, kept
+  30 min; `first: true` for a song somebody waits for. Do not call
+  `getRelatedVideos` from the app: a test forbids it.
+* **Watch pages**: `WatchSession` (youtube_explode) keeps what the player API
+  needs from one page (visitor id, cookies, timestamp) for 2 h, so songs do
+  not ask for a page each. A kept session that YouTube no longer takes, or a
+  403 on the stream, gets a new page.
+* **Limits** (`RequestLimitExceededException`, HTTP 429): never asked again
+  at once (`retry.dart`; it was up to 18 requests for one song). A refused
+  watch page (`WatchPageRefusedException`) leaves pages alone for 10 min and
+  the player API is asked without one, with each client.
+  `BreezeYoutubeCalm` stops Accueil's requests and the songs ahead for 5 min,
+  until a song is served. The recovery (`LoadFailureKind.refused`) tries the
+  same song once more after 15 s, then stops and says that YouTube limits
+  the requests: it said « Connexion lente » and went through the queue.
+* **Acoustic test on a TV**: the microphone is the remote's (voice, 16 kHz).
+  `OngakuSoundPlugin.Microphone` tries several ways to open it, opens it
+  again when Android takes it away, and says `no_microphone` when nothing is
+  heard (it was always « Trop de bruit »). No noise limit on a TV: the
+  remote raises quiet sounds, the sweeps tell. `voiceMic` corrects 125 Hz to
+  4 kHz only, by 4 dB at most. The output is named « Haut-parleurs de la
+  télé ».
