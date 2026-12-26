@@ -52,6 +52,7 @@ import 'package:musify/ongaku/storage/storage_start.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/transfert/transfer_entry.dart';
+import 'package:musify/ongaku/tv/tv_cirrus.dart'; // Breeze 3.3
 import 'package:musify/ongaku/tv/tv_focus.dart'; // Breeze 3.0: TV
 import 'package:musify/ongaku/tv/tv_mode.dart'; // Breeze 3.3
 import 'package:musify/ongaku/visuel/artwork_theme.dart';
@@ -177,6 +178,8 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     if (isMobilePlatform) {
       sharingIntentSubscription = ReceiveSharingIntent.getTextStream().listen(
         (String? value) async {
+          // Breeze 3.3: « Écouter dans Breeze » of Cirrus opens the player.
+          if (BreezeTv.active.value) return breezeTvPlayLink(value);
           await consumeYoutubeSharedTextIntent(
             value,
             audioHandler: audioHandler,
@@ -193,6 +196,8 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
           logger.log('getTextStream error:', error: err);
         },
       );
+      // Breeze 3.3: the same when that link starts the app (a TV only).
+      if (BreezeTv.active.value) unawaited(breezeTvPlayOpeningLink());
     }
 
     // Breeze 3.0.3: Paytone One (and its licence) no longer shipped: never

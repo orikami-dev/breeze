@@ -338,6 +338,12 @@ bool ondeaTaskClosedByIcon([DateTime? now]) {
       (now ?? DateTime.now()).difference(at) < const Duration(seconds: 15);
 }
 
+/// Breeze 3.3: true while Breeze is behind a clip it opened in Cirrus
+/// (lib/ongaku/tv/tv_cirrus.dart). Changing the launcher entry then would
+/// close Breeze's task: Back from the clip would lead to the TV's home. The
+/// entry follows the theme the next time the app is hidden.
+bool ondeaBehindClip = false;
+
 /// Keeps the launcher entry on the theme's (a phone's icon; a TV's card, one
 /// per theme since Breeze 3.3, Orikami, 2026-12-26), and the opening screen
 /// on the app's day or night mode (Android).
@@ -350,6 +356,7 @@ void ongakuWatchPaletteIcon() {
     onHide: () async {
       // The next opening screen takes the app's day or night mode.
       unawaited(ask('setOpeningMode', {'mode': themeMode.name}));
+      if (ondeaBehindClip) return;
       final at = _iconSwitchedAt = DateTime.now();
       final changed = await ask('setLauncherIcon', {
         'palette': ondeaLauncherAlias(ongakuPalette.value, themeMode),
@@ -359,6 +366,7 @@ void ongakuWatchPaletteIcon() {
     // Back at once, before Android has closed the task of the old entry:
     // that entry stays until the next time the app is hidden.
     onShow: () async {
+      ondeaBehindClip = false;
       if (_iconSwitchedAt == null) return;
       _iconSwitchedAt = null;
       await ask('keepLauncherIcon');

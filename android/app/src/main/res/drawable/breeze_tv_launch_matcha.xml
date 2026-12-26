@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.3: the TV's opening screen in the theme's colours. Written by
+     scripts/make_tv_banner.py; used by values/breeze_tv_launch.xml. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/breeze_tv_launch_matcha" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/breeze_tv_launch_logo_matcha" />
+    </item>
+</layer-list>

@@ -39,6 +39,12 @@ class ReceiveSharingIntent {
     return _mChannel.invokeMethod('getInitialText');
   }
 
+  /// Breeze 3.3: the link that opened the app, given once. Null for a link
+  /// Android gives again (the app reopened from the recent apps, or after it
+  /// was closed to free memory).
+  static Future<String?> takeOpeningLink() =>
+      _mChannel.invokeMethod<String>('takeOpeningLink');
+
   /// A convenience method that returns the initially stored link
   /// as a new [Uri] object.
   ///

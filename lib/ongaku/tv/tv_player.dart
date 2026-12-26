@@ -17,9 +17,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart' show audioHandler;
 import 'package:musify/models/position_data.dart';
+import 'package:musify/ongaku/l10n/tv_player_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
+import 'package:musify/ongaku/lecteur/ondea_toast.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart'
     show MusifyQueueSource, OndeaQueueSource;
+import 'package:musify/ongaku/tv/tv_capabilities.dart';
+import 'package:musify/ongaku/tv/tv_cirrus.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_player_layout.dart';
@@ -145,7 +149,8 @@ enum _Zone { buttons, progress, lyrics, queue }
 ///   choice is kept ([BreezeTvPanels]).
 ///
 /// The remote: the buttons (Précédent, Lecture/Pause where it starts,
-/// Suivant, Favori, Paroles, File d'attente), Up for the progress bar
+/// Suivant, Favori, Clip with Cirrus installed, Paroles, File d'attente),
+/// Up for the progress bar
 /// (Left/Right: 10 s), Right from the last button into the panels; in the
 /// lyrics Up/Down scroll (Down at their end, or Right: the queue), in the
 /// queue Up/Down move, OK plays, OK held (or the menu key) opens the row's
@@ -165,10 +170,11 @@ class BreezeTvPlayerPage extends StatefulWidget {
 }
 
 class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
-  static const _buttonCount = 6;
+  static const _buttonCount = 7;
   static const _playIndex = 1;
-  static const _lyricsIndex = 4;
-  static const _queueIndex = 5;
+  static const _clipIndex = 4;
+  static const _lyricsIndex = 5;
+  static const _queueIndex = 6;
 
   final _buttons = [
     for (var i = 0; i < _buttonCount; i++)
@@ -197,6 +203,8 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
         if (node.hasFocus) _button = i;
       });
     }
+    // Breeze 3.3: Cirrus may have been installed since the app started.
+    unawaited(BreezeTvCapabilities.refresh());
   }
 
   @override
@@ -227,6 +235,31 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
   }
 
   void _focusButtons() => _buttons[_button].requestFocus();
+
+  /// Breeze 3.3: the button beside the one in focus ([by]: -1 or 1), over
+  /// « Clip » without Cirrus. False at the end of the row.
+  bool _focusBeside(int by) {
+    var button = _button + by;
+    if (button == _clipIndex && !BreezeTvCapabilities.clips.value) button += by;
+    if (button < 0 || button >= _buttonCount) return false;
+    _buttons[button].requestFocus();
+    return true;
+  }
+
+  /// Breeze 3.3: « Clip »: [item]'s video in Cirrus, or why there is none.
+  Future<void> _openClip(MediaItem item) async {
+    final answer = await BreezeTvClips.instance.open(item);
+    if (!mounted) return;
+    final strings = TvPlayerStrings.of(context);
+    final text = switch (answer) {
+      BreezeClipAnswer.opened || BreezeClipAnswer.dropped => null,
+      BreezeClipAnswer.none => strings.clipNone,
+      BreezeClipAnswer.limited => strings.clipLimited,
+      BreezeClipAnswer.failed => strings.clipFailed,
+    };
+    if (text == null) return;
+    showOndeaBanner(Overlay.of(context, rootOverlay: true), text);
+  }
 
   void _focusQueue(int row) {
     if (_rows <= 0) return;
@@ -297,14 +330,8 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
         _panels.both && _arrangement == BreezeTvPanelArrangement.columns;
     switch (_zone) {
       case _Zone.buttons:
-        if (left && _button > 0) _buttons[_button - 1].requestFocus();
-        if (right) {
-          if (_button < _buttonCount - 1) {
-            _buttons[_button + 1].requestFocus();
-          } else {
-            _enterPanels();
-          }
-        }
+        if (left) _focusBeside(-1);
+        if (right && !_focusBeside(1)) _enterPanels();
         if (up) _progress.requestFocus();
       case _Zone.progress:
         if (left) unawaited(breezeTvSeekBy(-breezeTvSeekStep));
@@ -621,6 +648,34 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
                           );
                         }
                       },
+              );
+            },
+          ),
+          // Breeze 3.3 (Orikami, 2026-12-26: « la partie clip de breeze
+          // viendrait de cirrus »).
+          ListenableBuilder(
+            listenable: Listenable.merge([
+              BreezeTvCapabilities.clips,
+              BreezeTvClips.instance.searching,
+            ]),
+            builder: (context, _) {
+              if (!BreezeTvCapabilities.clips.value) {
+                return const SizedBox.shrink();
+              }
+              final strings = TvPlayerStrings.of(context);
+              final searching = BreezeTvClips.instance.searching.value;
+              return Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: _TvButton(
+                  key: const ValueKey('breeze-tv-player-clip'),
+                  focusNode: _buttons[_clipIndex],
+                  size: 40,
+                  icon: searching
+                      ? Icons.hourglass_top_rounded
+                      : Icons.music_video_rounded,
+                  label: searching ? strings.clipSearching : strings.clip,
+                  onTap: () => unawaited(_openClip(item)),
+                ),
               );
             },
           ),

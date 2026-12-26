@@ -25,6 +25,8 @@
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="*/*" />
         </intent>
+        <!-- Breeze 3.3: Cirrus, which plays the music videos on a TV. -->
+        <package android:name="dev.orikami.cirrus" />
     </queries>
 
     <!-- Breeze 2.4: « Paroles flottantes » (LyricsBubble). Asked only when

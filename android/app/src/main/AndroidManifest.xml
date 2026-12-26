@@ -386,12 +386,14 @@
         </activity-alias>
         <!-- Breeze 3.3: a TV's home screen shows a card (banner), one per
              theme too (scripts/make_tv_banner.py). Phone launchers do not
-             read these entries, and a TV leaves the ones above alone. Alias
+             read these entries, and a TV leaves the ones above alone. Their
              names are dev.orikami.breeze.tv.* (OngakuSoundPlugin.TV_ALIAS);
-             exactly one is enabled. -->
-        <activity-alias
+             exactly one is enabled. Activities, not aliases: each has its
+             own opening screen, in the theme's colours, and shows the app
+             (BreezeTvOpening.kt). -->
+        <activity
             android:name="dev.orikami.breeze.tv.ongaku"
-            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:theme="@style/BreezeTvLaunch.ongaku"
             android:label="@string/app_name"
             android:banner="@drawable/breeze_tv_banner"
             android:enabled="true"
@@ -400,10 +402,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity-alias>
-        <activity-alias
+        </activity>
+        <activity
             android:name="dev.orikami.breeze.tv.washi"
-            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:theme="@style/BreezeTvLaunch.washi"
             android:label="@string/app_name"
             android:banner="@drawable/breeze_tv_banner_washi"
             android:enabled="false"
@@ -412,10 +414,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity-alias>
-        <activity-alias
+        </activity>
+        <activity
             android:name="dev.orikami.breeze.tv.sumi"
-            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:theme="@style/BreezeTvLaunch.sumi"
             android:label="@string/app_name"
             android:banner="@drawable/breeze_tv_banner_sumi"
             android:enabled="false"
@@ -424,10 +426,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity-alias>
-        <activity-alias
+        </activity>
+        <activity
             android:name="dev.orikami.breeze.tv.ai"
-            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:theme="@style/BreezeTvLaunch.ai"
             android:label="@string/app_name"
             android:banner="@drawable/breeze_tv_banner_ai"
             android:enabled="false"
@@ -436,10 +438,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity-alias>
-        <activity-alias
+        </activity>
+        <activity
             android:name="dev.orikami.breeze.tv.matcha"
-            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:theme="@style/BreezeTvLaunch.matcha"
             android:label="@string/app_name"
             android:banner="@drawable/breeze_tv_banner_matcha"
             android:enabled="false"
@@ -448,10 +450,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity-alias>
-        <activity-alias
+        </activity>
+        <activity
             android:name="dev.orikami.breeze.tv.sakura"
-            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:theme="@style/BreezeTvLaunch.sakura"
             android:label="@string/app_name"
             android:banner="@drawable/breeze_tv_banner_sakura"
             android:enabled="false"
@@ -460,10 +462,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity-alias>
-        <activity-alias
+        </activity>
+        <activity
             android:name="dev.orikami.breeze.tv.kin"
-            android:targetActivity="com.ryanheise.audioservice.AudioServiceActivity"
+            android:theme="@style/BreezeTvLaunch.kin"
             android:label="@string/app_name"
             android:banner="@drawable/breeze_tv_banner_kin"
             android:enabled="false"
@@ -472,7 +474,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 
         <!-- Ondéa: registers the voice search channel with the app's Flutter
              engine (android/app/src/main/kotlin/dev/orikami/breeze/voice). -->

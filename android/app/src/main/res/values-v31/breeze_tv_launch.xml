@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breeze 3.3: values/breeze_tv_launch.xml for Android 12 and later, whose
+     own splash screen comes first: the theme's background, no icon. -->
+<resources>
+    <style name="BreezeTvLaunch" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ongaku_splash_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+    <style name="BreezeTvLaunch.ongaku">
+        <item name="android:windowSplashScreenBackground">@color/breeze_tv_launch_ongaku</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_ongaku</item>
+    </style>
+    <style name="BreezeTvLaunch.washi">
+        <item name="android:windowSplashScreenBackground">@color/breeze_tv_launch_washi</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_washi</item>
+    </style>
+    <style name="BreezeTvLaunch.sumi">
+        <item name="android:windowSplashScreenBackground">@color/breeze_tv_launch_sumi</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_sumi</item>
+    </style>
+    <style name="BreezeTvLaunch.ai">
+        <item name="android:windowSplashScreenBackground">@color/breeze_tv_launch_ai</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_ai</item>
+    </style>
+    <style name="BreezeTvLaunch.matcha">
+        <item name="android:windowSplashScreenBackground">@color/breeze_tv_launch_matcha</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_matcha</item>
+    </style>
+    <style name="BreezeTvLaunch.sakura">
+        <item name="android:windowSplashScreenBackground">@color/breeze_tv_launch_sakura</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_sakura</item>
+    </style>
+    <style name="BreezeTvLaunch.kin">
+        <item name="android:windowSplashScreenBackground">@color/breeze_tv_launch_kin</item>
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_kin</item>
+    </style>
+</resources>

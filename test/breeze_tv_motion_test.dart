@@ -135,6 +135,17 @@ void main() {
     await hide();
     expect(calls, ['setLauncherIcon ai']);
     expect(ondeaTaskClosedByIcon(), isFalse);
+    // Behind a clip in Cirrus: the entry stays, or Android would close the
+    // task the clip's Back leads to. The next time, as usual.
+    await show();
+    calls.clear();
+    ondeaBehindClip = true;
+    await hide();
+    expect(calls, isEmpty);
+    await show();
+    expect(ondeaBehindClip, isFalse);
+    await hide();
+    expect(calls, ['setLauncherIcon ai']);
     // And long after a change too.
     changed = true;
     await show();

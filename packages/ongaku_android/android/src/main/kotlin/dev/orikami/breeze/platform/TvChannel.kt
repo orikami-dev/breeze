@@ -26,6 +26,9 @@ import io.flutter.plugin.common.MethodChannel
  * No permission.
  */
 object TvChannel {
+    private const val CLIP_APP = "dev.orikami.cirrus"
+    private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+
     private var channel: MethodChannel? = null
 
     fun attach(context: Context, messenger: BinaryMessenger) {
@@ -34,6 +37,13 @@ object TvChannel {
                 when (call.method) {
                     "isTv" -> result.success(isTv(context))
                     "capabilities" -> result.success(capabilities(context))
+                    "openClip" -> result.success(
+                        openClip(
+                            context,
+                            call.argument<String>("videoId").orEmpty(),
+                            call.argument<Int>("seconds") ?: 0,
+                        ),
+                    )
                     else -> result.notImplemented()
                 }
             }
@@ -73,7 +83,33 @@ object TvChannel {
             "folders" to answers(tree),
             "browser" to answers(browser),
             "share" to answers(share),
+            // Breeze 3.3: Cirrus, for the player's « Clip » button.
+            "clips" to answers(clipIntent("AAAAAAAAAAA", 0)),
         )
+    }
+
+    /**
+     * Breeze 3.3 (Orikami, 2026-12-26: « la partie clip de breeze viendrait
+     * de cirrus »): the video [videoId] in Cirrus, from [seconds], and back
+     * to Breeze at its end. Only ever Cirrus: no other app can take the link.
+     */
+    private fun clipIntent(videoId: String, seconds: Int): Intent {
+        val from = if (seconds > 0) "&t=${seconds}s" else ""
+        return Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$videoId$from"))
+            .setPackage(CLIP_APP)
+            .putExtra("finish_on_ended", true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** False when nothing opened (Cirrus gone, an id that is not one). */
+    private fun openClip(context: Context, videoId: String, seconds: Int): Boolean {
+        if (!VIDEO_ID.matches(videoId)) return false
+        return try {
+            context.startActivity(clipIntent(videoId, seconds))
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 
     fun isTv(context: Context): Boolean {

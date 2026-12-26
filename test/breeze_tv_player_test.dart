@@ -33,6 +33,7 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
+import 'package:musify/ongaku/tv/tv_capabilities.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_player.dart';
@@ -575,6 +576,48 @@ void main() {
     });
   });
 
+  testWidgets('« Clip » is there with Cirrus only, between the favourite and '
+      'the lyrics, and says why nothing opened', (tester) async {
+    await tester.runAsync(() async {
+      const clip = ValueKey('breeze-tv-player-clip');
+      const like = ValueKey('breeze-tv-player-like');
+      const lyrics = ValueKey('breeze-tv-player-lyrics');
+      addTearDown(BreezeTvCapabilities.debugSet);
+      BreezeTvCapabilities.debugSet();
+      await open(tester);
+      expect(find.byKey(clip), findsNothing);
+      for (var i = 0; i < 2; i++) {
+        await key(tester, LogicalKeyboardKey.arrowRight);
+      }
+      expect(inside(like), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(inside(lyrics), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(inside(like), isTrue);
+
+      // Cirrus installed meanwhile.
+      BreezeTvCapabilities.debugSet(clips: true);
+      await _pump(tester, frames: 3);
+      expect(inside(like), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(inside(clip), isTrue);
+      expect(find.text('Clip'), findsOneWidget);
+      expectSafe(tester, const Size(960, 540));
+      expect(tester.takeException(), isNull);
+      // Offline (the tests' setting): not looked for.
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.text("Le clip n'a pas pu s'ouvrir."), findsOneWidget);
+      expect(_transport.calls, isEmpty);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(inside(lyrics), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(inside(clip), isTrue);
+      await _pump(tester, frames: 60);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
   group('captures', () {
     for (final mode in [ThemeMode.dark, ThemeMode.light]) {
       testWidgets('player ${mode.name}', (tester) async {
@@ -596,6 +639,22 @@ void main() {
               await tester.pumpWidget(const SizedBox());
             }
           }
+          // Breeze 3.3: with Cirrus, the remote on « Clip ».
+          BreezeTvCapabilities.debugSet(clips: true);
+          for (final (name, panels) in const [
+            ('both', BreezeTvPanels()),
+            ('none', BreezeTvPanels(lyrics: false, queue: false)),
+          ]) {
+            await panels.save();
+            await open(tester, mode: mode);
+            _transport.at(const Duration(seconds: 22));
+            for (var i = 0; i < 3; i++) {
+              await key(tester, LogicalKeyboardKey.arrowRight);
+            }
+            await _capture(tester, 'tv-player-960-clip-$name-$m');
+            await tester.pumpWidget(const SizedBox());
+          }
+          BreezeTvCapabilities.debugSet();
           // The remote in the panels, large text.
           await const BreezeTvPanels().save();
           await open(tester, mode: mode, text: 1.3);

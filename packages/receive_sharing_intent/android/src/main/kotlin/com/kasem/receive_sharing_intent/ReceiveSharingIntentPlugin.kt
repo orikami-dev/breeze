@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.media.ThumbnailUtils
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -26,6 +27,7 @@ import java.net.URLConnection
 private const val MESSAGES_CHANNEL = "receive_sharing_intent/messages"
 private const val EVENTS_CHANNEL_MEDIA = "receive_sharing_intent/events-media"
 private const val EVENTS_CHANNEL_TEXT = "receive_sharing_intent/events-text"
+private const val STATE_OPENED = "receive_sharing_intent.opened"
 
 class ReceiveSharingIntentPlugin : FlutterPlugin, ActivityAware, MethodCallHandler,
         EventChannel.StreamHandler, NewIntentListener {
@@ -35,6 +37,21 @@ class ReceiveSharingIntentPlugin : FlutterPlugin, ActivityAware, MethodCallHandl
 
     private var initialText: String? = null
     private var latestText: String? = null
+
+    // Breeze 3.3: the link that opened the app just now. Android gives the
+    // intent of an activity again each time it makes it again (from the
+    // recent apps, or after it closed the app to free memory): such a link
+    // was opened before, so it is not kept here.
+    private var openingLink: String? = null
+    private val stateListener = object : ActivityPluginBinding.OnSaveInstanceStateListener {
+        override fun onSaveInstanceState(bundle: Bundle) {
+            bundle.putBoolean(STATE_OPENED, true)
+        }
+
+        override fun onRestoreInstanceState(bundle: Bundle?) {
+            if (bundle?.getBoolean(STATE_OPENED) == true) openingLink = null
+        }
+    }
 
     private var eventSinkMedia: EventChannel.EventSink? = null
     private var eventSinkText: EventChannel.EventSink? = null
@@ -79,6 +96,10 @@ class ReceiveSharingIntentPlugin : FlutterPlugin, ActivityAware, MethodCallHandl
         when (call.method) {
             "getInitialMedia" -> result.success(initialMedia?.toString())
             "getInitialText" -> result.success(initialText)
+            "takeOpeningLink" -> {
+                result.success(openingLink)
+                openingLink = null
+            }
             "reset" -> {
                 initialMedia = null
                 latestMedia = null
@@ -202,7 +223,11 @@ class ReceiveSharingIntentPlugin : FlutterPlugin, ActivityAware, MethodCallHandl
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         this.binding = binding
         binding.addOnNewIntentListener(this)
-        handleIntent(binding.activity.intent, true)
+        binding.addOnSaveStateListener(stateListener)
+        val intent = binding.activity.intent
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        openingLink = if (intent.action == Intent.ACTION_VIEW && !again) intent.dataString else null
+        handleIntent(intent, true)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
@@ -216,6 +241,7 @@ class ReceiveSharingIntentPlugin : FlutterPlugin, ActivityAware, MethodCallHandl
 
     override fun onDetachedFromActivity() {
         binding?.removeOnNewIntentListener(this)
+        binding?.removeOnSaveStateListener(stateListener)
     }
 
     override fun onNewIntent(intent: Intent): Boolean {

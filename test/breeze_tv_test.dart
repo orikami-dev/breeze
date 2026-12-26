@@ -1235,13 +1235,16 @@ void main() {
       };
       const leanback = 'android.intent.category.LEANBACK_LAUNCHER';
       const launcher = 'android.intent.category.LAUNCHER';
-      // Breeze 3.3: one entry per theme, so the activity has none itself.
-      for (final activity in manifest.findAllElements('activity')) {
-        expect(categories(activity), isNot(contains(leanback)));
-        expect(categories(activity), isNot(contains(launcher)));
-      }
+      // Breeze 3.3: one entry per theme, so the app's activity has none.
+      final app = manifest
+          .findAllElements('activity')
+          .singleWhere(
+            (a) => attr(a, 'name')!.endsWith('AudioServiceActivity'),
+          );
+      expect(categories(app), isNot(contains(leanback)));
+      expect(categories(app), isNot(contains(launcher)));
       final cards = [
-        for (final a in manifest.findAllElements('activity-alias'))
+        for (final a in manifest.findAllElements('activity'))
           if (categories(a).contains(leanback)) a,
       ];
       expect(
@@ -1263,7 +1266,6 @@ void main() {
         // Not a phone's icon too: a phone switches its own ones.
         expect(categories(a), isNot(contains(launcher)));
         expect(attr(a, 'exported'), 'true');
-        expect(attr(a, 'targetActivity'), endsWith('AudioServiceActivity'));
         final name = attr(a, 'banner')!.replaceFirst('@drawable/', '');
         final bytes = File('$res/$name.webp').readAsBytesSync();
         expect(bytes.length, lessThan(12 * 1024), reason: name);
@@ -1314,7 +1316,7 @@ void main() {
       );
       final color = read('values/breeze_tv_launch.xml')
           .findAllElements('color')
-          .single
+          .singleWhere((e) => e.getAttribute('name') == 'breeze_tv_launch')
           .innerText;
       expect(color, '#FF08090D');
       expect(
@@ -1328,6 +1330,62 @@ void main() {
         File('$res/drawable-xhdpi/breeze_tv_launch_logo.webp').lengthSync(),
         lessThan(16 * 1024),
       );
+      // Opened from its card: the logo and the night of the theme in use
+      // (Orikami, 2026-12-26).
+      for (final palette in OngakuPalette.values) {
+        final name = palette.name;
+        final entry = manifest
+            .findAllElements('activity')
+            .singleWhere(
+              (a) =>
+                  a.getAttribute('android:name') ==
+                  'dev.orikami.breeze.tv.$name',
+            );
+        expect(
+          entry.getAttribute('android:theme'),
+          '@style/BreezeTvLaunch.$name',
+        );
+        for (final folder in ['values', 'values-v31']) {
+          expect(
+            item(
+              read('$folder/breeze_tv_launch.xml'),
+              'BreezeTvLaunch.$name',
+              'windowBackground',
+            ),
+            '@drawable/breeze_tv_launch_$name',
+          );
+        }
+        final night = read('values/breeze_tv_launch.xml')
+            .findAllElements('color')
+            .singleWhere(
+              (e) => e.getAttribute('name') == 'breeze_tv_launch_$name',
+            )
+            .innerText;
+        expect(
+          int.parse(night.substring(1), radix: 16),
+          palette.night.background.toARGB32(),
+        );
+        expect(
+          File('$res/drawable/breeze_tv_launch_$name.xml').readAsStringSync(),
+          allOf(
+            contains('@color/breeze_tv_launch_$name'),
+            contains('@drawable/breeze_tv_launch_logo_$name'),
+          ),
+        );
+        expect(
+          File('$res/drawable-xhdpi/breeze_tv_launch_logo_$name.webp')
+              .lengthSync(),
+          lessThan(16 * 1024),
+        );
+        // The class the entry opens.
+        expect(
+          File(
+            'packages/ongaku_android/android/src/main/kotlin/dev/orikami/'
+            'breeze/tv/BreezeTvOpening.kt',
+          ).readAsStringSync(),
+          contains('class $name : BreezeTvOpening()'),
+        );
+      }
       // Phones keep their plain background (no logo flashes).
       expect(
         File('$res/drawable/launch_background.xml').readAsStringSync(),

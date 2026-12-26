@@ -512,12 +512,21 @@ ClipTimeline? clipTimelineFor({
 
 /// The clip found for a song: [videoId] null when it has none.
 class ClipMatch {
-  const ClipMatch({required this.videoId, this.gaps = const []});
+  const ClipMatch({
+    required this.videoId,
+    this.gaps = const [],
+    this.inStep = true,
+  });
 
-  const ClipMatch.none() : videoId = null, gaps = const [];
+  const ClipMatch.none() : videoId = null, gaps = const [], inStep = true;
 
   final String? videoId;
   final List<ClipGap> gaps;
+
+  /// Breeze 3.3: false for a video whose music does not follow the song's
+  /// clock (an intro scene of unknown length): only found with `anyCut`
+  /// (`OndeaClipResolver.resolve`), to be watched with its own sound.
+  final bool inStep;
 
   bool get found => videoId != null;
 
@@ -537,6 +546,7 @@ Map<String, dynamic> encodeClipMatch(ClipMatch match, DateTime now) => {
     'g': [
       for (final gap in match.gaps) [gap.start, gap.end],
     ],
+  if (!match.inStep) 'o': 1,
 };
 
 /// Reads a stored entry: null when it is missing, malformed or too old.
@@ -570,5 +580,9 @@ ClipMatch? decodeClipMatch(Object? stored, DateTime now) {
       }
     }
   }
-  return ClipMatch(videoId: id, gaps: cleanClipGaps(gaps, 1 << 30));
+  return ClipMatch(
+    videoId: id,
+    gaps: cleanClipGaps(gaps, 1 << 30),
+    inStep: stored['o'] != 1,
+  );
 }

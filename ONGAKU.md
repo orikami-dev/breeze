@@ -1949,12 +1949,19 @@ Measured on a real TV (Android 11, 32-bit, 960 x 540 dp): the screen froze
   `breezePlaybackChosen()` (`tv_player.dart`), called by the audio handler
   when a new queue or a station starts, so every page gets it. Not for the
   next song of a queue, an addition to the queue, nor in the background.
-* **Opening screen of a TV**: `values-television/styles.xml` (and `-v31`)
-  show Breeze on a dark background (`drawable/breeze_tv_launch.xml`) in both
-  LaunchTheme and NormalTheme, until Flutter's first picture. It was the
-  phone's plain day colour: a white screen. Phones keep the plain colour.
+* **Opening screen of a TV**: Breeze on a dark background from the first
+  moment (it was the phone's plain day colour: a white screen), in the
+  colours of the theme (Orikami, 2026-12-26: « accorder le logo Breeze au
+  démarrage avec le thème »). Android draws it before the app runs, with the
+  theme the manifest gives to the entry opened; an activity-alias has its
+  target's. So the TV's launcher entries are small activities
+  (`BreezeTvOpening.kt`, `values/breeze_tv_launch.xml`): each shows the app
+  and ends before drawing anything, and Android keeps its opening screen
+  until the app's first picture. Opened otherwise (a link from Cirrus), the
+  app shows the same logo in white: `values-television/styles.xml`. Phones
+  keep the plain colour of the day or the night.
 * **The TV's card follows the theme** (Orikami, 2026-12-26), like a phone's
-  icon: aliases `dev.orikami.breeze.tv.<theme>` (LEANBACK_LAUNCHER only, one
+  icon: entries `dev.orikami.breeze.tv.<theme>` (LEANBACK_LAUNCHER only, one
   enabled) with their own banner, `breeze_tv_banner[_<theme>].webp`.
   `setLauncherIcon` switches the family of the device (phone icons or TV
   cards), only when the app is hidden and only if the theme changed. About
@@ -1962,8 +1969,23 @@ Measured on a real TV (Android 11, 32-bit, 960 x 540 dp): the screen froze
   from the alias now disabled, and tells the audio service that the task is
   gone. So: `ondeaTaskClosedByIcon` keeps the music on in `onTaskRemoved`
   (phones too: it would have stopped), and `keepLauncherIcon` puts the alias
-  back if the app returns to the front before that. The opening screen keeps
-  Breeze's own colours: Android draws it before the app runs.
+  back if the app returns to the front before that.
+* **Cirrus** (Orikami, 2026-12-26: « faire un lien atoll, breeze et cirrus »,
+  « la partie clip de breeze viendrait de cirrus »), a TV only:
+  `lib/ongaku/tv/tv_cirrus.dart`.
+  - « Clip » in the player, with Cirrus installed (`BreezeTvCapabilities
+    .clips`, `TvChannel.kt`). The video is looked for on the press only,
+    never while YouTube limits the requests, and also with a cut that cannot
+    follow the song's clock (`resolve(anyCut: true)`, `ClipMatch.inStep`):
+    Cirrus plays its own sound. The link goes to `dev.orikami.cirrus` alone
+    (`watch?v=ID&t=Ns`, extra `finish_on_ended`). Breeze pauses itself, and
+    plays again when it is back within 20 min, on the same song. The
+    launcher entry does not change behind a clip (`ondeaBehindClip`): Android
+    would close the task that Back leads to.
+  - « Écouter dans Breeze » in Cirrus sends a YouTube link:
+    `breezeTvPlayLink` plays it as a queue of one, which opens the player.
+    `takeOpeningLink` (receive_sharing_intent) gives the link that started
+    the app once, not when Android makes the activity again.
 * **À propos et aide on a TV**: the launcher's card of the theme
   (`assets/icons/tv/<theme>.webp`). The cards and the opening logo come from
   `scripts/make_tv_banner.py`.

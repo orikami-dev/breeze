@@ -144,30 +144,44 @@ class OndeaClipResolver {
   /// or searched when [maySearch]. Null when it is not known (no network,
   /// search not allowed); a [ClipMatch] without a video when the song has
   /// no clip.
+  ///
+  /// Breeze 3.3: with [anyCut], a clip watched with its own sound (Cirrus,
+  /// on a TV): one that cannot follow the song's clock will do too
+  /// ([ClipMatch.inStep] false). Those answers are kept apart, and a search
+  /// that failed is made again at once: somebody pressed the button.
   Future<ClipMatch?> resolve(
     String key,
     ClipSong song, {
     bool maySearch = true,
+    bool anyCut = false,
   }) {
+    if (anyCut) key = 'any:$key';
     final known = _known[key];
     if (known != null) return Future.value(known);
-    return _pending[key] ??= _resolve(key, song, maySearch).whenComplete(() {
-      // A block: returning the removed future would wait on itself.
-      _pending.remove(key);
-    });
+    return _pending[key] ??= _resolve(key, song, maySearch, anyCut)
+        .whenComplete(() {
+          // A block: returning the removed future would wait on itself.
+          _pending.remove(key);
+        });
   }
 
-  Future<ClipMatch?> _resolve(String key, ClipSong song, bool maySearch) async {
+  Future<ClipMatch?> _resolve(
+    String key,
+    ClipSong song,
+    bool maySearch,
+    bool anyCut,
+  ) async {
     try {
       final stored = decodeClipMatch(await store.read(key), now());
       if (stored != null) return _remember(key, stored);
       if (!maySearch) return null;
       final failed = _failedAt[key];
-      if (failed != null &&
+      if (!anyCut &&
+          failed != null &&
           now().difference(failed) < const Duration(minutes: 5)) {
         return null;
       }
-      final match = await findClip(song);
+      final match = await findClip(song, anyCut: anyCut);
       await store.write(key, encodeClipMatch(match, now()));
       return _remember(key, match);
     } catch (e) {
@@ -186,7 +200,7 @@ class OndeaClipResolver {
   }
 
   /// Searches the clip of [song]. Throws when the network fails.
-  Future<ClipMatch> findClip(ClipSong song) async {
+  Future<ClipMatch> findClip(ClipSong song, {bool anyCut = false}) async {
     final query = clipSearchQuery(song);
     if (query.isEmpty) return const ClipMatch.none();
     final candidates = [...await search(query)];
@@ -213,6 +227,9 @@ class OndeaClipResolver {
       if (timeline != null) {
         return ClipMatch(videoId: candidate.id, gaps: timeline.gaps);
       }
+    }
+    if (anyCut && ranked.isNotEmpty) {
+      return ClipMatch(videoId: ranked.first.id, inStep: false);
     }
     return const ClipMatch.none();
   }

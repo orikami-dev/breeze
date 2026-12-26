@@ -199,7 +199,11 @@ check packages/audio_service/android/src/main/java/com/ryanheise/audioservice/Au
 # Breeze 3.0, écrans (TV) and léger
 check lib/main.dart "BreezeTvLayer"
 check android/app/src/main/AndroidManifest.xml "LEANBACK_LAUNCHER"
+check android/app/src/main/AndroidManifest.xml "@style/BreezeTvLaunch.ongaku"
 check lib/services/audio_service.dart "ondeaTaskClosedByIcon()"
+check lib/main.dart "breezeTvPlayLink(value)"
+check lib/main.dart "breezeTvPlayOpeningLink()"
+check packages/receive_sharing_intent/android/src/main/kotlin/com/kasem/receive_sharing_intent/ReceiveSharingIntentPlugin.kt "takeOpeningLink"
 check packages/ongaku_android/android/src/main/kotlin/dev/orikami/breeze/platform/OngakuAndroidPlugin.kt "TvChannel.attach"
 check android/app/build.gradle.kts "packages/media_kit/assets/web"
 # Breeze 3.0, diffuser (Google Cast and DLNA)

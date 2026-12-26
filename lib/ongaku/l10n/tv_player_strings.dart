@@ -37,6 +37,16 @@ class TvPlayerStrings {
   /// Under the lyrics panel while it has the remote.
   String get scrollHint => _t('scrollHint');
 
+  /// Breeze 3.3: the « Clip » button (Cirrus) and why nothing opened.
+  String get clip => _t('clip');
+  String get clipSearching => _t('clipSearching');
+  String get clipNone => _t('clipNone');
+  String get clipLimited => _t('clipLimited');
+  String get clipFailed => _t('clipFailed');
+
+  /// « Écouter dans Breeze » (Cirrus): the song could not be read.
+  String get linkFailed => _t('linkFailed');
+
   static const _all = <String, Map<String, String>>{
     'en': {
       'nothingNext': 'Nothing up next',
@@ -44,6 +54,13 @@ class TvPlayerStrings {
       'moveUp': 'Move up',
       'moveDown': 'Move down',
       'scrollHint': '↑ ↓ to scroll',
+      'clip': 'Video',
+      'clipSearching': 'Searching…',
+      'clipNone': 'No video for this song.',
+      'clipLimited':
+          'YouTube is limiting requests. Try again in a few minutes.',
+      'clipFailed': "Couldn't open the video.",
+      'linkFailed': "Couldn't play this song.",
     },
     'fr': {
       'nothingNext': 'Rien à suivre',
@@ -51,6 +68,13 @@ class TvPlayerStrings {
       'moveUp': 'Monter',
       'moveDown': 'Descendre',
       'scrollHint': '↑ ↓ pour défiler',
+      'clip': 'Clip',
+      'clipSearching': 'Recherche…',
+      'clipNone': 'Pas de clip pour ce titre.',
+      'clipLimited':
+          'YouTube limite les demandes. Réessayez dans quelques minutes.',
+      'clipFailed': "Le clip n'a pas pu s'ouvrir.",
+      'linkFailed': 'Ce titre est illisible.',
     },
   };
 }

@@ -33,6 +33,10 @@ abstract final class BreezeTvCapabilities {
   /// Android's share sheet (« Partager la sauvegarde »).
   static final ValueNotifier<bool> share = ValueNotifier<bool>(true);
 
+  /// Breeze 3.3: Cirrus is there (Orikami's TV video app): the player gets
+  /// its « Clip » button. Unknown: no button.
+  static final ValueNotifier<bool> clips = ValueNotifier<bool>(false);
+
   /// All of them, to rebuild what depends on them.
   static final Listenable changes = Listenable.merge([
     documents,
@@ -47,6 +51,13 @@ abstract final class BreezeTvCapabilities {
   static Future<void> probe() async {
     if (_asked) return;
     _asked = true;
+    await _ask();
+  }
+
+  /// Breeze 3.3: again, for an app installed since (the player opens).
+  static Future<void> refresh() => _asked ? _ask() : probe();
+
+  static Future<void> _ask() async {
     try {
       final answer = await _channel.invokeMapMethod<String, Object?>(
         'capabilities',
@@ -57,9 +68,11 @@ abstract final class BreezeTvCapabilities {
       folders.value = read('folders');
       browser.value = read('browser');
       share.value = read('share');
+      clips.value = answer['clips'] == true;
       logger.log(
         'Breeze TV: documents ${documents.value}, folders ${folders.value}, '
-        'browser ${browser.value}, share ${share.value}',
+        'browser ${browser.value}, share ${share.value}, '
+        'clips ${clips.value}',
       );
     } on MissingPluginException {
       // Tests, another platform: unknown, so everything shows.
@@ -75,11 +88,13 @@ abstract final class BreezeTvCapabilities {
     bool folders = true,
     bool browser = true,
     bool share = true,
+    bool clips = false,
   }) {
     _asked = true;
     BreezeTvCapabilities.documents.value = documents;
     BreezeTvCapabilities.folders.value = folders;
     BreezeTvCapabilities.browser.value = browser;
     BreezeTvCapabilities.share.value = share;
+    BreezeTvCapabilities.clips.value = clips;
   }
 }

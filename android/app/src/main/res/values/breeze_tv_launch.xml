@@ -1,5 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Breeze 3.3: behind the logo of the TV's opening screen, day and night. -->
+    <!-- Breeze 3.3: the TV's opening screen (night of Breeze). -->
     <color name="breeze_tv_launch">#FF08090D</color>
+
+    <!-- The same in the colours of the theme (Orikami, 2026-12-26:
+         « accorder le logo Breeze au démarrage avec le thème »): the night
+         page of each one (lib/ongaku/theme/ongaku_palettes.dart). -->
+    <color name="breeze_tv_launch_ongaku">#FF08090D</color>
+    <color name="breeze_tv_launch_washi">#FF181314</color>
+    <color name="breeze_tv_launch_sumi">#FF101012</color>
+    <color name="breeze_tv_launch_ai">#FF141519</color>
+    <color name="breeze_tv_launch_matcha">#FF141615</color>
+    <color name="breeze_tv_launch_sakura">#FF181417</color>
+    <color name="breeze_tv_launch_kin">#FF181613</color>
+
+    <!-- Themes of the TV's launcher entries (BreezeTvOpening.kt): Android
+         draws them before the app runs, and keeps them until its first
+         picture. values-v31 has the same for Android 12 and later. -->
+    <style name="BreezeTvLaunch" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+    <style name="BreezeTvLaunch.ongaku">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_ongaku</item>
+    </style>
+    <style name="BreezeTvLaunch.washi">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_washi</item>
+    </style>
+    <style name="BreezeTvLaunch.sumi">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_sumi</item>
+    </style>
+    <style name="BreezeTvLaunch.ai">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_ai</item>
+    </style>
+    <style name="BreezeTvLaunch.matcha">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_matcha</item>
+    </style>
+    <style name="BreezeTvLaunch.sakura">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_sakura</item>
+    </style>
+    <style name="BreezeTvLaunch.kin">
+        <item name="android:windowBackground">@drawable/breeze_tv_launch_kin</item>
+    </style>
 </resources>
