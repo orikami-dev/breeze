@@ -47,7 +47,6 @@ class OptimiserStrings {
   String freeButton(int bytes) =>
       _t('freeButton').replaceAll('{size}', size(bytes));
   String get nothingToFree => _t('nothingToFree');
-  String get looking => _t('looking');
   String freed(int bytes) => _t('freed').replaceAll('{size}', size(bytes));
 
   String get lighten => _t('lighten');
@@ -109,7 +108,6 @@ class OptimiserStrings {
       'songs': '{count} songs',
       'freeButton': 'Free {size}',
       'nothingToFree': 'Nothing to free.',
-      'looking': 'Looking…',
       'freed': '{size} freed',
       'lighten': 'Lighten downloads',
       'lightenDescription': 'About {size} to gain, on Wi-Fi.',
@@ -156,7 +154,6 @@ class OptimiserStrings {
       'songs': '{count} titres',
       'freeButton': 'Libérer {size}',
       'nothingToFree': 'Rien à libérer.',
-      'looking': 'Recherche…',
       'freed': '{size} libérés',
       'lighten': 'Alléger les téléchargements',
       'lightenDescription': 'Environ {size} à gagner, en Wi-Fi.',

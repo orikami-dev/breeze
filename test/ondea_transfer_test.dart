@@ -561,20 +561,84 @@ void main() {
       expect(queue.jobs, hasLength(1));
     });
 
-    test('a copied playlist is offered once, and not when imported', () async {
-      clipboard = 'https://deezer.com/playlist/908622995?utm_source=x';
-      final offered = await transfer.clipboardOffer();
-      expect(offered?.key, link(_deezer).key);
-      expect(await transfer.clipboardOffer(), isNull);
-      expect(store.wasOffered(link(_deezer).key), isTrue);
-
-      clipboard = _spotifyA;
-      transfer.submit(link(_spotifyA));
+    test('copied playlists start by themselves, each once', () async {
+      reader
+        ..add(_deezer, 'Focus', _tracks('d', 2))
+        ..add(_spotifyB, 'Later', _tracks('b', 1));
+      clipboard =
+          'https://deezer.com/playlist/908622995?utm_source=x\n$_spotifyA\n'
+          'https://youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghijkl123';
+      expect(await transfer.importCopied(), isTrue);
       await queue.idle;
-      expect(await transfer.clipboardOffer(), isNull);
+      expect(queue.jobs.map((j) => j.name), ['Focus', 'Mix']);
+      expect(queue.jobs.first.origin, TransferOrigin.clipboard);
+
+      // Still in the clipboard: nothing starts again, even when the
+      // playlist was deleted from the library since.
+      expect(await transfer.importCopied(), isFalse);
+      library.playlists.clear();
+      expect(await transfer.importCopied(), isFalse);
+      expect(queue.jobs, hasLength(2));
+
+      // Pasted by hand, then cancelled: it does not come back by itself.
+      reader.hold(_spotifyB);
+      clipboard = _spotifyB;
+      transfer.submit(link(_spotifyB));
+      queue.cancel(queue.jobs.last);
+      expect(await transfer.importCopied(), isFalse);
 
       clipboard = 'just some text';
-      expect(await transfer.clipboardOffer(), isNull);
+      expect(await transfer.importCopied(), isFalse);
+      clipboard = null;
+      expect(await transfer.importCopied(), isFalse);
+    });
+
+    test('an unreadable clipboard imports nothing', () async {
+      final broken = OndeaTransfer(
+        store: store,
+        detector: MusicAppDetector(supportedOverride: false),
+        queue: (_) => queue,
+        readClipboard: () async => throw PlatformException(code: 'x'),
+      );
+      expect(await broken.importCopied(), isFalse);
+      expect(await broken.copiedText(), isNull);
+    });
+
+    test('a file is imported in line, no service asked', () async {
+      final file = ImportedPlaylist('Rock', _tracks('f', 3));
+      transfer
+        ..submit(link(_spotifyA))
+        ..submitFile(file);
+      expect(queue.jobs.last.name, 'Rock');
+      expect(queue.jobs.last.stage, TransferStage.waiting);
+      await queue.idle;
+      expect(reader.reads, [link(_spotifyA).key]);
+      expect(queue.jobs.last.stage, TransferStage.done);
+      expect((queue.jobs.last.found, queue.jobs.last.total), (3, 3));
+      expect(library.names.values, ['Mix', 'Rock']);
+
+      // The same file again is a playlist already there; another list of
+      // the same name is not.
+      expect(transfer.submitFile(file), SubmitResult.alreadyImported);
+      expect(
+        transfer.submitFile(ImportedPlaylist('Rock', _tracks('g', 1))),
+        SubmitResult.added,
+      );
+      await queue.idle;
+      expect(library.playlists, hasLength(3));
+    });
+
+    test('a file whose songs are not found can be tried again', () async {
+      transfer.submitFile(
+        const ImportedPlaylist('Ghosts', [ImportedTrack('?a', 'b')]),
+      );
+      await queue.idle;
+      final job = queue.jobs.single;
+      expect(job.error, ImportError.privateOrEmpty);
+      queue.retry(job);
+      await queue.idle;
+      expect(matcher.calls, 2);
+      expect(reader.reads, isEmpty);
     });
   });
 
@@ -609,40 +673,51 @@ void main() {
           .setMockMethodCallHandler(channel, null);
     });
 
-    testWidgets('assistant: installed apps, other services, link field', (
-      tester,
-    ) async {
-      final transfer = makeTransfer();
+    Future<void> open(
+      WidgetTester tester,
+      OndeaTransfer transfer, {
+      bool importCopied = true,
+      Future<ImportedPlaylist?> Function()? pickFile,
+    }) async {
       await tester.pumpWidget(
-        MaterialApp(home: OndeaTransferPage(transfer: transfer)),
+        MaterialApp(
+          home: OndeaTransferPage(
+            transfer: transfer,
+            importCopied: importCopied,
+            pickFile: pickFile ?? () async => null,
+          ),
+        ),
       );
       await _settle(tester);
+    }
 
-      expect(find.text('Transfer Your Music'), findsOneWidget);
-      expect(find.text('Transfer from Spotify'), findsOneWidget);
-      expect(find.text('Transfer from Deezer'), findsOneWidget);
-      expect(
-        find.text('Open a playlist, then Share > Breeze'),
-        findsNWidgets(2),
-      );
-      expect(find.text('Apple Music'), findsOneWidget);
-      expect(find.text('Qobuz'), findsOneWidget);
+    testWidgets('page: the apps, the link field, the paste button', (
+      tester,
+    ) async {
+      await open(tester, makeTransfer());
+      expect(find.text('Import a Playlist'), findsOneWidget);
+      expect(find.text('Deezer'), findsOneWidget);
+      expect(find.text('Text or CSV file'), findsOneWidget);
+      expect(find.textContaining('then Share > Breeze'), findsOneWidget);
 
-      await tester.tap(find.text('Transfer from Spotify'));
+      await tester.tap(find.text('Spotify'));
       await _settle(tester);
       expect(opened, ['com.spotify.music']);
 
-      await tester.scrollUntilVisible(find.byType(TextField), 200);
-      await tester.enterText(find.byType(TextField), 'not a link');
-      await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+      // Nothing copied yet.
+      final paste = find.widgetWithText(FilledButton, 'Paste');
+      await tester.tap(paste);
       await _settle(tester);
-      expect(find.text('Unsupported playlist or album link.'), findsOneWidget);
+      expect(find.text('No playlist link copied.'), findsOneWidget);
 
+      // One tap: the import starts.
       reader.add(_spotifyA, 'Mix', _tracks('a', 2));
       final release = reader.hold(_spotifyA);
-      await tester.enterText(find.byType(TextField), '$_spotifyA?si=1');
-      await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+      clipboard = '$_spotifyA?si=1';
+      await tester.tap(paste);
       await tester.pump();
+      await tester.pump();
+      expect(find.text('No playlist link copied.'), findsNothing);
       expect(queue.jobs, hasLength(1));
       expect(find.text('Reading the playlist…'), findsOneWidget);
       release.complete();
@@ -651,21 +726,91 @@ void main() {
       expect(find.text('Open'), findsOneWidget);
     });
 
-    testWidgets('assistant: a copied playlist link is offered', (tester) async {
+    testWidgets('page: a link pasted into the field starts at once', (
+      tester,
+    ) async {
+      reader
+        ..add(_spotifyA, 'Mix', _tracks('a', 2))
+        ..add(_deezer, 'Focus', _tracks('d', 2));
+      await open(tester, makeTransfer());
+      final field = find.byType(TextField);
+
+      // Typed, or not a playlist: the button says « Import » and answers.
+      await tester.enterText(field, 'deezer.com');
+      await tester.pump();
+      expect(find.widgetWithText(FilledButton, 'Paste'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Import'));
+      await _settle(tester);
+      expect(find.text('Unsupported playlist or album link.'), findsOneWidget);
+      expect(queue.jobs, isEmpty);
+
+      // Two links on two lines: two imports, the field is empty again.
+      await tester.enterText(field, '$_spotifyA\n$_deezer');
+      await _settle(tester);
+      expect(queue.jobs.map((j) => j.name), ['Mix', 'Focus']);
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(find.text('Unsupported playlist or album link.'), findsNothing);
+    });
+
+    testWidgets('page: a link just copied starts as it opens and on return', (
+      tester,
+    ) async {
+      reader
+        ..add(_deezer, 'Focus', _tracks('d', 2))
+        ..add(_spotifyA, 'Mix', _tracks('a', 2));
       clipboard = 'Écoute ça sur Deezer $_deezer';
-      reader.add(_deezer, 'Focus', _tracks('d', 2));
-      final transfer = makeTransfer();
-      await tester.pumpWidget(
-        MaterialApp(home: OndeaTransferPage(transfer: transfer)),
-      );
-      await _settle(tester);
-      expect(find.text('Import this playlist?'), findsOneWidget);
-      expect(find.text('Deezer link copied'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Import').first);
-      await _settle(tester);
-      expect(find.text('Import this playlist?'), findsNothing);
+      await open(tester, makeTransfer());
       expect(queue.jobs.single.origin, TransferOrigin.clipboard);
       expect(find.text('Done · 2 of 2 songs'), findsOneWidget);
+
+      // Off to Spotify, a playlist copied, and back.
+      clipboard = _spotifyA;
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await _settle(tester);
+      expect(queue.jobs.map((j) => j.name), ['Focus', 'Mix']);
+    });
+
+    testWidgets('page: opened to look at the imports, nothing starts', (
+      tester,
+    ) async {
+      clipboard = _deezer;
+      await open(tester, makeTransfer(), importCopied: false);
+      expect(queue.jobs, isEmpty);
+    });
+
+    testWidgets('page: a file, and one without songs', (tester) async {
+      ImportedPlaylist? file;
+      await open(
+        tester,
+        makeTransfer(),
+        pickFile: () async =>
+            file ?? (throw const PlaylistImportException(ImportError.badFile)),
+      );
+      final row = find.text('Text or CSV file');
+      await tester.tap(row);
+      await _settle(tester);
+      expect(
+        find.text('No song list in this file (text or CSV).'),
+        findsOneWidget,
+      );
+      expect(queue.jobs, isEmpty);
+      await tester.pump(const Duration(seconds: 10));
+
+      file = ImportedPlaylist('Rock', _tracks('f', 3));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await _settle(tester);
+      expect(find.text('Rock'), findsOneWidget);
+      expect(find.text('Done · 3 of 3 songs'), findsOneWidget);
     });
 
     testWidgets('card above the app while importing, hidden on the assistant', (
@@ -681,12 +826,12 @@ void main() {
           home: const Scaffold(body: Text('Home')),
         ),
       );
-      expect(find.text('Music transfer'), findsNothing);
+      expect(find.text('Playlist import'), findsNothing);
 
       transfer.handleSharedText(_spotifyA);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Music transfer'), findsOneWidget);
+      expect(find.text('Playlist import'), findsOneWidget);
       expect(find.text('Reading the playlist…'), findsOneWidget);
 
       // Folds into a line after a few seconds.
@@ -714,12 +859,12 @@ void main() {
       );
       await _settle(tester);
       expect(
-        find.text('Transfer your Spotify and Deezer playlists'),
+        find.text('Import your Spotify and Deezer playlists'),
         findsOneWidget,
       );
       await tester.tap(find.byTooltip('Hide'));
       await _settle(tester);
-      expect(find.textContaining('Transfer your'), findsNothing);
+      expect(find.textContaining('Import your'), findsNothing);
       expect(store.cardHidden, isTrue);
     });
 
@@ -742,7 +887,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(find.textContaining('Transfer your'), findsNothing);
+      expect(find.textContaining('Import your'), findsNothing);
     });
   });
 
@@ -881,12 +1026,20 @@ void main() {
         );
         await _settle(tester);
         expect(tester.takeException(), isNull);
+        // The copied Apple Music link is in line after the two others.
+        expect(queue.jobs.last.origin, TransferOrigin.clipboard);
+        final page = find.byType(Scrollable).first;
         await tester.scrollUntilVisible(
-          find.text('Import this playlist?'),
+          find.text('Text or CSV file'),
           200,
+          scrollable: page,
         );
         expect(tester.takeException(), isNull);
-        await tester.scrollUntilVisible(find.text('Transfer from Qobuz'), 300);
+        await tester.scrollUntilVisible(
+          find.textContaining("can't see your other apps"),
+          200,
+          scrollable: page,
+        );
         expect(tester.takeException(), isNull);
       });
     }

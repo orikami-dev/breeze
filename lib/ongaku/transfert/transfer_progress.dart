@@ -22,8 +22,13 @@ import 'package:musify/ongaku/transfert/transfer_service.dart';
 import 'package:musify/ongaku/widgets/glass.dart';
 import 'package:musify/services/router_service.dart';
 
-/// Path of the assistant, under Settings.
+/// Path of the import page, under Settings. A playlist link just copied
+/// starts as it opens.
 const ondeaTransferPath = '/settings/transfer';
+
+/// The same page, opened to look at the imports (« Tout voir »): the
+/// clipboard is left alone.
+const ondeaTransferListPath = '$ondeaTransferPath?view=imports';
 
 /// Opens a transferred playlist (from the card above the app, which sits
 /// above the router's navigator, or from the assistant).
@@ -558,7 +563,7 @@ class _TransferCard extends StatelessWidget {
               if (expanded)
                 TextButton(
                   onPressed: () => unawaited(
-                    NavigationManager.router.push(ondeaTransferPath),
+                    NavigationManager.router.push(ondeaTransferListPath),
                   ),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,

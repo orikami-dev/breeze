@@ -37,6 +37,9 @@ import 'package:musify/ongaku/search/search_history.dart';
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/transfert/transfer_link_card.dart';
+import 'package:musify/ongaku/transfert/transfer_links.dart';
+import 'package:musify/ongaku/transfert/transfer_service.dart';
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/ongaku/widgets/search_history_header.dart';
@@ -54,7 +57,9 @@ import 'package:musify/widgets/song_bar.dart';
 /// The Search tab: one field searching songs, artists, albums and
 /// playlists (YouTube Music), radios (Radio Browser) and the files imported
 /// from the phone at once, with filter chips; recent searches and a
-/// "Browse" grid while the field is empty; voice search on Android.
+/// "Browse" grid while the field is empty; voice search on Android. A
+/// playlist link of another music app is offered for import instead of
+/// being searched (Breeze 3.2).
 class OndeaUnifiedSearch extends StatefulWidget {
   const OndeaUnifiedSearch({
     super.key,
@@ -85,6 +90,9 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
 
   /// The query whose results show (empty: history and Browse).
   String _query = '';
+
+  /// Breeze 3.2: the playlist whose link is in the field.
+  PlaylistLink? _link;
   SearchFilter _filter = SearchFilter.all;
 
   List<Map> _songs = const [];
@@ -143,9 +151,46 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
     return text.isNotEmpty && text != _query && _focus.hasFocus;
   }
 
+  /// Breeze 3.2: a playlist link in [text] is offered for import. A song's
+  /// link is searched as before, and nothing is imported offline.
+  bool _takeLink(String text) {
+    final found = _offline ? null : recognizePlaylistLink(text);
+    _link = found == null || found.hasSong ? null : found;
+    if (_link == null) return false;
+    _debounce?.cancel();
+    _request++;
+    _suggestionRequest++;
+    _loading.value = false;
+    setState(() {
+      _query = '';
+      _suggestions = const [];
+      _pending.clear();
+    });
+    return true;
+  }
+
+  void _importLink() {
+    final link = _link;
+    if (link == null) return;
+    _focus.unfocus();
+    _controller.clear();
+    _onChanged('');
+    // The card above the app shows the import.
+    OndeaTransfer.instance.submit(link);
+  }
+
+  void _onSubmitted(String value) {
+    if (_link != null) {
+      _importLink();
+    } else {
+      unawaited(_submit(value));
+    }
+  }
+
   void _onChanged(String value) {
     _debounce?.cancel();
     final text = value.trim();
+    if (_takeLink(text)) return;
     if (text.isEmpty) {
       _request++;
       _suggestionRequest++;
@@ -184,6 +229,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
         selection: TextSelection.collapsed(offset: query.length),
       );
     }
+    if (_takeLink(query)) return;
     _debounce?.cancel();
     _suggestionRequest++;
     _focus.unfocus();
@@ -344,7 +390,7 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
                             hint: strings.searchHint,
                             loading: _loading,
                             onChanged: _onChanged,
-                            onSubmitted: _submit,
+                            onSubmitted: _onSubmitted,
                             trailing: _voice
                                 ? IconButton(
                                     key: const ValueKey('ondea-voice-search'),
@@ -388,7 +434,19 @@ class _OndeaUnifiedSearchState extends State<OndeaUnifiedSearch> {
                   text: strings.offlineSearch,
                 ),
               ),
-            if (showSuggestions)
+            if (_link case final link?)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(margin, 8, margin, 0),
+                      child: OndeaLinkCard(link: link, onImport: _importLink),
+                    ),
+                  ),
+                ),
+              )
+            else if (showSuggestions)
               ..._suggestionSlivers(context)
             else if (showResults)
               ..._resultSlivers(context)

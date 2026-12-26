@@ -8,12 +8,16 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/ongaku/bibliotheque/library_filters.dart';
 import 'package:musify/ongaku/bibliotheque/library_widgets.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
+import 'package:musify/ongaku/l10n/transfert_strings.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart';
+import 'package:musify/ongaku/transfert/transfer_progress.dart'
+    show ondeaTransferPath;
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -136,6 +140,10 @@ class _OndeaPlaylistsPageState extends State<OndeaPlaylistsPage> {
                     body: offline ? null : strings.noPlaylistsBody,
                     action: offline ? null : strings.newPlaylist,
                     onAction: () => showCreatePlaylistDialog(context),
+                    secondaryAction: offline
+                        ? null
+                        : TransfertStrings.of(context).title,
+                    onSecondaryAction: () => context.push(ondeaTransferPath),
                   ),
                 ),
               if (folders.isNotEmpty) ...[

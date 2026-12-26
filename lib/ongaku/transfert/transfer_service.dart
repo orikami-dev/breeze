@@ -9,10 +9,14 @@
  */
 
 import 'dart:async';
+import 'dart:convert' show utf8;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/import/playlist_sources.dart'
+    show ImportedPlaylist;
 import 'package:musify/ongaku/import/track_matcher.dart';
 import 'package:musify/ongaku/l10n/transfert_strings.dart';
 import 'package:musify/ongaku/transfert/transfer_apps.dart';
@@ -25,8 +29,8 @@ import 'package:musify/services/router_service.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
-/// The music transfer: playlists shared to Ondéa (or pasted, or offered
-/// from the clipboard) go through one [TransferQueue].
+/// The playlist import: playlists shared to Breeze, pasted, just copied or
+/// read from a file go through one [TransferQueue].
 class OndeaTransfer {
   OndeaTransfer({
     TransferStore? store,
@@ -134,28 +138,62 @@ class OndeaTransfer {
     return result;
   }
 
-  /// Imports [link] from the assistant's field or the clipboard prompt.
+  /// Imports [link], pasted on the import page or in the search field. It
+  /// does not start again by itself while it stays in the clipboard.
   SubmitResult submit(
     PlaylistLink link, {
     TransferOrigin origin = TransferOrigin.link,
   }) {
     if (offer.value == link) offer.value = null;
+    unawaited(store.markOffered(link.key));
     return queue.submit(link, origin: origin);
   }
 
-  /// A playlist link in the clipboard, not imported yet and never offered
-  /// before (each link is offered once). Reads the clipboard: call it only
-  /// when the assistant opens or comes back to the front.
-  Future<PlaylistLink?> clipboardOffer() async {
+  /// Breeze 3.2: imports a playlist read from a file. The same file picked
+  /// again is a playlist already in the library, like a link.
+  SubmitResult submitFile(ImportedPlaylist playlist) {
+    final content = [?playlist.name, ...playlist.tracks].join('\n');
+    final link = PlaylistLink(
+      service: MusicService.file,
+      kind: PlaylistKind.playlist,
+      id: sha256.convert(utf8.encode(content)).toString(),
+      url: '',
+    );
+    return queue.submit(
+      link,
+      origin: TransferOrigin.file,
+      source: TransferSource(
+        link: link,
+        name: playlist.name,
+        tracks: playlist.tracks,
+      ),
+    );
+  }
+
+  /// The text in the clipboard; null when there is none.
+  Future<String?> copiedText() async {
     try {
-      final link = recognizePlaylistLink(await _readClipboard());
-      if (link == null || link.hasSong) return null;
-      if (store.wasOffered(link.key) || queue.knows(link)) return null;
-      await store.markOffered(link.key);
-      return link;
+      return await _readClipboard();
     } on Object catch (_) {
       return null;
     }
+  }
+
+  /// Breeze 3.2: starts the import of the playlists whose links were just
+  /// copied, without another tap; whether there were any. Each link starts
+  /// by itself once, never a playlist already in the library. Reads the
+  /// clipboard: called only when the import page opens or comes back to the
+  /// front.
+  Future<bool> importCopied() async {
+    final fresh = [
+      for (final link in recognizePlaylistLinks(await copiedText()))
+        if (!link.hasSong && !store.wasOffered(link.key) && !queue.knows(link))
+          link,
+    ];
+    for (final link in fresh) {
+      submit(link, origin: TransferOrigin.clipboard);
+    }
+    return fresh.isNotEmpty;
   }
 
   /// Looks for the music apps (cheap: one question per known package).

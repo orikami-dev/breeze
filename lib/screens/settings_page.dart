@@ -495,7 +495,7 @@ class _SettingsPageState extends State<SettingsPage> {
         id: 'sources', // Breeze 2.3: /settings/section/sources
         tint: const Color(0xFF007AFF),
         items: [
-          // Ondéa: Transférer ta musique (assistant).
+          // Breeze 3.2: Importer une playlist.
           OndeaSettingsItem(
             id: 'transfer',
             terms: ondeaTransferSettingsTerms(context),
@@ -551,9 +551,8 @@ class _SettingsPageState extends State<SettingsPage> {
             builder: freeMusicSettingsEntry,
           ),
           // Ondéa: the Spotify, Deezer, Apple Music and SoundCloud import
-          // rows are gone: "Transférer votre musique" covers them (links,
-          // and files through its "Depuis un fichier" button). Their pages
-          // stay routed for that button and old links.
+          // rows are gone: « Importer une playlist » covers them (links and
+          // files). Their old links land on it.
           OndeaSettingsItem(
             id: 'useProxy',
             group: reglages.groupConnection,

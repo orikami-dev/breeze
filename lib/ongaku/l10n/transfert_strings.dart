@@ -11,7 +11,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/brand.dart';
 
-/// Strings of the music transfer (assistant, progress card, settings row,
+/// Strings of the playlist import (page, progress card, settings row, search,
 /// library card). French and English, English for other languages.
 class TransfertStrings {
   const TransfertStrings._(this._values);
@@ -32,32 +32,25 @@ class TransfertStrings {
 
   // Assistant.
   String get title => _t('title');
-  String get intro => _t('intro');
+  String get services => _t('services');
   String get privacy => _t('privacy');
   String get onThisPhone => _t('onThisPhone');
-  String get looking => _t('looking');
-  String get noApps => _t('noApps');
-  String transferFrom(String service) =>
-      _t('transferFrom').replaceAll('{service}', service);
   String get howTo => _t('howTo');
-  String get howToMore => _t('howToMore');
   String openFailed(String service) =>
       _t('openFailed').replaceAll('{service}', service);
-  String get otherServices => _t('otherServices');
-  String get otherServicesHelp => _t('otherServicesHelp');
   String get fromFile => _t('fromFile');
   String get linkField => _t('linkField');
-  String get importLink => _t('importLink');
+  String get paste => _t('paste');
+  String get importAction => _t('importAction');
   String get linkNotRecognized => _t('linkNotRecognized');
+  String get nothingCopied => _t('nothingCopied');
   String get imports => _t('imports');
   String get clearFinished => _t('clearFinished');
 
-  // Clipboard.
-  String get clipboardTitle => _t('clipboardTitle');
-  String clipboardBody(String service) =>
-      _t('clipboardBody').replaceAll('{service}', service);
-  String get importAction => _t('importAction');
-  String get noThanks => _t('noThanks');
+  // A playlist link pasted in the search field, the « + » of the library.
+  String importThis({required bool album}) =>
+      _t(album ? 'importAlbum' : 'importPlaylist');
+  String get addMenuBody => _t('addMenuBody');
 
   // One import.
   String get waiting => _t('waiting');
@@ -104,6 +97,7 @@ class TransfertStrings {
   String get close => _t('close');
   String get offerTitle => _t('offerTitle');
   String get offerBody => _t('offerBody');
+  String get noThanks => _t('noThanks');
 
   // Settings row.
   String get entryDescription => _t('entryDescription');
@@ -128,29 +122,26 @@ class TransfertStrings {
 
   static const _all = <String, Map<String, String>>{
     'en': {
-      'title': 'Transfer Your Music',
-      'intro': "Share a playlist to {app} and it's added to your library.",
+      'title': 'Import a Playlist',
+      'services':
+          'One or more links from Spotify, Deezer, Apple Music, YouTube, SoundCloud, TIDAL, Amazon Music or Qobuz.',
       'privacy':
-          "{app} can't see your other apps. It only reads links you share.",
+          "{app} can't see your other apps. It only reads links you share or copy.",
       'onThisPhone': 'On This Phone',
-      'looking': 'Finding music apps…',
-      'noApps': 'No music app found. Paste a link below.',
-      'transferFrom': 'Transfer from {service}',
-      'howTo': 'Open a playlist, then Share > {app}',
-      'howToMore': 'Not listed? Tap “More”, or copy the link and come back.',
+      'howTo':
+          'Open a playlist, then Share > {app}. Or copy its link and come back: the import starts.',
       'openFailed': 'Could not open {service}.',
-      'otherServices': 'Other Services',
-      'otherServicesHelp': 'Paste a playlist or album link.',
-      'fromFile': 'Import a file (text or CSV)',
+      'fromFile': 'Text or CSV file',
       'linkField': 'Playlist link',
-      'importLink': 'Import',
+      'paste': 'Paste',
       'linkNotRecognized': 'Unsupported playlist or album link.',
+      'nothingCopied': 'No playlist link copied.',
       'imports': 'Imports',
       'clearFinished': 'Clear',
-      'clipboardTitle': 'Import this playlist?',
-      'clipboardBody': '{service} link copied',
       'importAction': 'Import',
-      'noThanks': 'No Thanks',
+      'importPlaylist': 'Import this playlist?',
+      'importAlbum': 'Import this album?',
+      'addMenuBody': 'A copied link, another app or a file.',
       'waiting': 'Waiting',
       'reading': 'Reading the playlist…',
       'foundOne': '{found} of {total} songs found',
@@ -174,11 +165,11 @@ class TransfertStrings {
       'errLink': 'Not a playlist link.',
       'errNotFound': 'Playlist not found.',
       'errPrivate': 'Private or empty playlist. Make it public.',
-      'errUnreadable': '{service} blocks this link. Import a CSV export in Settings > Sources.',
+      'errUnreadable': '{service} blocks this link. Import a CSV export instead.',
       'errNetwork': 'No connection or service unavailable.',
       'errRateLimited': 'YouTube is busy. Try again in a few minutes.',
-      'errFile': "Can't read this file.",
-      'cardTitle': 'Music transfer',
+      'errFile': 'No song list in this file (text or CSV).',
+      'cardTitle': 'Playlist import',
       'runningOne': '1 import in progress',
       'runningMany': '{n} imports in progress',
       'finishedOne': '1 playlist imported',
@@ -189,38 +180,36 @@ class TransfertStrings {
       'close': 'Close',
       'offerTitle': 'Import the whole playlist?',
       'offerBody': 'This song is from a YouTube playlist.',
+      'noThanks': 'No Thanks',
       'entryDescription': 'From Spotify, Deezer, YouTube Music…',
       'detected': '{services} on this phone',
-      'promoTitle': 'Transfer your {services} playlists',
+      'promoTitle': 'Import your {services} playlists',
       'promoBody': 'Share a playlist to {app}, it does the rest.',
-      'promoAction': 'Transfer',
+      'promoAction': 'Import',
       'hide': 'Hide',
       'and': ' and ',
     },
     'fr': {
-      'title': 'Transférer votre musique',
-      'intro':
-          'Partagez une playlist vers {app}, elle rejoint votre bibliothèque.',
-      'privacy': '{app} ne voit pas vos autres apps. Seuls les liens partagés sont lus.',
+      'title': 'Importer une playlist',
+      'services':
+          'Un ou plusieurs liens Spotify, Deezer, Apple Music, YouTube, SoundCloud, TIDAL, Amazon Music ou Qobuz.',
+      'privacy':
+          '{app} ne voit pas vos autres apps. Seuls les liens partagés ou copiés sont lus.',
       'onThisPhone': 'Sur ce téléphone',
-      'looking': 'Recherche des apps de musique…',
-      'noApps': 'Aucune app de musique trouvée. Collez un lien plus bas.',
-      'transferFrom': 'Transférer depuis {service}',
-      'howTo': 'Ouvrez une playlist, puis Partager > {app}',
-      'howToMore': 'Absent de la liste ? Touchez « Plus », ou copiez le lien et revenez.',
+      'howTo':
+          "Ouvrez une playlist, puis Partager > {app}. Ou copiez son lien et revenez : l'import démarre.",
       'openFailed': "Impossible d'ouvrir {service}.",
-      'otherServices': 'Autres services',
-      'otherServicesHelp': "Collez un lien de playlist ou d'album.",
-      'fromFile': 'Importer un fichier (texte ou CSV)',
+      'fromFile': 'Fichier texte ou CSV',
       'linkField': 'Lien de la playlist',
-      'importLink': 'Importer',
+      'paste': 'Coller',
       'linkNotRecognized': "Lien de playlist ou d'album non pris en charge.",
+      'nothingCopied': 'Aucun lien de playlist copié.',
       'imports': 'Imports',
       'clearFinished': 'Effacer',
-      'clipboardTitle': 'Importer cette playlist ?',
-      'clipboardBody': 'Lien {service} copié',
       'importAction': 'Importer',
-      'noThanks': 'Non merci',
+      'importPlaylist': 'Importer cette playlist ?',
+      'importAlbum': 'Importer cet album ?',
+      'addMenuBody': 'Un lien copié, une autre app ou un fichier.',
       'waiting': 'En attente',
       'reading': 'Lecture de la playlist…',
       'foundOne': '{found} titre trouvé sur {total}',
@@ -244,11 +233,11 @@ class TransfertStrings {
       'errLink': "Ce lien n'est pas une playlist.",
       'errNotFound': 'Playlist introuvable.',
       'errPrivate': 'Playlist privée ou vide. Rendez-la publique.',
-      'errUnreadable': '{service} bloque ce lien. Importez un export CSV dans Paramètres > Sources.',
+      'errUnreadable': '{service} bloque ce lien. Importez plutôt un export CSV.',
       'errNetwork': 'Pas de connexion ou service indisponible.',
       'errRateLimited': 'YouTube est saturé. Réessayez dans quelques minutes.',
-      'errFile': 'Fichier illisible.',
-      'cardTitle': 'Transfert de musique',
+      'errFile': 'Aucune liste de titres dans ce fichier (texte ou CSV).',
+      'cardTitle': 'Import de playlists',
       'runningOne': '1 import en cours',
       'runningMany': '{n} imports en cours',
       'finishedOne': '1 playlist importée',
@@ -259,11 +248,12 @@ class TransfertStrings {
       'close': 'Fermer',
       'offerTitle': 'Importer toute la playlist ?',
       'offerBody': "Ce titre vient d'une playlist YouTube.",
+      'noThanks': 'Non merci',
       'entryDescription': 'Depuis Spotify, Deezer, YouTube Music…',
       'detected': '{services} sur ce téléphone',
-      'promoTitle': 'Transférez vos playlists {services}',
+      'promoTitle': 'Importez vos playlists {services}',
       'promoBody': "Partagez une playlist vers {app}, il s'occupe du reste.",
-      'promoAction': 'Transférer',
+      'promoAction': 'Importer',
       'hide': 'Masquer',
       'and': ' et ',
     },

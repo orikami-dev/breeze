@@ -19,11 +19,14 @@ import 'package:musify/ongaku/harmonie/glass_sheet.dart';
 import 'package:musify/ongaku/l10n/bibliotheque_strings.dart';
 import 'package:musify/ongaku/l10n/lecture_strings.dart';
 import 'package:musify/ongaku/l10n/playlists_strings.dart';
+import 'package:musify/ongaku/l10n/transfert_strings.dart';
 import 'package:musify/ongaku/layout/adaptive.dart';
 import 'package:musify/ongaku/playlists/phrase_page.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart';
 import 'package:musify/ongaku/playlists/smart_playlist_page.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
+import 'package:musify/ongaku/transfert/transfer_progress.dart'
+    show ondeaTransferPath;
 import 'package:musify/ongaku/widgets/glass_motion.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/common_services.dart';
@@ -1015,11 +1018,13 @@ Future<void> showOndeaMoveToFolderSheet(
   );
 }
 
-/// "+" of the library: an empty playlist, a smart playlist (Breeze 2.3),
-/// a playlist from a phrase (Breeze 2.3) or a new folder.
+/// "+" of the library: an empty playlist, a playlist from another music app
+/// (Breeze 3.2), a smart playlist (Breeze 2.3), a playlist from a phrase
+/// (Breeze 2.3) or a new folder.
 Future<void> showOndeaAddMenu(BuildContext context) {
   final strings = BibliothequeStrings.of(context);
   final more = PlaylistsStrings.of(context);
+  final transfer = TransfertStrings.of(context);
   return showOndeaModalSheet<void>(
     context: context,
     builder: (sheetContext) {
@@ -1041,39 +1046,49 @@ Future<void> showOndeaAddMenu(BuildContext context) {
         },
       );
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            row(
-              const ValueKey('breeze-add-empty'),
-              Icons.playlist_add_rounded,
-              more.emptyPlaylist,
-              more.emptyPlaylistBody,
-              () => showCreatePlaylistDialog(context),
-            ),
-            row(
-              const ValueKey('breeze-add-smart'),
-              smartPlaylistIcon,
-              more.smartPlaylist,
-              more.smartPlaylistBody,
-              () => createSmartPlaylist(context),
-            ),
-            row(
-              const ValueKey('breeze-add-phrase'),
-              Icons.auto_awesome_rounded,
-              more.fromPhrase,
-              more.fromPhraseBody,
-              () => openPhrasePlaylist(context),
-            ),
-            row(
-              const ValueKey('breeze-add-folder'),
-              Icons.create_new_folder_outlined,
-              strings.newFolder,
-              more.newFolderBody,
-              () => ondeaCreateFolder(context),
-            ),
-            const SizedBox(height: 8),
-          ],
+        // Five rows are taller than the sheet on a low screen.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              row(
+                const ValueKey('breeze-add-empty'),
+                Icons.playlist_add_rounded,
+                more.emptyPlaylist,
+                more.emptyPlaylistBody,
+                () => showCreatePlaylistDialog(context),
+              ),
+              row(
+                const ValueKey('breeze-add-import'),
+                Icons.download_rounded,
+                transfer.title,
+                transfer.addMenuBody,
+                () => context.push(ondeaTransferPath),
+              ),
+              row(
+                const ValueKey('breeze-add-smart'),
+                smartPlaylistIcon,
+                more.smartPlaylist,
+                more.smartPlaylistBody,
+                () => createSmartPlaylist(context),
+              ),
+              row(
+                const ValueKey('breeze-add-phrase'),
+                Icons.auto_awesome_rounded,
+                more.fromPhrase,
+                more.fromPhraseBody,
+                () => openPhrasePlaylist(context),
+              ),
+              row(
+                const ValueKey('breeze-add-folder'),
+                Icons.create_new_folder_outlined,
+                strings.newFolder,
+                more.newFolderBody,
+                () => ondeaCreateFolder(context),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       );
     },

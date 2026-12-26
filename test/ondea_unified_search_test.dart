@@ -1,6 +1,7 @@
 // Unified search page with fake sources: history and Browse while empty,
 // every source at once, the top result, filter chips, files on the phone.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -13,7 +14,14 @@ import 'package:musify/ongaku/radio/radio_station.dart';
 import 'package:musify/ongaku/radio/radio_widgets.dart' show nowPlayingStream;
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
+import 'package:musify/ongaku/transfert/transfer_apps.dart';
+import 'package:musify/ongaku/transfert/transfer_links.dart';
+import 'package:musify/ongaku/transfert/transfer_queue.dart';
+import 'package:musify/ongaku/transfert/transfer_readers.dart';
+import 'package:musify/ongaku/transfert/transfer_service.dart';
+import 'package:musify/ongaku/transfert/transfer_store.dart';
 import 'package:musify/screens/search_page.dart';
+import 'package:musify/services/settings_manager.dart' show offlineMode;
 
 const _station = WorldStation(
   id: 'rb_96062a7b-0601-11e8-ae97-52543be04c81',
@@ -78,6 +86,41 @@ OndeaSearchSources _fakeSources(List<String> asked) => OndeaSearchSources(
       q == 'nothing' ? const [] : const [_station],
   phone: (q) => searchPhoneSongs(q, [_localSong]),
   suggestions: (q) async => ['$q punk', '$q punk live'],
+);
+
+/// Reads nothing: an import stays at « Lecture de la playlist… ».
+class _SilentReader implements TransferReader {
+  @override
+  Future<PlaylistLink> resolve(PlaylistLink link) async => link;
+
+  @override
+  Future<TransferSource> read(PlaylistLink link) =>
+      Completer<TransferSource>().future;
+}
+
+class _NoLibrary implements TransferLibrary {
+  @override
+  String create(String name, String? image, List<Map<String, dynamic>> songs) =>
+      'p1';
+
+  @override
+  int addSongs(String playlistId, List<Map<String, dynamic>> songs) => 0;
+
+  @override
+  bool exists(String playlistId) => false;
+}
+
+OndeaTransfer _fakeTransfer() => OndeaTransfer(
+  store: MemoryTransferStore(),
+  detector: MusicAppDetector(supportedOverride: false),
+  readClipboard: () async => null,
+  queue: (store) => TransferQueue(
+    reader: _SilentReader(),
+    matcher: (tracks, {required onProgress}) => throw UnimplementedError(),
+    library: _NoLibrary(),
+    store: store,
+    fallbackName: (link) => link.service.label,
+  ),
 );
 
 Widget _app(OndeaSearchSources sources) => MaterialApp(
@@ -268,6 +311,96 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(asked, contains('songs:daft punk live'));
+  });
+
+  group('a playlist link in the field', () {
+    const spotify = 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M';
+    late OndeaTransfer transfer;
+
+    setUp(() => OndeaTransfer.instance = transfer = _fakeTransfer());
+
+    testWidgets('is offered for import, not searched', (tester) async {
+      final asked = <String>[];
+      final sources = _fakeSources(asked);
+      await pumpPhone(tester, _app(sources));
+      await tester.enterText(find.byType(TextField), '$spotify?si=abc');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      expect(find.text('Importer cette playlist ?'), findsOneWidget);
+      expect(find.text('Spotify'), findsOneWidget);
+      // The link went to no source, no suggestion, no history.
+      expect(find.textContaining('punk'), findsNothing);
+      expect(find.text('Parcourir'), findsNothing);
+      expect(asked, isEmpty);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Importer'));
+      await tester.pump();
+      expect(transfer.queue.jobs.single.link.url, spotify);
+      expect(find.text('Importer cette playlist ?'), findsNothing);
+      expect(find.text('Parcourir'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      expect(searchHistoryNotifier.value, ['city pop', 'joe hisaishi']);
+    });
+
+    testWidgets('an album, imported from the keyboard', (tester) async {
+      final asked = <String>[];
+      await pumpPhone(tester, _app(_fakeSources(asked)));
+      await tester.enterText(
+        find.byType(TextField),
+        'https://www.deezer.com/fr/album/302127',
+      );
+      await tester.pump();
+      expect(find.text('Importer cet album ?'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      expect(transfer.queue.jobs.single.link.key, 'deezer:album:302127');
+      expect(asked, isEmpty);
+    });
+
+    testWidgets('results leave for the card, and come back', (tester) async {
+      final asked = <String>[];
+      await pumpPhone(tester, _app(_fakeSources(asked)));
+      await tester.enterText(find.byType(TextField), 'daft');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('One More Time'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), spotify);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('One More Time'), findsNothing);
+      expect(find.text('Importer cette playlist ?'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'daft');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Importer cette playlist ?'), findsNothing);
+      expect(find.text('One More Time'), findsOneWidget);
+      expect(transfer.queue.jobs, isEmpty);
+    });
+
+    testWidgets("a song's link is still searched; nothing offline", (
+      tester,
+    ) async {
+      final asked = <String>[];
+      await pumpPhone(tester, _app(_fakeSources(asked)));
+      const song = 'https://youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghijk';
+      await tester.enterText(find.byType(TextField), song);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(asked, contains('songs:$song'));
+
+      offlineMode.value = true;
+      addTearDown(() => offlineMode.value = false);
+      await tester.enterText(find.byType(TextField), spotify);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Importer cette playlist ?'), findsNothing);
+    });
   });
 
   test('phone search ignores case, accents and word order', () {

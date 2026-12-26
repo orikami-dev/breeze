@@ -331,12 +331,11 @@ class NavigationManager {
               // Breeze 3.1: Musify's equalizer and Spotify import pages are
               // opened by nothing; old links land on Breeze's.
               ...breezeOldSettingsRedirects(),
-              ...ongakuImportRoutes(_pushPage),
               // Ongaku: calibrated sound and its tests.
               ...ongakuSoundRoutes(_pushPage),
               ...ondeaLecteurRoutes(_pushPage), // Ondéa: Son, égaliseur
               ondeaBackupRoute(_pushPage), // Ondéa: Settings > Sauvegarde.
-              ...ondeaTransferRoutes(_pushPage), // Ondéa: Transférer ta musique
+              ...ondeaTransferRoutes(_pushPage), // Importer une playlist
               ...ondeaStorageRoutes(_pushPage), // Ondéa: Stockage
               ...ondeaRecoRoutes(_pushPage), // Ondéa: Tes goûts
               ...ondeaFiltresRoutes(_pushPage), // Breeze 2.3: masqués

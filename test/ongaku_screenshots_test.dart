@@ -341,7 +341,7 @@ void main() {
         '/library/albums',
         '/library/artists',
         '/home/playlist/customId-1',
-        '/settings/import-apple-music-playlist',
+        '/settings/transfer',
       ],
     );
   }, skip: !_enabled);
@@ -470,7 +470,7 @@ void main() {
         '/explore',
         '/library',
         '/settings',
-        '/settings/import-apple-music-playlist',
+        '/settings/transfer',
       ],
       player: false,
     );

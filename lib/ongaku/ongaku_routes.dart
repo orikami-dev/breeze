@@ -19,7 +19,6 @@ import 'package:musify/ongaku/screens/local_files_page.dart';
 import 'package:musify/ongaku/screens/ongaku_acoustic_test_page.dart';
 import 'package:musify/ongaku/screens/ongaku_all_songs_page.dart';
 import 'package:musify/ongaku/screens/ongaku_hearing_test_page.dart';
-import 'package:musify/ongaku/screens/ongaku_import_playlist_page.dart';
 import 'package:musify/ongaku/screens/ongaku_library_page.dart';
 import 'package:musify/ongaku/screens/ongaku_logs_page.dart';
 import 'package:musify/ongaku/screens/ongaku_sound_page.dart';
@@ -157,19 +156,9 @@ GoRoute ongakuLikedRoute(PushPageBuilder pushPage) => GoRoute(
   ),
 );
 
-/// The import page that reads files (Music and iTunes text exports, CSV)
-/// and Apple Music links, opened by « Transférer votre musique ».
-List<GoRoute> ongakuImportRoutes(PushPageBuilder pushPage) => [
-  GoRoute(
-    path: 'import-apple-music-playlist',
-    pageBuilder: (context, state) =>
-        pushPage(child: const OngakuImportPlaylistPage(), state: state),
-  ),
-];
-
 /// Breeze 3.1: settings pages opened by nothing any more (Musify's
-/// equalizer and Spotify import, the Spotify, Deezer and SoundCloud
-/// import pages of 2.0, all covered by « Transférer votre musique »). An
+/// equalizer and Spotify import, the import pages of 2.0, the file one
+/// included since Breeze 3.2, all covered by « Importer une playlist »). An
 /// old link lands on the page that does it today.
 const breezeOldSettingsPaths = {
   'equalizer': ondeaEqualizerPath,
@@ -177,6 +166,7 @@ const breezeOldSettingsPaths = {
   'import-spotify': ondeaTransferPath,
   'import-deezer-playlist': ondeaTransferPath,
   'import-soundcloud-playlist': ondeaTransferPath,
+  'import-apple-music-playlist': ondeaTransferPath,
 };
 
 List<GoRoute> breezeOldSettingsRedirects() => [

@@ -314,6 +314,29 @@ void main() {
   });
 
   group('short link pages', () {
+    test('every playlist of a text, each once', () {
+      const spotify =
+          'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M';
+      final links = recognizePlaylistLinks(
+        '$spotify?si=1\nhttps://deezer.com/album/302127\n$spotify?si=2\n'
+        'https://example.org/playlist/1',
+      );
+      expect(links.map((l) => l.key), [
+        'spotify:playlist:37i9dQZF1DXcBWIGoYBM5M',
+        'deezer:album:302127',
+      ]);
+      expect(recognizePlaylistLinks(null), isEmpty);
+      expect(recognizePlaylistLinks('  '), isEmpty);
+      // A very long list stops at twenty.
+      expect(
+        recognizePlaylistLinks(
+          [for (var i = 1; i < 40; i++) 'https://deezer.com/playlist/$i']
+              .join('\n'),
+        ),
+        hasLength(20),
+      );
+    });
+
     test('redirects only lead to internet names', () {
       expect(isPublicHost('open.spotify.com'), isTrue);
       expect(isPublicHost('192.168.1.1'), isFalse);

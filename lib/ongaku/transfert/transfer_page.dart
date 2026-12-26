@@ -9,11 +9,14 @@
  */
 
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:math' as math;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/import/playlist_sources.dart';
 import 'package:musify/ongaku/l10n/transfert_strings.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/transfert/transfer_apps.dart';
@@ -25,47 +28,82 @@ import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 
-/// "Transférer ta musique": the music apps found on the phone, each with a
-/// button that opens it and how to share a playlist back; the imports in
-/// progress; a playlist link copied to the clipboard; a field for the
-/// links of the other services.
+/// « Importer une playlist », the one import page since Breeze 3.2: a link
+/// just copied starts by itself, « Coller » does the rest; below, the music
+/// apps of the phone (to share or copy a playlist from) and the text or CSV
+/// files, which had a page of their own.
 ///
-/// Android lets no app read another app's data: the transfer goes through
-/// Android's share sheet, with the listener choosing each playlist.
+/// Android lets no app read another app's data: the import goes through
+/// links and Android's share sheet, with the listener choosing each
+/// playlist.
 class OndeaTransferPage extends StatefulWidget {
-  const OndeaTransferPage({super.key, this.transfer});
+  const OndeaTransferPage({
+    super.key,
+    this.transfer,
+    this.importCopied = true,
+    this.pickFile = pickPlaylistFile,
+  });
 
   /// The transfer to show (tests); [OndeaTransfer.instance] by default.
   final OndeaTransfer? transfer;
 
+  /// Whether a playlist link just copied starts as the page opens; not when
+  /// the page is opened to look at the imports (« Tout voir »).
+  final bool importCopied;
+
+  /// Picks and reads a file; null when nothing was picked.
+  final Future<ImportedPlaylist?> Function() pickFile;
+
   @override
   State<OndeaTransferPage> createState() => _OndeaTransferPageState();
+}
+
+/// A text export of Music or iTunes, or a CSV, picked on the phone. Throws
+/// [PlaylistImportException] when it holds no songs.
+Future<ImportedPlaylist?> pickPlaylistFile() async {
+  final picked = await FilePicker.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: ['txt', 'csv', 'tsv'],
+  );
+  final path = picked.firstOrNull?.path;
+  if (path == null) return null;
+  final file = File(path);
+  // Breeze 3.0.3: measured before it is read.
+  if (await file.length() > playlistFileMaxBytes) {
+    throw const PlaylistImportException(ImportError.badFile);
+  }
+  return parsePlaylistFile(
+    await file.readAsBytes(),
+    fileName: picked.first.name,
+  );
 }
 
 class _OndeaTransferPageState extends State<OndeaTransferPage> {
   late final OndeaTransfer _transfer =
       widget.transfer ?? OndeaTransfer.instance;
   final _link = TextEditingController();
-  final _linkFocus = FocusNode();
   late final AppLifecycleListener _lifecycle;
-  PlaylistLink? _clipboard;
   String? _linkError;
-  MusicService? _hintFor;
+  int _typed = 0;
+  bool _picking = false;
   Timer? _resumeCheck;
+
+  /// A field that grows by this much at once was pasted into, not typed in.
+  static const _pastedLength = 12;
 
   @override
   void initState() {
     super.initState();
     _transfer.start();
-    // After the frame: the card above the app listens to this value.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _transfer.assistantOpen.value++,
-    );
-    // Coming back from the music app: a copied link is offered, and an
-    // app installed meanwhile appears.
+    // After the frame: the card above the app listens to these values.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _transfer.assistantOpen.value++;
+      if (widget.importCopied) unawaited(_transfer.importCopied());
+    });
+    // Coming back from the music app: a copied link starts, and an app
+    // installed meanwhile appears.
     _lifecycle = AppLifecycleListener(onResume: _onResume);
     unawaited(_transfer.refreshApps());
-    unawaited(_checkClipboard());
   }
 
   @override
@@ -73,7 +111,6 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
     _resumeCheck?.cancel();
     _lifecycle.dispose();
     _link.dispose();
-    _linkFocus.dispose();
     final open = _transfer.assistantOpen;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => open.value = math.max(0, open.value - 1),
@@ -88,34 +125,58 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
     _resumeCheck?.cancel();
     _resumeCheck = Timer(
       const Duration(milliseconds: 400),
-      () => unawaited(_checkClipboard()),
+      () => unawaited(_transfer.importCopied()),
     );
   }
 
-  Future<void> _checkClipboard() async {
-    final link = await _transfer.clipboardOffer();
-    if (link != null && mounted) setState(() => _clipboard = link);
-  }
-
-  void _importClipboard() {
-    final link = _clipboard;
-    if (link == null) return;
-    _transfer.submit(link, origin: TransferOrigin.clipboard);
-    setState(() => _clipboard = null);
-  }
-
-  void _importLink() {
-    final link = recognizePlaylistLink(_link.text);
-    if (link == null) {
-      setState(
-        () => _linkError = TransfertStrings.of(context).linkNotRecognized,
-      );
-      return;
-    }
+  /// Imports every playlist link of [text]; false when it has none.
+  bool _importText(String? text) {
+    final links = recognizePlaylistLinks(text);
+    if (links.isEmpty) return false;
     FocusScope.of(context).unfocus();
-    _transfer.submit(link);
+    links.forEach(_transfer.submit);
     _link.clear();
+    _typed = 0;
     setState(() => _linkError = null);
+    return true;
+  }
+
+  void _onChanged(String text) {
+    final pasted = text.length - _typed >= _pastedLength;
+    _typed = text.length;
+    if (pasted && _importText(text)) return;
+    if (_linkError != null) setState(() => _linkError = null);
+  }
+
+  void _importField() {
+    if (_importText(_link.text)) return;
+    setState(() => _linkError = TransfertStrings.of(context).linkNotRecognized);
+  }
+
+  Future<void> _paste() async {
+    final text = await _transfer.copiedText();
+    if (!mounted || _importText(text)) return;
+    setState(() => _linkError = TransfertStrings.of(context).nothingCopied);
+  }
+
+  Future<void> _pickFile() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      final playlist = await widget.pickFile();
+      if (playlist != null) _transfer.submitFile(playlist);
+    } on Object catch (e, stackTrace) {
+      logger.log('Breeze import: file', error: e, stackTrace: stackTrace);
+      if (mounted) {
+        showToast(
+          context,
+          TransfertStrings.of(context).errFile,
+          icon: Icons.error_outline_rounded,
+        );
+      }
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _open(MusicApp app) async {
@@ -127,11 +188,6 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
         icon: Icons.error_outline_rounded,
       );
     }
-  }
-
-  void _pickService(MusicService service) {
-    setState(() => _hintFor = service);
-    _linkFocus.requestFocus();
   }
 
   @override
@@ -152,21 +208,14 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
             padding: EdgeInsets.fromLTRB(side, 14, side, 0),
             sliver: SliverList.list(
               children: [
-                _Intro(strings: s),
-                AnimatedSize(
-                  duration: OngakuMotion.medium,
-                  curve: OngakuMotion.curve,
-                  child: _clipboard == null
-                      ? const SizedBox(width: double.infinity)
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 18),
-                          child: _ClipboardCard(
-                            link: _clipboard!,
-                            onImport: _importClipboard,
-                            onDismiss: () => setState(() => _clipboard = null),
-                          ),
-                        ),
+                _LinkField(
+                  controller: _link,
+                  error: _linkError,
+                  onPaste: () => unawaited(_paste()),
+                  onSubmit: _importField,
+                  onChanged: _onChanged,
                 ),
+                _Note(s.services),
                 ListenableBuilder(
                   listenable: _transfer.queue,
                   builder: (context, _) => _Imports(queue: _transfer.queue),
@@ -174,45 +223,10 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
                 _SectionTitle(s.onThisPhone),
                 ValueListenableBuilder<List<MusicApp>?>(
                   valueListenable: _transfer.installedApps,
-                  builder: (context, apps, _) => _AppList(
-                    apps: apps,
+                  builder: (context, apps, _) => _Sources(
+                    apps: apps ?? const [],
                     onOpen: (app) => unawaited(_open(app)),
-                  ),
-                ),
-                _SectionTitle(s.otherServices),
-                ValueListenableBuilder<List<MusicApp>?>(
-                  valueListenable: _transfer.installedApps,
-                  builder: (context, apps, _) => _OtherServices(
-                    installed: {...?apps?.map((a) => a.service)},
-                    selected: _hintFor,
-                    onPick: _pickService,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _LinkField(
-                  controller: _link,
-                  focusNode: _linkFocus,
-                  error: _linkError,
-                  hint: _hintFor == null ? null : _exampleLink(_hintFor!),
-                  onSubmit: _importLink,
-                  onChanged: () {
-                    if (_linkError != null) setState(() => _linkError = null);
-                  },
-                ),
-                // Exports of the Music app (text) or of other tools (CSV):
-                // the import page reads files.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.upload_file_rounded, size: 20),
-                      label: Text(s.fromFile),
-                      onPressed: () => unawaited(
-                        GoRouter.of(context)
-                            .push('/settings/import-apple-music-playlist'),
-                      ),
-                    ),
+                    onFile: () => unawaited(_pickFile()),
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -226,64 +240,25 @@ class _OndeaTransferPageState extends State<OndeaTransferPage> {
   }
 }
 
-/// What a link of [service] looks like, as the field's hint.
-String _exampleLink(MusicService service) => switch (service) {
-  MusicService.spotify => 'https://open.spotify.com/playlist/…',
-  MusicService.deezer => 'https://www.deezer.com/playlist/…',
-  MusicService.appleMusic => 'https://music.apple.com/…/playlist/…',
-  MusicService.youtubeMusic => 'https://music.youtube.com/playlist?list=…',
-  MusicService.youtube => 'https://youtube.com/playlist?list=…',
-  MusicService.soundCloud => 'https://soundcloud.com/…/sets/…',
-  MusicService.tidal => 'https://tidal.com/browse/playlist/…',
-  MusicService.amazonMusic => 'https://music.amazon.com/playlists/…',
-  MusicService.qobuz => 'https://open.qobuz.com/playlist/…',
-};
+/// A small grey line under a block.
+class _Note extends StatelessWidget {
+  const _Note(this.text);
 
-class _Intro extends StatelessWidget {
-  const _Intro({required this.strings});
-
-  final TransfertStrings strings;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          strings.intro,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.35,
-            color: colorScheme.onSurface.withValues(alpha: 0.85),
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 13,
+          height: 1.3,
+          color: Theme.of(context).colorScheme.onSurface
+              .withValues(alpha: 0.55),
         ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Icon(
-                Icons.lock_outline_rounded,
-                size: 16,
-                color: colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                strings.privacy,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.3,
-                  color: colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 }
@@ -328,71 +303,6 @@ class _Block extends StatelessWidget {
       child: ColoredBox(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         child: Padding(padding: padding, child: child),
-      ),
-    );
-  }
-}
-
-class _ClipboardCard extends StatelessWidget {
-  const _ClipboardCard({
-    required this.link,
-    required this.onImport,
-    required this.onDismiss,
-  });
-
-  final PlaylistLink link;
-  final VoidCallback onImport;
-  final VoidCallback onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = TransfertStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    return _Block(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ServiceLogo(link.service, size: 44),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s.clipboardTitle,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      s.clipboardBody(link.service.label),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              TextButton(onPressed: onDismiss, child: Text(s.noThanks)),
-              FilledButton(onPressed: onImport, child: Text(s.importAction)),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -455,240 +365,139 @@ class _Imports extends StatelessWidget {
   }
 }
 
-class _AppList extends StatelessWidget {
-  const _AppList({required this.apps, required this.onOpen});
-
-  final List<MusicApp>? apps;
-  final ValueChanged<MusicApp> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = TransfertStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final apps = this.apps;
-    if (apps == null || apps.isEmpty) {
-      return _Block(
-        child: Row(
-          children: [
-            if (apps == null)
-              const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            else
-              Icon(
-                Icons.music_off_rounded,
-                color: colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                apps == null ? s.looking : s.noApps,
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const spacing = 12.0;
-        final columns = (constraints.maxWidth / 340).floor().clamp(1, 3);
-        final cardWidth =
-            (constraints.maxWidth - spacing * (columns - 1)) / columns;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: [
-                for (final app in apps)
-                  SizedBox(
-                    width: cardWidth,
-                    child: _AppCard(app: app, onOpen: () => onOpen(app)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                s.howToMore,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.3,
-                  color: colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _AppCard extends StatelessWidget {
-  const _AppCard({required this.app, required this.onOpen});
-
-  final MusicApp app;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = TransfertStrings.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    return _Block(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ServiceLogo(app.service, size: 44),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      app.name,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      s.howTo,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.25,
-                        color: colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: onOpen,
-            icon: const Icon(Icons.open_in_new_rounded, size: 18),
-            label: Text(s.transferFrom(app.name), textAlign: TextAlign.center),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(46),
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The services that are not on the phone: their links are pasted below.
-class _OtherServices extends StatelessWidget {
-  const _OtherServices({
-    required this.installed,
-    required this.selected,
-    required this.onPick,
+/// The music apps of the phone, opened to share or copy a playlist, then the
+/// files: one row each.
+class _Sources extends StatelessWidget {
+  const _Sources({
+    required this.apps,
+    required this.onOpen,
+    required this.onFile,
   });
 
-  final Set<MusicService> installed;
-  final MusicService? selected;
-  final ValueChanged<MusicService> onPick;
+  final List<MusicApp> apps;
+  final ValueChanged<MusicApp> onOpen;
+  final VoidCallback onFile;
 
   @override
   Widget build(BuildContext context) {
     final s = TransfertStrings.of(context);
     final colorScheme = Theme.of(context).colorScheme;
-    final others = [
-      for (final service in MusicService.values)
-        // YouTube's links are pasted like YouTube Music's.
-        if (!installed.contains(service) && service != MusicService.youtube)
-          service,
+    final rows = [
+      for (final app in apps)
+        _SourceRow(
+          service: app.service,
+          title: app.name,
+          trailing: Icons.open_in_new_rounded,
+          onTap: () => onOpen(app),
+        ),
+      _SourceRow(
+        service: MusicService.file,
+        title: s.fromFile,
+        trailing: Icons.chevron_right_rounded,
+        onTap: onFile,
+      ),
     ];
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Text(
-            s.otherServicesHelp,
-            style: TextStyle(
-              fontSize: 14,
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
+        AnimatedSize(
+          duration: OngakuMotion.medium,
+          curve: OngakuMotion.curve,
+          alignment: Alignment.topCenter,
+          child: Material(
+            color: colorScheme.surfaceContainerLow,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 0.5,
+                      thickness: 0.5,
+                      indent: 62,
+                      color: colorScheme.onSurface.withValues(alpha: 0.1),
+                    ),
+                  rows[i],
+                ],
+              ],
             ),
           ),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final service in others)
-              Semantics(
-                button: true,
-                selected: selected == service,
-                child: Material(
-                  color: selected == service
-                      ? colorScheme.primary.withValues(alpha: 0.14)
-                      : colorScheme.surfaceContainerLow,
-                  shape: const StadiumBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onPick(service),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ServiceLogo(service, size: 26),
-                          const SizedBox(width: 8),
-                          Text(
-                            service.label,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        if (apps.isNotEmpty) _Note(s.howTo),
+        _Note(s.privacy),
       ],
     );
   }
 }
 
+class _SourceRow extends StatelessWidget {
+  const _SourceRow({
+    required this.service,
+    required this.title,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  final MusicService service;
+  final String title;
+  final IconData trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            ServiceLogo(service, size: 34),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Icon(
+              trailing,
+              size: 20,
+              color: colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The link field and its one button: « Coller » while it is empty,
+/// « Importer » once something is typed. Pasting into it starts at once.
 class _LinkField extends StatelessWidget {
   const _LinkField({
     required this.controller,
-    required this.focusNode,
     required this.error,
-    required this.hint,
+    required this.onPaste,
     required this.onSubmit,
     required this.onChanged,
   });
 
   final TextEditingController controller;
-  final FocusNode focusNode;
   final String? error;
-  final String? hint;
+  final VoidCallback onPaste;
   final VoidCallback onSubmit;
-  final VoidCallback onChanged;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -696,18 +505,20 @@ class _LinkField extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final field = TextField(
       controller: controller,
-      focusNode: focusNode,
       keyboardType: TextInputType.url,
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: TextInputAction.go,
-      maxLength: 2048,
+      // Several lines: one line would glue the links of a list together.
+      minLines: 1,
+      maxLines: 3,
+      maxLength: 8192,
       maxLengthEnforcement: MaxLengthEnforcement.enforced,
       onSubmitted: (_) => onSubmit(),
-      onChanged: (_) => onChanged(),
+      onChanged: onChanged,
       decoration: InputDecoration(
         labelText: s.linkField,
-        hintText: hint ?? 'https://…',
+        hintText: 'https://…',
         errorText: error,
         errorMaxLines: 3,
         counterText: '',
@@ -715,23 +526,34 @@ class _LinkField extends StatelessWidget {
         filled: true,
         fillColor: colorScheme.surfaceContainerLow,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
         ),
       ),
     );
-    final button = FilledButton(
-      onPressed: onSubmit,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 54),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-      ),
-      child: Text(s.importLink),
+    final button = ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final empty = value.text.trim().isEmpty;
+        return FilledButton.icon(
+          onPressed: empty ? onPaste : onSubmit,
+          icon: Icon(
+            empty ? Icons.content_paste_rounded : Icons.arrow_downward_rounded,
+            size: 18,
+          ),
+          label: Text(empty ? s.paste : s.importAction),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        );
+      },
     );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < 360
+      builder: (context, constraints) =>
+          constraints.maxWidth < MediaQuery.textScalerOf(context).scale(320)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [field, const SizedBox(height: 10), button],

@@ -346,7 +346,7 @@ void main() {
     });
   });
 
-  testWidgets('« + » offers the four ways to start', (tester) async {
+  testWidgets('« + » offers the five ways to start', (tester) async {
     await tester.runAsync(() async {
       await show(
         tester,
@@ -362,6 +362,7 @@ void main() {
       await tester.tap(find.text('+'));
       await _settle(tester);
       expect(find.text(strings.emptyPlaylist), findsOneWidget);
+      expect(find.byKey(const ValueKey('breeze-add-import')), findsOneWidget);
       expect(find.text(strings.smartPlaylist), findsOneWidget);
       expect(find.text(strings.fromPhrase), findsOneWidget);
       expect(find.text(biblio.newFolder), findsOneWidget);

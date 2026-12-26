@@ -5,6 +5,7 @@ Studio: ORIKAMI.
 ## 3.2.0
 
 - Galaxy: your library in 3D, a star per artist, to turn with a finger and play with a touch
+- Simpler playlist import: in the library's + menu, from a copied link or one pasted in Search
 - SoundCloud import: songs missing from YouTube now play straight from SoundCloud
 - Songs played from SoundCloud say so in the list, with a link to their page
 

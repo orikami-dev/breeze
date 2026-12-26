@@ -219,7 +219,9 @@ class OndeaTransferReader implements TransferReader {
         MusicService.tidal ||
         MusicService.amazonMusic ||
         MusicService.qobuz => fetchPublicPlaylistPage(link.url, client: client),
-        MusicService.youtube || MusicService.youtubeMusic => throw StateError(
+        MusicService.file ||
+        MusicService.youtube ||
+        MusicService.youtubeMusic => throw StateError(
           'YouTube playlists are read by _youtube',
         ),
       };

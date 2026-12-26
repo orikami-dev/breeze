@@ -24,7 +24,10 @@ enum MusicService {
   soundCloud('SoundCloud'),
   tidal('TIDAL'),
   amazonMusic('Amazon Music'),
-  qobuz('Qobuz');
+  qobuz('Qobuz'),
+
+  /// Breeze 3.2: not a service, a text or CSV list read from the phone.
+  file('CSV');
 
   const MusicService(this.label);
 
@@ -141,6 +144,22 @@ PlaylistLink? recognizePlaylistLink(String? text) {
     if (parsed != null) return parsed;
   }
   return null;
+}
+
+/// Most playlists taken from one pasted text.
+const _maxPlaylists = 20;
+
+/// Every playlist or album link in [text], each playlist once, in order
+/// (Breeze 3.2: several links pasted at once).
+List<PlaylistLink> recognizePlaylistLinks(String? text) {
+  if (text == null || text.trim().isEmpty) return const [];
+  final found = <PlaylistLink>{};
+  for (final link in extractLinks(text)) {
+    final parsed = parsePlaylistUrl(link);
+    if (parsed != null) found.add(parsed);
+    if (found.length == _maxPlaylists) break;
+  }
+  return found.toList();
 }
 
 /// [url] as a playlist link, or null when it is not one (a song, an artist,

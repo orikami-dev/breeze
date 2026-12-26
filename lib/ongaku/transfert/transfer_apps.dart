@@ -54,6 +54,7 @@ IconData? serviceIcon(MusicService service) => switch (service) {
   MusicService.soundCloud => SimpleIcons.soundcloud,
   MusicService.tidal => SimpleIcons.tidal,
   MusicService.amazonMusic || MusicService.qobuz => null,
+  MusicService.file => Icons.description_rounded,
 };
 
 /// The service's colour, for its logo tile.
@@ -66,6 +67,7 @@ Color serviceColor(MusicService service) => switch (service) {
   MusicService.tidal => const Color(0xFF000000),
   MusicService.amazonMusic => const Color(0xFF1A98B9),
   MusicService.qobuz => const Color(0xFF0B5FD6),
+  MusicService.file => const Color(0xFF8E8E93),
 };
 
 /// The service's logo on a rounded tile of its colour.

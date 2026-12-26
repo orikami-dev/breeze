@@ -48,7 +48,6 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/screens/about_page.dart` | Breeze 3.0.2 (one page): `AboutPage` is only a name for `SettingsPage(section: 'about')`; « À propos et aide » holds everything (see « Breeze 3.0.2: À propos ») |
 | `lib/services/router_service.dart` (about) | Breeze 3.0.2: `/settings/about` has `redirect: … ondeaSettingsSectionPath('about')` (old links, notes, tests land on « À propos et aide »); no `AboutPage` import |
 | `lib/screens/playlist_page.dart`, `artist_page.dart` | round buttons above Play / Shuffle |
-| `lib/services/router_service.dart` (settings) | `ongakuImportRoutes` |
 | `lib/services/router_service.dart` (license) | `applicationVersion: ongakuVersion` |
 | `lib/services/update_manager.dart` | update check compares with `ongakuVersion` (Ongaku's releases, not Musify's) |
 | `lib/utilities/flutter_toast.dart` | a toast replaces the one on screen; quicker `ongakuToastAnimation` |
@@ -241,7 +240,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/screens/playlist_page.dart`, `lib/screens/user_songs_page.dart` | Ondéa 2.0: multi-select, `.ondeaSongSelection(...)` on the `Scaffold` and `.ondeaSelectable(song)` on each `SongBar` (long press, action bar) |
 | `lib/services/router_service.dart` | Ondéa 2.0: `ondeaRecapRoute()` ("Votre année en musique", top level) and `ondeaBackupRoute(_pushPage)` (Settings > Sauvegarde) |
 | `lib/main.dart` (app builder) | Ondéa 2.0: `OndeaTransferHost` inside `OngakuSystemBars`: the music transfer's progress card above the app; listens to shared playlist links (`lib/ongaku/transfert/`) |
-| `lib/services/router_service.dart` (settings) | Ondéa 2.0: `ondeaTransferRoutes(_pushPage)` (`/settings/transfer`, Transférer votre musique) |
+| `lib/services/router_service.dart` (settings) | Ondéa 2.0: `ondeaTransferRoutes(_pushPage)` (`/settings/transfer`, « Importer une playlist ») |
 | `android/app/src/main/AndroidManifest.xml` (transfer) | Ondéa 2.0: `<queries>` naming the eight music app packages, and the `OndeaTransferInit` provider, which adds the transfer channel (`android/app/src/main/kotlin/dev/orikami/breeze/transfer/`) to audio_service's Flutter engine |
 | `lib/services/audio_service.dart` (recommendations) | Ondéa: `ondeaWatchListening(this)` in the handler's constructor: listening signals for the recommendations (`lib/ongaku/reco/`), observed from the handler's streams |
 | `lib/services/common_services.dart` (recommendations) | Ondéa: `getSimilarSong` walks `ondeaRankSimilar(relatedSongs, ...)`: the endless radio's next song ranked by the taste profile, songs set aside, skipped often or by a blocked artist left out |
@@ -732,13 +731,18 @@ Code in `lib/ongaku/transfert/`, strings in
 - Android lets no app read another app's data, and Ondéa does not try. The
   transfer goes through the share sheet: the listener opens a playlist in
   their music app, then Partager > Ondéa. Nothing else is automated.
-- Assistant "Transférer votre musique" (`/settings/transfer`,
-  `transfer_page.dart`): the music apps found on the phone (Spotify, Deezer,
-  YouTube Music, Apple Music, Amazon Music, TIDAL, SoundCloud, Qobuz), each
-  with its logo and "Transférer depuis X", which opens the app on its home
-  screen (launch intent: no library deep link of these apps is documented
-  well enough to rely on). The other services are listed under it, with a
-  field for a pasted link.
+- Page « Importer une playlist » (`/settings/transfer`,
+  `transfer_page.dart`), the only import page since Breeze 3.2: the link
+  field, whose button is « Coller » while it is empty (a link pasted into
+  the field starts at once, several links are several imports); the imports;
+  the music apps found on the phone, each opened on its home screen (launch
+  intent: no library deep link of these apps is documented well enough to
+  rely on); the text or CSV file (`OndeaTransfer.submitFile`, in the same
+  queue as the links).
+- Ways in (Breeze 3.2): the library's « + » (`showOndeaAddMenu`), the empty
+  Playlists page, Settings > Sources, the library card, and Search: a
+  playlist link in the field shows `OndeaLinkCard` instead of being searched
+  (`_takeLink` in `unified_search_view.dart`).
 - Detection: channel `ondea/transfer` (`installed`, `open`), only for the
   eight packages declared in `<queries>` and allowed in the plugin; no
   `QUERY_ALL_PACKAGES`. `MusicAppDetector` returns nothing off Android.
@@ -759,16 +763,16 @@ Code in `lib/ongaku/transfert/`, strings in
   import with songs found out of the total, open for 6 s then folded into
   one line; Ouvrir, copy the missing songs, Réessayer, Mettre à jour.
   Hidden while the assistant is open.
-- Clipboard: a playlist link copied in another app is offered ("Importer
-  cette playlist ?") only when the assistant opens or comes back to the
-  front (Android 12+ shows a notice at each read), once per link.
+- Clipboard: a playlist link just copied starts by itself
+  (`OndeaTransfer.importCopied`) when the import page opens or comes back to
+  the front, never elsewhere (Android 12+ shows a notice at each read), once
+  per link; « Tout voir » opens the page without it (`?view=imports`).
 - Hive: `user` / `ondeaTransferImports` (source key → playlist made, kept
   in backups), `userNoBackup` / `ondeaTransferOffered` (last 50 links
-  offered), `settings` / `ondeaTransferCardHidden`.
+  started or pasted), `settings` / `ondeaTransferCardHidden`.
 - For the integrator: `ondeaTransferSettingsEntry(context)` (and
   `ondeaTransferSettingsTerms(context)`) for Réglages > Sources;
-  `OndeaTransferCard()` ("Vous avez Spotify : transférez vos playlists en
-  2 touches") for the Library or Home: it takes no space unless an app is found,
+  `OndeaTransferCard()` (« Importez vos playlists Spotify ») for the Library or Home: it takes no space unless an app is found,
   nothing was transferred and it was not closed.
 - Tests: `test/ondea_transfer_links_test.dart`, `test/ondea_transfer_test.dart`.
 ## Ondéa 2.0: recommendations
@@ -1861,7 +1865,8 @@ with saved answers (`test/breeze_release_checks_test.dart`, `test/release_checks
   800, `scripts/subset_inter.sh`) instead of five static files; `test/breeze_inter_weights_test.dart`.
 * **Old settings routes** (`breezeOldSettingsPaths` in `lib/ongaku/ongaku_routes.dart`):
   `/settings/equalizer` goes to Breeze's equalizer, the Spotify, Deezer and SoundCloud import
-  links go to the transfer page. Their pages, unreachable, are removed.
+  links go to the import page. Their pages, unreachable, are removed; the file and Apple Music
+  one (`import-apple-music-playlist`) too since Breeze 3.2.
 
 ## Breeze 3.2
 

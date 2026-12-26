@@ -62,15 +62,6 @@ class OngakuStrings {
   String get lyricsAlreadyYours => _t('lyricsAlreadyYours');
   String get sleepTimer => _t('sleepTimer');
   String get endOfSong => _t('endOfSong');
-  String get importAppleHelp => _t('importAppleHelp');
-  String get importLink => _t('importLink');
-  String get importRead => _t('importRead');
-  String get importFile => _t('importFile');
-  String get importErrLink => _t('importErrLink');
-  String get importErrNotFound => _t('importErrNotFound');
-  String get importErrPrivate => _t('importErrPrivate');
-  String get importErrNetwork => _t('importErrNetwork');
-  String get importErrFile => _t('importErrFile');
   String get recentlyPlayed => _t('recentlyPlayed');
   String get updateRefused => _t('updateRefused');
   String get updateAllow => _t('updateAllow');
@@ -216,8 +207,6 @@ class OngakuStrings {
   String replayMonth(String month) =>
       _t('replayMonth').replaceAll('{month}', month);
   String themeTitle(PlaylistTheme theme) => _t('theme_${theme.name}');
-  String importTracksRead(int n) =>
-      _t('importTracksRead').replaceAll('{n}', '$n');
   String minShort(int n) => _t('minShort').replaceAll('{n}', '$n');
   String songsAdded(int n) => _t('songsAdded').replaceAll('{n}', '$n');
   String songCount(int n) =>
@@ -263,15 +252,6 @@ class OngakuStrings {
       'moreOptions': 'More',
       'nowPlaying': 'Now Playing',
       'stats': 'Listening Stats',
-      'importAppleHelp': 'Paste a public Apple Music playlist or album link, or pick a Text export from Music or iTunes. Songs are found on YouTube.',
-      'importLink': 'Playlist link',
-      'importRead': 'Read playlist',
-      'importFile': 'Choose a file',
-      'importTracksRead': '{n} songs read',
-      'importErrLink': 'Not a playlist or album link',
-      'importErrNotFound': 'Playlist not found',
-      'importErrPrivate': 'No songs read. Is the playlist public?',
-      'importErrNetwork': 'No response. Try again later.',
       'aboutOngakuRole': 'Breeze creator',
       'aboutOriginalRole': 'Musify · original creator',
       'website': 'Website',
@@ -424,7 +404,6 @@ class OngakuStrings {
       'theme_rock': 'Rock and Alternative',
       'theme_world': 'Around the World',
       'theme_other': 'More to Explore',
-      'importErrFile': 'No song list in this file. Export in Text format.',
     },
     'fr': {
       'localFiles': 'Fichiers locaux',
@@ -465,15 +444,6 @@ class OngakuStrings {
       'moreOptions': 'Plus',
       'nowPlaying': 'À l\'écoute',
       'stats': 'Statistiques d\'écoute',
-      'importAppleHelp': 'Collez le lien d\'une playlist ou d\'un album Apple Music public, ou choisissez un export Texte de Musique ou iTunes. Les titres sont cherchés sur YouTube.',
-      'importLink': 'Lien de la playlist',
-      'importRead': 'Lire la playlist',
-      'importFile': 'Choisir un fichier',
-      'importTracksRead': '{n} titres lus',
-      'importErrLink': 'Lien de playlist ou d\'album invalide',
-      'importErrNotFound': 'Playlist introuvable',
-      'importErrPrivate': 'Aucun titre lu. La playlist est-elle publique ?',
-      'importErrNetwork': 'Pas de réponse. Réessayez plus tard.',
       'aboutOngakuRole': 'Créateur de Breeze',
       'aboutOriginalRole': 'Musify · créateur original',
       'website': 'Site web',
@@ -624,7 +594,6 @@ class OngakuStrings {
       'theme_rock': 'Rock et alternatif',
       'theme_world': 'Autour du monde',
       'theme_other': 'À découvrir',
-      'importErrFile': 'Aucune liste de titres. Exportez au format Texte.',
     },
   };
 }

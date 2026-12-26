@@ -30,8 +30,12 @@ export 'package:musify/ongaku/transfert/transfer_progress.dart'
 List<GoRoute> ondeaTransferRoutes(PushPageBuilder pushPage) => [
   GoRoute(
     path: 'transfer',
-    pageBuilder: (context, state) =>
-        pushPage(child: const OndeaTransferPage(), state: state),
+    pageBuilder: (context, state) => pushPage(
+      child: OndeaTransferPage(
+        importCopied: state.uri.queryParameters['view'] != 'imports',
+      ),
+      state: state,
+    ),
   ),
 ];
 
@@ -49,7 +53,7 @@ List<String> ondeaTransferSettingsTerms(BuildContext context) {
   ];
 }
 
-/// The "Transférer ta musique" row, for the Sources section of the
+/// The « Importer une playlist » row, for the Sources section of the
 /// settings. Names the music apps found on the phone.
 Widget ondeaTransferSettingsEntry(BuildContext context) =>
     const _TransferEntry();
@@ -79,7 +83,7 @@ class _TransferEntryState extends State<_TransferEntry> {
       valueListenable: _transfer.installedApps,
       builder: (context, apps, _) => OngakuSettingsRow(
         title: s.title,
-        icon: FluentIcons.arrow_swap_24_regular,
+        icon: FluentIcons.arrow_download_24_regular,
         description: apps == null || apps.isEmpty
             ? s.entryDescription
             : s.detected([for (final app in apps) app.name]),
@@ -89,7 +93,7 @@ class _TransferEntryState extends State<_TransferEntry> {
   }
 }
 
-/// "Tu as Spotify : transfère tes playlists en 2 taps", for the Library or
+/// « Importez vos playlists Spotify », for the Library or
 /// Home. Shows only on Android, when a music app is found, nothing was
 /// transferred yet and the card was not closed; takes no space otherwise.
 class OndeaTransferCard extends StatefulWidget {

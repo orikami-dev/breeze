@@ -60,7 +60,7 @@ enum TransferStage {
   cancelled,
 }
 
-enum TransferOrigin { share, clipboard, link }
+enum TransferOrigin { share, clipboard, link, file }
 
 enum SubmitResult {
   /// A new import, in line.
@@ -77,13 +77,17 @@ enum SubmitResult {
 /// One playlist being transferred. The fields change as it goes; the queue
 /// notifies its listeners after each change.
 class TransferJob {
-  TransferJob._(this.id, this.link, this.origin);
+  TransferJob._(this.id, this.link, this.origin, [this.source])
+    : name = source?.name;
 
   final int id;
   final TransferOrigin origin;
 
   /// The shared link, then the playlist it leads to once followed.
   PlaylistLink link;
+
+  /// Breeze 3.2: the playlist itself when it is already read (a file).
+  final TransferSource? source;
   TransferStage stage = TransferStage.waiting;
 
   /// Add the new songs to the playlist made last time instead of making a
@@ -201,11 +205,13 @@ class TransferQueue extends ChangeNotifier {
   }
 
   /// Puts [link] in line. With [quietIfKnown] (a share received again when
-  /// the app restarts), a playlist imported before is left alone.
+  /// the app restarts), a playlist imported before is left alone. [source]:
+  /// a playlist already read (a file), which no service is asked for.
   SubmitResult submit(
     PlaylistLink link, {
     TransferOrigin origin = TransferOrigin.share,
     bool quietIfKnown = false,
+    TransferSource? source,
   }) {
     if (_activeWith(link.key, except: null) != null) {
       return SubmitResult.alreadyQueued;
@@ -214,7 +220,7 @@ class TransferQueue extends ChangeNotifier {
     if (known != null && quietIfKnown) return SubmitResult.alreadyImported;
     // The same playlist's finished card makes room for the new one.
     _jobs.removeWhere((job) => job.finished && job.link.key == link.key);
-    final job = TransferJob._(_nextId++, link, origin);
+    final job = TransferJob._(_nextId++, link, origin, source);
     if (known != null) _markKnown(job, known);
     _jobs.add(job);
     notifyListeners();
@@ -337,8 +343,13 @@ class TransferQueue extends ChangeNotifier {
       }
       if (job._cancelled) return _set(job, TransferStage.cancelled);
 
-      _set(job, TransferStage.reading);
-      final source = await reader.read(job.link);
+      final TransferSource source;
+      if (job.source case final read?) {
+        source = read;
+      } else {
+        _set(job, TransferStage.reading);
+        source = await reader.read(job.link);
+      }
       if (job._cancelled) return _set(job, TransferStage.cancelled);
       final record = job.update ? knownRecord(job.link.key) : null;
       final name = source.name?.trim();
