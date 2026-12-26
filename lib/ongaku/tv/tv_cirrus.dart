@@ -29,6 +29,8 @@ import 'package:flutter/widgets.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/ongaku/l10n/tv_player_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
+import 'package:musify/ongaku/lecteur/stream_resolve.dart'
+    show ResolveFailureKind, classifyResolveError;
 import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/reprise/resume_binding.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart' show ondeaBehindClip;
@@ -213,9 +215,13 @@ Future<void> breezeTvPlayLink(String? value) async {
     final overlay = NavigationManager.parentNavigatorKey.currentState?.overlay;
     if (link != _link || overlay == null) return;
     final strings = TvPlayerStrings.of(overlay.context);
+    // YouTube's check page in place of the song's: the limit, not the song.
+    final limited =
+        BreezeYoutubeCalm.on ||
+        classifyResolveError(e) == ResolveFailureKind.blocked;
     showOndeaBanner(
       overlay,
-      BreezeYoutubeCalm.on ? strings.clipLimited : strings.linkFailed,
+      limited ? strings.clipLimited : strings.linkFailed,
     );
   }
 }

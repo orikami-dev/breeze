@@ -12,18 +12,22 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:musify/models/position_data.dart';
+import 'package:musify/ongaku/l10n/tv_player_strings.dart';
 import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/tv/tv_cirrus.dart';
 import 'package:musify/ongaku/tv/tv_player.dart';
 import 'package:musify/ongaku/video/clip_match.dart';
 import 'package:musify/ongaku/video/clip_resolver.dart';
+import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart'
+    show VideoId, VideoUnavailableException, WatchPageUnavailableException;
 
 final _transport = _Transport();
 final _opened = <Map<Object?, Object?>>[];
@@ -314,6 +318,42 @@ void main() {
         expect(_transport.calls, ['pause', 'song bbbbbbbbbbb']);
       },
     );
+
+    testWidgets('a song that cannot be read says why, on screen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: NavigationManager.parentNavigatorKey,
+          home: const SizedBox(),
+        ),
+      );
+      Future<void> open(Object error) async {
+        breezeTvSongOf = (id) => Future.error(error);
+        await breezeTvPlayLink('https://youtu.be/aaaaaaaaaaa');
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+      }
+
+      await open(VideoUnavailableException('gone'));
+      expect(find.text("Couldn't play this song."), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+      expect(find.text("Couldn't play this song."), findsNothing);
+
+      // YouTube asks for a check: it limits the requests.
+      await open(
+        WatchPageUnavailableException(
+          VideoId('aaaaaaaaaaa'),
+          hint: 'bot-check',
+        ),
+      );
+      final limited = TvPlayerStrings.of(
+        tester.element(find.byType(SizedBox).first),
+      ).clipLimited;
+      expect(find.text(limited), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 4));
+      expect(_transport.calls, isEmpty);
+    });
   });
 }
 
