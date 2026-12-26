@@ -259,7 +259,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/main.dart` (mises à jour) | Breeze 2.3: `BreezeUpdates.atStart(mayCheck: kReleaseMode)` after the first frame (quiet check, update pop-up, « Quoi de neuf »; `lib/ongaku/maj/`); Musify's `checkAppUpdates()` no longer runs at start. `ongakuEnableAutoUpdatesOnce()` now only sets the default (on) when no choice is stored |
 | `lib/screens/settings_page.dart` (mises à jour) | Breeze 2.3: « Rechercher une mise à jour » is `BreezeCheckUpdateRow` (says « Breeze 2.4 disponible » with a dot when one waits; the tap still calls `ongakuCheckUpdatesNow`, now the pop-up); « Vérifier au démarrage » shows on when unset (`value ?? true`) |
 | `lib/main.dart` (écrans) | Breeze 3.0: MaterialApp's `builder` wraps `OndeaTransferHost` in `BreezeTvLayer` (`lib/ongaku/tv/tv_focus.dart`): nothing on a phone; on a TV the 10-foot text, the remote's focus ring and its search key |
-| `android/app/src/main/AndroidManifest.xml` (écrans) | Breeze 3.0: `uses-feature` leanback, touchscreen, wifi, bluetooth and microphone not required; `android:banner` on the application; a MAIN + `LEANBACK_LAUNCHER` filter on `AudioServiceActivity` (the TV launcher's entry; phone launchers keep the theme aliases) |
+| `android/app/src/main/AndroidManifest.xml` (écrans) | Breeze 3.0: `uses-feature` leanback, touchscreen, wifi, bluetooth and microphone not required; `android:banner` on the application; MAIN + `LEANBACK_LAUNCHER` on one alias per theme (`dev.orikami.breeze.tv.*`, Breeze 3.3; phone launchers keep `dev.orikami.breeze.palette.*`) |
 | `android/app/build.gradle.kts` (léger 3.0) | Breeze 3.0: `copyFlutterAssets*` tasks delete `packages/media_kit/assets/web/` (hls.js, web only) from their output (-108 KB) |
 | `packages/ongaku_android/.../OngakuAndroidPlugin.kt` (écrans) | Breeze 3.0: `TvChannel.attach` / `detach` (channel `ongaku_android/tv`, `TvChannel.kt`) |
 
@@ -1423,7 +1423,7 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
 * Search key of the remote (KEYCODE_SEARCH): Android's speech recognition (`OndeaVoiceSearch`), then
   the words in Search; without a recognition service, Search alone. « Ok Google, mets X sur Breeze »
   goes through `BreezeLinkActivity`'s `MEDIA_PLAY_FROM_SEARCH` (2.5) and the media session.
-* Manifest: `LEANBACK_LAUNCHER` on `AudioServiceActivity`, banner `drawable-xhdpi/breeze_tv_banner.webp`
+* Manifest: `LEANBACK_LAUNCHER` (on an alias per theme since 3.3), banner `drawable-xhdpi/breeze_tv_banner.webp`
   (3.1.1: 640 x 360 px = 320 x 180 dp, a card, `scripts/make_tv_banner.py`; « Breeze » is the same word in every language), leanback, touchscreen,
   Wi-Fi, Bluetooth and microphone not required (RECORD_AUDIO comes from `ongaku_sound`).
 * Tests: `test/breeze_tv_test.dart` (960 x 540 and 1920 x 1080: TV pages, rows with memory, rail
@@ -1465,11 +1465,9 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   each side (`BreezeTvLayer.safeInsets`, given to the app as `MediaQuery.padding`); the shell keeps
   the rail and every page inside it and cuts them there; text × 1 (was 1.12), smaller cards (124 /
   196 dp) and rail (72 / 224 dp). A TV page with nothing selected takes the remote (first row, first
-  control, else the rail). Never on a TV: the launcher-icon alias switch
-  (`ondeaSwitchesLauncherIcon`, and the native side refuses on a leanback device): it closed the app
-  on its first launch. Banner: one full-bleed card 640 x 360 px (`scripts/make_tv_banner.py`), on
-  the application and the launcher activity; the theme aliases (LAUNCHER only) fall back to the
-  application's banner if a TV launcher lists them. Tests `test/breeze_tv_motion_test.dart`, the
+  control, else the rail). The launcher-icon switch closed the app on its first launch on a TV: off
+  there in 3.1.1, back in 3.3 with a card per theme (« the TV's card follows the theme » below). Banner: one full-bleed card 640 x 360 px (`scripts/make_tv_banner.py`), on
+  the application and, since 3.3, each TV alias. Tests `test/breeze_tv_motion_test.dart`, the
   safe-area test in `test/breeze_tv_pages_test.dart`, « the remote is never lost » in
   `test/breeze_tv_test.dart`; captures `captures-3.1.1/fluidite/`.
 
@@ -1955,6 +1953,17 @@ Measured on a real TV (Android 11, 32-bit, 960 x 540 dp): the screen froze
   show Breeze on a dark background (`drawable/breeze_tv_launch.xml`) in both
   LaunchTheme and NormalTheme, until Flutter's first picture. It was the
   phone's plain day colour: a white screen. Phones keep the plain colour.
-* **À propos et aide on a TV**: the launcher's card
-  (`assets/icons/breeze_tv_banner.webp`). It, the banner and the opening logo
-  come from `scripts/make_tv_banner.py`.
+* **The TV's card follows the theme** (Orikami, 2026-12-26), like a phone's
+  icon: aliases `dev.orikami.breeze.tv.<theme>` (LEANBACK_LAUNCHER only, one
+  enabled) with their own banner, `breeze_tv_banner[_<theme>].webp`.
+  `setLauncherIcon` switches the family of the device (phone icons or TV
+  cards), only when the app is hidden and only if the theme changed. About
+  1 s later (10 s before Android 11) Android closes the task that was started
+  from the alias now disabled, and tells the audio service that the task is
+  gone. So: `ondeaTaskClosedByIcon` keeps the music on in `onTaskRemoved`
+  (phones too: it would have stopped), and `keepLauncherIcon` puts the alias
+  back if the app returns to the front before that. The opening screen keeps
+  Breeze's own colours: Android draws it before the app runs.
+* **À propos et aide on a TV**: the launcher's card of the theme
+  (`assets/icons/tv/<theme>.webp`). The cards and the opening logo come from
+  `scripts/make_tv_banner.py`.

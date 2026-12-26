@@ -11,6 +11,7 @@ Studio: ORIKAMI.
 - Android TV: moods and genres with their icons in Explore, and radio stations in Search
 - Android TV: opens much faster, straight in the right format
 - Android TV: the player opens as soon as you choose a song
+- Android TV: Breeze's card on the home screen takes the colours of the chosen theme
 - Playback: far fewer requests to YouTube, and a clear message when it limits them
 - Android TV: Sound layer is now its own setting, in Sound
 

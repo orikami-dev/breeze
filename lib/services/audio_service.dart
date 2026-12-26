@@ -46,6 +46,8 @@ import 'package:musify/ongaku/services/ongaku_notification.dart';
 import 'package:musify/ongaku/sound/playback_effects.dart';
 import 'package:musify/ongaku/sources/ondea_source.dart';
 import 'package:musify/ongaku/storage/storage_hooks.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart'
+    show ondeaTaskClosedByIcon; // Breeze 3.3
 import 'package:musify/ongaku/tv/tv_player.dart' show breezePlaybackChosen;
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
@@ -1830,6 +1832,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> onTaskRemoved() async {
+    // Breeze 3.3: the theme's launcher entry changed, nobody closed the app.
+    if (ondeaTaskClosedByIcon()) return;
     try {
       await stop();
       if (isMobilePlatform) {

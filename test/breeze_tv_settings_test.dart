@@ -608,18 +608,32 @@ void main() {
             w.image is AssetImage &&
             (w.image as AssetImage).assetName == 'assets/icons/$name',
       );
-      expect(card('breeze_tv_banner.webp'), findsOneWidget);
+      expect(card('tv/ongaku.webp'), findsOneWidget);
       expect(card('ondea_banner.webp'), findsNothing);
-      final size = tester.getSize(card('breeze_tv_banner.webp'));
+      final size = tester.getSize(card('tv/ongaku.webp'));
       expect(size.width / size.height, closeTo(16 / 9, 0.01));
       if (_shots) {
         await precacheImage(
-          const AssetImage('assets/icons/breeze_tv_banner.webp'),
-          tester.element(card('breeze_tv_banner.webp')),
+          const AssetImage('assets/icons/tv/ongaku.webp'),
+          tester.element(card('tv/ongaku.webp')),
         );
         await _pump(tester);
       }
       await _capture(tester, 'tv-settings-about');
+      // In the colours of the theme, like the launcher's.
+      addTearDown(() => ongakuPalette.value = OngakuPalette.base);
+      ongakuPalette.value = OngakuPalette.ai;
+      await _pump(tester);
+      if (_shots) {
+        await precacheImage(
+          const AssetImage('assets/icons/tv/ai.webp'),
+          tester.element(card('tv/ai.webp')),
+        );
+        await _pump(tester);
+      }
+      expect(card('tv/ai.webp'), findsOneWidget);
+      expect(card('tv/ongaku.webp'), findsNothing);
+      await _capture(tester, 'tv-settings-about-ocean');
     });
   });
 

@@ -15,6 +15,7 @@ import 'package:musify/ongaku/brand.dart';
 import 'package:musify/ongaku/l10n/marque_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/maj/whats_new.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/utilities/url_launcher.dart';
@@ -39,12 +40,15 @@ class OngakuAboutHeader extends StatelessWidget {
           image: true,
           child: ExcludeSemantics(
             // Breeze 3.3 (Orikami): a TV shows the app's card, the one of
-            // its home screen (scripts/make_tv_banner.py).
+            // its home screen in this theme (scripts/make_tv_banner.py).
             child: BreezeTv.active.value
-                ? const _Banner(
-                    'assets/icons/breeze_tv_banner.webp',
-                    ratio: 16 / 9,
-                    maxWidth: 320,
+                ? ValueListenableBuilder<OngakuPalette>(
+                    valueListenable: ongakuPalette,
+                    builder: (context, palette, _) => _Banner(
+                      'assets/icons/tv/${palette.name}.webp',
+                      ratio: 16 / 9,
+                      maxWidth: 320,
+                    ),
                   )
                 : const _Banner('assets/icons/ondea_banner.webp'),
           ),

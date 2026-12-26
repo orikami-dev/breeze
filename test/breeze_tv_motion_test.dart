@@ -4,13 +4,14 @@
 // of the background colour in 120 ms) and Back is a cut; the glass has no
 // blur and no shadow; pictures are decoded at the size they are shown; the
 // safe area of a TV is 5 % on each side. A phone keeps the iOS slide. The
-// launcher icon never changes on a TV.
+// launcher entry (icon or card) follows the theme.
 
 import 'dart:async';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
 import 'package:flutter/rendering.dart' show RenderOffstage;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,20 +69,81 @@ void main() {
     );
   });
 
-  test('the launcher icon follows the theme on an Android phone, never on '
-      'a TV (the switch closed the app on its first launch there)', () {
+  testWidgets('the launcher entry follows the theme when the app is hidden, '
+      'and the music goes on', (tester) async {
+    const channel = MethodChannel('ongaku_sound');
+    final calls = <String>[];
+    var changed = true;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'setOpeningMode') return true;
+      final palette = (call.arguments as Map?)?['palette'];
+      calls.add([call.method, ?palette].join(' '));
+      return changed;
+    });
+    final mode = themes.themeMode;
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      );
+      ongakuPalette.value = OngakuPalette.base;
+      themes.themeMode = mode;
+    });
+    Future<void> hide() async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+    }
+
+    Future<void> show() async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+    }
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    ongakuWatchPaletteIcon();
+    themes.themeMode = ThemeMode.dark;
+    ongakuPalette.value = OngakuPalette.ai;
+    await tester.pump();
+    // Never in front: Android closes the task of an entry that goes away.
+    expect(calls, isEmpty);
+    await hide();
+    expect(calls, ['setLauncherIcon ai']);
+    // The task goes with the old entry: nobody closed the app. Once only.
+    expect(ondeaTaskClosedByIcon(), isTrue);
+    expect(ondeaTaskClosedByIcon(), isFalse);
+
+    // Back at once: the entry the app was started from stays for now.
+    calls.clear();
+    await show();
+    expect(calls, isEmpty);
+    await hide();
+    await show();
+    expect(calls, ['setLauncherIcon ai', 'keepLauncherIcon']);
+    expect(ondeaTaskClosedByIcon(), isFalse);
+
+    // Nothing changed: closing the app stops the music, as before.
+    changed = false;
+    calls.clear();
+    await hide();
+    expect(calls, ['setLauncherIcon ai']);
+    expect(ondeaTaskClosedByIcon(), isFalse);
+    // And long after a change too.
+    changed = true;
+    await show();
+    await hide();
     expect(
-      ondeaSwitchesLauncherIcon(platform: TargetPlatform.android, tv: false),
-      isTrue,
-    );
-    expect(
-      ondeaSwitchesLauncherIcon(platform: TargetPlatform.android, tv: true),
+      ondeaTaskClosedByIcon(DateTime.now().add(const Duration(minutes: 1))),
       isFalse,
     );
-    expect(
-      ondeaSwitchesLauncherIcon(platform: TargetPlatform.linux, tv: false),
-      isFalse,
-    );
+    await show();
   });
 
   test('a TV keeps a small image cache', () {

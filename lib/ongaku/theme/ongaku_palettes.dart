@@ -8,11 +8,12 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:musify/ongaku/tv/tv_mode.dart' show BreezeTv;
 import 'package:musify/theme/app_themes.dart' show themeMode;
 
 /// Page, card and text colours of a palette, for day or night.
@@ -323,35 +324,44 @@ AppLifecycleListener? _iconListener;
 String ondeaLauncherAlias(OngakuPalette palette, ThemeMode mode) =>
     mode == ThemeMode.system ? '${palette.iconName}_auto' : palette.iconName;
 
-/// Breeze 3.1.1: whether the launcher icon follows the theme. Never on a
-/// TV: its launcher shows the banner, not these icons, and switching the
-/// launcher aliases there closed the app on its first launch (Orikami's
-/// TV, 2026-12-19: started from an alias, the task went with it).
-bool ondeaSwitchesLauncherIcon({
-  required TargetPlatform platform,
-  required bool tv,
-}) => platform == TargetPlatform.android && !tv;
+/// Breeze 3.3: when the launcher entry last changed, until Android has
+/// closed the task that was started from the old one.
+DateTime? _iconSwitchedAt;
 
-/// Keeps the launcher icon on the theme's, and the opening screen on the
-/// app's day or night mode (Android).
+/// Whether the app's task was closed by the change of its launcher entry, and
+/// not by the user: the music goes on (asked by the audio handler). Android
+/// acts 1 s after the change, 10 s after before Android 11.
+bool ondeaTaskClosedByIcon([DateTime? now]) {
+  final at = _iconSwitchedAt;
+  _iconSwitchedAt = null;
+  return at != null &&
+      (now ?? DateTime.now()).difference(at) < const Duration(seconds: 15);
+}
+
+/// Keeps the launcher entry on the theme's (a phone's icon; a TV's card, one
+/// per theme since Breeze 3.3, Orikami, 2026-12-26), and the opening screen
+/// on the app's day or night mode (Android).
 void ongakuWatchPaletteIcon() {
   if (defaultTargetPlatform != TargetPlatform.android) return;
+  Future<bool?> ask(String method, [Map<String, String>? arguments]) => _channel
+      .invokeMethod<bool>(method, arguments)
+      .catchError((Object _) => null);
   _iconListener ??= AppLifecycleListener(
-    onHide: () {
-      if (ondeaSwitchesLauncherIcon(
-        platform: defaultTargetPlatform,
-        tv: BreezeTv.active.value,
-      )) {
-        _channel
-            .invokeMethod('setLauncherIcon', {
-              'palette': ondeaLauncherAlias(ongakuPalette.value, themeMode),
-            })
-            .catchError((Object _) => null);
-      }
+    onHide: () async {
       // The next opening screen takes the app's day or night mode.
-      _channel
-          .invokeMethod('setOpeningMode', {'mode': themeMode.name})
-          .catchError((Object _) => null);
+      unawaited(ask('setOpeningMode', {'mode': themeMode.name}));
+      final at = _iconSwitchedAt = DateTime.now();
+      final changed = await ask('setLauncherIcon', {
+        'palette': ondeaLauncherAlias(ongakuPalette.value, themeMode),
+      });
+      if (changed != true && _iconSwitchedAt == at) _iconSwitchedAt = null;
+    },
+    // Back at once, before Android has closed the task of the old entry:
+    // that entry stays until the next time the app is hidden.
+    onShow: () async {
+      if (_iconSwitchedAt == null) return;
+      _iconSwitchedAt = null;
+      await ask('keepLauncherIcon');
     },
   );
 }

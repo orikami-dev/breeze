@@ -92,6 +92,9 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
         /** Launcher aliases in the app manifest, one per theme. */
         const val PALETTE_ALIAS = "dev.orikami.breeze.palette."
+
+        // Breeze 3.3: the same for a TV, whose home screen shows a card.
+        const val TV_ALIAS = "dev.orikami.breeze.tv."
     }
 
     private lateinit var context: Context
@@ -314,6 +317,7 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 "setLauncherIcon" -> result.success(
                     setLauncherIcon(call.argument<String>("palette") ?: "ongaku"),
                 )
+                "keepLauncherIcon" -> result.success(keepLauncherIcon())
                 // Also not sound: what "Exporter les journaux" needs.
                 "deviceInfo" -> result.success(deviceInfo())
                 "lastCrash" -> result.success(takeLastCrash())
@@ -898,33 +902,72 @@ class OngakuSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         return true
     }
 
-    /** Enables the launcher alias of [palette] and disables the others. */
-    private fun setLauncherIcon(palette: String): Boolean {
+    /**
+     * The app's launcher entries, and whether each is enabled: the icons of
+     * the themes on a phone, their cards on a TV (Breeze 3.3).
+     */
+    private fun launcherAliases(): Map<String, Boolean> {
         val pm = context.packageManager
-        // Breeze 3.1.1: never on a TV (its launcher shows the banner; the
-        // switch closed the app on its first launch there).
-        if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) return false
-        val wanted = "$PALETTE_ALIAS$palette"
+        val family = if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) TV_ALIAS else PALETTE_ALIAS
         @Suppress("DEPRECATION")
         val activities = pm.getPackageInfo(
             context.packageName,
             PackageManager.GET_ACTIVITIES or PackageManager.MATCH_DISABLED_COMPONENTS,
-        ).activities ?: return false
-        val aliases = activities.map { it.name }.filter { it.startsWith(PALETTE_ALIAS) }
+        ).activities ?: return emptyMap()
+        return activities.filter { it.name.startsWith(family) }.associate {
+            // « default »: as the manifest says.
+            it.name to when (pm.getComponentEnabledSetting(ComponentName(context.packageName, it.name))) {
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> it.enabled
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                else -> false
+            }
+        }
+    }
+
+    /**
+     * Enables the launcher alias of [palette] and disables the others.
+     * Returns whether anything changed: Android then closes the task that
+     * was started from an alias now disabled.
+     */
+    private fun setLauncherIcon(palette: String): Boolean {
+        val aliases = launcherAliases()
+        // A card is the same by day and by night: no « _auto » ones.
+        val card = "$TV_ALIAS${palette.removeSuffix("_auto")}"
+        return enableOnly(if (card in aliases) card else "$PALETTE_ALIAS$palette", aliases)
+    }
+
+    /**
+     * Breeze 3.3: the app is back in front. If it is still the task of the
+     * alias just disabled (Android acts on it a moment later), that alias
+     * comes back, or the app would close under the user's eyes.
+     */
+    private fun keepLauncherIcon(): Boolean {
+        val aliases = launcherAliases()
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val started = manager.appTasks.firstNotNullOfOrNull { task ->
+            task.taskInfo?.baseIntent?.component?.className?.takeIf { aliases[it] == false }
+        } ?: return false
+        return enableOnly(started, aliases)
+    }
+
+    private fun enableOnly(wanted: String, aliases: Map<String, Boolean>): Boolean {
         if (wanted !in aliases) return false
+        val pm = context.packageManager
         // Enable the new icon first, so the app always keeps one.
-        for (name in listOf(wanted) + aliases.filter { it != wanted }) {
+        val changes = (listOf(wanted) + (aliases.keys - wanted)).filter { aliases[it] != (it == wanted) }
+        for (name in changes) {
             val state = if (name == wanted) {
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             } else {
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED
             }
-            val component = ComponentName(context.packageName, name)
-            if (pm.getComponentEnabledSetting(component) != state) {
-                pm.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
-            }
+            pm.setComponentEnabledSetting(
+                ComponentName(context.packageName, name),
+                state,
+                PackageManager.DONT_KILL_APP,
+            )
         }
-        return true
+        return changes.isNotEmpty()
     }
 
 }

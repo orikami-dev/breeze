@@ -12,10 +12,15 @@ launcher rounds the card itself).
 Size: 320 x 180 dp, so 640 x 360 px in drawable-xhdpi (the 3.0 file was
 320 x 180 px in xhdpi, half the size the launcher shows: it was blurred).
 
+Breeze 3.3: one card per theme, in the colours of its icon (Orikami,
+2026-12-26: « faire changer l'icone de l'app selon le thème comme pour la
+version smartphone »). The colours too light for white words are deepened.
+
 Writes, from the repository root:
-  android/app/src/main/res/drawable-xhdpi/breeze_tv_banner.webp
-  assets/icons/breeze_tv_banner.webp   the same card, for « À propos et
-      aide » on a TV (Breeze 3.3)
+  android/app/src/main/res/drawable-xhdpi/breeze_tv_banner.webp and
+      breeze_tv_banner_<theme>.webp   Breeze's own card, and the others
+  assets/icons/tv/<theme>.webp   the same cards, for « À propos et aide »
+      on a TV
   android/app/src/main/res/drawable-xhdpi/breeze_tv_launch_logo.webp
       the b in the aurora and the name in white, no background: the TV's
       opening screen (Breeze 3.3, drawable/breeze_tv_launch.xml)
@@ -23,9 +28,11 @@ Writes, from the repository root:
 Usage: python3 scripts/make_tv_banner.py   (Pillow and NumPy; Inter Display
 Bold from the system fonts or --font PATH)
        python3 scripts/make_tv_banner.py --preview DIR   also writes the
-       banner as PNG in DIR, alone and as a TV launcher row shows it
+       banner as PNG in DIR, alone and as a TV launcher row shows it, and
+       the cards of all the themes together
 """
 import argparse
+import colorsys
 import os
 import sys
 
@@ -37,16 +44,41 @@ from make_ondea_icon import B_BOX, B_SCALE, B_W, THEMES, b_mask, find_font, rgb 
 
 W, H = 640, 360  # 320 x 180 dp at xhdpi
 SS = 2  # supersampling
-OUT = 'android/app/src/main/res/drawable-xhdpi/breeze_tv_banner.webp'
-OUT_ABOUT = 'assets/icons/breeze_tv_banner.webp'
-OUT_LAUNCH = 'android/app/src/main/res/drawable-xhdpi/breeze_tv_launch_logo.webp'
+RES = 'android/app/src/main/res/drawable-xhdpi'
+OUT_ABOUT = 'assets/icons/tv'
+OUT_LAUNCH = f'{RES}/breeze_tv_launch_logo.webp'
+DIM = 0.86  # the aurora on the card, a little deeper than the icon's
+CONTRAST = 3.4  # white words on any colour of a card (Breeze's own: 3.45)
 
 
-def gradient(w, h):
+def res_name(theme):
+    """The drawable of the theme's card (« ongaku » is Breeze's own)."""
+    return 'breeze_tv_banner' if theme == 'ongaku' else f'breeze_tv_banner_{theme}'
+
+
+def contrast(c):
+    """White words on the colour (0 to 1 sRGB), WCAG."""
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return 1.05 / (float(lin @ np.array([0.2126, 0.7152, 0.0722])) + 0.05)
+
+
+def deepen(c):
+    """The colour, darker until white reads on it once dimmed. A yellow goes
+    to amber on the way: a dark yellow is olive."""
+    hue, light, sat = colorsys.rgb_to_hls(*c)
+    while contrast(np.clip(c * DIM, 0, 1)) < CONTRAST:
+        light -= 0.005
+        if 0.085 < hue < 0.16:
+            hue = max(0.085, hue - 0.0015)
+        c = np.array(colorsys.hls_to_rgb(hue, light, sat), np.float32)
+    return c
+
+
+def gradient(w, h, theme='ongaku'):
     """The aurora across the card (top left to bottom right), a little
     deeper than the icon's so white stays readable on every part of it,
     with a soft light at the top left and a shade at the bottom."""
-    stops = [np.array(rgb(c), np.float32) / 255 for c in THEMES['ongaku'][0]]
+    stops = [deepen(np.array(rgb(c), np.float32) / 255) for c in THEMES[theme][0]]
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     t = np.clip(0.72 * xx / w + 0.28 * yy / h, 0, 1)
     seg = np.minimum((t * (len(stops) - 1)).astype(int), len(stops) - 2)
@@ -55,7 +87,7 @@ def gradient(w, h):
     for i in range(len(stops) - 1):
         m = (seg == i)[..., None]
         out = np.where(m, stops[i] + (stops[i + 1] - stops[i]) * f, out)
-    out *= 0.86
+    out *= DIM
     # Light at the top left, shade at the bottom right.
     d = np.sqrt(((xx - 0.18 * w) / w) ** 2 + ((yy - 0.1 * h) / h) ** 2)
     out += (0.14 * np.clip(1 - d / 0.75, 0, 1) ** 2)[..., None]
@@ -76,9 +108,9 @@ def b_white(height):
     return img
 
 
-def banner(font_path):
+def banner(font_path, theme='ongaku'):
     w, h = W * SS, H * SS
-    card = Image.fromarray((gradient(w, h) * 255 + 0.5).astype(np.uint8), 'RGB').convert('RGBA')
+    card = Image.fromarray((gradient(w, h, theme) * 255 + 0.5).astype(np.uint8), 'RGB').convert('RGBA')
 
     font = ImageFont.truetype(font_path, round(92 * SS))
     text = 'Breeze'
@@ -117,7 +149,7 @@ def launch_logo(font_path):
     cap_top, base = font.getbbox('B')[1], font.getbbox('B')[3]
     glyph = b_white(round((base - cap_top) * 1.42))
     aurora = Image.fromarray(
-        (gradient(glyph.width, glyph.height) / 0.86 * 255).clip(0, 255).astype(np.uint8), 'RGB')
+        (gradient(glyph.width, glyph.height) / DIM * 255).clip(0, 255).astype(np.uint8), 'RGB')
     aurora.putalpha(glyph.split()[3])
     gap = round(44 * SS)
     out = Image.new('RGBA', (glyph.width + gap + right - left, glyph.height), (255, 255, 255, 0))
@@ -161,17 +193,22 @@ def main():
     ap.add_argument('--font', help='Inter Display Bold')
     ap.add_argument('--preview', metavar='DIR', help='also write PNG previews in DIR')
     args = ap.parse_args()
-    img = banner(find_font(args.font))
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    for path in (OUT, OUT_ABOUT):
-        img.save(path, 'WEBP', lossless=False, quality=90, method=6)
-        print(f'TV banner written: {path} ({os.path.getsize(path)} bytes, {W} x {H})')
+    os.makedirs(OUT_ABOUT, exist_ok=True)
+    cards = {theme: banner(find_font(args.font), theme) for theme in THEMES}
+    for theme, card in cards.items():
+        for path in (f'{RES}/{res_name(theme)}.webp', f'{OUT_ABOUT}/{theme}.webp'):
+            card.save(path, 'WEBP', lossless=False, quality=90, method=6)
+            print(f'TV banner written: {path} ({os.path.getsize(path)} bytes, {W} x {H})')
     # The opening screen: the TV's window before Flutter's first picture.
     logo = launch_logo(find_font(args.font))
     logo.save(OUT_LAUNCH, 'WEBP', lossless=False, quality=92, method=6)
     print(f'TV opening logo written: {OUT_LAUNCH} ({os.path.getsize(OUT_LAUNCH)} bytes, {logo.width} x {logo.height})')
     if args.preview:
-        preview(img, args.preview)
+        preview(cards['ongaku'], args.preview)
+        board = Image.new('RGB', (4 * 660 + 20, 2 * 380 + 20), (18, 20, 26))
+        for i, card in enumerate(cards.values()):
+            board.paste(card, (20 + i % 4 * 660, 20 + i // 4 * 380))
+        board.save(os.path.join(args.preview, 'tv-banners.png'))
         opening = Image.new('RGB', (1920, 1080), (8, 9, 13))
         opening.paste(logo, ((1920 - logo.width) // 2, (1080 - logo.height) // 2), logo)
         opening.save(os.path.join(args.preview, 'tv-opening.png'))

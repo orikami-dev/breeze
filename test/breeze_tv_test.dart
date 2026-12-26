@@ -41,6 +41,7 @@ import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
+import 'package:musify/ongaku/theme/ongaku_palettes.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/tv/tv_explore.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
@@ -1227,31 +1228,59 @@ void main() {
     String? attr(XmlElement e, String name) =>
         e.getAttribute(name, namespace: android);
 
-    test('the TV launcher opens the app, with a banner', () {
-      final activity = manifest
-          .findAllElements('activity')
-          .singleWhere(
-            (a) => attr(a, 'name')!.endsWith('AudioServiceActivity'),
-          );
-      final categories = {
-        for (final c in activity.findAllElements('category')) attr(c, 'name'),
+    test('the TV launcher has one card, the one of the theme', () {
+      const res = 'android/app/src/main/res/drawable-xhdpi';
+      Set<String?> categories(XmlElement e) => {
+        for (final c in e.findAllElements('category')) attr(c, 'name'),
       };
-      expect(categories, contains('android.intent.category.LEANBACK_LAUNCHER'));
-      expect(categories, isNot(contains('android.intent.category.LAUNCHER')));
-      final application = manifest.findAllElements('application').single;
-      expect(attr(application, 'banner'), '@drawable/breeze_tv_banner');
-      final banner = File(
-        'android/app/src/main/res/drawable-xhdpi/breeze_tv_banner.webp',
+      const leanback = 'android.intent.category.LEANBACK_LAUNCHER';
+      const launcher = 'android.intent.category.LAUNCHER';
+      // Breeze 3.3: one entry per theme, so the activity has none itself.
+      for (final activity in manifest.findAllElements('activity')) {
+        expect(categories(activity), isNot(contains(leanback)));
+        expect(categories(activity), isNot(contains(launcher)));
+      }
+      final cards = [
+        for (final a in manifest.findAllElements('activity-alias'))
+          if (categories(a).contains(leanback)) a,
+      ];
+      expect(
+        [for (final a in cards) attr(a, 'name')],
+        [
+          for (final p in OngakuPalette.values)
+            'dev.orikami.breeze.tv.${p.name}',
+        ],
       );
-      expect(banner.existsSync(), isTrue);
-      expect(banner.lengthSync(), lessThan(12 * 1024));
-      // Breeze 3.1.1: a card of 320 x 180 dp (640 x 360 px in xhdpi, made
-      // by scripts/make_tv_banner.py), on the launcher activity too.
-      expect(attr(activity, 'banner'), '@drawable/breeze_tv_banner');
-      final bytes = banner.readAsBytesSync();
-      expect(String.fromCharCodes(bytes.sublist(12, 16)), 'VP8 ');
-      int size(int at) => (bytes[at] | bytes[at + 1] << 8) & 0x3fff;
-      expect((size(26), size(28)), (640, 360));
+      expect(
+        [
+          for (final a in cards)
+            if (attr(a, 'enabled') == 'true') attr(a, 'name'),
+        ],
+        ['dev.orikami.breeze.tv.${OngakuPalette.base.name}'],
+      );
+      final seen = <String>{};
+      for (final a in cards) {
+        // Not a phone's icon too: a phone switches its own ones.
+        expect(categories(a), isNot(contains(launcher)));
+        expect(attr(a, 'exported'), 'true');
+        expect(attr(a, 'targetActivity'), endsWith('AudioServiceActivity'));
+        final name = attr(a, 'banner')!.replaceFirst('@drawable/', '');
+        final bytes = File('$res/$name.webp').readAsBytesSync();
+        expect(bytes.length, lessThan(12 * 1024), reason: name);
+        // A card of 320 x 180 dp (640 x 360 px in xhdpi).
+        expect(String.fromCharCodes(bytes.sublist(12, 16)), 'VP8 ');
+        int size(int at) => (bytes[at] | bytes[at + 1] << 8) & 0x3fff;
+        expect((size(26), size(28)), (640, 360), reason: name);
+        expect(seen.add(base64Encode(bytes)), isTrue, reason: name);
+        // The About page's card is the launcher's.
+        final theme = attr(a, 'name')!.split('.').last;
+        expect(File('assets/icons/tv/$theme.webp').readAsBytesSync(), bytes);
+      }
+      // What Android shows of the app elsewhere (its settings).
+      expect(
+        attr(manifest.findAllElements('application').single, 'banner'),
+        '@drawable/breeze_tv_banner',
+      );
     });
 
     test('Breeze 3.3: a TV opens on Breeze, not on a white screen', () {
@@ -1303,11 +1332,6 @@ void main() {
       expect(
         File('$res/drawable/launch_background.xml').readAsStringSync(),
         isNot(contains('bitmap')),
-      );
-      // The About page's card is the launcher's.
-      expect(
-        File('assets/icons/breeze_tv_banner.webp').readAsBytesSync(),
-        File('$res/drawable-xhdpi/breeze_tv_banner.webp').readAsBytesSync(),
       );
     });
 
